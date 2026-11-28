@@ -123,8 +123,7 @@ vec3 sampleNebulaPalette(float t, float ceruleanHint, float lavenderHint, float 
 }
 
 void main() {
-  float aspect = uResolution.x / max(1.0, uResolution.y);
-  vec2 aspectVec = vec2(aspect, 1.0);
+  vec2 aspectVec = uResolution / max(1.0, min(uResolution.x, uResolution.y));
 
   // 1. Expanding Liquid Wave-Packet Ripples on Click
   vec2 uvWarp = vec2(0.0);
@@ -231,12 +230,12 @@ void main() {
 
   col = mix(col, waveCol, clamp(waveCrest * 0.56, 0.0, 0.76));
 
-  float baseAlphaScale = mix(0.115, 0.205, uDarkMix);
-  float waveAlphaBoost = waveCrest * mix(0.09, 0.145, uDarkMix);
-  float maxAlpha = mix(0.19, 0.31, uDarkMix);
+  float baseAlphaScale = mix(0.11, 0.175, uDarkMix);
+  float waveAlphaBoost = waveCrest * mix(0.085, 0.13, uDarkMix);
+  float maxAlpha = mix(0.18, 0.27, uDarkMix);
   float alpha = clamp(baseDensity * baseAlphaScale + waveAlphaBoost, 0.0, maxAlpha);
 
-  gl_FragColor = vec4(col, alpha);
+  gl_FragColor = vec4(col * alpha, alpha);
 }
 `;
 
@@ -461,7 +460,7 @@ export function CosmicBackdrop() {
       antialias: false,
       depth: false,
       stencil: false,
-      premultipliedAlpha: false,
+      premultipliedAlpha: true,
       powerPreference: "low-power",
     });
 
@@ -545,8 +544,9 @@ export function CosmicBackdrop() {
     const syncSize = () => {
       const vw = window.innerWidth || 1280;
       const vh = window.innerHeight || 720;
-      const targetW = Math.max(256, Math.min(Math.round(vw * 0.6), 960));
-      const targetH = Math.max(144, Math.min(Math.round(vh * 0.6), 540));
+      const scale = Math.min(0.6, 960 / Math.max(vw, vh));
+      const targetW = Math.max(180, Math.round(vw * scale));
+      const targetH = Math.max(180, Math.round(vh * scale));
       if (canvas.width !== targetW || canvas.height !== targetH) {
         canvas.width = targetW;
         canvas.height = targetH;
