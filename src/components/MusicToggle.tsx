@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback, useSyncExternalStore } from "react";
+import { useEffect, useCallback, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { VolumeX } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -12,37 +12,91 @@ const TRACKS = [
   { src: "/music/4 Ancient Sands & Harps.mp3", title: "Ancient Sands & Harps" },
 ];
 
-const MUTE_STORAGE_KEY = "quantum-music-muted";
+const DISABLED_STORAGE_KEY = "quantum-music-disabled";
+const PREF_EVENT_NAME = "quantum-music-change";
 const emptySubscribe = () => () => {};
 
-/* ─── Module-level singleton ──────────────────────────────────────────────
-   The Audio object lives OUTSIDE React so it survives component
-   unmount / remount cycles that happen during Next.js page navigation.   */
+function isEditorPath(pathname: string | null | undefined): boolean {
+  if (!pathname) return false;
+  return (
+    pathname.includes("/website-builder/editor") ||
+    pathname.includes("/wetex/editor") ||
+    pathname.includes("/markdown-studio/editor")
+  );
+}
 
-let _audio: HTMLAudioElement | null = null;
-let _trackIndex = -1;
-let _started = false;
-let _userMuted = false;
+/* ─── External Store: Music Preference (Defaults ON unless user toggles OFF) ─ */
+function subscribePreference(callback: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  const onChange = () => callback();
+  window.addEventListener(PREF_EVENT_NAME, onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener(PREF_EVENT_NAME, onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
 
-function readStoredMuted(): boolean {
-  if (typeof window === "undefined") return false;
+function getPreferenceSnapshot(): boolean {
+  if (typeof window === "undefined") return true;
   try {
-    return window.localStorage.getItem(MUTE_STORAGE_KEY) === "true";
+    return window.localStorage.getItem(DISABLED_STORAGE_KEY) !== "true";
   } catch {
-    return false;
+    return true;
   }
 }
 
-function writeStoredMuted(muted: boolean) {
+function getPreferenceServerSnapshot(): boolean {
+  return true;
+}
+
+function writeStoredEnabled(enabled: boolean): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(MUTE_STORAGE_KEY, muted ? "true" : "false");
+    window.localStorage.setItem(DISABLED_STORAGE_KEY, enabled ? "false" : "true");
   } catch {
     // ignore storage errors
   }
+  window.dispatchEvent(new Event(PREF_EVENT_NAME));
 }
 
-export function pauseAmbientMusic() {
+/* ─── Module-level Audio Singleton & Playback Store ───────────────────────── */
+let _audio: HTMLAudioElement | null = null;
+let _trackIndex = -1;
+let _isAudioPlaying = false;
+let _playInFlight = false;
+let _currentTrackTitle = "";
+const _playbackListeners = new Set<() => void>();
+
+function notifyPlayback(): void {
+  _playbackListeners.forEach((cb) => cb());
+}
+
+function subscribePlayback(callback: () => void): () => void {
+  _playbackListeners.add(callback);
+  return () => {
+    _playbackListeners.delete(callback);
+  };
+}
+
+function getPlayingSnapshot(): boolean {
+  return _isAudioPlaying;
+}
+
+function getTrackTitleSnapshot(): string {
+  return _currentTrackTitle;
+}
+
+function getServerFalse(): boolean {
+  return false;
+}
+
+function getServerEmpty(): string {
+  return "";
+}
+
+export function pauseAmbientMusic(): void {
+  _playInFlight = false;
   if (_audio && !_audio.paused) {
     _audio.pause();
   }
@@ -52,17 +106,44 @@ function getAudio(): HTMLAudioElement {
   if (!_audio) {
     _audio = new Audio();
     _audio.volume = 0.3;
-    _audio.preload = "none";
+    _audio.preload = "auto";
 
     _trackIndex = Math.floor(Math.random() * TRACKS.length);
-    _audio.src = TRACKS[_trackIndex].src;
+    _audio.src = encodeURI(TRACKS[_trackIndex].src);
+    _currentTrackTitle = TRACKS[_trackIndex].title;
 
-    // Cycle to next track when one ends
+    _audio.addEventListener("playing", () => {
+      _playInFlight = false;
+      _isAudioPlaying = true;
+      if (_trackIndex >= 0 && TRACKS[_trackIndex]) {
+        _currentTrackTitle = TRACKS[_trackIndex].title;
+      }
+      notifyPlayback();
+    });
+
+    _audio.addEventListener("pause", () => {
+      _playInFlight = false;
+      _isAudioPlaying = false;
+      notifyPlayback();
+    });
+
+    _audio.addEventListener("error", () => {
+      _playInFlight = false;
+      _isAudioPlaying = false;
+      notifyPlayback();
+    });
+
     _audio.addEventListener("ended", () => {
+      _playInFlight = false;
+      _isAudioPlaying = false;
       _trackIndex = (_trackIndex + 1) % TRACKS.length;
       if (_audio) {
-        _audio.src = TRACKS[_trackIndex].src;
-        _audio.play().catch(() => {});
+        _audio.src = encodeURI(TRACKS[_trackIndex].src);
+        _currentTrackTitle = TRACKS[_trackIndex].title;
+        notifyPlayback();
+        if (getPreferenceSnapshot() && !isEditorPath(window.location.pathname)) {
+          _audio.play().catch(() => {});
+        }
       }
     });
   }
@@ -71,89 +152,139 @@ function getAudio(): HTMLAudioElement {
 
 export function MusicToggle() {
   const pathname = usePathname();
-  const isBuilderEditor = Boolean(
-    pathname?.includes("/website-builder/editor") ||
-      pathname?.includes("/wetex/editor") ||
-      pathname?.includes("/markdown-studio/editor"),
-  );
-  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [trackTitle, setTrackTitle] = useState<string>("");
+  const isBuilderEditor = isEditorPath(pathname);
 
-  /* Sync UI state with the singleton audio state on mount */
+  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
+  const enabled = useSyncExternalStore(
+    subscribePreference,
+    getPreferenceSnapshot,
+    getPreferenceServerSnapshot
+  );
+  const isActuallyPlaying = useSyncExternalStore(
+    subscribePlayback,
+    getPlayingSnapshot,
+    getServerFalse
+  );
+  const trackTitle = useSyncExternalStore(
+    subscribePlayback,
+    getTrackTitleSnapshot,
+    getServerEmpty
+  );
+
+  /* Race-free autoplay attempt + mobile/desktop first-gesture unlock */
   useEffect(() => {
-    if (isBuilderEditor) {
+    if (isBuilderEditor || !enabled) {
       pauseAmbientMusic();
       return;
     }
 
-    _userMuted = readStoredMuted();
-
     const audio = getAudio();
+    if (_isAudioPlaying && !audio.paused) return;
 
-    if (_started && !_userMuted && !audio.paused) {
-      return;
-    }
-
-    if (_userMuted) {
-      return;
-    }
-
-    const startMusic = () => {
-      if (
-        _started ||
-        _userMuted ||
-        window.location.pathname.includes("/website-builder/editor") ||
-        window.location.pathname.includes("/wetex/editor") ||
-        window.location.pathname.includes("/markdown-studio/editor")
-      )
-        return;
-      audio.play().then(() => {
-        _started = true;
-        setIsPlaying(true);
-        if (_trackIndex >= 0 && TRACKS[_trackIndex]) {
-          setTrackTitle(TRACKS[_trackIndex].title);
-        }
-        cleanup();
-      }).catch(() => {
-        // Browser blocked autoplay before user gesture
-      });
-    };
+    let disposed = false;
 
     const cleanup = () => {
-      document.removeEventListener("click", startMusic, true);
-      document.removeEventListener("keydown", startMusic, true);
+      document.removeEventListener("pointerdown", onFirstGesture, true);
+      document.removeEventListener("touchstart", onFirstGesture, true);
+      document.removeEventListener("touchend", onFirstGesture, true);
+      document.removeEventListener("mousedown", onFirstGesture, true);
+      document.removeEventListener("click", onFirstGesture, true);
+      document.removeEventListener("keydown", onFirstGesture, true);
+      window.removeEventListener("pageshow", onResumeAttempt);
+      document.removeEventListener("visibilitychange", onResumeAttempt);
     };
 
-    document.addEventListener("click", startMusic, { capture: true, once: true, passive: true });
-    document.addEventListener("keydown", startMusic, { capture: true, once: true, passive: true });
+    const tryPlayAudio = (fromGesture: boolean) => {
+      if (disposed || !getPreferenceSnapshot() || isEditorPath(window.location.pathname)) {
+        cleanup();
+        return;
+      }
+      if (_isAudioPlaying && !audio.paused) {
+        cleanup();
+        return;
+      }
+      if (!fromGesture && _playInFlight) {
+        return;
+      }
+
+      _playInFlight = true;
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.then === "function") {
+        playPromise
+          .then(() => {
+            _playInFlight = false;
+            _isAudioPlaying = true;
+            notifyPlayback();
+            cleanup();
+          })
+          .catch(() => {
+            _playInFlight = false;
+            _isAudioPlaying = false;
+            notifyPlayback();
+          });
+      }
+    };
+
+    function onFirstGesture(e: Event) {
+      const target = e.target;
+      if (target instanceof Element && target.closest('[data-music-toggle="true"]')) {
+        // Ignore clicks on the music toggle itself so muting doesn't race with unlock
+        return;
+      }
+      tryPlayAudio(true);
+    }
+
+    function onResumeAttempt() {
+      if (!document.hidden && !_isAudioPlaying) {
+        tryPlayAudio(false);
+      }
+    }
+
+    // Arm unlock listeners BEFORE calling initial play() so StrictMode or blocked autoplay never misses a gesture
+    document.addEventListener("pointerdown", onFirstGesture, { capture: true, passive: true });
+    document.addEventListener("touchstart", onFirstGesture, { capture: true, passive: true });
+    document.addEventListener("touchend", onFirstGesture, { capture: true, passive: true });
+    document.addEventListener("mousedown", onFirstGesture, { capture: true, passive: true });
+    document.addEventListener("click", onFirstGesture, { capture: true, passive: true });
+    document.addEventListener("keydown", onFirstGesture, { capture: true, passive: true });
+    window.addEventListener("pageshow", onResumeAttempt);
+    document.addEventListener("visibilitychange", onResumeAttempt);
+
+    tryPlayAudio(false);
 
     return () => {
+      disposed = true;
       cleanup();
     };
-  }, [isBuilderEditor]);
+  }, [isBuilderEditor, enabled]);
 
-  // ─── Manual toggle via button ───
+  /* Manual toggle via button */
   const toggleMusic = useCallback(() => {
     const audio = getAudio();
 
-    if (isPlaying) {
+    if (enabled) {
+      _playInFlight = false;
       audio.pause();
-      _userMuted = true;
-      writeStoredMuted(true);
-      setIsPlaying(false);
+      writeStoredEnabled(false);
     } else {
-      _userMuted = false;
-      writeStoredMuted(false);
-      audio.play().then(() => {
-        _started = true;
-        setIsPlaying(true);
-        if (_trackIndex >= 0 && TRACKS[_trackIndex]) {
-          setTrackTitle(TRACKS[_trackIndex].title);
-        }
-      }).catch(() => {});
+      writeStoredEnabled(true);
+      if (!isEditorPath(window.location.pathname)) {
+        _playInFlight = true;
+        audio
+          .play()
+          .then(() => {
+            _playInFlight = false;
+            _isAudioPlaying = true;
+            notifyPlayback();
+          })
+          .catch(() => {
+            _playInFlight = false;
+            _isAudioPlaying = false;
+            notifyPlayback();
+          });
+      }
     }
-  }, [isPlaying]);
+  }, [enabled]);
 
   if (!mounted) {
     return (
@@ -161,29 +292,32 @@ export function MusicToggle() {
     );
   }
 
-  const tooltip = isPlaying
-    ? `Playing: ${trackTitle || "Ambient Music"} — Click to mute`
-    : trackTitle
-      ? `Play ambient music (${trackTitle})`
-      : "Play ambient music";
+  const tooltip = !enabled
+    ? "Play ambient music"
+    : isActuallyPlaying
+      ? `Playing: ${trackTitle || "Ambient Music"} — Click to mute`
+      : "Ambient music: On (starts on tap/click) — Click to mute";
 
   return (
     <motion.button
+      type="button"
+      data-music-toggle="true"
       whileHover={{ scale: 1.1, rotate: -15 }}
       whileTap={{ scale: 0.9 }}
       onClick={toggleMusic}
       title={tooltip}
+      aria-pressed={enabled}
       className={`
         relative w-10 h-10 rounded-full flex items-center justify-center
         transition-all duration-300 overflow-hidden cursor-pointer
-        ${isPlaying
+        ${enabled
           ? "bg-quantum/15 border border-quantum/40 text-quantum hover:border-quantum/70"
           : "bg-cosmos-800 border border-foreground/15 text-foreground/50 hover:border-foreground/30 hover:text-foreground/70 dark:bg-cosmos-800 dark:border-quantum/20 dark:text-foreground/40 dark:hover:border-quantum/40"
         }
       `}
-      aria-label={isPlaying ? "Mute music" : "Play music"}
+      aria-label={enabled ? "Mute music" : "Play music"}
     >
-      {isPlaying && (
+      {enabled && (
         <motion.span
           className="absolute inset-0 rounded-full border border-quantum/30"
           initial={{ scale: 1, opacity: 0.6 }}
@@ -193,7 +327,7 @@ export function MusicToggle() {
       )}
 
       <AnimatePresence mode="wait">
-        {isPlaying ? (
+        {enabled ? (
           <motion.div
             key="playing"
             initial={{ opacity: 0, scale: 0.5 }}
