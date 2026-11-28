@@ -599,13 +599,7 @@ export default function AppsPage() {
   const featured = APPS.filter((a) => a.featured && (category === "All" || a.category === category));
 
   return (
-    <div className="min-h-screen keffiyeh-bg">
-      {/* Background glows */}
-      <div className="fixed inset-0 pointer-events-none -z-10">
-        <div className="absolute top-1/4 -left-20 w-96 h-96 rounded-full bg-quantum/4 blur-[100px]" />
-        <div className="absolute bottom-1/3 -right-20 w-80 h-80 rounded-full bg-olive/5 blur-[100px]" />
-      </div>
-
+    <div className="min-h-screen celestial-bg">
       <div className="section-container py-16 pb-32">
 
         {/* ── Header ───────────────────────────────────────────────────── */}

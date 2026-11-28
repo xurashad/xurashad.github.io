@@ -2,10 +2,11 @@
 
 import { motion, AnimatePresence } from "framer-motion";
 import { useState } from "react";
+import Link from "next/link";
 import {
   FileText, Download, Eye, ExternalLink, Box,
   Search, BookOpen, Apple, Atom, GraduationCap,
-  Notebook,
+  Notebook, ArrowLeft,
 } from "lucide-react";
 
 /* ─── Types ───────────────────────────────────────────────────────────────── */
@@ -339,12 +340,7 @@ export default function DocumentsPage() {
   })).filter((g) => g.docs.length > 0);
 
   return (
-    <div className="min-h-screen keffiyeh-bg">
-      <div className="fixed inset-0 pointer-events-none -z-10">
-        <div className="absolute top-1/4 left-1/4 w-96 h-96 rounded-full bg-quantum/3 blur-[120px]" />
-        <div className="absolute bottom-1/3 right-1/4 w-72 h-72 rounded-full bg-olive/4  blur-[100px]" />
-      </div>
-
+    <div className="min-h-screen celestial-bg">
       <div className="section-container py-16 pb-32">
 
         {/* ── Header ──────────────────────────────────────────────────────── */}
@@ -354,6 +350,13 @@ export default function DocumentsPage() {
           transition={{ duration: 0.7 }}
           className="mb-12"
         >
+          <Link
+            href="/resources"
+            className="inline-flex items-center gap-1.5 text-xs font-mono text-foreground/50 hover:text-quantum transition-colors mb-4 group"
+          >
+            <ArrowLeft size={13} className="group-hover:-translate-x-0.5 transition-transform" />
+            Back to Resources
+          </Link>
           <div className="text-xs font-mono text-quantum/55 tracking-widest uppercase mb-3">
             // Research &amp; Academic Vault
           </div>

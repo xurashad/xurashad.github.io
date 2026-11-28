@@ -94,14 +94,6 @@ export default function CVPage() {
 
   return (
     <div className="min-h-screen celestial-bg text-foreground pt-24 pb-28 selection:bg-quantum/30 selection:text-quantum">
-
-      {/* ── Top Ambient Atmosphere ────────────────────────────────────────── */}
-      <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
-        <div className="absolute top-1/4 left-1/3 w-[550px] h-[550px] bg-quantum/4 rounded-full blur-[140px]" />
-        <div className="absolute top-1/2 right-1/4 w-[450px] h-[450px] bg-olive/4 rounded-full blur-[140px]" />
-        <div className="absolute bottom-1/4 left-1/4 w-[500px] h-[500px] bg-crimson/4 rounded-full blur-[150px]" />
-      </div>
-
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
         {/* ── HERO HEADER & QUICK ACTIONS ─────────────────────────────────── */}

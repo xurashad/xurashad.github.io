@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useCallback, useState } from "react";
+import { useEffect, useRef, useCallback } from "react";
 import { useTheme } from "next-themes";
 
 /* ── Types ─────────────────────────────────────────────────────────────────── */
@@ -14,6 +14,7 @@ interface Star {
   twinkleOffset: number;
   color: string;
   parallaxFactor: number;
+  isBright: boolean;
 }
 
 interface ShootingStar {
@@ -28,38 +29,26 @@ interface ShootingStar {
   color: string;
 }
 
-interface NebulaCloud {
-  x: number;
-  y: number;
-  radius: number;
-  color: string;
-  alpha: number;
-  driftX: number;
-  driftY: number;
-  pulseSpeed: number;
-  pulseOffset: number;
-}
-
-/* ── Star Colors ───────────────────────────────────────────────────────────── */
+/* ── Blue-to-Violet Starlight Palette ──────────────────────────────────────── */
 const STAR_COLORS_DARK = [
-  "#ffffff", "#ffffff", "#ffffff",
-  "#e0c3fc", "#c084fc", "#a5b4fc",
-  "#66d9ff", "#b2edff",
+  "#ffffff",
+  "#ffffff",
+  "#bae6fd",
+  "#93c5fd",
+  "#c7d2fe",
+  "#c084fc",
+  "#e0c3fc",
 ];
 
 const STAR_COLORS_LIGHT = [
-  "#5467bb", "#4f46e5", "#6d28d9",
-  "#0088b3", "#3e541a",
+  "#0284c7",
+  "#4f46e5",
+  "#6366f1",
+  "#7c3aed",
+  "#5467bb",
 ];
 
-const NEBULA_CONFIGS = [
-  { color: "rgba(147, 51, 234, 0.06)", radius: 280, driftX: 0.15, driftY: -0.08 },
-  { color: "rgba(99, 102, 241, 0.05)", radius: 220, driftX: -0.1, driftY: 0.12 },
-  { color: "rgba(0, 195, 245, 0.04)", radius: 250, driftX: 0.08, driftY: 0.06 },
-  { color: "rgba(192, 132, 252, 0.05)", radius: 200, driftX: -0.12, driftY: -0.1 },
-];
-
-const SHOOTING_STAR_COLORS = ["#c084fc", "#a5b4fc", "#66d9ff", "#e0c3fc"];
+const SHOOTING_STAR_COLORS = ["#67e8f9", "#818cf8", "#c084fc", "#e0c3fc"];
 
 function hexToRgba(hex: string, alpha: number): string {
   const clean = hex.replace("#", "");
@@ -69,39 +58,72 @@ function hexToRgba(hex: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-function createGlowSprites(colors: string[]): Map<string, HTMLCanvasElement> {
-  const map = new Map<string, HTMLCanvasElement>();
+interface StarSprites {
+  glow: Map<string, HTMLCanvasElement>;
+  spike: Map<string, HTMLCanvasElement>;
+}
+
+function createStarSprites(colors: string[]): StarSprites {
+  const glow = new Map<string, HTMLCanvasElement>();
+  const spike = new Map<string, HTMLCanvasElement>();
   const uniqueColors = Array.from(new Set(colors));
+
   for (const color of uniqueColors) {
-    const sprite = document.createElement("canvas");
-    sprite.width = 16;
-    sprite.height = 16;
-    const sctx = sprite.getContext("2d");
+    // Soft radial halo sprite (20x20)
+    const gCanvas = document.createElement("canvas");
+    gCanvas.width = 20;
+    gCanvas.height = 20;
+    const gctx = gCanvas.getContext("2d");
+    if (gctx) {
+      const grad = gctx.createRadialGradient(10, 10, 0, 10, 10, 10);
+      grad.addColorStop(0, hexToRgba(color, 0.92));
+      grad.addColorStop(0.35, hexToRgba(color, 0.32));
+      grad.addColorStop(1, hexToRgba(color, 0));
+      gctx.fillStyle = grad;
+      gctx.fillRect(0, 0, 20, 20);
+    }
+    glow.set(color, gCanvas);
+
+    // 4-point diffraction spike sprite (32x32) for brightest ~8% jewel stars
+    const sCanvas = document.createElement("canvas");
+    sCanvas.width = 32;
+    sCanvas.height = 32;
+    const sctx = sCanvas.getContext("2d");
     if (sctx) {
-      const grad = sctx.createRadialGradient(8, 8, 0, 8, 8, 8);
-      grad.addColorStop(0, hexToRgba(color, 0.9));
-      grad.addColorStop(0.35, hexToRgba(color, 0.35));
+      const cx = 16;
+      const cy = 16;
+      const grad = sctx.createRadialGradient(cx, cy, 0, cx, cy, 14);
+      grad.addColorStop(0, "rgba(255,255,255,0.95)");
+      grad.addColorStop(0.25, hexToRgba(color, 0.55));
       grad.addColorStop(1, hexToRgba(color, 0));
       sctx.fillStyle = grad;
-      sctx.fillRect(0, 0, 16, 16);
+      sctx.fillRect(0, 0, 32, 32);
+
+      sctx.fillStyle = hexToRgba(color, 0.72);
+      sctx.beginPath();
+      sctx.moveTo(2, cy);
+      sctx.quadraticCurveTo(cx, cy - 1.1, 30, cy);
+      sctx.quadraticCurveTo(cx, cy + 1.1, 2, cy);
+      sctx.moveTo(cx, 2);
+      sctx.quadraticCurveTo(cx + 1.1, cy, cx, 30);
+      sctx.quadraticCurveTo(cx - 1.1, cy, cx, 2);
+      sctx.fill();
     }
-    map.set(color, sprite);
+    spike.set(color, sCanvas);
   }
-  return map;
+
+  return { glow, spike };
 }
 
 /* ── Component ─────────────────────────────────────────────────────────────── */
-export function StarfieldCanvas({ starCount = 200 }: { starCount?: number }) {
+export function StarfieldCanvas({ starCount = 110 }: { starCount?: number }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const { resolvedTheme } = useTheme();
-  const mouseRef = useRef({ x: 0, y: 0 });
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => { setMounted(true); }, []);
+  const mouseTargetRef = useRef({ x: 0, y: 0 });
 
   const onMouse = useCallback((e: MouseEvent) => {
-    mouseRef.current.x = (e.clientX / window.innerWidth - 0.5) * 2;
-    mouseRef.current.y = (e.clientY / window.innerHeight - 0.5) * 2;
+    mouseTargetRef.current.x = (e.clientX / window.innerWidth - 0.5) * 2;
+    mouseTargetRef.current.y = (e.clientY / window.innerHeight - 0.5) * 2;
   }, []);
 
   useEffect(() => {
@@ -111,19 +133,31 @@ export function StarfieldCanvas({ starCount = 200 }: { starCount?: number }) {
     if (!ctx) return;
 
     let animId = 0;
+    let lastFrameTime = 0;
     let t = 0;
+    let curMx = 0;
+    let curMy = 0;
+    let width = 0;
+    let height = 0;
     let isVisible = true;
     let isTabActive = !document.hidden;
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     const isDark = resolvedTheme !== "light";
     const starColors = isDark ? STAR_COLORS_DARK : STAR_COLORS_LIGHT;
-    const glowSprites = createGlowSprites(starColors);
+    const sprites = createStarSprites(starColors);
 
-    /* ── Resize ── */
+    /* ── Resize (DPR capped at 1.5) ── */
     const resize = () => {
-      canvas.width = canvas.offsetWidth;
-      canvas.height = canvas.offsetHeight;
+      const w = canvas.offsetWidth;
+      const h = canvas.offsetHeight;
+      if (w <= 0 || h <= 0) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      width = w;
+      height = h;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     resize();
     window.addEventListener("resize", resize, { passive: true });
@@ -131,99 +165,82 @@ export function StarfieldCanvas({ starCount = 200 }: { starCount?: number }) {
 
     /* ── Create Stars ── */
     const stars: Star[] = [];
+    const safeW = width || 1280;
+    const safeH = height || 720;
     for (let i = 0; i < starCount; i++) {
-      const layer = Math.random(); // 0 = far, 1 = near
+      const layer = Math.random();
+      const isBright = layer >= 0.92;
       stars.push({
-        x: Math.random() * canvas.width,
-        y: Math.random() * canvas.height,
-        radius: layer < 0.6 ? Math.random() * 1 + 0.3 : layer < 0.9 ? Math.random() * 1.5 + 0.8 : Math.random() * 2.5 + 1.5,
-        baseAlpha: layer < 0.6 ? 0.3 + Math.random() * 0.3 : 0.5 + Math.random() * 0.5,
+        x: Math.random() * safeW,
+        y: Math.random() * safeH,
+        radius:
+          layer < 0.62
+            ? Math.random() * 0.8 + 0.35
+            : layer < 0.92
+            ? Math.random() * 1.1 + 0.75
+            : Math.random() * 1.3 + 1.35,
+        baseAlpha: layer < 0.62 ? 0.3 + Math.random() * 0.3 : 0.55 + Math.random() * 0.4,
         alpha: 0,
-        twinkleSpeed: 0.005 + Math.random() * 0.02,
+        twinkleSpeed: 0.012 + Math.random() * 0.032,
         twinkleOffset: Math.random() * Math.PI * 2,
         color: starColors[Math.floor(Math.random() * starColors.length)],
-        parallaxFactor: 0.5 + layer * 1.5,
+        parallaxFactor: 0.4 + layer * 1.4,
+        isBright,
       });
     }
 
-    /* ── Create Nebula Clouds ── */
-    const nebulae: NebulaCloud[] = NEBULA_CONFIGS.map((cfg) => ({
-      x: Math.random() * canvas.width,
-      y: Math.random() * canvas.height,
-      radius: cfg.radius + Math.random() * 80,
-      color: cfg.color,
-      alpha: 1,
-      driftX: cfg.driftX,
-      driftY: cfg.driftY,
-      pulseSpeed: 0.003 + Math.random() * 0.005,
-      pulseOffset: Math.random() * Math.PI * 2,
-    }));
-
     /* ── Shooting Stars Pool ── */
     const shootingStars: ShootingStar[] = [];
-    let nextShootingStarTime = 120 + Math.random() * 300;
+    let nextShootingStarTime = 80 + Math.random() * 160;
 
     const spawnShootingStar = () => {
-      const angle = Math.PI / 4 + (Math.random() - 0.5) * 0.5;
-      const speed = 4 + Math.random() * 6;
+      if (width <= 0 || height <= 0) return;
+      const angle = Math.PI / 4 + (Math.random() - 0.5) * 0.45;
+      const speed = 7 + Math.random() * 7;
       shootingStars.push({
-        x: Math.random() * canvas.width * 0.8,
-        y: Math.random() * canvas.height * 0.3,
+        x: Math.random() * width * 0.78,
+        y: Math.random() * height * 0.28,
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed,
-        length: 40 + Math.random() * 80,
+        length: 50 + Math.random() * 80,
         alpha: 1,
         life: 0,
-        maxLife: 40 + Math.random() * 30,
+        maxLife: 24 + Math.random() * 18,
         color: SHOOTING_STAR_COLORS[Math.floor(Math.random() * SHOOTING_STAR_COLORS.length)],
       });
     };
 
-    /* ── Draw Loop ── */
+    /* ── Draw Loop (~30fps) ── */
     const renderFrame = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const mx = mouseRef.current.x;
-      const my = mouseRef.current.y;
+      if (width <= 0 || height <= 0) return;
+      ctx.clearRect(0, 0, width, height);
+
+      // Smooth damped parallax
+      curMx += (mouseTargetRef.current.x - curMx) * 0.06;
+      curMy += (mouseTargetRef.current.y - curMy) * 0.06;
       t++;
-
-      /* ── Nebula Clouds ── */
-      for (let idx = 0; idx < nebulae.length; idx++) {
-        const n = nebulae[idx];
-        const pulse = Math.sin(t * n.pulseSpeed + n.pulseOffset) * 0.5 + 0.5;
-        const r = n.radius + pulse * 40;
-        const px = n.x + n.driftX * t + mx * 8;
-        const py = n.y + n.driftY * t + my * 8;
-
-        // Smooth wrap-around across canvas + 2*radius so clouds never pop at edges
-        const spanX = canvas.width + r * 2;
-        const spanY = canvas.height + r * 2;
-        const wx = ((((px + r) % spanX) + spanX) % spanX) - r;
-        const wy = ((((py + r) % spanY) + spanY) % spanY) - r;
-
-        const grad = ctx.createRadialGradient(wx, wy, 0, wx, wy, r);
-        grad.addColorStop(0, n.color);
-        grad.addColorStop(1, "transparent");
-        ctx.fillStyle = grad;
-        ctx.globalAlpha = 0.6 + pulse * 0.4;
-        ctx.fillRect(wx - r, wy - r, r * 2, r * 2);
-      }
-      ctx.globalAlpha = 1;
 
       /* ── Stars ── */
       for (let i = 0; i < stars.length; i++) {
         const s = stars[i];
         const twinkle = Math.sin(t * s.twinkleSpeed + s.twinkleOffset);
-        s.alpha = s.baseAlpha * (0.5 + twinkle * 0.5);
+        s.alpha = s.baseAlpha * (0.55 + twinkle * 0.45);
 
-        const px = s.x + mx * s.parallaxFactor * 3;
-        const py = s.y + my * s.parallaxFactor * 3;
+        const px = ((s.x + curMx * s.parallaxFactor * 3) % width + width) % width;
+        const py = ((s.y + curMy * s.parallaxFactor * 3) % height + height) % height;
 
-        // Draw pre-rendered glow sprite for larger stars instead of ctx.shadowBlur
-        if (s.radius > 1.5) {
-          const sprite = glowSprites.get(s.color);
+        if (s.isBright && isDark) {
+          const sprite = sprites.spike.get(s.color);
           if (sprite) {
-            const glowRadius = s.radius * 3.8 + twinkle * 1.4;
-            ctx.globalAlpha = s.alpha * 0.75;
+            const size = s.radius * 7.2 + twinkle * 1.6;
+            ctx.globalAlpha = s.alpha * 0.85;
+            ctx.drawImage(sprite, px - size * 0.5, py - size * 0.5, size, size);
+          }
+        } else if (s.radius > 1.2) {
+          const sprite = sprites.glow.get(s.color);
+          if (sprite) {
+            const glowRadius = s.radius * 3.2 + twinkle * 0.9;
+            ctx.globalAlpha = s.alpha * 0.65;
             ctx.drawImage(sprite, px - glowRadius, py - glowRadius, glowRadius * 2, glowRadius * 2);
           }
         }
@@ -240,7 +257,7 @@ export function StarfieldCanvas({ starCount = 200 }: { starCount?: number }) {
       nextShootingStarTime--;
       if (nextShootingStarTime <= 0 && isDark) {
         spawnShootingStar();
-        nextShootingStarTime = 200 + Math.random() * 400;
+        nextShootingStarTime = 120 + Math.random() * 220;
       }
 
       for (let i = shootingStars.length - 1; i >= 0; i--) {
@@ -250,7 +267,7 @@ export function StarfieldCanvas({ starCount = 200 }: { starCount?: number }) {
         ss.y += ss.vy;
 
         const progress = ss.life / ss.maxLife;
-        ss.alpha = progress < 0.1 ? progress / 0.1 : progress > 0.6 ? (1 - progress) / 0.4 : 1;
+        ss.alpha = progress < 0.15 ? progress / 0.15 : progress > 0.6 ? (1 - progress) / 0.4 : 1;
 
         const speedMag = Math.sqrt(ss.vx * ss.vx + ss.vy * ss.vy);
         const normX = ss.vx / speedMag;
@@ -258,9 +275,10 @@ export function StarfieldCanvas({ starCount = 200 }: { starCount?: number }) {
         const trailLen = ss.length;
 
         const grad = ctx.createLinearGradient(
-          ss.x, ss.y,
-          ss.x - normX * trailLen * 0.5,
-          ss.y - normY * trailLen * 0.5
+          ss.x,
+          ss.y,
+          ss.x - normX * trailLen * 0.55,
+          ss.y - normY * trailLen * 0.55
         );
         grad.addColorStop(0, ss.color);
         grad.addColorStop(1, "transparent");
@@ -270,18 +288,16 @@ export function StarfieldCanvas({ starCount = 200 }: { starCount?: number }) {
         ctx.lineTo(ss.x - normX * trailLen, ss.y - normY * trailLen);
         ctx.strokeStyle = grad;
 
-        // Soft glow pass + crisp core pass (replaces shadowBlur)
-        ctx.lineWidth = 4;
+        ctx.lineWidth = 3.5;
         ctx.globalAlpha = ss.alpha * 0.22;
         ctx.stroke();
 
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = 1.4;
         ctx.globalAlpha = ss.alpha * 0.85;
         ctx.stroke();
 
-        // Head dot
         ctx.beginPath();
-        ctx.arc(ss.x, ss.y, 2, 0, Math.PI * 2);
+        ctx.arc(ss.x, ss.y, 1.8, 0, Math.PI * 2);
         ctx.fillStyle = "#ffffff";
         ctx.globalAlpha = ss.alpha;
         ctx.fill();
@@ -294,50 +310,37 @@ export function StarfieldCanvas({ starCount = 200 }: { starCount?: number }) {
 
       /* ── Faint Sacred Geometry (hexagon at center) ── */
       if (isDark) {
-        const cx = canvas.width / 2;
-        const cy = canvas.height / 2;
-        const hexRadius = Math.min(canvas.width, canvas.height) * 0.25;
-        const hexAlpha = 0.02 + Math.sin(t * 0.003) * 0.01;
+        const cx = width / 2;
+        const cy = height / 2;
+        const hexRadius = Math.min(width, height) * 0.24;
+        const hexAlpha = 0.018 + Math.sin(t * 0.006) * 0.008;
 
         ctx.beginPath();
         for (let i = 0; i < 6; i++) {
           const angle = (Math.PI / 3) * i - Math.PI / 6;
-          const hx = cx + hexRadius * Math.cos(angle) + mx * 5;
-          const hy = cy + hexRadius * Math.sin(angle) + my * 5;
+          const hx = cx + hexRadius * Math.cos(angle) + curMx * 5;
+          const hy = cy + hexRadius * Math.sin(angle) + curMy * 5;
           if (i === 0) ctx.moveTo(hx, hy);
           else ctx.lineTo(hx, hy);
         }
         ctx.closePath();
-        ctx.strokeStyle = `rgba(147, 51, 234, ${hexAlpha})`;
+        ctx.strokeStyle = `rgba(139, 92, 246, ${hexAlpha})`;
         ctx.lineWidth = 1;
         ctx.stroke();
 
-        // Inner hexagon
         const innerR = hexRadius * 0.5;
         ctx.beginPath();
         for (let i = 0; i < 6; i++) {
           const angle = (Math.PI / 3) * i;
-          const hx = cx + innerR * Math.cos(angle) + mx * 3;
-          const hy = cy + innerR * Math.sin(angle) + my * 3;
+          const hx = cx + innerR * Math.cos(angle) + curMx * 3;
+          const hy = cy + innerR * Math.sin(angle) + curMy * 3;
           if (i === 0) ctx.moveTo(hx, hy);
           else ctx.lineTo(hx, hy);
         }
         ctx.closePath();
-        ctx.strokeStyle = `rgba(99, 102, 241, ${hexAlpha * 0.8})`;
+        ctx.strokeStyle = `rgba(56, 189, 248, ${hexAlpha * 0.75})`;
         ctx.lineWidth = 0.5;
         ctx.stroke();
-
-        // Connecting lines (vertices of outer to inner)
-        for (let i = 0; i < 6; i++) {
-          const outerAngle = (Math.PI / 3) * i - Math.PI / 6;
-          const innerAngle = (Math.PI / 3) * i;
-          ctx.beginPath();
-          ctx.moveTo(cx + hexRadius * Math.cos(outerAngle) + mx * 5, cy + hexRadius * Math.sin(outerAngle) + my * 5);
-          ctx.lineTo(cx + innerR * Math.cos(innerAngle) + mx * 3, cy + innerR * Math.sin(innerAngle) + my * 3);
-          ctx.strokeStyle = `rgba(0, 195, 245, ${hexAlpha * 0.5})`;
-          ctx.lineWidth = 0.3;
-          ctx.stroke();
-        }
       }
     };
 
@@ -348,12 +351,15 @@ export function StarfieldCanvas({ starCount = 200 }: { starCount?: number }) {
       }
     };
 
-    const loop = () => {
+    const loop = (now: number) => {
       if (!isVisible || !isTabActive) {
         animId = 0;
         return;
       }
-      renderFrame();
+      if (now - lastFrameTime >= 33) {
+        lastFrameTime = now;
+        renderFrame();
+      }
       animId = requestAnimationFrame(loop);
     };
 
@@ -363,6 +369,7 @@ export function StarfieldCanvas({ starCount = 200 }: { starCount?: number }) {
         return;
       }
       if (!animId && isVisible && isTabActive) {
+        lastFrameTime = 0;
         animId = requestAnimationFrame(loop);
       }
     };
@@ -398,8 +405,7 @@ export function StarfieldCanvas({ starCount = 200 }: { starCount?: number }) {
   return (
     <canvas
       ref={canvasRef}
-      className="absolute inset-0 w-full h-full pointer-events-none"
-      style={{ opacity: mounted && resolvedTheme === "light" ? 0.3 : 0.9 }}
+      className="absolute inset-0 w-full h-full pointer-events-none opacity-30 dark:opacity-90"
     />
   );
 }

@@ -19,13 +19,7 @@ export const metadata: Metadata = {
 
 export default function ImageEditorPage() {
   return (
-    <div className="min-h-screen keffiyeh-bg">
-      <div className="fixed inset-0 pointer-events-none -z-10">
-        <div className="absolute top-1/4 -left-20 w-96 h-96 rounded-full bg-quantum/4 blur-[120px]" />
-        <div className="absolute bottom-1/3 -right-20 w-80 h-80 rounded-full bg-nebula/4 blur-[120px]" />
-        <div className="absolute top-2/3 left-1/3 w-72 h-72 rounded-full bg-olive/3 blur-[100px]" />
-      </div>
-
+    <div className="min-h-screen celestial-bg">
       <div className="section-container py-4 sm:py-8 pb-10 sm:pb-16">
         <div className="mb-3 sm:mb-6">
           <div className="text-[10px] sm:text-xs font-mono text-quantum/60 tracking-widest uppercase mb-1 sm:mb-2">

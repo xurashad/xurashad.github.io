@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import {
-  Atom, Database, BookOpen, FileText, User, Mail,
+  Atom, Database, User, Mail,
   ArrowRight, ChevronDown, Zap, Star, Code2, Sparkles,
   GitFork, Infinity as InfinityIcon, Calendar,
 } from "lucide-react";
@@ -142,14 +142,14 @@ function AtomicOrbital() {
         />
       </motion.div>
 
-      {/* Orbital ring 4 — olive (keeping original) */}
+      {/* Orbital ring 4 — stardust blue */}
       <motion.div
         className="absolute inset-0 flex items-center justify-center"
         animate={{ rotate: -360 }}
         transition={{ duration: 50, repeat: Infinity, ease: "linear" }}
       >
         <div
-          className="absolute rounded-full border border-olive/12"
+          className="absolute rounded-full border border-sky-400/15"
           style={{ width: "95%", height: "55%", transform: "rotateX(65deg) rotateZ(-30deg)" }}
         />
       </motion.div>
@@ -232,22 +232,24 @@ function AtomicOrbital() {
         </motion.div>
       </motion.div>
 
-      {/* Nucleus core — enhanced with nebula gradient */}
+      {/* Nucleus core — enhanced with blue-to-violet nebula gradient */}
       <div className="absolute inset-0 flex items-center justify-center">
         <motion.div
-          className="w-14 h-14 rounded-full flex items-center justify-center"
+          className="absolute w-20 h-20 rounded-full pointer-events-none"
           style={{
-            background: "linear-gradient(135deg, rgba(0,195,245,0.8), rgba(147,51,234,0.6), rgba(107,143,39,0.4))",
+            background: "radial-gradient(circle, rgba(56,189,248,0.28) 0%, rgba(147,51,234,0.22) 52%, transparent 72%)",
           }}
-          animate={{
-            scale: [1, 1.08, 1],
-            boxShadow: [
-              "0 0 10px rgba(0,195,245,0.4), 0 0 20px rgba(147,51,234,0.2)",
-              "0 0 25px rgba(0,195,245,0.6), 0 0 45px rgba(147,51,234,0.35)",
-              "0 0 10px rgba(0,195,245,0.4), 0 0 20px rgba(147,51,234,0.2)",
-            ],
+          animate={{ scale: [0.95, 1.18, 0.95], opacity: [0.5, 0.85, 0.5] }}
+          transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
+        />
+        <motion.div
+          className="relative w-14 h-14 rounded-full flex items-center justify-center"
+          style={{
+            background: "linear-gradient(135deg, rgba(14,165,233,0.9), rgba(99,102,241,0.85), rgba(147,51,234,0.85))",
+            boxShadow: "0 0 22px rgba(56,189,248,0.45), 0 0 40px rgba(147,51,234,0.32)",
           }}
-          transition={{ duration: 3, repeat: Infinity }}
+          animate={{ scale: [1, 1.07, 1] }}
+          transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
         >
           <Atom size={26} className="text-white drop-shadow-lg" />
         </motion.div>
@@ -266,14 +268,11 @@ const STATS = [
 
 /* ─── Quick Links ─────────────────────────────────────────────────────────── */
 const QUICK_LINKS = [
-  { href: "/apps", icon: Atom, label: "Apps", color: "text-quantum", bg: "bg-quantum/10", border: "hover:border-quantum/40", desc: "Software & tools" },
-  { href: "/datasets", icon: Database, label: "Datasets", color: "text-nebula-300", bg: "bg-nebula/10", border: "hover:border-nebula/40", desc: "Research data nodes" },
-  { href: "/blog", icon: BookOpen, label: "Blog", color: "text-quantum", bg: "bg-quantum/10", border: "hover:border-quantum/40", desc: "Thoughts & theory" },
-  { href: "/documents", icon: FileText, label: "Documents", color: "text-aurora-400", bg: "bg-aurora/10", border: "hover:border-aurora/40", desc: "Papers & whitepapers" },
-  { href: "/art", icon: Star, label: "Art", color: "text-aurora-400", bg: "bg-aurora/10", border: "hover:border-aurora/40", desc: "Artsy stuff" },
-  { href: "/cv", icon: User, label: "CV", color: "text-olive-400", bg: "bg-olive/10", border: "hover:border-olive/40", desc: "Orbital career path" },
-  //  { href: "/palestine", icon: Globe, label: "Palestine", color: "text-olive-300", bg: "bg-olive/10", border: "hover:border-olive/50", desc: "Cultural tribute 🇵🇸" },
-  { href: "/contact", icon: Mail, label: "Contact", color: "text-stardust", bg: "bg-nebula/10", border: "hover:border-nebula/40", desc: "Quantum entanglement" },
+  { href: "/apps", icon: Atom, label: "Apps", color: "text-quantum", bg: "bg-quantum/10", border: "hover:border-quantum/40", desc: "Software & tools", subBadges: [] as string[] },
+  { href: "/resources", icon: Database, label: "Resources", color: "text-nebula-300", bg: "bg-nebula/10", border: "hover:border-nebula/40", desc: "Datasets & documents", subBadges: ["Datasets", "Documents"] },
+  { href: "/personal", icon: Sparkles, label: "Personal", color: "text-aurora-400", bg: "bg-aurora/10", border: "hover:border-aurora/40", desc: "Essays & AI art", subBadges: ["Blog", "Art"] },
+  { href: "/cv", icon: User, label: "CV", color: "text-sky-400", bg: "bg-sky-500/10", border: "hover:border-sky-400/40", desc: "Orbital career path", subBadges: [] as string[] },
+  { href: "/contact", icon: Mail, label: "Contact", color: "text-stardust", bg: "bg-nebula/10", border: "hover:border-nebula/40", desc: "Quantum entanglement", subBadges: [] as string[] },
 ];
 
 /* ─── Equations ───────────────────────────────────────────────────────────── */
@@ -652,33 +651,24 @@ export default function HomePage() {
       <section className="relative min-h-screen flex items-center celestial-bg overflow-hidden">
 
         {/* Starfield (bottom layer) */}
-        <StarfieldCanvas starCount={180} />
+        <StarfieldCanvas starCount={110} />
 
         {/* Canvas layers */}
         <motion.div
           className="absolute inset-0"
           style={{ y: heroY, opacity: heroOp }}
         >
-          <ParticleField count={80} />
+          <ParticleField count={42} />
           <WaveCanvas />
         </motion.div>
 
-        {/* Nebula color blobs — static GPU-accelerated ambient layers */}
+        {/* Zero-blur ambient hero spotlight */}
         <div
-          className="absolute top-1/4 -left-20 w-96 h-96 rounded-full blur-[100px] opacity-65 transform-gpu pointer-events-none"
-          style={{ background: "radial-gradient(circle, rgba(147,51,234,0.12), transparent 70%)" }}
-        />
-        <div
-          className="absolute bottom-1/4 -right-20 w-80 h-80 rounded-full blur-[100px] opacity-55 transform-gpu pointer-events-none"
-          style={{ background: "radial-gradient(circle, rgba(99,102,241,0.1), transparent 70%)" }}
-        />
-        <div
-          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[700px] rounded-full blur-[140px] transform-gpu pointer-events-none"
-          style={{ background: "radial-gradient(circle, rgba(0,195,245,0.06), rgba(147,51,234,0.04), transparent 60%)" }}
-        />
-        <div
-          className="absolute top-[10%] right-[30%] w-60 h-60 rounded-full blur-[90px] opacity-45 transform-gpu pointer-events-none"
-          style={{ background: "radial-gradient(circle, rgba(192,132,252,0.08), transparent 70%)" }}
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background:
+              "radial-gradient(ellipse 56% 52% at 50% 48%, rgba(56,189,248,0.06) 0%, rgba(99,102,241,0.05) 36%, rgba(147,51,234,0.03) 58%, transparent 75%)",
+          }}
         />
 
         {/* Floating cosmic elements */}
@@ -775,7 +765,7 @@ export default function HomePage() {
                     whileTap={{ scale: 0.97 }}
                     className="flex items-center gap-2 px-6 py-3 rounded-xl text-white font-semibold text-sm"
                     style={{
-                      background: "linear-gradient(135deg, #00c3f5 0%, #9333ea 50%, #6366f1 100%)",
+                      background: "linear-gradient(135deg, #0ea5e9 0%, #6366f1 50%, #9333ea 100%)",
                     }}
                   >
                     <Atom size={15} />
@@ -854,9 +844,10 @@ export default function HomePage() {
       {/* ═══════════════════════════════════════════════════════════════════
           STATS STRIP
       ═══════════════════════════════════════════════════════════════════ */}
-      <section className="py-14 border-y border-nebula/10 relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-r from-nebula/5 via-transparent to-quantum/5" />
-        <div className="absolute inset-0 aurora-gradient opacity-30" />
+      <section className="py-14 relative overflow-hidden">
+        <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-sky-400/35 to-transparent pointer-events-none" />
+        <div className="absolute bottom-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-nebula-400/35 to-transparent pointer-events-none" />
+        <div className="absolute inset-0 aurora-gradient opacity-65 pointer-events-none" />
         <div className="section-container relative z-10">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
             {STATS.map((s, i) => {
@@ -893,7 +884,6 @@ export default function HomePage() {
           QUICK LINKS GRID
       ═══════════════════════════════════════════════════════════════════ */}
       <section className="py-20 celestial-bg relative">
-        <StarfieldCanvas starCount={80} />
         <div className="section-container relative z-10">
           {/* Section header */}
           <motion.div
@@ -910,8 +900,8 @@ export default function HomePage() {
             </h2>
           </motion.div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-            {QUICK_LINKS.map(({ href, icon: Icon, label, color, bg, border, desc }, i) => (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+            {QUICK_LINKS.map(({ href, icon: Icon, label, color, bg, border, desc, subBadges }, i) => (
               <motion.div
                 key={href}
                 initial={{ opacity: 0, scale: 0.88 }}
@@ -919,7 +909,7 @@ export default function HomePage() {
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.07, type: "spring", stiffness: 260, damping: 20 }}
               >
-                <Link href={href}>
+                <Link href={href} className="block h-full">
                   <motion.div
                     whileHover={{
                       y: -6,
@@ -927,14 +917,26 @@ export default function HomePage() {
                       boxShadow: "0 0 25px rgba(147,51,234,0.12), 0 0 40px rgba(0,195,245,0.08)",
                     }}
                     whileTap={{ scale: 0.97 }}
-                    className={`glass-card p-6 cursor-pointer group border border-white/5 ${border} transition-all duration-300`}
+                    className={`glass-card p-6 h-full flex flex-col cursor-pointer group border border-white/5 ${border} transition-all duration-300`}
                   >
                     <div className={`w-10 h-10 rounded-xl ${bg} border border-transparent group-hover:border-current flex items-center justify-center mb-4 transition-all duration-300 group-hover:scale-110`}>
                       <Icon size={20} className={color} />
                     </div>
                     <h3 className="font-semibold text-sm mb-1">{label}</h3>
-                    <p className="text-xs text-foreground/35 leading-relaxed">{desc}</p>
-                    <div className="mt-4 flex items-center gap-1 text-xs text-foreground/25 group-hover:text-nebula-300 transition-colors duration-200">
+                    <p className="text-xs text-foreground/45 leading-relaxed">{desc}</p>
+                    {subBadges.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 mt-3">
+                        {subBadges.map((sub) => (
+                          <span
+                            key={sub}
+                            className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-foreground/[0.04] dark:bg-white/5 border border-foreground/10 dark:border-white/10 text-foreground/55"
+                          >
+                            {sub}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    <div className="mt-auto pt-4 flex items-center gap-1 text-xs text-foreground/30 group-hover:text-nebula-300 transition-colors duration-200">
                       <span>Open</span>
                       <ArrowRight size={10} className="group-hover:translate-x-1 transition-transform duration-200" />
                     </div>
@@ -950,21 +952,14 @@ export default function HomePage() {
           ABOUT + QUANTUM CARD
       ═══════════════════════════════════════════════════════════════════ */}
       <section className="py-24 relative overflow-hidden">
-        {/* Subtle cosmic background elements */}
-        <div className="absolute inset-0 pointer-events-none">
-          <motion.div
-            className="absolute top-10 right-10 w-64 h-64 rounded-full blur-[80px]"
-            style={{ background: "radial-gradient(circle, rgba(147,51,234,0.06), transparent 70%)" }}
-            animate={{ scale: [1, 1.1, 1] }}
-            transition={{ duration: 10, repeat: Infinity }}
-          />
-          <motion.div
-            className="absolute bottom-10 left-10 w-48 h-48 rounded-full blur-[60px]"
-            style={{ background: "radial-gradient(circle, rgba(0,195,245,0.05), transparent 70%)" }}
-            animate={{ scale: [1, 1.15, 1] }}
-            transition={{ duration: 8, repeat: Infinity, delay: 3 }}
-          />
-        </div>
+        {/* Lightweight zero-blur radial accents */}
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background:
+              "radial-gradient(circle 280px at 88% 18%, rgba(147,51,234,0.08), transparent 72%), radial-gradient(circle 240px at 12% 84%, rgba(56,189,248,0.07), transparent 72%)",
+          }}
+        />
 
         <FloatingCosmicElements />
 

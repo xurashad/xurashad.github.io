@@ -395,13 +395,7 @@ export function FeynmanApp() {
   }, [handleDelete, handleDuplicate, handleReverse, handleUndo, handleRedo, selection.particles.size]);
 
   return (
-    <div className="min-h-screen keffiyeh-bg flex flex-col justify-between">
-      {/* Background ambient lighting */}
-      <div className="fixed inset-0 pointer-events-none -z-10">
-        <div className="absolute top-1/4 -left-20 w-96 h-96 rounded-full bg-quantum/4 blur-[120px]" />
-        <div className="absolute bottom-1/3 -right-20 w-80 h-80 rounded-full bg-olive/5 blur-[120px]" />
-      </div>
-
+    <div className="min-h-screen celestial-bg flex flex-col justify-between">
       <div className="section-container pt-1 pb-4 flex-1 flex flex-col min-h-0">
         {/* Header & Feature Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 mb-2.5">

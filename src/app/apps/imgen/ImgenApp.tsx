@@ -488,13 +488,7 @@ export default function ImgenApp() {
   const megapixels = ((dims.w * dims.h) / 1e6).toFixed(1);
 
   return (
-    <div className="af-root min-h-screen keffiyeh-bg">
-      {/* Background ambient glows */}
-      <div className="fixed inset-0 pointer-events-none -z-10">
-        <div className="absolute top-1/4 -left-20 w-96 h-96 rounded-full bg-quantum/4 blur-[120px]" />
-        <div className="absolute bottom-1/3 -right-20 w-80 h-80 rounded-full bg-olive/5 blur-[120px]" />
-      </div>
-
+    <div className="af-root min-h-screen celestial-bg">
       <div className="section-container pt-8 pb-32">
         {/* Back Link */}
         <Link

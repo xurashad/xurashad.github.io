@@ -2,11 +2,12 @@
 
 import { motion, AnimatePresence } from "framer-motion";
 import { useState } from "react";
+import Link from "next/link";
 import {
   Atom, Hash, FlaskConical,
   Download, ExternalLink, Search,
   LayoutGrid, Table2, Code2,
-  FileJson, Eye, Star,
+  FileJson, Eye, Star, ArrowLeft,
 } from "lucide-react";
 import { WaveDivider } from "@/components/ui";
 
@@ -354,14 +355,7 @@ export default function DatasetsPage() {
   const totalRecordsLabel = "1M+ data points";
 
   return (
-    <div className="min-h-screen keffiyeh-bg">
-      {/* Background glows */}
-      <div className="fixed inset-0 pointer-events-none -z-10">
-        <div className="absolute top-1/3 left-1/4 w-96 h-96 rounded-full bg-quantum/3 blur-[120px]" />
-        <div className="absolute bottom-1/4 right-1/4 w-80 h-80 rounded-full bg-olive/4 blur-[120px]" />
-        <div className="absolute top-2/3 left-2/3 w-64 h-64 rounded-full bg-crimson/3 blur-[100px]" />
-      </div>
-
+    <div className="min-h-screen celestial-bg">
       <div className="section-container py-16 pb-32">
 
         {/* ── Header ───────────────────────────────────────────────────── */}
@@ -371,6 +365,13 @@ export default function DatasetsPage() {
           transition={{ duration: 0.7 }}
           className="mb-12"
         >
+          <Link
+            href="/resources"
+            className="inline-flex items-center gap-1.5 text-xs font-mono text-foreground/50 hover:text-quantum transition-colors mb-4 group"
+          >
+            <ArrowLeft size={13} className="group-hover:-translate-x-0.5 transition-transform" />
+            Back to Resources
+          </Link>
           <div className="text-xs font-mono text-quantum/55 tracking-widest uppercase mb-3">
             // Open Research Data
           </div>

@@ -6,15 +6,32 @@ import Link from "next/link";
 import Image from "next/image";
 import { GitFork, Link2, Mail } from "lucide-react";
 
-const FOOTER_LINKS = [
+interface FooterNavItem {
+  href: string;
+  label: string;
+  children?: { href: string; label: string }[];
+}
+
+const FOOTER_LINKS: FooterNavItem[] = [
   { href: "/", label: "Home" },
   { href: "/apps", label: "Apps" },
-  { href: "/datasets", label: "Datasets" },
-  { href: "/blog", label: "Blog" },
-  { href: "/documents", label: "Documents" },
-  { href: "/art", label: "Art" },
+  {
+    href: "/resources",
+    label: "Resources",
+    children: [
+      { href: "/datasets", label: "Datasets" },
+      { href: "/documents", label: "Documents" },
+    ],
+  },
+  {
+    href: "/personal",
+    label: "Personal",
+    children: [
+      { href: "/blog", label: "Blog" },
+      { href: "/art", label: "Art" },
+    ],
+  },
   { href: "/cv", label: "CV" },
-  // { href: "/palestine", label: "Palestine" },
   { href: "/contact", label: "Contact" },
 ];
 
@@ -35,10 +52,10 @@ export function Footer() {
     return null;
 
   return (
-    <footer className="relative border-t border-white/5 dark:border-white/5">
-      {/* Keffiyeh pattern strip */}
+    <footer className="relative border-t border-foreground/10 dark:border-white/8 bg-background/35 backdrop-blur-sm">
+      {/* Blue-to-violet luminous hairline divider */}
+      <div className="h-px w-full bg-gradient-to-r from-transparent via-sky-400/35 to-transparent" />
       <div className="h-px w-full bg-gradient-to-r from-transparent via-nebula/40 to-transparent" />
-      <div className="h-px w-full bg-gradient-to-r from-transparent via-quantum/20 to-transparent" />
 
       <div className="celestial-bg">
         <div className="section-container py-16">
@@ -71,7 +88,7 @@ export function Footer() {
 
             {/* Navigation */}
             <div>
-              <h4 className="text-sm font-semibold uppercase tracking-widest text-foreground/40 mb-4 pb-3 border-b border-white/10">
+              <h4 className="text-sm font-semibold uppercase tracking-widest text-foreground/45 mb-4 pb-3 border-b border-foreground/10 dark:border-white/10">
                 Navigation
               </h4>
               <ul className="space-y-2">
@@ -79,10 +96,24 @@ export function Footer() {
                   <li key={link.href}>
                     <Link
                       href={link.href}
-                      className="text-sm text-foreground/60 hover:text-nebula-300 transition-colors duration-200"
+                      className="text-sm text-foreground/65 hover:text-nebula-300 transition-colors duration-200 font-medium"
                     >
                       {link.label}
                     </Link>
+                    {link.children && (
+                      <ul className="mt-1.5 ml-3 pl-3 border-l border-foreground/10 dark:border-white/10 space-y-1">
+                        {link.children.map((child) => (
+                          <li key={child.href}>
+                            <Link
+                              href={child.href}
+                              className="text-xs text-foreground/50 hover:text-quantum transition-colors duration-200"
+                            >
+                              {child.label}
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -90,7 +121,7 @@ export function Footer() {
 
             {/* Socials */}
             <div>
-              <h4 className="text-sm font-semibold uppercase tracking-widest text-foreground/40 mb-4 pb-3 border-b border-white/10">
+              <h4 className="text-sm font-semibold uppercase tracking-widest text-foreground/45 mb-4 pb-3 border-b border-foreground/10 dark:border-white/10">
                 Connect
               </h4>
               <div className="flex flex-col gap-3">
@@ -113,7 +144,7 @@ export function Footer() {
           </div>
 
           {/* Bottom bar */}
-          <div className="mt-12 pt-6 border-t border-white/5 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="mt-12 pt-6 border-t border-foreground/10 dark:border-white/8 flex flex-col sm:flex-row items-center justify-between gap-4">
             <p className="text-xs text-foreground/30 font-mono">
               © {new Date().getFullYear()} Rashad Hamidi. Built with ⚛️ & 🌿
             </p>

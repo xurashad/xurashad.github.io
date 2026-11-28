@@ -30,8 +30,8 @@ export function ThemeToggle() {
         relative w-10 h-10 rounded-full flex items-center justify-center
         transition-all duration-300 overflow-hidden
         ${isDark
-          ? "bg-cosmos-800 border border-quantum/30 text-quantum hover:border-quantum/60"
-          : "bg-white border border-olive/30 text-olive-600 hover:border-olive/60"
+          ? "bg-cosmos-800/80 border border-aurora/35 text-quantum shadow-[0_0_16px_rgba(99,102,241,0.22)] hover:border-nebula-400/60"
+          : "bg-white/85 border border-aurora/25 text-aurora-600 shadow-[0_2px_12px_rgba(79,70,229,0.10)] hover:border-nebula/50"
         }
       `}
       aria-label="Toggle theme"

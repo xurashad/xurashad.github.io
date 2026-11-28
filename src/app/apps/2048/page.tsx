@@ -18,13 +18,7 @@ export const metadata: Metadata = {
 
 export default function Page2048() {
   return (
-    <div className="min-h-screen keffiyeh-bg">
-      <div className="fixed inset-0 pointer-events-none -z-10">
-        <div className="absolute top-1/4 -left-24 w-96 h-96 rounded-full bg-violet-900/20 blur-[130px]" />
-        <div className="absolute bottom-1/3 -right-24 w-80 h-80 rounded-full bg-fuchsia-900/15 blur-[120px]" />
-        <div className="absolute top-2/3 left-1/3 w-72 h-72 rounded-full bg-cyan-900/12 blur-[110px]" />
-      </div>
-
+    <div className="min-h-screen celestial-bg">
       <div className="section-container pt-6 sm:pt-8 pb-20 flex flex-col items-center">
         {/* Editorial Header */}
         <div className="w-full max-w-[920px] mb-6 flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-quantum/15 pb-4">

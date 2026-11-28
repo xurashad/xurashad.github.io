@@ -7,6 +7,7 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { KitsuneLoader } from "@/components/KitsuneLoader";
 import { CustomCursor } from "@/components/CustomCursor";
+import { CosmicBackdrop } from "@/components/CosmicBackdrop";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -89,6 +90,7 @@ export default function RootLayout({
           `}
         </Script>
         <ThemeProvider>
+          <CosmicBackdrop />
           <CustomCursor />
           <Navbar />
           <KitsuneLoader />

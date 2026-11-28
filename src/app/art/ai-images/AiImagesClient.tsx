@@ -406,13 +406,7 @@ export default function AiImagesClient() {
   const hasFilters = search || selectedTags.size > 0 || selectedModel;
 
   return (
-    <div className="min-h-screen keffiyeh-bg">
-      {/* Background glows */}
-      <div className="fixed inset-0 pointer-events-none -z-10">
-        <div className="absolute top-1/4 left-1/3 w-96 h-96 rounded-full bg-quantum/3 blur-[120px]" />
-        <div className="absolute bottom-1/4 right-1/3 w-72 h-72 rounded-full bg-olive/4 blur-[100px]" />
-      </div>
-
+    <div className="min-h-screen celestial-bg">
       <div className="section-container py-16 pb-32">
         {/* Header */}
         <motion.div

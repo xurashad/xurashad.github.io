@@ -21,13 +21,7 @@ export const metadata: Metadata = {
 
 export default function ChessPage() {
   return (
-    <div className="min-h-screen keffiyeh-bg">
-      <div className="fixed inset-0 pointer-events-none -z-10">
-        <div className="absolute top-1/4 -left-24 w-[500px] h-[500px] rounded-full bg-violet-900/20 blur-[140px]" />
-        <div className="absolute bottom-1/4 -right-24 w-96 h-96 rounded-full bg-cyan-900/15 blur-[130px]" />
-        <div className="absolute top-2/3 left-1/3 w-64 h-64 rounded-full bg-fuchsia-900/10 blur-[100px]" />
-      </div>
-
+    <div className="min-h-screen celestial-bg">
       <div className="section-container pt-6 sm:pt-8 pb-16">
         {/* Header */}
         <div className="mb-6 flex flex-col md:flex-row md:items-end justify-between gap-3 border-b border-quantum/15 pb-4">

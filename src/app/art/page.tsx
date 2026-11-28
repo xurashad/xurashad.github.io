@@ -3,7 +3,7 @@
 import { motion } from "framer-motion";
 import Link from "next/link";
 import Image from "next/image";
-import { ImageIcon, Music, ArrowRight, Sparkles } from "lucide-react";
+import { ImageIcon, Music, ArrowLeft, ArrowRight, Sparkles } from "lucide-react";
 import { IMAGE_POSTS } from "./ai-images/data";
 import { MUSIC_TRACKS } from "./ai-music/data";
 
@@ -51,13 +51,7 @@ const ACCENT_STYLES = {
 
 export default function ArtPage() {
   return (
-    <div className="min-h-screen keffiyeh-bg">
-      {/* Background glows */}
-      <div className="fixed inset-0 pointer-events-none -z-10">
-        <div className="absolute top-1/4 left-1/4 w-96 h-96 rounded-full bg-quantum/3 blur-[120px]" />
-        <div className="absolute bottom-1/3 right-1/4 w-72 h-72 rounded-full bg-crimson/4 blur-[100px]" />
-      </div>
-
+    <div className="min-h-screen celestial-bg">
       <div className="section-container py-16 pb-32">
         {/* Header */}
         <motion.div
@@ -66,6 +60,13 @@ export default function ArtPage() {
           transition={{ duration: 0.7 }}
           className="mb-16"
         >
+          <Link
+            href="/personal"
+            className="inline-flex items-center gap-1.5 text-xs font-mono text-foreground/50 hover:text-quantum transition-colors mb-4 group"
+          >
+            <ArrowLeft size={13} className="group-hover:-translate-x-0.5 transition-transform" />
+            Back to Personal
+          </Link>
           <div className="text-xs font-mono text-quantum/55 tracking-widest uppercase mb-3">
             // Creative Gallery
           </div>

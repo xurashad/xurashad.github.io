@@ -22,13 +22,7 @@ export const metadata: Metadata = {
 
 export default function PeriodicTablePage() {
   return (
-    <div className="min-h-screen keffiyeh-bg">
-      <div className="fixed inset-0 pointer-events-none -z-10">
-        <div className="absolute top-1/4 -left-20 w-96 h-96 rounded-full bg-quantum/4 blur-[120px]" />
-        <div className="absolute top-1/2 right-0 w-80 h-80 rounded-full bg-violet-900/15 blur-[120px]" />
-        <div className="absolute bottom-1/4 left-1/3 w-64 h-64 rounded-full bg-emerald-900/10 blur-[100px]" />
-      </div>
-
+    <div className="min-h-screen celestial-bg">
       <div className="section-container py-16 pb-32">
         {/* Header */}
         <div className="mb-8">

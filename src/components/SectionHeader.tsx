@@ -17,7 +17,7 @@ export function SectionHeader({ eyebrow, title, accent, subtitle }: SectionHeade
       transition={{ duration: 0.6 }}
       className="mb-12"
     >
-      <div className="text-xs font-mono text-quantum/55 tracking-widest uppercase mb-3">
+      <div className="text-xs font-mono text-aurora-500/80 dark:text-quantum/70 tracking-widest uppercase mb-3">
         {eyebrow}
       </div>
       <h1 className="text-4xl sm:text-5xl font-serif font-bold leading-tight mb-4">
@@ -31,7 +31,7 @@ export function SectionHeader({ eyebrow, title, accent, subtitle }: SectionHeade
         )}
       </h1>
       {subtitle && (
-        <p className="text-foreground/50 max-w-2xl leading-relaxed">{subtitle}</p>
+        <p className="text-foreground/60 dark:text-foreground/55 max-w-2xl leading-relaxed">{subtitle}</p>
       )}
     </motion.div>
   );

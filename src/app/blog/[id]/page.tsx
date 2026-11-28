@@ -185,13 +185,7 @@ export default async function BlogPostPage({ params }: PageProps) {
         : "bg-crimson/10";
 
   return (
-    <article className="min-h-screen keffiyeh-bg">
-      {/* Ambient background glows */}
-      <div className="fixed inset-0 pointer-events-none -z-10">
-        <div className="absolute top-1/4 left-1/4 w-96 h-96 rounded-full bg-quantum/4 blur-[140px]" />
-        <div className="absolute bottom-1/3 right-1/4 w-96 h-96 rounded-full bg-olive/4 blur-[130px]" />
-      </div>
-
+    <article className="min-h-screen celestial-bg">
       <div className="section-container py-16 pb-32 max-w-4xl">
         {/* Back navigation */}
         <div className="mb-10">

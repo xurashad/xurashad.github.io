@@ -1,27 +1,101 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence, useScroll, useSpring, type Variants } from "framer-motion";
-import { Menu, X, Search } from "lucide-react";
+import {
+  Menu,
+  X,
+  Search,
+  ChevronDown,
+  Database,
+  FileText,
+  BookOpen,
+  Sparkles,
+  ArrowRight,
+  type LucideIcon,
+} from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
-import { MusicToggle, pauseAmbientMusic } from "./MusicToggle";
+import { pauseAmbientMusic, MusicToggle } from "./MusicToggle";
 import { KitsuneToggle } from "./KitsuneToggle";
 import { CommandPalette } from "./CommandPalette";
 
-const NAV_LINKS = [
+interface NavChild {
+  href: string;
+  label: string;
+  desc: string;
+  icon: LucideIcon;
+  matchPrefixes: string[];
+}
+
+interface NavItem {
+  href: string;
+  label: string;
+  emoji: string;
+  matchPrefixes?: string[];
+  children?: NavChild[];
+}
+
+const NAV_LINKS: NavItem[] = [
   { href: "/", label: "Home", emoji: "⚛️" },
-  { href: "/apps", label: "Apps", emoji: "🚀" },
-  { href: "/datasets", label: "Datasets", emoji: "📡" },
-  { href: "/blog", label: "Blog", emoji: "🌊" },
-  { href: "/documents", label: "Documents", emoji: "📁" },
-  { href: "/art", label: "Art", emoji: "🎨" },
-  { href: "/cv", label: "CV", emoji: "🛸" },
-  //  { href: "/palestine", label: "Palestine", emoji: "🌿" },
-  { href: "/contact", label: "Contact", emoji: "✉️" },
+  { href: "/apps", label: "Apps", emoji: "🚀", matchPrefixes: ["/apps"] },
+  {
+    href: "/resources",
+    label: "Resources",
+    emoji: "📡",
+    matchPrefixes: ["/resources", "/datasets", "/documents"],
+    children: [
+      {
+        href: "/datasets",
+        label: "Datasets",
+        desc: "Open research data nodes",
+        icon: Database,
+        matchPrefixes: ["/datasets"],
+      },
+      {
+        href: "/documents",
+        label: "Documents",
+        desc: "Mathematica notebooks & PDFs",
+        icon: FileText,
+        matchPrefixes: ["/documents"],
+      },
+    ],
+  },
+  {
+    href: "/personal",
+    label: "Personal",
+    emoji: "✨",
+    matchPrefixes: ["/personal", "/blog", "/art"],
+    children: [
+      {
+        href: "/blog",
+        label: "Blog",
+        desc: "Longform essays & physics notes",
+        icon: BookOpen,
+        matchPrefixes: ["/blog"],
+      },
+      {
+        href: "/art",
+        label: "Art",
+        desc: "AI image & music galleries",
+        icon: Sparkles,
+        matchPrefixes: ["/art"],
+      },
+    ],
+  },
+  { href: "/cv", label: "CV", emoji: "🛸", matchPrefixes: ["/cv"] },
+  { href: "/contact", label: "Contact", emoji: "✉️", matchPrefixes: ["/contact"] },
 ];
+
+function isPathMatching(pathname: string | null, href: string, prefixes?: string[]): boolean {
+  if (!pathname) return false;
+  if (href === "/") return pathname === "/";
+  if (pathname === href) return true;
+  if (!prefixes) return false;
+  return prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+}
 
 const menuVariants: Variants = {
   hidden: {
@@ -56,6 +130,10 @@ export function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+  const [mobileExpanded, setMobileExpanded] = useState<Record<string, boolean>>({});
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const navContainerRef = useRef<HTMLDivElement>(null);
 
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, {
@@ -78,24 +156,52 @@ export function Navbar() {
     }
   }, [isBuilderEditor]);
 
-  // Global Cmd+K / Ctrl+K shortcut
+  // Global Cmd+K / Ctrl+K shortcut & Escape / outside click to close dropdown
   useEffect(() => {
     if (isBuilderEditor) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setPaletteOpen((prev) => !prev);
+      } else if (e.key === "Escape") {
+        setOpenDropdown(null);
+      }
+    };
+    const onPointerDown = (e: MouseEvent) => {
+      if (navContainerRef.current && !navContainerRef.current.contains(e.target as Node)) {
+        setOpenDropdown(null);
       }
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener("mousedown", onPointerDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("mousedown", onPointerDown);
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    };
   }, [isBuilderEditor]);
+
+  const handleGroupEnter = (href: string) => {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    setOpenDropdown(href);
+  };
+
+  const handleGroupLeave = () => {
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = setTimeout(() => {
+      setOpenDropdown(null);
+    }, 120);
+  };
 
   if (isBuilderEditor) return null;
 
   return (
     <>
       <motion.nav
+        ref={navContainerRef}
         initial={{ y: -80, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.6, ease: [0.34, 1.56, 0.64, 1] }}
@@ -108,20 +214,21 @@ export function Navbar() {
           <div className="flex items-center justify-between">
 
             {/* Logo */}
-            <Link href="/" className="flex items-center gap-2 group">
+            <Link href="/" className="flex items-center gap-2 group" onClick={() => setOpenDropdown(null)}>
               <motion.div
                 className="relative w-9 h-9 rounded-lg overflow-hidden"
                 whileHover={{ scale: 1.1 }}
                 transition={{ type: "spring", stiffness: 260, damping: 20 }}
               >
                 <Image src="/images/logo.png" alt="Logo" width={36} height={36} className="object-contain" />
-                <span className="absolute inset-0 rounded-lg bg-gradient-to-br from-quantum via-nebula to-olive opacity-0 group-hover:opacity-25 blur-md transition-opacity duration-300" />
+                <span className="absolute inset-0 rounded-lg bg-gradient-to-br from-sky-400 via-aurora-400 to-nebula-400 opacity-0 group-hover:opacity-25 blur-md transition-opacity duration-300" />
               </motion.div>
               <div className="flex flex-col leading-none">
-                <span className="font-serif font-bold text-base bg-gradient-to-r from-quantum via-nebula to-olive bg-clip-text text-transparent">
+                <span className="font-serif font-bold text-base bg-gradient-to-r from-sky-400 via-aurora-400 to-nebula-300 bg-clip-text text-transparent">
                   Rashad Hamidi
                 </span>
-                <span className="font-serif font-bold text-base bg-gradient-to-r from-quantum via-nebula-300 to-olive bg-clip-text text-transparent"
+                <span
+                  className="font-serif font-bold text-base bg-gradient-to-r from-sky-400 via-aurora-400 to-nebula-300 bg-clip-text text-transparent"
                   style={{
                     fontFamily: '"DecoTypeThuluth", serif',
                     lineHeight: 1.6,
@@ -134,33 +241,148 @@ export function Navbar() {
               </div>
             </Link>
 
-            {/* Desktop Navigation */}
+            {/* Desktop Navigation (6 main items + dropdown sublists) */}
             <div className="hidden lg:flex items-center gap-1">
               {NAV_LINKS.map((link) => {
-                const isActive = pathname === link.href;
+                const isActive = isPathMatching(pathname, link.href, link.matchPrefixes);
+                const hasChildren = Boolean(link.children && link.children.length > 0);
+                const isDropdownOpen = hasChildren && openDropdown === link.href;
+
+                if (!hasChildren) {
+                  return (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      onClick={() => setOpenDropdown(null)}
+                      className={`
+                        nav-link relative px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200
+                        ${isActive
+                          ? "text-quantum bg-aurora/10"
+                          : "text-foreground/70 hover:text-foreground hover:bg-foreground/[0.04] dark:hover:bg-white/5"
+                        }
+                      `}
+                    >
+                      {link.label}
+                      {isActive && (
+                        <motion.div
+                          layoutId="nav-indicator"
+                          className="absolute bottom-0 left-1/2 -translate-x-1/2 w-5 h-0.5 bg-gradient-to-r from-sky-400 via-aurora-400 to-nebula-400 rounded-full"
+                          transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                        />
+                      )}
+                    </Link>
+                  );
+                }
+
                 return (
-                  <Link
+                  <div
                     key={link.href}
-                    href={link.href}
-                    className={`
-                      nav-link relative px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200
-                      ${isActive
-                        ? "text-quantum bg-nebula/8"
-                        : "text-foreground/70 hover:text-foreground hover:bg-white/5 dark:hover:bg-white/5"
-                      }
-                      ${link.href === "/palestine" ? "text-olive-400 hover:text-olive-300" : ""}
-                    `}
+                    className="relative"
+                    onMouseEnter={() => handleGroupEnter(link.href)}
+                    onMouseLeave={handleGroupLeave}
                   >
-                    <span className={isActive ? "" : "hidden sm:hidden"}>{link.emoji}</span>
-                    {link.label}
-                    {isActive && (
-                      <motion.div
-                        layoutId="nav-indicator"
-                        className="absolute bottom-0 left-1/2 -translate-x-1/2 w-4 h-0.5 bg-gradient-to-r from-quantum via-nebula to-olive rounded-full"
-                        transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                      />
-                    )}
-                  </Link>
+                    <div
+                      className={`
+                        nav-link relative inline-flex items-center rounded-lg text-sm font-medium transition-all duration-200
+                        ${isActive
+                          ? "text-quantum bg-aurora/10"
+                          : "text-foreground/70 hover:text-foreground hover:bg-foreground/[0.04] dark:hover:bg-white/5"
+                        }
+                      `}
+                    >
+                      <Link
+                        href={link.href}
+                        onClick={() => setOpenDropdown(null)}
+                        className="pl-3 pr-1 py-2"
+                      >
+                        {link.label}
+                      </Link>
+                      <button
+                        type="button"
+                        aria-label={`Toggle ${link.label} submenu`}
+                        aria-haspopup="menu"
+                        aria-expanded={isDropdownOpen}
+                        onClick={() =>
+                          setOpenDropdown((prev) => (prev === link.href ? null : link.href))
+                        }
+                        className="pr-2.5 pl-0.5 py-2 text-current opacity-70 hover:opacity-100 cursor-pointer"
+                      >
+                        <ChevronDown
+                          size={13}
+                          className={`transition-transform duration-200 ${isDropdownOpen ? "rotate-180" : ""}`}
+                        />
+                      </button>
+                      {isActive && (
+                        <motion.div
+                          layoutId="nav-indicator"
+                          className="absolute bottom-0 left-1/2 -translate-x-1/2 w-5 h-0.5 bg-gradient-to-r from-sky-400 via-aurora-400 to-nebula-400 rounded-full"
+                          transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                        />
+                      )}
+                    </div>
+
+                    {/* Dropdown sublist */}
+                    <AnimatePresence>
+                      {isDropdownOpen && link.children && (
+                        <motion.div
+                          initial={{ opacity: 0, y: 6, scale: 0.97 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{ opacity: 0, y: 6, scale: 0.97 }}
+                          transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                          role="menu"
+                          className="absolute left-0 top-full pt-2 w-64 z-50"
+                        >
+                          <div className="glass-card border border-foreground/10 dark:border-white/12 p-2 shadow-2xl space-y-1">
+                            <Link
+                              href={link.href}
+                              role="menuitem"
+                              onClick={() => setOpenDropdown(null)}
+                              className="flex items-center justify-between px-3 py-1.5 rounded-lg text-[11px] font-mono uppercase tracking-wider text-foreground/50 hover:text-quantum hover:bg-foreground/[0.04] dark:hover:bg-white/5 transition-colors"
+                            >
+                              <span>All {link.label}</span>
+                              <ArrowRight size={11} />
+                            </Link>
+                            <div className="h-px bg-foreground/10 dark:bg-white/10 my-1" />
+                            {link.children.map((child) => {
+                              const ChildIcon = child.icon;
+                              const childActive = isPathMatching(pathname, child.href, child.matchPrefixes);
+                              return (
+                                <Link
+                                  key={child.href}
+                                  href={child.href}
+                                  role="menuitem"
+                                  onClick={() => setOpenDropdown(null)}
+                                  className={`flex items-start gap-3 px-3 py-2.5 rounded-xl transition-colors ${
+                                    childActive
+                                      ? "bg-aurora/12 text-quantum border border-aurora/25"
+                                      : "hover:bg-foreground/[0.04] dark:hover:bg-white/5 border border-transparent"
+                                  }`}
+                                >
+                                  <span
+                                    className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5 ${
+                                      childActive
+                                        ? "bg-quantum/15 text-quantum"
+                                        : "bg-foreground/[0.05] dark:bg-white/5 text-foreground/65"
+                                    }`}
+                                  >
+                                    <ChildIcon size={15} />
+                                  </span>
+                                  <span className="min-w-0">
+                                    <span className="block text-sm font-medium text-foreground/90">
+                                      {child.label}
+                                    </span>
+                                    <span className="block text-[11px] text-foreground/50 leading-snug">
+                                      {child.desc}
+                                    </span>
+                                  </span>
+                                </Link>
+                              );
+                            })}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
                 );
               })}
             </div>
@@ -174,11 +396,11 @@ export function Navbar() {
                 onClick={() => setPaletteOpen(true)}
                 aria-label="Open quick search (Ctrl+K)"
                 title="Quick Search (Ctrl+K / ⌘K)"
-                className="h-10 px-2.5 sm:px-3 rounded-full glass border border-white/10 hover:border-quantum/40 flex items-center gap-2 text-foreground/65 hover:text-quantum transition-colors cursor-pointer"
+                className="h-10 px-2.5 sm:px-3 rounded-full glass border border-foreground/10 dark:border-white/10 hover:border-quantum/40 flex items-center gap-2 text-foreground/65 hover:text-quantum transition-colors cursor-pointer"
               >
                 <Search size={15} />
                 <span className="hidden sm:inline text-xs font-mono text-foreground/45">Search</span>
-                <kbd className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-[10px] font-mono text-foreground/45">
+                <kbd className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded bg-foreground/[0.05] dark:bg-white/5 border border-foreground/10 dark:border-white/10 text-[10px] font-mono text-foreground/45">
                   ⌘K
                 </kbd>
               </motion.button>
@@ -234,40 +456,85 @@ export function Navbar() {
               >
                 <div className="pt-4 pb-2 space-y-1">
                   {NAV_LINKS.map((link) => {
-                    const isActive = pathname === link.href;
+                    const isActive = isPathMatching(pathname, link.href, link.matchPrefixes);
+                    const hasChildren = Boolean(link.children && link.children.length > 0);
+                    const isExpanded = mobileExpanded[link.href] ?? isActive;
+
                     return (
                       <motion.div key={link.href} variants={itemVariants}>
-                        <Link
-                          href={link.href}
-                          onClick={() => setIsOpen(false)}
+                        <div
                           className={`
-                            flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200
+                            flex items-center rounded-xl text-sm font-medium transition-all duration-200
                             ${isActive
-                              ? "bg-nebula/8 text-quantum border border-nebula/20"
-                              : "text-foreground/70 hover:text-foreground hover:bg-white/5 dark:hover:bg-white/5"
+                              ? "bg-aurora/10 text-quantum border border-aurora/25"
+                              : "text-foreground/70 hover:text-foreground hover:bg-foreground/[0.04] dark:hover:bg-white/5"
                             }
-                            ${link.href === "/palestine" ? "hover:border-l-2 hover:border-olive-500" : ""}
                           `}
                         >
-                          <span className="text-lg w-7 text-center">{link.emoji}</span>
-                          <span>{link.label}</span>
-                          {isActive && (
-                            <motion.div
-                              layoutId="mobile-indicator"
-                              className="ml-auto w-1.5 h-1.5 rounded-full bg-quantum"
-                            />
+                          <Link
+                            href={link.href}
+                            onClick={() => setIsOpen(false)}
+                            className="flex-1 flex items-center gap-3 px-4 py-3"
+                          >
+                            <span className="text-lg w-7 text-center">{link.emoji}</span>
+                            <span>{link.label}</span>
+                          </Link>
+
+                          {hasChildren && (
+                            <button
+                              type="button"
+                              aria-label={`Expand ${link.label} sublist`}
+                              aria-expanded={isExpanded}
+                              onClick={() =>
+                                setMobileExpanded((prev) => ({
+                                  ...prev,
+                                  [link.href]: !(prev[link.href] ?? isActive),
+                                }))
+                              }
+                              className="px-4 py-3 text-foreground/60 hover:text-foreground cursor-pointer"
+                            >
+                              <ChevronDown
+                                size={16}
+                                className={`transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`}
+                              />
+                            </button>
                           )}
-                        </Link>
+                        </div>
+
+                        {/* Mobile indented sublist */}
+                        {hasChildren && isExpanded && link.children && (
+                          <div className="mt-1 ml-6 pl-3 border-l border-foreground/10 dark:border-white/10 space-y-1">
+                            {link.children.map((child) => {
+                              const ChildIcon = child.icon;
+                              const childActive = isPathMatching(pathname, child.href, child.matchPrefixes);
+                              return (
+                                <Link
+                                  key={child.href}
+                                  href={child.href}
+                                  onClick={() => setIsOpen(false)}
+                                  className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors ${
+                                    childActive
+                                      ? "text-quantum bg-quantum/10"
+                                      : "text-foreground/65 hover:text-foreground hover:bg-foreground/[0.04] dark:hover:bg-white/5"
+                                  }`}
+                                >
+                                  <ChildIcon size={14} />
+                                  <span>{child.label}</span>
+                                </Link>
+                              );
+                            })}
+                          </div>
+                        )}
                       </motion.div>
                     );
                   })}
                 </div>
-                {/* Palestinian colors strip */}
+                {/* Blue-to-violet cosmic accent strip */}
                 <div className="flex h-0.5 mt-2 rounded-full overflow-hidden mx-4">
-                  <div className="flex-1 bg-quantum" />
-                  <div className="flex-1 bg-nebula" />
+                  <div className="flex-1 bg-sky-400" />
                   <div className="flex-1 bg-aurora" />
-                  <div className="flex-1 bg-olive" />
+                  <div className="flex-1 bg-nebula" />
+                  <div className="flex-1 bg-quantum" />
                 </div>
               </motion.div>
             )}

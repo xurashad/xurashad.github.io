@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Clock, ArrowRight, BookOpen, Tag, Calendar, Search, X } from "lucide-react";
+import { Clock, ArrowLeft, ArrowRight, BookOpen, Tag, Calendar, Search, X } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { TagBadge, WaveDivider } from "@/components/ui";
@@ -16,22 +16,22 @@ function FeaturedPost({ post }: { post: PostSummary }) {
     post.accent === "quantum"
       ? "from-quantum/20 to-quantum/5 border-quantum/25 hover:border-quantum/45"
       : post.accent === "olive"
-      ? "from-olive/20 to-olive/5 border-olive/25 hover:border-olive/45"
-      : "from-crimson/20 to-crimson/5 border-crimson/25 hover:border-crimson/45";
+        ? "from-olive/20 to-olive/5 border-olive/25 hover:border-olive/45"
+        : "from-crimson/20 to-crimson/5 border-crimson/25 hover:border-crimson/45";
 
   const accentText =
     post.accent === "quantum"
       ? "text-quantum"
       : post.accent === "olive"
-      ? "text-olive-400"
-      : "text-crimson";
+        ? "text-olive-400"
+        : "text-crimson";
 
   const badgeBg =
     post.accent === "quantum"
       ? "bg-quantum/15 text-quantum border-quantum/30"
       : post.accent === "olive"
-      ? "bg-olive/15 text-olive-400 border-olive/30"
-      : "bg-crimson/15 text-crimson border-crimson/30";
+        ? "bg-olive/15 text-olive-400 border-olive/30"
+        : "bg-crimson/15 text-crimson border-crimson/30";
 
   return (
     <Link href={`/blog/${post.id}`} className="block h-full group focus:outline-none cursor-pointer">
@@ -114,13 +114,12 @@ function FeaturedPost({ post }: { post: PostSummary }) {
 
         {/* Ambient glow with pointer-events-none so it never blocks clicks */}
         <div
-          className={`pointer-events-none absolute -bottom-10 -right-10 w-36 h-36 rounded-full blur-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-500 ${
-            post.accent === "quantum"
+          className={`pointer-events-none absolute -bottom-10 -right-10 w-36 h-36 rounded-full blur-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-500 ${post.accent === "quantum"
               ? "bg-quantum/25"
               : post.accent === "olive"
-              ? "bg-olive/20"
-              : "bg-crimson/20"
-          }`}
+                ? "bg-olive/20"
+                : "bg-crimson/20"
+            }`}
         />
       </motion.div>
     </Link>
@@ -133,8 +132,8 @@ function PostCard({ post, index }: { post: PostSummary; index: number }) {
     post.accent === "quantum"
       ? "text-quantum"
       : post.accent === "olive"
-      ? "text-olive-400"
-      : "text-crimson";
+        ? "text-olive-400"
+        : "text-crimson";
 
   return (
     <Link href={`/blog/${post.id}`} className="block h-full group focus:outline-none cursor-pointer">
@@ -248,12 +247,7 @@ export function BlogClient({
   const isFiltering = activeCategory !== null || searchQuery.trim() !== "";
 
   return (
-    <div className="min-h-screen keffiyeh-bg">
-      <div className="fixed inset-0 pointer-events-none -z-10">
-        <div className="absolute top-1/3 left-1/5 w-96 h-96 rounded-full bg-quantum/3 blur-[120px]" />
-        <div className="absolute bottom-1/4 right-1/5 w-80 h-80 rounded-full bg-olive/4 blur-[100px]" />
-      </div>
-
+    <div className="min-h-screen celestial-bg">
       <div className="section-container py-16 pb-32">
         {/* Header */}
         <motion.div
@@ -262,6 +256,13 @@ export function BlogClient({
           transition={{ duration: 0.7 }}
           className="mb-10"
         >
+          <Link
+            href="/personal"
+            className="inline-flex items-center gap-1.5 text-xs font-mono text-foreground/50 hover:text-quantum transition-colors mb-4 group"
+          >
+            <ArrowLeft size={13} className="group-hover:-translate-x-0.5 transition-transform" />
+            Back to Personal
+          </Link>
           <div className="text-xs font-mono text-quantum/55 tracking-widest uppercase mb-3">
             {"// Longform Writing & Research"}
           </div>
@@ -301,11 +302,10 @@ export function BlogClient({
           <div className="flex flex-wrap gap-2 items-center">
             <button
               onClick={() => setActiveCategory(null)}
-              className={`flex items-center gap-1.5 text-xs font-mono px-3 py-1.5 rounded-full border transition-all cursor-pointer ${
-                !activeCategory
+              className={`flex items-center gap-1.5 text-xs font-mono px-3 py-1.5 rounded-full border transition-all cursor-pointer ${!activeCategory
                   ? "bg-quantum/15 text-quantum border-quantum/30 font-medium"
                   : "border-white/8 text-foreground/40 hover:border-white/20 hover:text-foreground/70"
-              }`}
+                }`}
             >
               <BookOpen size={11} /> All ({posts.length})
             </button>
@@ -316,11 +316,10 @@ export function BlogClient({
                 <button
                   key={c}
                   onClick={() => setActiveCategory(isActive ? null : c)}
-                  className={`flex items-center gap-1.5 text-xs font-mono px-3 py-1.5 rounded-full border transition-all cursor-pointer ${
-                    isActive
+                  className={`flex items-center gap-1.5 text-xs font-mono px-3 py-1.5 rounded-full border transition-all cursor-pointer ${isActive
                       ? "bg-quantum/15 text-quantum border-quantum/30 font-medium"
                       : "border-white/8 text-foreground/40 hover:border-white/20 hover:text-foreground/70"
-                  }`}
+                    }`}
                 >
                   <Tag size={10} /> {c} ({count})
                 </button>
