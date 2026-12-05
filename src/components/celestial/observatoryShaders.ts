@@ -33,7 +33,7 @@ export interface PortalRealm {
 export const PORTAL_REALMS: PortalRealm[] = [
   {
     id: "apps",
-    label: "Apps & Lab",
+    label: "Apps",
     href: "/apps",
     subtitle: "Cerenkov Crystal World",
     desc: "24 browser-native tools spanning WebGL2 fractals, Standard Model particle visualizer, Periodic Table 3D, WeTeX, and AI studios.",
@@ -88,7 +88,7 @@ export const PORTAL_REALMS: PortalRealm[] = [
   },
   {
     id: "cv",
-    label: "Curriculum Vitae",
+    label: "CV",
     href: "/cv",
     subtitle: "Aurelian Astrolabe World",
     desc: "Academic profile at Durham University, publications, teaching modules, awards, talks, and technical skills.",
