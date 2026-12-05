@@ -8,6 +8,7 @@ import {
   Search, BookOpen, Apple, Atom, GraduationCap,
   Notebook, ArrowLeft,
 } from "lucide-react";
+import { CelestialCard3D } from "@/components/celestial/CelestialCard3D";
 
 /* ─── Types ───────────────────────────────────────────────────────────────── */
 type DocCategory = "Integrability" | "General Relativity" | "Academic" | "Lie Groups and Lie Algebras";
@@ -237,15 +238,16 @@ function DocCard({ doc, index }: { doc: Doc; index: number }) {
   const a = ACCENT[doc.accent];
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 14 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.05, duration: 0.4 }}
-      className={`glass-card border border-white/6 transition-all duration-300 ${a.border} p-5`}
+    <CelestialCard3D
+      variant={doc.featured ? "solar" : doc.accent === "quantum" ? "lunar" : doc.accent}
+      depth="subtle"
+      fluxBorder
+      delay={Math.min(index * 0.04, 0.25)}
+      className="p-5"
     >
       <div className="flex items-start gap-4">
         {/* Icon */}
-        <div className={`w-10 h-10 rounded-xl ${a.bg} flex items-center justify-center flex-shrink-0 mt-0.5`}>
+        <div className={`w-10 h-10 rounded-xl ${a.bg} flex items-center justify-center flex-shrink-0 mt-0.5 celestial-z-1`}>
           {doc.format === "Notebook"
             ? <Notebook size={18} className={a.text} />
             : <FileText size={18} className={a.text} />
@@ -260,28 +262,28 @@ function DocCard({ doc, index }: { doc: Doc; index: number }) {
               {doc.format === "Notebook" ? "Mathematica Notebook" : "PDF"}
             </span>
             {doc.featured && (
-              <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full bg-quantum/12 text-quantum border border-quantum/20 uppercase tracking-widest">
+              <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full bg-solar-400/15 text-solar-300 border border-solar-300/30 uppercase tracking-widest">
                 Featured
               </span>
             )}
           </div>
 
           {/* Title */}
-          <h3 className="font-semibold text-sm leading-snug mb-2">{doc.title}</h3>
+          <h3 className="font-semibold text-sm leading-snug mb-2 celestial-z-1">{doc.title}</h3>
 
           {/* Description */}
-          <p className="text-xs text-foreground/50 leading-relaxed mb-3">{doc.desc}</p>
+          <p className="text-xs text-foreground/55 leading-relaxed mb-3">{doc.desc}</p>
 
           {/* Reference */}
           {doc.reference && (
-            <div className="mb-3 text-[11px] text-foreground/35 font-mono leading-relaxed">
+            <div className="mb-3 text-[11px] text-foreground/40 font-mono leading-relaxed">
               <span className="text-foreground/25">For mathematics, see: </span>
               {doc.refLink ? (
                 <a
                   href={doc.refLink}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-quantum/60 hover:text-quantum transition-colors underline underline-offset-2"
+                  className="text-quantum/70 hover:text-quantum transition-colors underline underline-offset-2"
                 >
                   {doc.reference}
                 </a>
@@ -292,7 +294,7 @@ function DocCard({ doc, index }: { doc: Doc; index: number }) {
           )}
 
           {/* Links */}
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 relative z-10">
             {doc.links.map((l) => (
               <a
                 key={l.label}
@@ -312,7 +314,7 @@ function DocCard({ doc, index }: { doc: Doc; index: number }) {
           </div>
         </div>
       </div>
-    </motion.div>
+    </CelestialCard3D>
   );
 }
 
@@ -358,7 +360,7 @@ export default function DocumentsPage() {
             Back to Resources
           </Link>
           <div className="text-xs font-mono text-quantum/55 tracking-widest uppercase mb-3">
-            // Research &amp; Academic Vault
+            {"// Research & Academic Vault"}
           </div>
           <h1 className="text-5xl sm:text-6xl font-serif font-bold mb-4">
             <span className="gradient-text-quantum">Documents</span>

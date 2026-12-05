@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
+import { useCelestialQuality } from "@/lib/celestialPerformance";
 
 /* ── Route Exclusions ──────────────────────────────────────────────────────── */
 const EXCLUDED_EXACT_PREFIXES = [
@@ -41,7 +42,7 @@ function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
 }
 
-/* ── WebGL Fluid Nebula Shaders (GLSL ES 1.00 — WebGL1 & WebGL2 Safe) ─────── */
+/* ── WebGL Blue-to-Violet Fluid Nebula Shaders (GLSL ES 1.00 Safe) ─────────── */
 const VERT_SHADER = `
 attribute vec2 aPos;
 varying vec2 vUv;
@@ -59,6 +60,8 @@ varying vec2 vUv;
 uniform float uTime;
 uniform vec2 uResolution;
 uniform float uDarkMix;
+uniform float uScrollOffset;
+uniform float uScrollVel;
 uniform vec4 uRipples[12];
 
 float hash21(vec2 p) {
@@ -93,30 +96,30 @@ float fbm4(vec2 p) {
 vec3 sampleNebulaPalette(float t, float ceruleanHint, float lavenderHint, float darkMix) {
   float s = clamp(t, 0.0, 1.0);
 
-  // Dark astronomical twilight palette (midnight sapphire -> indigo -> amethyst -> muted violet)
-  vec3 d0 = vec3(12.0, 28.0, 96.0) / 255.0;
-  vec3 d1 = vec3(42.0, 52.0, 158.0) / 255.0;
-  vec3 d2 = vec3(82.0, 32.0, 162.0) / 255.0;
-  vec3 d3 = vec3(114.0, 52.0, 184.0) / 255.0;
+  // Dark astronomical blue-to-violet fluorescence
+  vec3 d0 = vec3(8.0, 34.0, 118.0) / 255.0;
+  vec3 d1 = vec3(44.0, 58.0, 184.0) / 255.0;
+  vec3 d2 = vec3(98.0, 38.0, 192.0) / 255.0;
+  vec3 d3 = vec3(154.0, 68.0, 224.0) / 255.0;
   vec3 darkCol = s < 0.36
     ? mix(d0, d1, s / 0.36)
     : s < 0.70
       ? mix(d1, d2, (s - 0.36) / 0.34)
       : mix(d2, d3, (s - 0.70) / 0.30);
 
-  vec3 ceruleanDark = vec3(14.0, 138.0, 208.0) / 255.0;
-  vec3 lavenderDark = vec3(168.0, 142.0, 224.0) / 255.0;
-  darkCol = mix(darkCol, ceruleanDark, clamp(ceruleanHint * 0.82, 0.0, 1.0));
+  vec3 ceruleanDark = vec3(0.0, 204.0, 248.0) / 255.0;
+  vec3 lavenderDark = vec3(192.0, 132.0, 252.0) / 255.0;
+  darkCol = mix(darkCol, ceruleanDark, clamp(ceruleanHint * 0.85, 0.0, 1.0));
   darkCol = mix(darkCol, lavenderDark, clamp(lavenderHint, 0.0, 1.0));
 
-  // Light watercolor palette (soft sapphire -> periwinkle -> lavender)
-  vec3 l0 = vec3(46.0, 122.0, 214.0) / 255.0;
-  vec3 l1 = vec3(88.0, 102.0, 226.0) / 255.0;
-  vec3 l2 = vec3(138.0, 78.0, 228.0) / 255.0;
+  // Light watercolor blue-to-violet fluorescence
+  vec3 l0 = vec3(32.0, 146.0, 228.0) / 255.0;
+  vec3 l1 = vec3(88.0, 104.0, 232.0) / 255.0;
+  vec3 l2 = vec3(148.0, 78.0, 234.0) / 255.0;
   vec3 lightCol = s < 0.50
     ? mix(l0, l1, s / 0.50)
     : mix(l1, l2, (s - 0.50) / 0.50);
-  vec3 ceruleanLight = vec3(32.0, 156.0, 216.0) / 255.0;
+  vec3 ceruleanLight = vec3(14.0, 174.0, 228.0) / 255.0;
   lightCol = mix(lightCol, ceruleanLight, clamp(ceruleanHint, 0.0, 1.0));
 
   return mix(lightCol, darkCol, darkMix);
@@ -145,29 +148,30 @@ void main() {
     vec2 delta = (vUv - rp.xy) * aspectVec;
     float d = length(delta);
 
-    float ringR = p * 0.62;
-    float bandW = 0.055 + p * 0.085;
+    float ringR = p * 0.65;
+    float bandW = 0.058 + p * 0.088;
     float packet = exp(-pow((d - ringR) / bandW, 2.0)) * fade;
 
     if (packet > 0.002) {
       vec2 rDir = d > 0.0001 ? delta / d : vec2(0.0);
       float wave = sin((d - ringR) * (58.0 - p * 18.0)) * packet;
-      uvWarp += rDir * wave * 0.048;
+      uvWarp += rDir * wave * 0.052;
 
-      float crest = max(0.0, wave) * 0.95 + packet * 0.35;
+      float crest = max(0.0, wave) * 1.05 + packet * 0.40;
       waveGlow += crest;
       waveAgeMix += crest * p;
       waveWeightSum += crest;
     }
   }
 
-  uvWarp = clamp(uvWarp, vec2(-0.22), vec2(0.22));
+  uvWarp = clamp(uvWarp, vec2(-0.24), vec2(0.24));
 
-  // 2. Autonomous Continuous Domain-Warped Fluid Nebula Field
+  // 2. Autonomous Continuous Domain-Warped Fluid Nebula + Scroll Advection
   vec2 pUv = vUv + uvWarp;
   vec2 flow = (pUv - 0.5) * aspectVec + 0.5;
-  float tSlow = uTime * 0.065;
-  float tDrift = uTime * 0.042;
+  flow.y += uScrollOffset * 0.14;
+  float tSlow = uTime * 0.068;
+  float tDrift = uTime * 0.045;
 
   float rotAng = sin(uTime * 0.05) * 0.06;
   float cs = cos(rotAng);
@@ -211,28 +215,29 @@ void main() {
   float centerCalm = 0.36 + 0.64 * smoothstep(0.015, 0.24, centerDistSq);
 
   float cloudBody = smoothstep(0.30, 0.74, baseNoise);
-  float baseDensity = (cloudBody * 0.74 + filament * 0.42 + wisp * 0.26) * envelope * centerCalm * dustAttenuation;
+  float ridgeBoost = 1.0 + clamp(uScrollVel, 0.0, 1.0) * 0.42;
+  float baseDensity = (cloudBody * 0.74 + filament * 0.48 * ridgeBoost + wisp * 0.30 * ridgeBoost) * envelope * centerCalm * dustAttenuation;
 
   float hueCoord = vUv.x * 0.54 + vUv.y * 0.26 + (r.x - 0.5) * 0.46 + sin(uTime * 0.08) * 0.04;
   float ceruleanPocket =
-    exp(-(pow(vUv.x - 0.20, 2.0) * 4.6 + pow(vUv.y - 0.74, 2.0) * 5.4)) * 0.48 +
-    exp(-(pow(vUv.x - 0.76, 2.0) * 5.4 + pow(vUv.y - 0.78, 2.0) * 6.0)) * 0.44;
-  float ceruleanHint = min(0.52, ceruleanPocket * (0.35 + filament * 0.65) + waveGlow * 0.16);
-  float lavenderHint = min(0.48, max(0.0, (filament - 0.38) * 0.9 + wisp * 0.35));
+    exp(-(pow(vUv.x - 0.20, 2.0) * 4.6 + pow(vUv.y - 0.74, 2.0) * 5.4)) * 0.52 +
+    exp(-(pow(vUv.x - 0.76, 2.0) * 5.4 + pow(vUv.y - 0.78, 2.0) * 6.0)) * 0.46;
+  float ceruleanHint = min(0.58, ceruleanPocket * (0.38 + filament * 0.65) + waveGlow * 0.18);
+  float lavenderHint = min(0.54, max(0.0, (filament - 0.35) * 0.95 + wisp * 0.42));
 
   vec3 col = sampleNebulaPalette(hueCoord, ceruleanHint, lavenderHint, uDarkMix);
 
-  // Luminous cerulean-to-orchid wave crest tint on click
-  float waveClamped = clamp(waveGlow, 0.0, 1.35);
+  // Luminous blue-to-violet wave crest tint on click
+  float waveClamped = clamp(waveGlow, 0.0, 1.4);
   float ageRatio = waveWeightSum > 0.001 ? clamp(waveAgeMix / waveWeightSum, 0.0, 1.0) : 0.0;
-  vec3 waveCol = mix(vec3(0.22, 0.76, 0.98), vec3(0.75, 0.52, 0.99), ageRatio);
-  float waveCrest = waveClamped * (0.55 + filament * 0.75 + wisp * 0.55);
+  vec3 waveCol = mix(vec3(0.0, 0.90, 1.0), vec3(0.76, 0.46, 1.0), ageRatio);
+  float waveCrest = waveClamped * (0.60 + filament * 0.80 + wisp * 0.58);
 
-  col = mix(col, waveCol, clamp(waveCrest * 0.56, 0.0, 0.76));
+  col = mix(col, waveCol, clamp(waveCrest * 0.65, 0.0, 0.85));
 
-  float baseAlphaScale = mix(0.11, 0.175, uDarkMix);
-  float waveAlphaBoost = waveCrest * mix(0.085, 0.13, uDarkMix);
-  float maxAlpha = mix(0.18, 0.27, uDarkMix);
+  float baseAlphaScale = mix(0.115, 0.19, uDarkMix);
+  float waveAlphaBoost = waveCrest * mix(0.095, 0.145, uDarkMix);
+  float maxAlpha = mix(0.21, 0.31, uDarkMix);
   float alpha = clamp(baseDensity * baseAlphaScale + waveAlphaBoost, 0.0, maxAlpha);
 
   gl_FragColor = vec4(col * alpha, alpha);
@@ -267,7 +272,7 @@ function paintStaticStarfield(canvas: HTMLCanvasElement, isDark: boolean): void 
   ctx.clearRect(0, 0, width, height);
 
   const rand = mulberry32(isDark ? 918273 : 372819);
-  const starCount = isDark ? 110 : 35;
+  const starCount = isDark ? 120 : 38;
   const tints = isDark ? DARK_STAR_TINTS : LIGHT_STAR_TINTS;
 
   for (let i = 0; i < starCount; i++) {
@@ -409,15 +414,21 @@ function compileShader(
 export function CosmicBackdrop() {
   const pathname = usePathname();
   const { resolvedTheme } = useTheme();
+  const { quality } = useCelestialQuality();
   const fluidRef = useRef<HTMLCanvasElement>(null);
   const starsRef = useRef<HTMLCanvasElement>(null);
   const targetDarkMixRef = useRef(resolvedTheme !== "light" ? 1 : 0);
+  const qualityRef = useRef(quality);
 
   const isExcluded = isBackdropExcluded(pathname);
 
   useEffect(() => {
     targetDarkMixRef.current = resolvedTheme !== "light" ? 1 : 0;
   }, [resolvedTheme]);
+
+  useEffect(() => {
+    qualityRef.current = quality;
+  }, [quality]);
 
   /* ── Full-DPR Static Starfield ── */
   useEffect(() => {
@@ -455,6 +466,12 @@ export function CosmicBackdrop() {
     const canvas = fluidRef.current;
     if (!canvas) return;
 
+    if (quality === "lite") {
+      paintFallbackNebula2D(canvas, targetDarkMixRef.current > 0.5);
+      canvas.style.opacity = "1";
+      return;
+    }
+
     const gl = canvas.getContext("webgl", {
       alpha: true,
       antialias: false,
@@ -478,6 +495,8 @@ export function CosmicBackdrop() {
     let uTimeLoc: WebGLUniformLocation | null = null;
     let uResLoc: WebGLUniformLocation | null = null;
     let uDarkLoc: WebGLUniformLocation | null = null;
+    let uScrollOffsetLoc: WebGLUniformLocation | null = null;
+    let uScrollVelLoc: WebGLUniformLocation | null = null;
     let uRipplesLoc: WebGLUniformLocation | null = null;
 
     const initGL = (): boolean => {
@@ -527,6 +546,8 @@ export function CosmicBackdrop() {
       uTimeLoc = gl.getUniformLocation(prog, "uTime");
       uResLoc = gl.getUniformLocation(prog, "uResolution");
       uDarkLoc = gl.getUniformLocation(prog, "uDarkMix");
+      uScrollOffsetLoc = gl.getUniformLocation(prog, "uScrollOffset");
+      uScrollVelLoc = gl.getUniformLocation(prog, "uScrollVel");
       uRipplesLoc = gl.getUniformLocation(prog, "uRipples");
 
       gl.useProgram(prog);
@@ -544,7 +565,10 @@ export function CosmicBackdrop() {
     const syncSize = () => {
       const vw = window.innerWidth || 1280;
       const vh = window.innerHeight || 720;
-      const scale = Math.min(0.6, 960 / Math.max(vw, vh));
+      const isBalanced = qualityRef.current === "balanced";
+      const maxDim = isBalanced ? 720 : 960;
+      const maxScale = isBalanced ? 0.42 : 0.58;
+      const scale = Math.min(maxScale, maxDim / Math.max(vw, vh));
       const targetW = Math.max(180, Math.round(vw * scale));
       const targetH = Math.max(180, Math.round(vh * scale));
       if (canvas.width !== targetW || canvas.height !== targetH) {
@@ -577,8 +601,13 @@ export function CosmicBackdrop() {
 
     let simTime = 0;
     let darkMix = targetDarkMixRef.current;
+    let scrollOffset = 0;
+    let targetScrollOffset = window.scrollY / Math.max(1, window.innerHeight);
+    let scrollVel = 0;
+    let lastScrollY = window.scrollY;
     let rafId = 0;
     let lastFrameAt = performance.now();
+    let lastDrawnAt = 0;
     let contextLost = false;
 
     const renderFrame = (dt: number) => {
@@ -586,6 +615,8 @@ export function CosmicBackdrop() {
 
       simTime += dt;
       darkMix += (targetDarkMixRef.current - darkMix) * Math.min(1, dt * 6);
+      scrollOffset += (targetScrollOffset - scrollOffset) * Math.min(1, dt * 4.5);
+      scrollVel *= Math.exp(-dt * 3.8);
 
       for (let i = 0; i < MAX_RIPPLES; i++) {
         const rp = ripples[i];
@@ -606,6 +637,8 @@ export function CosmicBackdrop() {
       gl.uniform1f(uTimeLoc, simTime);
       gl.uniform2f(uResLoc, canvas.width, canvas.height);
       gl.uniform1f(uDarkLoc, darkMix);
+      gl.uniform1f(uScrollOffsetLoc, scrollOffset);
+      gl.uniform1f(uScrollVelLoc, scrollVel);
       gl.uniform4fv(uRipplesLoc, rippleArr);
 
       gl.clearColor(0, 0, 0, 0);
@@ -618,6 +651,11 @@ export function CosmicBackdrop() {
         rafId = 0;
         return;
       }
+      if (qualityRef.current === "balanced" && now - lastDrawnAt < 33) {
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
+      lastDrawnAt = now;
       const dt = Math.min((now - lastFrameAt) / 1000, 0.05);
       lastFrameAt = now;
       renderFrame(dt);
@@ -637,6 +675,14 @@ export function CosmicBackdrop() {
       const uvX = Math.max(0, Math.min(1, e.clientX / vw));
       const uvY = Math.max(0, Math.min(1, 1 - e.clientY / vh));
       pushRipple(uvX, uvY, 2.2);
+    };
+
+    const onScroll = () => {
+      const sy = window.scrollY;
+      const dy = Math.abs(sy - lastScrollY);
+      lastScrollY = sy;
+      targetScrollOffset = sy / Math.max(1, window.innerHeight);
+      scrollVel = Math.min(1, scrollVel + dy / 450);
     };
 
     const onVisibilityChange = () => {
@@ -683,6 +729,7 @@ export function CosmicBackdrop() {
     };
 
     window.addEventListener("pointerdown", onPointerDown, { passive: true });
+    window.addEventListener("scroll", onScroll, { passive: true });
     document.addEventListener("visibilitychange", onVisibilityChange);
     window.addEventListener("resize", onResize, { passive: true });
     reducedMotionMq.addEventListener("change", onReduceChange);
@@ -698,6 +745,7 @@ export function CosmicBackdrop() {
     return () => {
       if (rafId !== 0) cancelAnimationFrame(rafId);
       window.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("scroll", onScroll);
       document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("resize", onResize);
       reducedMotionMq.removeEventListener("change", onReduceChange);
@@ -706,7 +754,7 @@ export function CosmicBackdrop() {
       if (vbo) gl.deleteBuffer(vbo);
       if (program) gl.deleteProgram(program);
     };
-  }, [isExcluded]);
+  }, [isExcluded, quality]);
 
   if (isExcluded) return null;
 
@@ -715,10 +763,10 @@ export function CosmicBackdrop() {
       aria-hidden="true"
       className="cosmic-backdrop fixed inset-0 -z-20 pointer-events-none overflow-hidden select-none"
     >
-      {/* Layer 1: Calm original-tone base gradient */}
+      {/* Layer 1: Calm base gradient */}
       <div className="cosmic-backdrop-base absolute inset-0" />
 
-      {/* Layer 2: Autonomous real-time WebGL fluid nebula with click waves */}
+      {/* Layer 2: Autonomous real-time WebGL blue-to-violet fluid nebula with click waves */}
       <canvas
         ref={fluidRef}
         className="cosmic-fluid-canvas absolute inset-0 w-full h-full opacity-0 transition-opacity duration-700"

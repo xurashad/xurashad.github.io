@@ -1,10 +1,15 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { useSyncExternalStore } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import Image from "next/image";
-import { GitFork, Link2, Mail } from "lucide-react";
+import { GitFork, Link2, Mail, Sparkles } from "lucide-react";
+import { getLunarPhase } from "@/lib/celestialAstronomy";
+import { cycleCelestialQualityGlobal, useCelestialQuality } from "@/lib/celestialPerformance";
+
+const emptySubscribe = () => () => {};
 
 interface FooterNavItem {
   href: string;
@@ -44,6 +49,9 @@ const SOCIALS = [
 
 export function Footer() {
   const pathname = usePathname();
+  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
+  const { quality, setting } = useCelestialQuality();
+
   if (
     pathname?.includes("/website-builder/editor") ||
     pathname?.includes("/wetex/editor") ||
@@ -51,11 +59,38 @@ export function Footer() {
   )
     return null;
 
+  const lunar = mounted ? getLunarPhase() : null;
+  const qualityBadge =
+    setting === "auto"
+      ? `Auto · ${quality.charAt(0).toUpperCase() + quality.slice(1)}`
+      : quality.charAt(0).toUpperCase() + quality.slice(1);
+
   return (
-    <footer className="relative border-t border-foreground/10 dark:border-white/8 bg-background/35 backdrop-blur-sm">
-      {/* Blue-to-violet luminous hairline divider */}
-      <div className="h-px w-full bg-gradient-to-r from-transparent via-sky-400/35 to-transparent" />
-      <div className="h-px w-full bg-gradient-to-r from-transparent via-nebula/40 to-transparent" />
+    <footer className="relative border-t border-foreground/10 dark:border-white/8 bg-background/35 backdrop-blur-sm overflow-hidden">
+      {/* Celestial Horizon Eclipse Arc Divider */}
+      <div className="relative w-full h-5 -mt-2.5 pointer-events-none select-none overflow-hidden">
+        <svg viewBox="0 0 1440 28" preserveAspectRatio="none" className="w-full h-full">
+          <defs>
+            <linearGradient id="footerHorizonArc" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="rgba(56,189,248,0)" />
+              <stop offset="28%" stopColor="rgba(0,229,255,0.45)" />
+              <stop offset="50%" stopColor="rgba(252,211,77,0.65)" />
+              <stop offset="72%" stopColor="rgba(192,132,252,0.48)" />
+              <stop offset="100%" stopColor="rgba(192,132,252,0)" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M0,24 Q720,4 1440,24"
+            fill="none"
+            stroke="url(#footerHorizonArc)"
+            strokeWidth="1.4"
+          />
+          <polygon
+            points="720,7 724.5,14 720,21 715.5,14"
+            fill="rgba(224,231,255,0.85)"
+          />
+        </svg>
+      </div>
 
       <div className="celestial-bg">
         <div className="section-container py-16">
@@ -133,7 +168,7 @@ export function Footer() {
                     rel="noopener noreferrer"
                     className="flex items-center gap-3 text-sm text-foreground/60 hover:text-nebula-300 transition-all duration-200 group"
                   >
-                    <span className="w-8 h-8 rounded-lg glass flex items-center justify-center group-hover:border-nebula/40 transition-all">
+                    <span className="w-8 h-8 rounded-lg glass flex items-center justify-center group-hover:border-fluor-cyan/45 group-hover:shadow-[0_0_16px_rgba(0,229,255,0.2)] transition-all">
                       <Icon size={14} />
                     </span>
                     {label}
@@ -148,11 +183,34 @@ export function Footer() {
             <p className="text-xs text-foreground/30 font-mono">
               © {new Date().getFullYear()} Rashad Hamidi. Built with ⚛️ & 🌿
             </p>
-            <p className="text-xs text-foreground/30 font-mono">
-              <span className="text-nebula-300">Theoretical</span>
-              {" · "}
-              <span className="text-quantum">Physics</span>
-            </p>
+            <div className="flex flex-wrap items-center justify-center gap-3 text-xs font-mono">
+              {lunar && (
+                <span
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-foreground/[0.04] dark:bg-white/[0.04] border border-foreground/10 dark:border-white/10 text-foreground/55"
+                  title="Calculated locally via synodic orbital math"
+                >
+                  <span>{lunar.emoji}</span>
+                  <span>{lunar.name}</span>
+                  <span className="text-quantum/80">{lunar.illumination}%</span>
+                </span>
+              )}
+              {mounted && (
+                <button
+                  type="button"
+                  onClick={() => cycleCelestialQualityGlobal()}
+                  title="Click to cycle Celestial 3D visual quality tier"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-foreground/[0.04] dark:bg-white/[0.04] border border-foreground/10 dark:border-nebula/25 text-foreground/55 hover:text-quantum hover:border-quantum/40 transition-colors cursor-pointer"
+                >
+                  <Sparkles size={11} className="text-nebula-400" />
+                  <span>{qualityBadge}</span>
+                </button>
+              )}
+              <p className="text-foreground/30">
+                <span className="text-nebula-300">Theoretical</span>
+                {" · "}
+                <span className="text-quantum">Physics</span>
+              </p>
+            </div>
           </div>
         </div>
       </div>

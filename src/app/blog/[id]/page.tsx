@@ -228,7 +228,7 @@ export default async function BlogPostPage({ params }: PageProps) {
 
           {/* Excerpt Lead Box */}
           <div
-            className={`glass-card p-6 rounded-2xl border ${accentBorder} ${accentBg} relative overflow-hidden`}
+            className={`glass-card celestial-flux-border p-6 rounded-2xl border ${accentBorder} ${accentBg} relative overflow-hidden`}
           >
             <div className="text-[10px] font-mono uppercase tracking-widest text-foreground/40 mb-2">
               Abstract & Core Thesis
@@ -257,7 +257,7 @@ export default async function BlogPostPage({ params }: PageProps) {
           )}
         </header>
 
-        <WaveDivider variant={post.accent} />
+        <WaveDivider variant="celestial" />
 
         {post.sections && post.sections.length > 0 && (
           <BlogArticleEnhancements
@@ -394,7 +394,7 @@ export default async function BlogPostPage({ params }: PageProps) {
           </div>
         </div>
 
-        <WaveDivider variant="olive" />
+        <WaveDivider variant="lunar" />
 
         {/* Author Bio Box */}
         <div className="glass-card border border-white/8 p-6 rounded-2xl my-10 flex flex-col sm:flex-row items-center sm:items-start gap-5">
@@ -428,7 +428,7 @@ export default async function BlogPostPage({ params }: PageProps) {
           {prevPost ? (
             <Link
               href={`/blog/${prevPost.id}`}
-              className="glass-card p-5 rounded-xl border border-white/6 hover:border-white/15 transition-all duration-200 group flex flex-col"
+              className="glass-card celestial-flux-border p-5 rounded-xl border border-white/10 hover:border-quantum/35 transition-all duration-200 group flex flex-col"
             >
               <div className="text-[10px] font-mono text-foreground/40 uppercase mb-1 flex items-center gap-1 group-hover:text-quantum transition-colors">
                 <ArrowLeft size={10} /> Previous Article
@@ -444,7 +444,7 @@ export default async function BlogPostPage({ params }: PageProps) {
           {nextPost ? (
             <Link
               href={`/blog/${nextPost.id}`}
-              className="glass-card p-5 rounded-xl border border-white/6 hover:border-white/15 transition-all duration-200 group flex flex-col items-start sm:items-end text-left sm:text-right"
+              className="glass-card celestial-flux-border p-5 rounded-xl border border-white/10 hover:border-quantum/35 transition-all duration-200 group flex flex-col items-start sm:items-end text-left sm:text-right"
             >
               <div className="text-[10px] font-mono text-foreground/40 uppercase mb-1 flex items-center gap-1 group-hover:text-quantum transition-colors">
                 Next Article <ArrowRight size={10} />

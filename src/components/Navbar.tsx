@@ -207,9 +207,15 @@ export function Navbar() {
         transition={{ duration: 0.6, ease: [0.34, 1.56, 0.64, 1] }}
         className={`
           fixed top-0 left-0 right-0 z-50 transition-all duration-500
-          ${scrolled ? "glass-nav shadow-card-dark py-2" : "bg-transparent py-4"}
+          ${scrolled
+            ? "glass-nav shadow-[0_8px_32px_rgba(4,6,17,0.22),0_1px_0_rgba(0,229,255,0.12)] py-2"
+            : "bg-transparent py-4"
+          }
         `}
       >
+        {scrolled && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-fluor-cyan/40 via-50% to-transparent" />
+        )}
         <div className="section-container">
           <div className="flex items-center justify-between">
 
@@ -332,7 +338,8 @@ export function Navbar() {
                           role="menu"
                           className="absolute left-0 top-full pt-2 w-64 z-50"
                         >
-                          <div className="glass-card border border-foreground/10 dark:border-white/12 p-2 shadow-2xl space-y-1">
+                          <div className="relative overflow-hidden glass-card border border-quantum/20 dark:border-nebula/25 p-2 shadow-[0_18px_50px_rgba(2,4,18,0.45),0_0_24px_rgba(99,102,241,0.16)] space-y-1">
+                            <div className="pointer-events-none absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-fluor-cyan/55 to-transparent" />
                             <Link
                               href={link.href}
                               role="menuitem"

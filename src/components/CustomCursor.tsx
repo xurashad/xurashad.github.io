@@ -16,7 +16,7 @@ interface SparkParticle {
   size: number;
   rot: number;
   vRot: number;
-  tone: "quantum" | "nebula" | "rose" | "ice";
+  tone: "quantum" | "nebula" | "rose" | "ice" | "solar" | "lunar";
 }
 
 interface RippleState {
@@ -68,6 +68,10 @@ function classifyPointerTarget(target: EventTarget | null, lockedGrab: boolean):
       "a[href], button:not(:disabled), [role='button'], [role='link'], summary, label[for], select, [tabindex]:not([tabindex='-1'])"
     )
   ) {
+    return "interactive";
+  }
+
+  if (target.closest("[data-celestial-card='true']")) {
     return "interactive";
   }
 
@@ -409,7 +413,8 @@ export function CustomCursor() {
           );
         }
       } else if (nextMode === "interactive") {
-        // 6-spark Nebula-Quantum portal burst on links & buttons
+        // 6-spark Blue-to-Violet + Solar/Lunar portal burst on links, buttons & celestial cards
+        const interactiveTones: SparkParticle["tone"][] = ["quantum", "nebula", "lunar", "solar"];
         for (let i = 0; i < 6; i++) {
           const ang = (i / 6) * Math.PI * 2;
           const speed = 64 + (i % 2) * 18;
@@ -422,11 +427,12 @@ export function CustomCursor() {
             0.92,
             i * 60,
             110,
-            i % 2 === 0 ? "quantum" : "nebula"
+            interactiveTones[i % interactiveTones.length]
           );
         }
       } else if (nextMode === "default") {
-        // 4-point crisp Quantum star sparks on page clicks
+        // 4-point crisp Quantum/Nebula/Lunar star sparks on page clicks
+        const defaultTones: SparkParticle["tone"][] = ["quantum", "nebula", "lunar", "solar"];
         for (let i = 0; i < 4; i++) {
           const ang = (i / 4) * Math.PI * 2 + Math.PI / 4;
           spawnSpark(
@@ -438,7 +444,7 @@ export function CustomCursor() {
             0.78,
             i * 90,
             95,
-            i % 2 === 0 ? "quantum" : "nebula"
+            defaultTones[i % defaultTones.length]
           );
         }
       }

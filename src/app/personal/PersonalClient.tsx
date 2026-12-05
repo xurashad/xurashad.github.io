@@ -5,6 +5,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { BookOpen, Sparkles, ArrowRight, ImageIcon, Music } from "lucide-react";
 import { WaveDivider } from "@/components/ui";
+import { CelestialCard3D } from "@/components/celestial/CelestialCard3D";
+import { CelestialRelic3D } from "@/components/celestial/CelestialRelic3D";
 
 interface PreviewThumb {
   src: string;
@@ -83,7 +85,7 @@ export function PersonalClient({
             {"// Writing, Imagination & Aesthetics"}
           </div>
           <h1 className="text-5xl sm:text-6xl font-serif font-bold mb-4">
-            <span className="gradient-text-quantum">Personal</span>
+            <span className="gradient-text-fluor">Personal</span>
           </h1>
           <p className="text-foreground/60 dark:text-foreground/55 max-w-2xl leading-relaxed">
             Reflections, long-form scientific writing, and creative experiments in generative art and music.
@@ -106,7 +108,7 @@ export function PersonalClient({
           </div>
         </motion.div>
 
-        <WaveDivider variant="quantum" />
+        <WaveDivider variant="celestial" />
 
         {/* Subpage Hub Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-8">
@@ -115,89 +117,96 @@ export function PersonalClient({
             const ac = section.accent;
 
             return (
-              <motion.div
+              <CelestialCard3D
                 key={section.href}
-                initial={{ opacity: 0, y: 26 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.12 + i * 0.12, duration: 0.55 }}
+                variant={section.title === "Blog" ? "lunar" : "nebula"}
+                depth="dramatic"
+                fluxBorder
+                cornerSigils
+                delay={0.1 + i * 0.12}
+                wrapperClassName="h-full"
+                className="h-full relative overflow-hidden"
               >
-                <Link href={section.href} className="block h-full group">
+                <Link href={section.href} className="block h-full group p-8">
                   <div
-                    className={`glass-card border ${ac.border} ${ac.glow} p-8 h-full flex flex-col justify-between transition-all duration-500 relative overflow-hidden`}
-                  >
-                    <div
-                      className={`absolute inset-0 bg-gradient-to-br ${ac.gradient} opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none`}
-                    />
+                    className={`absolute inset-0 bg-gradient-to-br ${ac.gradient} opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none`}
+                  />
 
-                    <div className="relative z-10 flex flex-col h-full">
-                      {/* Icon + badge */}
-                      <div className="flex items-center justify-between gap-3 mb-6">
+                  <div className="relative z-10 flex flex-col h-full">
+                    {/* Icon + relic + badge */}
+                    <div className="flex items-center justify-between gap-3 mb-6">
+                      <div className="flex items-center gap-3 celestial-z-2">
                         <div
                           className={`w-14 h-14 rounded-2xl ${ac.icon} flex items-center justify-center group-hover:scale-110 transition-transform duration-300`}
                         >
                           <Icon size={26} />
                         </div>
-                        <span
-                          className={`text-xs font-mono px-3 py-1 rounded-full border ${ac.badge}`}
-                        >
-                          {section.badge}
-                        </span>
-                      </div>
-
-                      {/* Title */}
-                      <h2 className="text-2xl font-serif font-bold mb-3 text-foreground">
-                        {section.title}
-                      </h2>
-
-                      {/* Description */}
-                      <p className="text-sm text-foreground/60 dark:text-foreground/55 leading-relaxed mb-6">
-                        {section.desc}
-                      </p>
-
-                      {/* Preview thumbnails */}
-                      <div className="flex gap-2 mb-5">
-                        {section.previews.map((thumb, idx) => (
-                          <div
-                            key={`${thumb.src}-${idx}`}
-                            className="w-16 h-16 rounded-xl overflow-hidden border border-foreground/10 dark:border-white/10 relative flex-shrink-0"
-                          >
-                            <Image
-                              src={thumb.src}
-                              alt={thumb.alt}
-                              fill
-                              className="object-cover group-hover:scale-105 transition-transform duration-500"
-                              sizes="64px"
-                            />
-                          </div>
-                        ))}
-                      </div>
-
-                      {/* Category/sub-gallery chips */}
-                      <div className="flex flex-wrap gap-2 mb-7">
-                        {section.chips.map((chip) => (
-                          <span
-                            key={chip}
-                            className={`text-[11px] font-mono px-2.5 py-1 rounded-lg border ${ac.chip}`}
-                          >
-                            {chip}
-                          </span>
-                        ))}
-                      </div>
-
-                      {/* CTA */}
-                      <div
-                        className={`mt-auto flex items-center gap-2 text-sm font-medium ${ac.arrow} group-hover:gap-3 transition-all duration-300`}
-                      >
-                        <span>{section.cta}</span>
-                        <ArrowRight
-                          size={16}
-                          className="group-hover:translate-x-1 transition-transform duration-300"
+                        <CelestialRelic3D
+                          variant={section.title === "Blog" ? "crescent" : "astrolabe"}
+                          size={44}
                         />
                       </div>
+                      <span
+                        className={`text-xs font-mono px-3 py-1 rounded-full border celestial-z-1 ${ac.badge}`}
+                      >
+                        {section.badge}
+                      </span>
+                    </div>
+
+                    {/* Title */}
+                    <h2 className="text-2xl font-serif font-bold mb-3 text-foreground celestial-z-2">
+                      {section.title}
+                    </h2>
+
+                    {/* Description */}
+                    <p className="text-sm text-foreground/60 dark:text-foreground/55 leading-relaxed mb-6">
+                      {section.desc}
+                    </p>
+
+                    {/* Preview thumbnails — subtle 3D fan on hover */}
+                    <div className="flex gap-2 mb-5 celestial-z-2">
+                      {section.previews.map((thumb, idx) => (
+                        <div
+                          key={`${thumb.src}-${idx}`}
+                          className="w-16 h-16 rounded-xl overflow-hidden border border-foreground/10 dark:border-white/15 relative flex-shrink-0 transition-transform duration-300 group-hover:-translate-y-1 group-hover:shadow-[0_8px_20px_rgba(99,102,241,0.28)]"
+                          style={{ transitionDelay: `${idx * 35}ms` }}
+                        >
+                          <Image
+                            src={thumb.src}
+                            alt={thumb.alt}
+                            fill
+                            className="object-cover group-hover:scale-105 transition-transform duration-500"
+                            sizes="64px"
+                          />
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Category/sub-gallery chips */}
+                    <div className="flex flex-wrap gap-2 mb-7 celestial-z-1">
+                      {section.chips.map((chip) => (
+                        <span
+                          key={chip}
+                          className={`text-[11px] font-mono px-2.5 py-1 rounded-lg border ${ac.chip}`}
+                        >
+                          {chip}
+                        </span>
+                      ))}
+                    </div>
+
+                    {/* CTA */}
+                    <div
+                      className={`mt-auto flex items-center gap-2 text-sm font-medium ${ac.arrow} group-hover:gap-3 transition-all duration-300`}
+                    >
+                      <span>{section.cta}</span>
+                      <ArrowRight
+                        size={16}
+                        className="group-hover:translate-x-1 transition-transform duration-300"
+                      />
                     </div>
                   </div>
                 </Link>
-              </motion.div>
+              </CelestialCard3D>
             );
           })}
         </div>

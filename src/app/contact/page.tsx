@@ -9,6 +9,8 @@ import {
   Loader2, MapPin, Clock, ExternalLink,
 } from "lucide-react";
 import { WaveDivider } from "@/components/ui";
+import { CelestialCard3D } from "@/components/celestial/CelestialCard3D";
+import { CelestialRelic3D } from "@/components/celestial/CelestialRelic3D";
 
 /* ─── Magnetic Button ─────────────────────────────────────────────────────── */
 function MagneticButton({
@@ -69,7 +71,7 @@ function Field({
   multiline?: boolean; rows?: number;
 }) {
   const [focused, setFocused] = useState(false);
-  const base = `w-full bg-transparent border rounded-xl py-3 text-sm text-foreground/80 placeholder:text-foreground/25 focus:outline-none transition-all duration-300 resize-none ${Icon ? "pl-10 pr-4" : "px-4"} ${focused ? "border-quantum/50 shadow-[0_0_20px_rgba(0,195,245,0.1)]" : "border-white/10 hover:border-white/20"
+  const base = `w-full bg-transparent border rounded-xl py-3 text-sm text-foreground/80 placeholder:text-foreground/25 focus:outline-none transition-all duration-300 resize-none ${Icon ? "pl-10 pr-4" : "px-4"} ${focused ? "border-fluor-cyan/60 shadow-[0_0_22px_rgba(0,229,255,0.14),0_0_32px_rgba(147,51,234,0.10)]" : "border-white/10 hover:border-white/20"
     }`;
 
   return (
@@ -236,31 +238,34 @@ export default function ContactPage() {
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7 }}
-          className="mb-16"
+          className="mb-16 flex items-start justify-between gap-6"
         >
-          <div className="text-xs font-mono text-quantum/55 tracking-widest uppercase mb-3">
-            // Quantum Entanglement
-          </div>
-          <h1 className="text-5xl sm:text-6xl font-serif font-bold mb-4">
-            <span className="gradient-text-quantum">Get in Touch</span>
-          </h1>
-          <p className="text-foreground/50 max-w-xl leading-relaxed">
-            I'm always open to discussing new projects, creative ideas, or opportunities to be part of an ambitious vision. Feel free to reach out.
-          </p>
+          <div>
+            <div className="text-xs font-mono text-quantum/55 tracking-widest uppercase mb-3">
+              {"// Quantum Entanglement"}
+            </div>
+            <h1 className="text-5xl sm:text-6xl font-serif font-bold mb-4">
+              <span className="gradient-text-fluor">Get in Touch</span>
+            </h1>
+            <p className="text-foreground/50 max-w-xl leading-relaxed">
+              I&apos;m always open to discussing new projects, creative ideas, or opportunities to be part of an ambitious vision. Feel free to reach out.
+            </p>
 
-          {/* Availability indicator */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.5 }}
-            className="flex items-center gap-2 mt-5 text-xs font-mono text-foreground/40"
-          >
-            <span className="relative flex w-2 h-2">
-              <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 animate-ping opacity-60" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-            </span>
-            Available for postdoc positions, research collaborations, and job opportunities
-          </motion.div>
+            {/* Availability indicator */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.5 }}
+              className="flex items-center gap-2 mt-5 text-xs font-mono text-foreground/40"
+            >
+              <span className="relative flex w-2 h-2">
+                <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 animate-ping opacity-60" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+              </span>
+              Available for postdoc positions, research collaborations, and job opportunities
+            </motion.div>
+          </div>
+          <CelestialRelic3D variant="solar-compass" size={92} className="hidden md:flex flex-shrink-0 mt-2" />
         </motion.div>
 
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-12 items-start">
@@ -272,7 +277,14 @@ export default function ContactPage() {
             transition={{ duration: 0.7, delay: 0.15 }}
             className="lg:col-span-3"
           >
-            <div className="glass-card border border-white/6 p-8 relative overflow-hidden">
+            <CelestialCard3D
+              variant="stellar"
+              depth="subtle"
+              fluxBorder
+              cornerSigils
+              animate={false}
+              className="border border-white/10 p-8 relative overflow-hidden"
+            >
 
               {/* Card glow */}
               <div className="absolute -top-12 -right-12 w-40 h-40 rounded-full bg-quantum/6 blur-3xl pointer-events-none" />
@@ -325,7 +337,7 @@ export default function ContactPage() {
                     className="space-y-6"
                   >
                     <div className="text-xs font-mono text-foreground/25 mb-6 tracking-widest">
-                      // SEND_MESSAGE.quantum
+                      {"// SEND_MESSAGE.quantum"}
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
@@ -423,7 +435,7 @@ export default function ContactPage() {
                   </motion.form>
                 )}
               </AnimatePresence>
-            </div>
+            </CelestialCard3D>
           </motion.div>
 
           {/* ── Right sidebar (2/5 cols) ──────────────────────────────────── */}
@@ -436,36 +448,36 @@ export default function ContactPage() {
             {/* Contact channels */}
             <div>
               <div className="text-xs font-mono text-foreground/30 uppercase tracking-widest mb-4">
-                // Direct channels
+                {"// Direct channels"}
               </div>
               <div className="space-y-3">
                 {CHANNELS.map((ch, i) => {
                   const Icon = ch.icon;
                   return (
-                    <motion.a
+                    <CelestialCard3D
                       key={ch.label}
-                      href={ch.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      initial={{ opacity: 0, x: 20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: 0.3 + i * 0.08 }}
-                      whileHover={{ x: 4 }}
-                      className={`flex items-center gap-3 p-4 rounded-xl glass border border-white/6 transition-all duration-300 group ${ch.accent === "quantum"
-                        ? "hover:border-quantum/35 hover:shadow-[0_0_20px_rgba(0,195,245,0.08)]"
-                        : "hover:border-olive/35 hover:shadow-[0_0_20px_rgba(107,143,39,0.08)]"
-                        }`}
+                      variant={ch.accent === "quantum" ? "quantum" : "olive"}
+                      depth="subtle"
+                      fluxBorder
+                      delay={0.2 + i * 0.07}
                     >
-                      <div className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 transition-all duration-300 ${ch.accent === "quantum" ? "bg-quantum/12 group-hover:bg-quantum/20" : "bg-olive/12 group-hover:bg-olive/20"
-                        }`}>
-                        <Icon size={16} className={ch.accent === "quantum" ? "text-quantum" : "text-olive-400"} />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="text-xs font-mono text-foreground/35 mb-0.5">{ch.label}</div>
-                        <div className="text-sm font-medium text-foreground/70 group-hover:text-foreground/90 transition-colors truncate">{ch.value}</div>
-                        <div className="text-xs text-foreground/30 mt-0.5 leading-relaxed">{ch.desc}</div>
-                      </div>
-                    </motion.a>
+                      <a
+                        href={ch.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-3 p-4 group"
+                      >
+                        <div className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 transition-all duration-300 celestial-z-1 ${ch.accent === "quantum" ? "bg-quantum/12 group-hover:bg-quantum/20" : "bg-olive/12 group-hover:bg-olive/20"
+                          }`}>
+                          <Icon size={16} className={ch.accent === "quantum" ? "text-quantum" : "text-olive-400"} />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="text-xs font-mono text-foreground/40 mb-0.5">{ch.label}</div>
+                          <div className="text-sm font-medium text-foreground/80 group-hover:text-foreground transition-colors truncate">{ch.value}</div>
+                          <div className="text-xs text-foreground/40 mt-0.5 leading-relaxed">{ch.desc}</div>
+                        </div>
+                      </a>
+                    </CelestialCard3D>
                   );
                 })}
               </div>
@@ -478,40 +490,38 @@ export default function ContactPage() {
               transition={{ delay: 0.5 }}
             >
               <div className="text-xs font-mono text-foreground/30 uppercase tracking-widest mb-4">
-                // Supervisors &amp; Colleagues
+                {"// Supervisors & Colleagues"}
               </div>
               <div className="space-y-2">
                 {PEOPLE.map((p, i) => (
-                  <motion.a
+                  <CelestialCard3D
                     key={p.name}
-                    href={p.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    initial={{ opacity: 0, x: 20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: 0.5 + i * 0.07 }}
-                    whileHover={{ x: 4 }}
-                    className={`flex items-center gap-3 p-3.5 rounded-xl glass border border-white/6 transition-all duration-300 group ${p.accent === "quantum"
-                      ? "hover:border-quantum/35 hover:shadow-[0_0_16px_rgba(0,195,245,0.08)]"
-                      : p.accent === "crimson"
-                        ? "hover:border-crimson/35 hover:shadow-[0_0_16px_rgba(220,20,60,0.08)]"
-                        : "hover:border-olive/35"
-                      }`}
+                    variant={p.accent === "quantum" ? "lunar" : "crimson"}
+                    depth="subtle"
+                    fluxBorder
+                    delay={0.35 + i * 0.06}
                   >
-                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 text-xs font-bold ${p.accent === "quantum" ? "bg-quantum/12 text-quantum" :
-                      p.accent === "crimson" ? "bg-crimson/12 text-crimson" :
-                        "bg-olive/12   text-olive-400"
-                      }`}>
-                      {p.name.split(" ").map((w: string) => w[0]).join("")}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-sm font-medium text-foreground/75 group-hover:text-foreground/95 transition-colors">
-                        {p.name}
+                    <a
+                      href={p.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-3 p-3.5 group"
+                    >
+                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 text-xs font-bold celestial-z-1 ${p.accent === "quantum" ? "bg-quantum/12 text-quantum" :
+                        p.accent === "crimson" ? "bg-crimson/12 text-crimson" :
+                          "bg-olive/12   text-olive-400"
+                        }`}>
+                        {p.name.split(" ").map((w: string) => w[0]).join("")}
                       </div>
-                      <div className="text-xs font-mono text-foreground/35">{p.role}</div>
-                    </div>
-                    <ExternalLink size={12} className="text-foreground/20 group-hover:text-foreground/50 transition-colors flex-shrink-0" />
-                  </motion.a>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-sm font-medium text-foreground/80 group-hover:text-foreground transition-colors">
+                          {p.name}
+                        </div>
+                        <div className="text-xs font-mono text-foreground/40">{p.role}</div>
+                      </div>
+                      <ExternalLink size={12} className="text-foreground/25 group-hover:text-foreground/60 transition-colors flex-shrink-0" />
+                    </a>
+                  </CelestialCard3D>
                 ))}
               </div>
             </motion.div>
@@ -523,56 +533,55 @@ export default function ContactPage() {
               transition={{ delay: 0.55 }}
             >
               <div className="text-xs font-mono text-foreground/30 uppercase tracking-widest mb-4">
-                // Connections
+                {"// Connections"}
               </div>
               <div className="space-y-2">
                 {CONNECTIONS.map((c, i) => (
-                  <motion.a
+                  <CelestialCard3D
                     key={c.name}
-                    href={c.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    initial={{ opacity: 0, x: 20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: 0.55 + i * 0.07 }}
-                    whileHover={{ x: 4 }}
-                    className={`flex items-center gap-3 p-3.5 rounded-xl glass border border-white/6 transition-all duration-300 group ${c.accent === "quantum"
-                      ? "hover:border-quantum/35 hover:shadow-[0_0_16px_rgba(0,195,245,0.08)]"
-                      : c.accent === "crimson"
-                        ? "hover:border-crimson/35 hover:shadow-[0_0_16px_rgba(220,20,60,0.08)]"
-                        : "hover:border-olive/35"
-                      }`}
+                    variant="stellar"
+                    depth="subtle"
+                    fluxBorder
+                    delay={0.45 + i * 0.06}
                   >
-                    <div className="w-16 h-16 rounded-lg overflow-hidden flex-shrink-0 ring-1 ring-white/10 group-hover:ring-quantum/30 transition-all duration-300">
-                      <Image
-                        src={c.logo}
-                        alt={c.name}
-                        width={64}
-                        height={64}
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-sm font-medium text-foreground/75 group-hover:text-foreground/95 transition-colors">
-                        {c.name}
+                    <a
+                      href={c.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-3 p-3.5 group"
+                    >
+                      <div className="w-16 h-16 rounded-lg overflow-hidden flex-shrink-0 ring-1 ring-white/10 group-hover:ring-quantum/35 transition-all duration-300 celestial-z-1">
+                        <Image
+                          src={c.logo}
+                          alt={c.name}
+                          width={64}
+                          height={64}
+                          className="w-full h-full object-cover"
+                        />
                       </div>
-                      <div className="text-xs font-mono text-foreground/35">{c.role}</div>
-                    </div>
-                    <ExternalLink size={12} className="text-foreground/20 group-hover:text-foreground/50 transition-colors flex-shrink-0" />
-                  </motion.a>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-sm font-medium text-foreground/80 group-hover:text-foreground transition-colors">
+                          {c.name}
+                        </div>
+                        <div className="text-xs font-mono text-foreground/40">{c.role}</div>
+                      </div>
+                      <ExternalLink size={12} className="text-foreground/25 group-hover:text-foreground/60 transition-colors flex-shrink-0" />
+                    </a>
+                  </CelestialCard3D>
                 ))}
               </div>
             </motion.div>
 
             {/* Availability card */}
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.6 }}
-              className="glass-card border border-quantum/20 p-5"
+            <CelestialCard3D
+              variant="solar"
+              depth="subtle"
+              fluxBorder
+              delay={0.5}
+              className="border border-quantum/20 p-5"
             >
               <div className="flex items-start gap-3">
-                <div className="w-8 h-8 rounded-lg bg-quantum/12 flex items-center justify-center flex-shrink-0">
+                <div className="w-8 h-8 rounded-lg bg-quantum/12 flex items-center justify-center flex-shrink-0 celestial-z-1">
                   <Atom size={15} className="text-quantum" />
                 </div>
                 <div>
@@ -586,7 +595,7 @@ export default function ContactPage() {
                       "Open source contributions",
                       "Job opportunities",
                     ].map((item) => (
-                      <li key={item} className="flex items-center gap-2 text-xs text-foreground/50">
+                      <li key={item} className="flex items-center gap-2 text-xs text-foreground/55">
                         <span className="w-1.5 h-1.5 rounded-full bg-quantum/60 flex-shrink-0" />
                         {item}
                       </li>
@@ -594,7 +603,7 @@ export default function ContactPage() {
                   </ul>
                 </div>
               </div>
-            </motion.div>
+            </CelestialCard3D>
 
             {/* Location / response time */}
             <motion.div
@@ -631,7 +640,7 @@ export default function ContactPage() {
           </motion.div>
         </div>
 
-        <WaveDivider variant="quantum" />
+        <WaveDivider variant="celestial" />
 
         {/* FAQ section 
         <div className="mt-4">

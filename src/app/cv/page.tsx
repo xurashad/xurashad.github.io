@@ -20,6 +20,8 @@ import {
   getMonthName,
 } from "@/lib/cvData";
 import type { SeriesEdition } from "@/lib/cvTypes";
+import { CelestialCard3D } from "@/components/celestial/CelestialCard3D";
+import { CelestialRelic3D } from "@/components/celestial/CelestialRelic3D";
 
 /* ─── CV List Navigation Items ────────────────────────────────────────────── */
 const CV_SECTIONS = [
@@ -97,16 +99,18 @@ export default function CVPage() {
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
         {/* ── HERO HEADER & QUICK ACTIONS ─────────────────────────────────── */}
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-          className="glass-card border border-quantum/20 p-6 sm:p-8 lg:p-10 mb-8 relative overflow-hidden"
+        <CelestialCard3D
+          variant="lunar"
+          depth="subtle"
+          fluxBorder
+          cornerSigils
+          animate={false}
+          className="border border-quantum/20 p-6 sm:p-8 lg:p-10 mb-8 relative overflow-hidden"
         >
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
 
             {/* Identity Info */}
-            <div className="space-y-3 max-w-3xl">
+            <div className="space-y-3 max-w-3xl celestial-z-1">
               <div className="flex flex-wrap items-center gap-3">
                 <span className="text-xs font-mono px-3 py-1 rounded-full bg-quantum/10 border border-quantum/30 text-quantum font-medium flex items-center gap-1.5">
                   <Atom size={12} className="animate-spin-slow" />
@@ -115,6 +119,7 @@ export default function CVPage() {
                 <span className="text-xs font-mono text-foreground/40">
                   Updated: September 2026
                 </span>
+                <CelestialRelic3D variant="crescent" size={28} className="hidden sm:inline-flex" />
               </div>
 
               <div className="flex items-baseline gap-4 flex-wrap">
@@ -260,7 +265,7 @@ export default function CVPage() {
               </div>
             </div>
           </div>
-        </motion.div>
+        </CelestialCard3D>
 
         {/* ── SEARCH & INTERACTIVE CV LIST BAR ───────────────────────────── */}
         <div className="sticky top-20 z-30 mb-10 py-3 bg-background/85 backdrop-blur-md border-y border-foreground/10 dark:border-white/6 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
@@ -296,7 +301,7 @@ export default function CVPage() {
                   key={sec.id}
                   onClick={() => scrollToSection(sec.id)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all flex-shrink-0 cursor-pointer ${activeSection === sec.id
-                    ? "bg-quantum/20 text-quantum border border-quantum/40 font-semibold"
+                    ? "bg-gradient-to-r from-quantum/20 to-nebula/20 text-quantum border border-quantum/45 shadow-[0_0_14px_rgba(0,229,255,0.18)] font-semibold"
                     : "bg-foreground/[0.04] dark:bg-white/3 text-foreground/60 hover:text-foreground hover:bg-foreground/[0.08] dark:hover:bg-white/6 border border-foreground/10 dark:border-white/5"
                     }`}
                 >
@@ -325,7 +330,7 @@ export default function CVPage() {
                     key={sec.id}
                     onClick={() => scrollToSection(sec.id)}
                     className={`w-full text-left flex items-center justify-between px-3 py-2 rounded-lg transition-all cursor-pointer ${isActive
-                      ? "bg-quantum/15 text-quantum border-l-2 border-quantum font-semibold pl-2.5"
+                      ? "bg-gradient-to-r from-quantum/18 to-nebula/12 text-quantum border-l-2 border-fluor-cyan shadow-[0_0_16px_rgba(0,229,255,0.12)] font-semibold pl-2.5"
                       : "text-foreground/60 hover:text-foreground dark:hover:text-white hover:bg-foreground/[0.05] dark:hover:bg-white/4"
                       }`}
                   >

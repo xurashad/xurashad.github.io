@@ -5,6 +5,7 @@ import { Clock, ArrowLeft, ArrowRight, BookOpen, Tag, Calendar, Search, X } from
 import Link from "next/link";
 import Image from "next/image";
 import { TagBadge, WaveDivider } from "@/components/ui";
+import { CelestialCard3D } from "@/components/celestial/CelestialCard3D";
 import { useState, useMemo } from "react";
 import type { Post } from "@/lib/blogData";
 
@@ -34,17 +35,18 @@ function FeaturedPost({ post }: { post: PostSummary }) {
         : "bg-crimson/15 text-crimson border-crimson/30";
 
   return (
-    <Link href={`/blog/${post.id}`} className="block h-full group focus:outline-none cursor-pointer">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        whileHover={{ y: -4 }}
-        className={`glass-card border bg-gradient-to-br ${accentClass} p-5 sm:p-6 relative overflow-hidden h-full flex flex-col justify-between transition-all duration-300 rounded-2xl`}
-      >
+    <CelestialCard3D
+      variant="stellar"
+      depth="medium"
+      fluxBorder
+      cornerSigils
+      wrapperClassName="h-full"
+      className={`border bg-gradient-to-br ${accentClass} relative overflow-hidden h-full rounded-2xl`}
+    >
+      <Link href={`/blog/${post.id}`} className="flex flex-col justify-between h-full p-5 sm:p-6 group focus:outline-none cursor-pointer">
         <div>
           {post.coverImage && (
-            <div className="relative w-full h-48 sm:h-52 mb-4 rounded-xl overflow-hidden border border-white/10 group-hover:border-quantum/40 transition-colors shadow-lg">
+            <div className="relative w-full h-48 sm:h-52 mb-4 rounded-xl overflow-hidden border border-white/10 group-hover:border-quantum/40 transition-colors shadow-lg celestial-z-1">
               <Image
                 src={post.coverImage.src}
                 alt={post.coverImage.alt}
@@ -121,8 +123,8 @@ function FeaturedPost({ post }: { post: PostSummary }) {
                 : "bg-crimson/20"
             }`}
         />
-      </motion.div>
-    </Link>
+      </Link>
+    </CelestialCard3D>
   );
 }
 
@@ -136,17 +138,18 @@ function PostCard({ post, index }: { post: PostSummary; index: number }) {
         : "text-crimson";
 
   return (
-    <Link href={`/blog/${post.id}`} className="block h-full group focus:outline-none cursor-pointer">
-      <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: Math.min(index * 0.04, 0.3), duration: 0.4 }}
-        whileHover={{ y: -3 }}
-        className="glass-card border border-white/8 p-5 sm:p-6 transition-all duration-300 hover:border-white/20 h-full flex flex-col justify-between rounded-xl relative overflow-hidden"
-      >
+    <CelestialCard3D
+      variant={post.accent === "quantum" ? "lunar" : post.accent}
+      depth="subtle"
+      fluxBorder
+      delay={Math.min(index * 0.04, 0.28)}
+      wrapperClassName="h-full"
+      className="h-full rounded-xl relative overflow-hidden"
+    >
+      <Link href={`/blog/${post.id}`} className="flex flex-col justify-between h-full p-5 sm:p-6 group focus:outline-none cursor-pointer">
         <div>
           {post.coverImage && (
-            <div className="relative w-full h-40 sm:h-44 mb-4 rounded-lg overflow-hidden border border-white/10 group-hover:border-quantum/30 transition-colors shadow-md">
+            <div className="relative w-full h-40 sm:h-44 mb-4 rounded-lg overflow-hidden border border-white/10 group-hover:border-quantum/30 transition-colors shadow-md celestial-z-1">
               <Image
                 src={post.coverImage.src}
                 alt={post.coverImage.alt}
@@ -211,8 +214,8 @@ function PostCard({ post, index }: { post: PostSummary; index: number }) {
             Read <ArrowRight size={11} />
           </span>
         </div>
-      </motion.div>
-    </Link>
+      </Link>
+    </CelestialCard3D>
   );
 }
 

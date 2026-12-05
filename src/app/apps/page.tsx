@@ -12,6 +12,8 @@ import {
   ImagePlus, Paintbrush, Sigma,
 } from "lucide-react";
 import { WaveDivider } from "@/components/ui";
+import { CelestialCard3D } from "@/components/celestial/CelestialCard3D";
+import { CelestialRelic3D } from "@/components/celestial/CelestialRelic3D";
 
 /* ─── Types ───────────────────────────────────────────────────────────────── */
 type Category =
@@ -415,16 +417,17 @@ function AppCard({ app, index }: { app: App; index: number }) {
   const ac = ACCENT[app.accent];
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 22, scale: 0.95 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ delay: index * 0.055, duration: 0.45, ease: [0.34, 1.56, 0.64, 1] }}
-      whileHover={{ y: -6 }}
-      className={`glass-card border border-white/6 p-4 sm:p-5 flex flex-col h-full transition-all duration-300 ${ac.border} relative overflow-hidden group`}
+    <CelestialCard3D
+      variant={app.featured ? "solar" : app.accent}
+      depth="subtle"
+      fluxBorder
+      delay={Math.min(index * 0.04, 0.32)}
+      wrapperClassName="h-full"
+      className="p-4 sm:p-5 flex flex-col h-full relative overflow-hidden group"
     >
       {/* Preview Image */}
       {app.image && (
-        <div className="relative w-full aspect-[16/10] rounded-xl overflow-hidden mb-4 border border-white/8 bg-black/40 shadow-inner">
+        <div className="relative w-full aspect-[16/10] rounded-xl overflow-hidden mb-4 border border-white/10 bg-black/40 shadow-inner celestial-z-1">
           <img
             src={`/images/apps_backgrounds/${app.image}`}
             alt={`${app.title} preview`}
@@ -437,7 +440,7 @@ function AppCard({ app, index }: { app: App; index: number }) {
           {/* Badges on top of image */}
           <div className="absolute top-2.5 right-2.5 flex flex-col items-end gap-1 z-10">
             {app.featured && (
-              <span className="text-[9px] font-mono px-2 py-0.5 rounded-full bg-quantum/25 backdrop-blur-md text-quantum border border-quantum/35 uppercase tracking-widest font-semibold shadow-sm">
+              <span className="text-[9px] font-mono px-2 py-0.5 rounded-full bg-solar-400/20 backdrop-blur-md text-solar-300 border border-solar-300/40 uppercase tracking-widest font-semibold shadow-sm">
                 Featured
               </span>
             )}
@@ -451,7 +454,7 @@ function AppCard({ app, index }: { app: App; index: number }) {
       )}
 
       {/* Header: Icon + Category + Title */}
-      <div className="flex items-center gap-3 mb-2.5">
+      <div className="flex items-center gap-3 mb-2.5 celestial-z-2">
         <div className={`w-9 h-9 rounded-xl ${ac.icon} flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform duration-300`}>
           <Icon size={18} />
         </div>
@@ -464,7 +467,7 @@ function AppCard({ app, index }: { app: App; index: number }) {
       </div>
 
       {/* Description */}
-      <p className="text-xs text-foreground/50 leading-relaxed flex-1 mb-4 line-clamp-3">{app.desc}</p>
+      <p className="text-xs text-foreground/55 leading-relaxed flex-1 mb-4 line-clamp-3">{app.desc}</p>
 
       {/* Tags */}
       <div className="flex flex-wrap gap-1 mb-4">
@@ -476,12 +479,12 @@ function AppCard({ app, index }: { app: App; index: number }) {
       </div>
 
       {/* Links */}
-      <div className="flex flex-wrap gap-2 mt-auto">
+      <div className="flex flex-wrap gap-2 mt-auto relative z-10">
         {app.links.map((l) => {
           const isExternal = l.href.startsWith("http") || Boolean(l.newTab);
           const cls = `flex items-center gap-1.5 text-[11px] font-medium px-3 py-1.5 rounded-lg border transition-all duration-200 ${l.label === "Open App" || l.label === "Play" || l.label === "Launch" || l.label === "Focus Studio"
             ? ac.link
-            : "bg-white/5 text-foreground/50 hover:text-foreground/80 hover:bg-white/8 border-white/8"
+            : "bg-white/5 text-foreground/55 hover:text-foreground/85 hover:bg-white/10 border-white/10"
             }`;
           return isExternal ? (
             <a
@@ -503,8 +506,8 @@ function AppCard({ app, index }: { app: App; index: number }) {
       </div>
 
       {/* Glow corner */}
-      <div className={`absolute -bottom-6 -right-6 w-24 h-24 rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500 ${ac.glow}`} />
-    </motion.div>
+      <div className={`pointer-events-none absolute -bottom-6 -right-6 w-24 h-24 rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500 ${ac.glow}`} />
+    </CelestialCard3D>
   );
 }
 
@@ -607,33 +610,36 @@ export default function AppsPage() {
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7 }}
-          className="mb-12"
+          className="mb-12 flex items-start justify-between gap-6"
         >
-          <div className="text-xs font-mono text-quantum/55 tracking-widest uppercase mb-3">
-            // Applications
-          </div>
-          <h1 className="text-5xl sm:text-6xl font-serif font-bold mb-4">
-            <span className="gradient-text-quantum">Apps & Tools</span>
-          </h1>
-          <p className="text-foreground/50 max-w-2xl leading-relaxed">
-            A collection of web applications spanning physics visualisation, mathematics, AI, utilities,
-            and games. All accessible directly in the browser — no installation required.
-          </p>
+          <div>
+            <div className="text-xs font-mono text-quantum/55 tracking-widest uppercase mb-3">
+              {"// Applications"}
+            </div>
+            <h1 className="text-5xl sm:text-6xl font-serif font-bold mb-4">
+              <span className="gradient-text-fluor">Apps & Tools</span>
+            </h1>
+            <p className="text-foreground/50 max-w-2xl leading-relaxed">
+              A collection of web applications spanning physics visualisation, mathematics, AI, utilities,
+              and games. All accessible directly in the browser — no installation required.
+            </p>
 
-          {/* Aggregate stats */}
-          <div className="flex flex-wrap gap-6 mt-5">
-            {[
-              { label: `${APPS.filter((a) => a.mine).length} own apps` },
-              { label: `${APPS.filter((a) => !a.mine).length} recommended` },
-              { label: `${APPS.filter((a) => a.featured).length} featured` },
-              { label: "100% browser-based" },
-            ].map(({ label }) => (
-              <div key={label} className="flex items-center gap-2 text-sm text-foreground/40">
-                <Sparkles size={12} className="text-quantum/50" />
-                {label}
-              </div>
-            ))}
+            {/* Aggregate stats */}
+            <div className="flex flex-wrap gap-6 mt-5">
+              {[
+                { label: `${APPS.filter((a) => a.mine).length} own apps` },
+                { label: `${APPS.filter((a) => !a.mine).length} recommended` },
+                { label: `${APPS.filter((a) => a.featured).length} featured` },
+                { label: "100% browser-based" },
+              ].map(({ label }) => (
+                <div key={label} className="flex items-center gap-2 text-sm text-foreground/40">
+                  <Sparkles size={12} className="text-quantum/50" />
+                  {label}
+                </div>
+              ))}
+            </div>
           </div>
+          <CelestialRelic3D variant="astrolabe" size={96} className="hidden md:flex flex-shrink-0 mt-2" />
         </motion.div>
 
         {/* ── Category tabs ─────────────────────────────────────────────── */}
@@ -650,14 +656,21 @@ export default function AppsPage() {
               <button
                 key={cat.label}
                 onClick={() => setCategory(cat.label)}
-                className={`flex items-center gap-2 text-xs font-mono px-3 py-2 rounded-xl border transition-all duration-200 ${active
-                  ? "bg-quantum/15 text-quantum border-quantum/35 shadow-[0_0_15px_rgba(0,195,245,0.12)]"
-                  : "border-white/8 text-foreground/40 hover:border-white/18 hover:text-foreground/65"
+                className={`relative flex items-center gap-2 text-xs font-mono px-3 py-2 rounded-xl border transition-all duration-200 cursor-pointer ${active
+                  ? "text-quantum border-quantum/40 shadow-[0_0_18px_rgba(0,229,255,0.16)]"
+                  : "border-white/8 text-foreground/45 hover:border-white/18 hover:text-foreground/75"
                   }`}
               >
-                <span>{cat.emoji}</span>
-                <span>{cat.label}</span>
-                <span className={`text-[10px] opacity-60 ${active ? "text-quantum" : ""}`}>({count})</span>
+                {active && (
+                  <motion.span
+                    layoutId="apps-cat-glow"
+                    transition={{ type: "spring", stiffness: 360, damping: 28 }}
+                    className="absolute inset-0 rounded-xl bg-gradient-to-r from-quantum/16 via-aurora/12 to-nebula/16 pointer-events-none"
+                  />
+                )}
+                <span className="relative z-10">{cat.emoji}</span>
+                <span className="relative z-10">{cat.label}</span>
+                <span className={`relative z-10 text-[10px] opacity-60 ${active ? "text-quantum" : ""}`}>({count})</span>
               </button>
             );
           })}
@@ -708,7 +721,7 @@ export default function AppsPage() {
           )}
         </div>
 
-        <WaveDivider variant="quantum" />
+        <WaveDivider variant="celestial" />
 
         {/* ── Featured row (only when "All" category & no search) ────────── */}
         <AnimatePresence mode="wait">
@@ -721,7 +734,7 @@ export default function AppsPage() {
               className="mb-12"
             >
               <div className="text-xs font-mono text-foreground/30 uppercase tracking-widest mb-5">
-                // Featured
+                {"// Featured"}
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
                 {featured.map((app, i) => (
@@ -730,7 +743,7 @@ export default function AppsPage() {
               </div>
               <WaveDivider variant="olive" />
               <div className="text-xs font-mono text-foreground/30 uppercase tracking-widest mb-5">
-                // All Applications
+                {"// All Applications"}
               </div>
             </motion.div>
           )}

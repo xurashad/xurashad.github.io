@@ -112,6 +112,28 @@ const config: Config = {
           900: "#001522",
           DEFAULT: "#00c3f5",
         },
+        // Solar eclipse-corona accent
+        solar: {
+          200: "#fde68a",
+          300: "#fcd34d",
+          400: "#fbbf24",
+          500: "#f59e0b",
+          DEFAULT: "#fcd34d",
+        },
+        // Lunar moonstone accent
+        lunar: {
+          100: "#eef2ff",
+          200: "#e0e7ff",
+          300: "#c7d2fe",
+          400: "#a5b4fc",
+          DEFAULT: "#c7d2fe",
+        },
+        // Blue-to-violet fluorescence
+        fluor: {
+          cyan: "#00e5ff",
+          violet: "#c084fc",
+          orchid: "#e879f9",
+        },
       },
       fontFamily: {
         sans:  ["var(--font-inter)", "system-ui", "sans-serif"],

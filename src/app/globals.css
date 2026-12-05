@@ -110,6 +110,23 @@
   --color-quantum-900: #001522;
   --color-quantum: #00c3f5;
 
+  /* Solar eclipse-corona accent */
+  --color-solar-200: #fde68a;
+  --color-solar-300: #fcd34d;
+  --color-solar-400: #fbbf24;
+  --color-solar-500: #f59e0b;
+
+  /* Lunar moonstone accent */
+  --color-lunar-100: #eef2ff;
+  --color-lunar-200: #e0e7ff;
+  --color-lunar-300: #c7d2fe;
+  --color-lunar-400: #a5b4fc;
+
+  /* Blue-to-violet fluorescent highlights */
+  --color-fluor-cyan: #00e5ff;
+  --color-fluor-violet: #c084fc;
+  --color-fluor-orchid: #e879f9;
+
   /* Custom animations */
   --animate-float: float 6s ease-in-out infinite;
   --animate-float-slow: float 10s ease-in-out infinite;
@@ -618,6 +635,184 @@ pre {
   animation: gradientShift 8s ease infinite;
 }
 
+.gradient-text-fluor {
+  background: linear-gradient(125deg, #00e5ff 0%, #38bdf8 24%, #6366f1 52%, #c084fc 78%, #e879f9 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  background-size: 260% auto;
+  animation: gradientShift 7s ease infinite;
+}
+
+.gradient-text-solar {
+  background: linear-gradient(135deg, #fde68a 0%, #fcd34d 32%, #38bdf8 72%, #818cf8 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  background-size: 220% auto;
+  animation: gradientShift 9s ease infinite;
+}
+
+.gradient-text-lunar {
+  background: linear-gradient(135deg, #eef2ff 0%, #c7d2fe 34%, #818cf8 68%, #c084fc 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  background-size: 220% auto;
+  animation: gradientShift 9s ease infinite;
+}
+
+/* ── GPU-Composited 3D Celestial Card & Flux System ────────────────────────── */
+@property --flux-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes fluxBorderSpin {
+  to {
+    --flux-angle: 360deg;
+  }
+}
+
+@keyframes celestialFloat3D {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotateX(0deg) rotateY(0deg);
+  }
+  50% {
+    transform: translate3d(0, -6px, 8px) rotateX(4deg) rotateY(-4deg);
+  }
+}
+
+@keyframes celestialOrbitRing {
+  from {
+    transform: rotateX(68deg) rotateZ(0deg);
+  }
+  to {
+    transform: rotateX(68deg) rotateZ(360deg);
+  }
+}
+
+@keyframes eclipsePulse {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.78;
+  }
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+@keyframes fluxDashTravel {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -160;
+  }
+}
+
+.celestial-card-3d {
+  position: relative;
+  transform-style: preserve-3d;
+  transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translate3d(0, var(--ty, 0px), 0);
+  transition:
+    box-shadow 0.35s ease,
+    border-color 0.35s ease;
+  will-change: transform;
+}
+
+.celestial-card-foil {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.32s ease;
+  background: radial-gradient(
+    420px circle at var(--gx, 50%) var(--gy, 50%),
+    rgba(0, 229, 255, 0.14) 0%,
+    rgba(99, 102, 241, 0.09) 34%,
+    rgba(192, 132, 252, 0.06) 58%,
+    transparent 76%
+  );
+  mix-blend-mode: screen;
+  z-index: 2;
+}
+
+:root:not(.dark) .celestial-card-foil {
+  background: radial-gradient(
+    420px circle at var(--gx, 50%) var(--gy, 50%),
+    rgba(56, 189, 248, 0.13) 0%,
+    rgba(99, 102, 241, 0.08) 38%,
+    rgba(245, 158, 11, 0.05) 60%,
+    transparent 76%
+  );
+  mix-blend-mode: normal;
+}
+
+.celestial-card-3d:hover .celestial-card-foil,
+.celestial-card-3d[data-tilting="true"] .celestial-card-foil {
+  opacity: 1;
+}
+
+.celestial-flux-border::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  background: conic-gradient(
+    from var(--flux-angle),
+    transparent 0%,
+    rgba(0, 229, 255, 0.72) 16%,
+    rgba(99, 102, 241, 0.78) 36%,
+    rgba(192, 132, 252, 0.76) 54%,
+    rgba(252, 211, 77, 0.65) 64%,
+    transparent 78%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: fluxBorderSpin 7s linear infinite;
+  z-index: 3;
+}
+
+.celestial-flux-border:hover::after,
+.celestial-flux-border[data-tilting="true"]::after {
+  opacity: 0.92;
+}
+
+.celestial-z-1 {
+  transform: translateZ(14px);
+}
+
+.celestial-z-2 {
+  transform: translateZ(26px);
+}
+
+.celestial-z-3 {
+  transform: translateZ(38px);
+}
+
+.celestial-relic-float {
+  transform-style: preserve-3d;
+  animation: celestialFloat3D 7s ease-in-out infinite;
+}
+
+.celestial-flux-dash {
+  stroke-dasharray: 28 132;
+  animation: fluxDashTravel 4.8s linear infinite;
+}
+
+.celestial-eclipse-burst {
+  animation: eclipsePulse 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 /* ── Aurora gradient ─────────────────────────────────────────────────────────── */
 .aurora-gradient {
   background: linear-gradient(135deg,
@@ -1111,6 +1306,14 @@ pre {
   color: #7dd3fc;
 }
 
+.cc-spark[data-tone="solar"] {
+  color: #fcd34d;
+}
+
+.cc-spark[data-tone="lunar"] {
+  color: #c7d2fe;
+}
+
 /* ── Kitsune Double-Click Side Summon Frost Ripple ────────────────────────── */
 @keyframes kitsune-summon-ripple {
   0% {
@@ -1147,7 +1350,10 @@ pre {
   .cosmic-backdrop,
   .custom-cursor-root,
   .kitsune-companion-root,
-  .kitsune-summon-ripple {
+  .kitsune-summon-ripple,
+  .celestial-card-foil,
+  .celestial-flux-border::after,
+  .celestial-relic-float {
     display: none !important;
   }
 
@@ -1166,10 +1372,12 @@ pre {
     display: none !important;
   }
 
-  .glass-card {
+  .glass-card,
+  .celestial-card-3d {
     background: #ffffff !important;
     border: 1px solid #e5e7eb !important;
     box-shadow: none !important;
+    transform: none !important;
     page-break-inside: avoid;
     break-inside: avoid;
   }
@@ -1190,7 +1398,11 @@ pre {
 
   .gradient-text-quantum,
   .gradient-text-olive,
-  .gradient-text-crimson {
+  .gradient-text-crimson,
+  .gradient-text-celestial,
+  .gradient-text-fluor,
+  .gradient-text-solar,
+  .gradient-text-lunar {
     background: none !important;
     -webkit-text-fill-color: #1e3a8a !important;
     color: #1e3a8a !important;
@@ -1310,6 +1522,13 @@ pre {
   .aurora-gradient,
   .gradient-text-quantum,
   .gradient-text-celestial,
+  .gradient-text-fluor,
+  .gradient-text-solar,
+  .gradient-text-lunar,
+  .celestial-flux-border::after,
+  .celestial-relic-float,
+  .celestial-flux-dash,
+  .celestial-eclipse-burst,
   .cc-ring-orbit,
   .cc-ring-portal,
   .cc-ring-spirit,
@@ -1321,4 +1540,26 @@ pre {
   .pp-wave-bob {
     animation: none !important;
   }
+
+  .celestial-card-3d {
+    transform: none !important;
+  }
+
+  .celestial-z-1,
+  .celestial-z-2,
+  .celestial-z-3 {
+    transform: none !important;
+  }
+}
+
+/* Full-viewport Celestial 3D Observatory homepage lock */
+html:has(body[data-observatory-fullpage="true"]),
+body[data-observatory-fullpage="true"] {
+  overflow: hidden;
+  height: 100dvh;
+  overscroll-behavior: none;
+}
+
+body[data-observatory-fullpage="true"] footer {
+  display: none;
 }

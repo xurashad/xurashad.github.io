@@ -10,27 +10,28 @@ import {
   FileJson, Eye, Star, ArrowLeft,
 } from "lucide-react";
 import { WaveDivider } from "@/components/ui";
+import { CelestialCard3D } from "@/components/celestial/CelestialCard3D";
 
 /* ─── Types ───────────────────────────────────────────────────────────────── */
 type DCategory = "All" | "Physics" | "Mathematics" | "Chemistry";
-type DFormat   = "JSON" | "CSV" | "Python";
-type DLicense  = "CC0" | "CC-BY 4.0" | "MIT";
+type DFormat = "JSON" | "CSV" | "Python";
+type DLicense = "CC0" | "CC-BY 4.0" | "MIT";
 
 interface DatasetLink { label: string; icon: React.ComponentType<{ size?: number; className?: string }>; href: string }
 interface Dataset {
-  id:       string;
-  title:    string;
-  desc:     string;
-  image?:   string;
-  fields?:  string[];
-  icon:     React.ComponentType<{ size?: number; className?: string }>;
+  id: string;
+  title: string;
+  desc: string;
+  image?: string;
+  fields?: string[];
+  icon: React.ComponentType<{ size?: number; className?: string }>;
   category: Exclude<DCategory, "All">;
-  format:   DFormat[];
-  license:  DLicense;
-  records:  string;
-  size:     string;
-  accent:   "quantum" | "olive" | "crimson";
-  links:    DatasetLink[];
+  format: DFormat[];
+  license: DLicense;
+  records: string;
+  size: string;
+  accent: "quantum" | "olive" | "crimson";
+  links: DatasetLink[];
   featured?: boolean;
 }
 
@@ -38,117 +39,113 @@ interface Dataset {
 const DATASETS: Dataset[] = [
   /* ── Physics ── */
   {
-    id:       "particles",
-    title:    "Fundamental & Supersymmetric Particles",
-    desc:     "A dataset containing information about fundamental particles and their supersymmetric counterparts. Covers the Standard Model particle zoo alongside their SUSY partners — squarks, sleptons, gauginos, and more.",
-    image:    "particle_physics.jfif",
-    fields:   [
+    id: "particles",
+    title: "Fundamental & Supersymmetric Particles",
+    desc: "A dataset containing information about fundamental particles and their supersymmetric counterparts. Covers the Standard Model particle zoo alongside their SUSY partners — squarks, sleptons, gauginos, and more.",
+    image: "particle_physics.jfif",
+    fields: [
       "name", "symbol", "type", "mass", "charge", "spin",
       "susy_partner", "susy_mass", "lifetime", "discovery_year",
     ],
-    icon:     Atom,
+    icon: Atom,
     category: "Physics",
-    format:   ["JSON"],
-    license:  "CC0",
-    records:  "61 particles · 24 SUSY partners",
-    size:     "~42 KB",
-    accent:   "quantum",
+    format: ["JSON"],
+    license: "CC0",
+    records: "61 particles · 24 SUSY partners",
+    size: "~42 KB",
+    accent: "quantum",
     featured: true,
     links: [
-      { label: "Download", icon: Download,     href: "/datasets/particle_physics.json" },
-      { label: "View",     icon: Eye,          href: "/datasets/particle_physics.json" },
+      { label: "Download", icon: Download, href: "/datasets/particle_physics.json" },
+      { label: "View", icon: Eye, href: "/datasets/particle_physics.json" },
     ],
   },
 
   /* ── Mathematics ── */
   {
-    id:       "primes-1m",
-    title:    "First 1M Prime Numbers",
-    desc:     "A dataset of the first 1,000,000 prime numbers, from 2 to 15,485,863. Generated via an optimised Sieve of Eratosthenes. Useful for number theory research, cryptography benchmarks, and machine learning experiments.",
-    image:    "prime_numbers.jfif",
-    icon:     Hash,
+    id: "primes-1m",
+    title: "First 1M Prime Numbers",
+    desc: "A dataset of the first 1,000,000 prime numbers, from 2 to 15,485,863. Generated via an optimised Sieve of Eratosthenes. Useful for number theory research, cryptography benchmarks, and machine learning experiments.",
+    image: "prime_numbers.jfif",
+    icon: Hash,
     category: "Mathematics",
-    format:   ["JSON", "Python"],
-    license:  "CC0",
-    records:  "1,000,000 primes",
-    size:     "~8.2 MB",
-    accent:   "olive",
+    format: ["JSON", "Python"],
+    license: "CC0",
+    records: "1,000,000 primes",
+    size: "~8.2 MB",
+    accent: "olive",
     featured: true,
     links: [
-      { label: "Download",  icon: Download, href: "/datasets/prime_numbers.json"   },
-      { label: "View",      icon: Eye,      href: "/datasets/prime_numbers.json"   },
-      { label: "Code (.py)",icon: Code2,    href: "/apps/prime.html"                   },
+      { label: "Download", icon: Download, href: "/datasets/prime_numbers.json" },
+      { label: "View", icon: Eye, href: "/datasets/prime_numbers.json" },
+      { label: "Code (.py)", icon: Code2, href: "/apps/prime.html" },
     ],
   },
 
   /* ── Chemistry ── */
   {
-    id:       "elements",
-    title:    "Chemical Elements",
-    desc:     "A comprehensive dataset of all chemical elements in the periodic table. Each entry includes physical properties, thermodynamic constants, electron configuration, and a Bohr model image.",
-    image:    "chemical_elements.jfif",
-    fields:   [
+    id: "elements",
+    title: "Chemical Elements",
+    desc: "A comprehensive dataset of all chemical elements in the periodic table. Each entry includes physical properties, thermodynamic constants, electron configuration, and a Bohr model image.",
+    image: "chemical_elements.jfif",
+    fields: [
       "name", "symbol", "number", "atomic_mass", "category", "period", "group",
       "phase", "density", "melt", "boil", "discovery", "summary",
       "electron_configuration", "electron_affinity", "electronegativity_pauling",
       "ionization_energies", "shells", "xpos", "ypos", "bohr_model_image",
     ],
-    icon:     FlaskConical,
+    icon: FlaskConical,
     category: "Chemistry",
-    format:   ["JSON"],
-    license:  "CC0",
-    records:  "118 elements",
-    size:     "~1.1 MB",
-    accent:   "crimson",
+    format: ["JSON"],
+    license: "CC0",
+    records: "118 elements",
+    size: "~1.1 MB",
+    accent: "crimson",
     featured: true,
     links: [
-      { label: "Download", icon: Download,     href: "/datasets/chemical_elements.json" },
-      { label: "View",     icon: Eye,          href: "/datasets/chemical_elements.json" },
+      { label: "Download", icon: Download, href: "/datasets/chemical_elements.json" },
+      { label: "View", icon: Eye, href: "/datasets/chemical_elements.json" },
     ],
   },
 ];
 
 /* ─── Category config ─────────────────────────────────────────────────────── */
 const CATEGORY_CONFIG: Record<Exclude<DCategory, "All">, { icon: typeof Atom; color: string; bg: string; border: string }> = {
-  Physics:     { icon: Atom,         color: "text-quantum",    bg: "bg-quantum/12",  border: "border-quantum/30"  },
-  Mathematics: { icon: Hash,         color: "text-olive-400",  bg: "bg-olive/12",    border: "border-olive/30"    },
-  Chemistry:   { icon: FlaskConical, color: "text-crimson",    bg: "bg-crimson/12",  border: "border-crimson/30"  },
+  Physics: { icon: Atom, color: "text-quantum", bg: "bg-quantum/12", border: "border-quantum/30" },
+  Mathematics: { icon: Hash, color: "text-olive-400", bg: "bg-olive/12", border: "border-olive/30" },
+  Chemistry: { icon: FlaskConical, color: "text-crimson", bg: "bg-crimson/12", border: "border-crimson/30" },
 };
 
 const FORMAT_BADGE: Record<DFormat, string> = {
-  JSON:   "bg-quantum/12   text-quantum   border-quantum/25",
-  CSV:    "bg-emerald-500/12 text-emerald-400 border-emerald-500/25",
+  JSON: "bg-quantum/12   text-quantum   border-quantum/25",
+  CSV: "bg-emerald-500/12 text-emerald-400 border-emerald-500/25",
   Python: "bg-yellow-500/12 text-yellow-400  border-yellow-500/25",
 };
 
 const LICENSE_COLOR: Record<DLicense, string> = {
-  "CC0":       "text-emerald-400",
+  "CC0": "text-emerald-400",
   "CC-BY 4.0": "text-quantum",
-  "MIT":       "text-yellow-400",
+  "MIT": "text-yellow-400",
 };
 
 /* ─── Dataset Card ────────────────────────────────────────────────────────── */
 function DatasetCard({ dataset, index }: { dataset: Dataset; index: number }) {
   const Icon = dataset.icon;
-  const cfg  = CATEGORY_CONFIG[dataset.category];
-  const ac   = {
-    quantum: "hover:border-quantum/40 hover:shadow-[0_0_28px_rgba(0,195,245,0.13)]",
-    olive:   "hover:border-olive/40   hover:shadow-[0_0_28px_rgba(107,143,39,0.11)]",
-    crimson: "hover:border-crimson/40 hover:shadow-[0_0_28px_rgba(220,20,60,0.11)]",
-  }[dataset.accent];
+  const cfg = CATEGORY_CONFIG[dataset.category];
   const glow = { quantum: "bg-quantum/20", olive: "bg-olive/15", crimson: "bg-crimson/15" }[dataset.accent];
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 22, scale: 0.95 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ delay: index * 0.1, duration: 0.5, ease: [0.34, 1.56, 0.64, 1] }}
-      whileHover={{ y: -5 }}
-      className={`glass-card border border-white/6 p-4 sm:p-5 flex flex-col h-full relative overflow-hidden group transition-all duration-300 ${ac}`}
+    <CelestialCard3D
+      variant={dataset.accent}
+      depth="subtle"
+      fluxBorder
+      delay={index * 0.08}
+      wrapperClassName="h-full"
+      className="p-4 sm:p-5 flex flex-col h-full relative overflow-hidden group"
     >
       {/* Preview Image */}
       {dataset.image && (
-        <div className="relative w-full aspect-[16/10] rounded-xl overflow-hidden mb-4 border border-white/8 bg-black/40 shadow-inner">
+        <div className="relative w-full aspect-[16/10] rounded-xl overflow-hidden mb-4 border border-white/10 bg-black/40 shadow-inner celestial-z-1">
           <img
             src={`/images/datasets_backgrounds/${dataset.image}`}
             alt={`${dataset.title} preview`}
@@ -238,11 +235,10 @@ function DatasetCard({ dataset, index }: { dataset: Dataset; index: number }) {
               href={l.href}
               target="_blank"
               rel="noopener noreferrer"
-              className={`flex items-center gap-1.5 text-[11px] font-medium px-3 py-1.5 rounded-lg border transition-all duration-200 ${
-                isPrimary
-                  ? `${cfg.bg} ${cfg.color} ${cfg.border} hover:opacity-80`
-                  : "bg-white/5 text-foreground/45 border-white/8 hover:text-foreground/75 hover:bg-white/8"
-              }`}
+              className={`flex items-center gap-1.5 text-[11px] font-medium px-3 py-1.5 rounded-lg border transition-all duration-200 ${isPrimary
+                ? `${cfg.bg} ${cfg.color} ${cfg.border} hover:opacity-80`
+                : "bg-white/5 text-foreground/45 border-white/8 hover:text-foreground/75 hover:bg-white/8"
+                }`}
             >
               <LIcon size={11} />
               {l.label}
@@ -252,15 +248,15 @@ function DatasetCard({ dataset, index }: { dataset: Dataset; index: number }) {
       </div>
 
       {/* Glow */}
-      <div className={`absolute -bottom-8 -right-8 w-28 h-28 rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500 ${glow}`} />
-    </motion.div>
+      <div className={`pointer-events-none absolute -bottom-8 -right-8 w-28 h-28 rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500 ${glow}`} />
+    </CelestialCard3D>
   );
 }
 
 /* ─── Dataset Table Row ───────────────────────────────────────────────────── */
 function DatasetRow({ dataset, index }: { dataset: Dataset; index: number }) {
   const Icon = dataset.icon;
-  const cfg  = CATEGORY_CONFIG[dataset.category];
+  const cfg = CATEGORY_CONFIG[dataset.category];
 
   return (
     <motion.tr
@@ -320,11 +316,10 @@ function DatasetRow({ dataset, index }: { dataset: Dataset; index: number }) {
                 href={l.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`flex items-center gap-1 text-[11px] px-2 py-1 rounded-lg transition-all border ${
-                  l.label === "Download"
-                    ? `${cfg.bg} ${cfg.color} ${cfg.border}`
-                    : "bg-white/5 text-foreground/40 border-white/8 hover:text-foreground/65"
-                }`}
+                className={`flex items-center gap-1 text-[11px] px-2 py-1 rounded-lg transition-all border ${l.label === "Download"
+                  ? `${cfg.bg} ${cfg.color} ${cfg.border}`
+                  : "bg-white/5 text-foreground/40 border-white/8 hover:text-foreground/65"
+                  }`}
               >
                 <LIcon size={10} />
                 <span className="hidden sm:inline">{l.label}</span>
@@ -339,12 +334,12 @@ function DatasetRow({ dataset, index }: { dataset: Dataset; index: number }) {
 
 /* ─── Page ────────────────────────────────────────────────────────────────── */
 export default function DatasetsPage() {
-  const [view,     setView]     = useState<"grid" | "table">("grid");
+  const [view, setView] = useState<"grid" | "table">("grid");
   const [category, setCategory] = useState<DCategory>("All");
-  const [search,   setSearch]   = useState("");
+  const [search, setSearch] = useState("");
 
   const filtered = DATASETS.filter((d) => {
-    const matchCat    = category === "All" || d.category === category;
+    const matchCat = category === "All" || d.category === category;
     const matchSearch = !search ||
       d.title.toLowerCase().includes(search.toLowerCase()) ||
       d.desc.toLowerCase().includes(search.toLowerCase()) ||
@@ -373,7 +368,7 @@ export default function DatasetsPage() {
             Back to Resources
           </Link>
           <div className="text-xs font-mono text-quantum/55 tracking-widest uppercase mb-3">
-            // Open Research Data
+            {"// Open Research Data"}
           </div>
           <h1 className="text-5xl sm:text-6xl font-serif font-bold mb-4">
             <span className="gradient-text-quantum">Datasets</span>
@@ -386,10 +381,10 @@ export default function DatasetsPage() {
           {/* Stats */}
           <div className="flex flex-wrap gap-6 mt-6">
             {[
-              { icon: Atom,         label: "3 Datasets"                          },
-              { icon: FileJson,     label: "JSON format (all)"                   },
-              { icon: Download,     label: `${totalRecordsLabel} total`          },
-              { icon: Star,         label: "CC0 (fully open)"                    },
+              { icon: Atom, label: "3 Datasets" },
+              { icon: FileJson, label: "JSON format (all)" },
+              { icon: Download, label: `${totalRecordsLabel} total` },
+              { icon: Star, label: "CC0 (fully open)" },
             ].map(({ icon: Icon, label }) => (
               <div key={label} className="flex items-center gap-2 text-sm text-foreground/40">
                 <Icon size={14} className="text-quantum/60" />
@@ -415,18 +410,17 @@ export default function DatasetsPage() {
               <button
                 key={cat}
                 onClick={() => setCategory(cat)}
-                className={`flex items-center gap-2 text-xs font-mono px-3 py-2 rounded-xl border transition-all duration-200 ${
-                  active
-                    ? cat === "All"
-                      ? "bg-quantum/15 text-quantum border-quantum/35"
-                      : `${config!.bg} ${config!.color} ${config!.border}`
-                    : "border-white/8 text-foreground/40 hover:border-white/20 hover:text-foreground/65"
-                }`}
+                className={`flex items-center gap-2 text-xs font-mono px-3 py-2 rounded-xl border transition-all duration-200 ${active
+                  ? cat === "All"
+                    ? "bg-quantum/15 text-quantum border-quantum/35"
+                    : `${config!.bg} ${config!.color} ${config!.border}`
+                  : "border-white/8 text-foreground/40 hover:border-white/20 hover:text-foreground/65"
+                  }`}
               >
-                {cat === "All"       && <span>⚗️</span>}
-                {cat === "Physics"    && <Atom         size={12} />}
-                {cat === "Mathematics"&& <Hash         size={12} />}
-                {cat === "Chemistry"  && <FlaskConical size={12} />}
+                {cat === "All" && <span>⚗️</span>}
+                {cat === "Physics" && <Atom size={12} />}
+                {cat === "Mathematics" && <Hash size={12} />}
+                {cat === "Chemistry" && <FlaskConical size={12} />}
                 <span>{cat}</span>
                 <span className="opacity-60">({count})</span>
               </button>

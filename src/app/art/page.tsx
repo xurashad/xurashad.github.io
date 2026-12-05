@@ -6,6 +6,8 @@ import Image from "next/image";
 import { ImageIcon, Music, ArrowLeft, ArrowRight, Sparkles } from "lucide-react";
 import { IMAGE_POSTS } from "./ai-images/data";
 import { MUSIC_TRACKS } from "./ai-music/data";
+import { CelestialCard3D } from "@/components/celestial/CelestialCard3D";
+import { CelestialRelic3D } from "@/components/celestial/CelestialRelic3D";
 
 const SECTIONS = [
   {
@@ -68,10 +70,10 @@ export default function ArtPage() {
             Back to Personal
           </Link>
           <div className="text-xs font-mono text-quantum/55 tracking-widest uppercase mb-3">
-            // Creative Gallery
+            {"// Creative Gallery"}
           </div>
           <h1 className="text-5xl sm:text-6xl font-serif font-bold mb-4">
-            <span className="gradient-text-quantum">Art</span>
+            <span className="gradient-text-fluor">Art</span>
           </h1>
           <p className="text-foreground/50 max-w-2xl leading-relaxed">
             A collection of AI-generated artwork and music. Explore images crafted with diffusion models
@@ -98,86 +100,93 @@ export default function ArtPage() {
             const ac = ACCENT_STYLES[section.accent];
 
             return (
-              <motion.div
+              <CelestialCard3D
                 key={section.href}
-                initial={{ opacity: 0, y: 30 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2 + i * 0.15, duration: 0.6 }}
+                variant={section.accent === "quantum" ? "stellar" : "nebula"}
+                depth="dramatic"
+                fluxBorder
+                cornerSigils
+                delay={0.15 + i * 0.12}
+                wrapperClassName="h-full"
+                className="h-full relative overflow-hidden"
               >
-                <Link href={section.href} className="block group">
+                <Link href={section.href} className="block group p-8 h-full">
+                  {/* Background gradient */}
                   <div
-                    className={`glass-card border ${ac.border} ${ac.glow} p-8 transition-all duration-500 relative overflow-hidden`}
-                  >
-                    {/* Background gradient */}
-                    <div
-                      className={`absolute inset-0 bg-gradient-to-br ${ac.gradient} opacity-0 group-hover:opacity-100 transition-opacity duration-500`}
-                    />
+                    className={`absolute inset-0 bg-gradient-to-br ${ac.gradient} opacity-0 group-hover:opacity-100 transition-opacity duration-500`}
+                  />
 
-                    {/* Content */}
-                    <div className="relative z-10">
-                      {/* Icon + badge */}
-                      <div className="flex items-center justify-between mb-6">
+                  {/* Content */}
+                  <div className="relative z-10">
+                    {/* Icon + relic + badge */}
+                    <div className="flex items-center justify-between mb-6">
+                      <div className="flex items-center gap-3 celestial-z-2">
                         <div
                           className={`w-14 h-14 rounded-2xl ${ac.icon} flex items-center justify-center group-hover:scale-110 transition-transform duration-300`}
                         >
                           <Icon size={28} />
                         </div>
-                        <span
-                          className={`text-xs font-mono px-3 py-1 rounded-full border ${ac.badge}`}
-                        >
-                          {section.count} {section.unit}
-                        </span>
-                      </div>
-
-                      {/* Title */}
-                      <h2 className="text-2xl font-serif font-bold mb-3">
-                        {section.title}
-                      </h2>
-
-                      {/* Description */}
-                      <p className="text-sm text-foreground/45 leading-relaxed mb-6">
-                        {section.desc}
-                      </p>
-
-                      {/* Preview thumbnails */}
-                      <div className="flex gap-2 mb-6">
-                        {section.preview.map((src, j) => (
-                          <div
-                            key={j}
-                            className="w-16 h-16 rounded-xl overflow-hidden border border-white/10 relative"
-                          >
-                            <Image
-                              src={src}
-                              alt=""
-                              fill
-                              className="object-cover"
-                              sizes="64px"
-                            />
-                          </div>
-                        ))}
-                        {section.count > 4 && (
-                          <div className="w-16 h-16 rounded-xl border border-white/10 flex items-center justify-center bg-white/5">
-                            <span className="text-xs font-mono text-foreground/30">
-                              +{section.count - 4}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* CTA */}
-                      <div
-                        className={`flex items-center gap-2 text-sm font-medium ${ac.arrow} group-hover:gap-3 transition-all duration-300`}
-                      >
-                        <span>Explore Gallery</span>
-                        <ArrowRight
-                          size={16}
-                          className="group-hover:translate-x-1 transition-transform duration-300"
+                        <CelestialRelic3D
+                          variant={section.accent === "quantum" ? "crystal" : "solar-compass"}
+                          size={44}
                         />
                       </div>
+                      <span
+                        className={`text-xs font-mono px-3 py-1 rounded-full border celestial-z-1 ${ac.badge}`}
+                      >
+                        {section.count} {section.unit}
+                      </span>
+                    </div>
+
+                    {/* Title */}
+                    <h2 className="text-2xl font-serif font-bold mb-3 celestial-z-2">
+                      {section.title}
+                    </h2>
+
+                    {/* Description */}
+                    <p className="text-sm text-foreground/50 leading-relaxed mb-6">
+                      {section.desc}
+                    </p>
+
+                    {/* Preview thumbnails — 3D hover lift */}
+                    <div className="flex gap-2 mb-6 celestial-z-2">
+                      {section.preview.map((src, j) => (
+                        <div
+                          key={j}
+                          className="w-16 h-16 rounded-xl overflow-hidden border border-white/15 relative transition-transform duration-300 group-hover:-translate-y-1 group-hover:shadow-[0_8px_20px_rgba(0,229,255,0.22)]"
+                          style={{ transitionDelay: `${j * 35}ms` }}
+                        >
+                          <Image
+                            src={src}
+                            alt=""
+                            fill
+                            className="object-cover"
+                            sizes="64px"
+                          />
+                        </div>
+                      ))}
+                      {section.count > 4 && (
+                        <div className="w-16 h-16 rounded-xl border border-white/10 flex items-center justify-center bg-white/5">
+                          <span className="text-xs font-mono text-foreground/40">
+                            +{section.count - 4}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* CTA */}
+                    <div
+                      className={`flex items-center gap-2 text-sm font-medium ${ac.arrow} group-hover:gap-3 transition-all duration-300`}
+                    >
+                      <span>Explore Gallery</span>
+                      <ArrowRight
+                        size={16}
+                        className="group-hover:translate-x-1 transition-transform duration-300"
+                      />
                     </div>
                   </div>
                 </Link>
-              </motion.div>
+              </CelestialCard3D>
             );
           })}
         </div>

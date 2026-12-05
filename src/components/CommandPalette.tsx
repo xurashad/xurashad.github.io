@@ -9,6 +9,8 @@ import {
   FileText, User, Sun, Moon, Download, CornerDownLeft, Sparkles,
 } from "lucide-react";
 import { toggleKitsuneGlobal } from "@/lib/kitsuneState";
+import { cycleCelestialQualityGlobal, useCelestialQuality } from "@/lib/celestialPerformance";
+import { getLunarPhase } from "@/lib/celestialAstronomy";
 
 type ItemGroup = "Actions" | "Pages" | "Apps" | "Blog" | "Datasets" | "Documents" | "CV";
 
@@ -110,21 +112,32 @@ interface CommandPaletteProps {
 function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   const { resolvedTheme, setTheme } = useTheme();
+  const { quality, setting } = useCelestialQuality();
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const lunar = useMemo(() => getLunarPhase(), []);
 
   const items: PaletteItem[] = useMemo(() => {
     const isDark = resolvedTheme !== "light";
+    const qualityLabel = setting === "auto" ? `Auto (${quality})` : setting;
     const actionItems: PaletteItem[] = [
       {
         id: "action-theme",
-        title: `Switch to ${isDark ? "Light" : "Dark"} Theme`,
+        title: `Switch to ${isDark ? "Light (Solstice)" : "Dark (Lunar)"} Theme`,
         subtitle: "Toggle Celestial Mirage colour scheme",
         group: "Actions",
-        keywords: "theme dark light mode toggle switch",
+        keywords: "theme dark light solar lunar mode toggle switch",
         action: () => setTheme(isDark ? "light" : "dark"),
+      },
+      {
+        id: "action-quality",
+        title: `Cycle Celestial Visual Quality (${qualityLabel})`,
+        subtitle: "Switch between Auto, High 3D, Balanced, or Lite performance tiers",
+        group: "Actions",
+        keywords: "celestial quality performance 3d lite balanced high fps gpu",
+        action: () => cycleCelestialQualityGlobal(),
       },
       {
         id: "action-kitsune",
@@ -154,7 +167,7 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
       },
     ];
     return [...actionItems, ...PAGES_AND_CONTENT];
-  }, [resolvedTheme, setTheme]);
+  }, [resolvedTheme, setTheme, quality, setting]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -301,7 +314,7 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
                   ? resolvedTheme !== "light"
                     ? Sun
                     : Moon
-                  : item.id === "action-kitsune"
+                  : item.id === "action-kitsune" || item.id === "action-quality"
                     ? Sparkles
                     : item.download
                       ? Download
@@ -348,13 +361,16 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
         </div>
 
         {/* Footer hints */}
-        <div className="px-4 py-2.5 border-t border-foreground/10 dark:border-white/8 bg-foreground/[0.04] dark:bg-black/20 flex items-center justify-between text-[11px] font-mono text-foreground/45">
+        <div className="px-4 py-2.5 border-t border-foreground/10 dark:border-white/8 bg-foreground/[0.04] dark:bg-black/20 flex items-center justify-between gap-2 text-[11px] font-mono text-foreground/45">
           <div className="flex items-center gap-4">
             <span className="flex items-center gap-1">
               <kbd className="px-1.5 py-0.5 rounded bg-foreground/5 dark:bg-white/5 border border-foreground/10 dark:border-white/10">↑↓</kbd> Navigate
             </span>
             <span className="flex items-center gap-1">
               <CornerDownLeft size={11} /> Open
+            </span>
+            <span className="hidden sm:inline text-lunar-400 dark:text-lunar-300/75">
+              {lunar.emoji} {lunar.name} ({lunar.illumination}%)
             </span>
           </div>
           <span>{filtered.length} results</span>

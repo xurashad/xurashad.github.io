@@ -4,6 +4,8 @@ import { motion } from "framer-motion";
 import Link from "next/link";
 import { Database, FileText, ArrowRight, Sparkles, Atom, BookOpen } from "lucide-react";
 import { WaveDivider } from "@/components/ui";
+import { CelestialCard3D } from "@/components/celestial/CelestialCard3D";
+import { CelestialRelic3D } from "@/components/celestial/CelestialRelic3D";
 
 const RESOURCE_SECTIONS = [
   {
@@ -64,7 +66,7 @@ export default function ResourcesPage() {
             {"// Research & Open Archive"}
           </div>
           <h1 className="text-5xl sm:text-6xl font-serif font-bold mb-4">
-            <span className="gradient-text-quantum">Resources</span>
+            <span className="gradient-text-fluor">Resources</span>
           </h1>
           <p className="text-foreground/60 dark:text-foreground/55 max-w-2xl leading-relaxed">
             Open scientific data nodes, symbolic Mathematica notebooks, and academic reference
@@ -88,7 +90,7 @@ export default function ResourcesPage() {
           </div>
         </motion.div>
 
-        <WaveDivider variant="quantum" />
+        <WaveDivider variant="celestial" />
 
         {/* Subpage Hub Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-8">
@@ -97,71 +99,77 @@ export default function ResourcesPage() {
             const ac = ACCENT_STYLES[section.accent];
 
             return (
-              <motion.div
+              <CelestialCard3D
                 key={section.href}
-                initial={{ opacity: 0, y: 26 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.12 + i * 0.12, duration: 0.55 }}
+                variant={section.accent}
+                depth="dramatic"
+                fluxBorder
+                cornerSigils
+                delay={0.1 + i * 0.12}
+                wrapperClassName="h-full"
+                className="h-full relative overflow-hidden"
               >
-                <Link href={section.href} className="block h-full group">
+                <Link href={section.href} className="block h-full group p-8">
                   <div
-                    className={`glass-card border ${ac.border} ${ac.glow} p-8 h-full flex flex-col justify-between transition-all duration-500 relative overflow-hidden`}
-                  >
-                    <div
-                      className={`absolute inset-0 bg-gradient-to-br ${ac.gradient} opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none`}
-                    />
+                    className={`absolute inset-0 bg-gradient-to-br ${ac.gradient} opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none`}
+                  />
 
-                    <div className="relative z-10 flex flex-col h-full">
-                      {/* Icon + badge */}
-                      <div className="flex items-center justify-between gap-3 mb-6">
+                  <div className="relative z-10 flex flex-col h-full">
+                    {/* Icon + relic + badge */}
+                    <div className="flex items-center justify-between gap-3 mb-6">
+                      <div className="flex items-center gap-3 celestial-z-2">
                         <div
                           className={`w-14 h-14 rounded-2xl ${ac.icon} flex items-center justify-center group-hover:scale-110 transition-transform duration-300`}
                         >
                           <Icon size={26} />
                         </div>
-                        <span
-                          className={`text-xs font-mono px-3 py-1 rounded-full border ${ac.badge}`}
-                        >
-                          {section.badge}
-                        </span>
-                      </div>
-
-                      {/* Title */}
-                      <h2 className="text-2xl font-serif font-bold mb-3 text-foreground">
-                        {section.title}
-                      </h2>
-
-                      {/* Description */}
-                      <p className="text-sm text-foreground/60 dark:text-foreground/55 leading-relaxed mb-6">
-                        {section.desc}
-                      </p>
-
-                      {/* Preview chips */}
-                      <div className="flex flex-wrap gap-2 mb-7">
-                        {section.chips.map((chip) => (
-                          <span
-                            key={chip}
-                            className={`text-[11px] font-mono px-2.5 py-1 rounded-lg border ${ac.chip}`}
-                          >
-                            {chip}
-                          </span>
-                        ))}
-                      </div>
-
-                      {/* CTA */}
-                      <div
-                        className={`mt-auto flex items-center gap-2 text-sm font-medium ${ac.arrow} group-hover:gap-3 transition-all duration-300`}
-                      >
-                        <span>{section.cta}</span>
-                        <ArrowRight
-                          size={16}
-                          className="group-hover:translate-x-1 transition-transform duration-300"
+                        <CelestialRelic3D
+                          variant={section.accent === "quantum" ? "crystal" : "torus"}
+                          size={44}
                         />
                       </div>
+                      <span
+                        className={`text-xs font-mono px-3 py-1 rounded-full border celestial-z-1 ${ac.badge}`}
+                      >
+                        {section.badge}
+                      </span>
+                    </div>
+
+                    {/* Title */}
+                    <h2 className="text-2xl font-serif font-bold mb-3 text-foreground celestial-z-2">
+                      {section.title}
+                    </h2>
+
+                    {/* Description */}
+                    <p className="text-sm text-foreground/60 dark:text-foreground/55 leading-relaxed mb-6">
+                      {section.desc}
+                    </p>
+
+                    {/* Preview chips */}
+                    <div className="flex flex-wrap gap-2 mb-7 celestial-z-1">
+                      {section.chips.map((chip) => (
+                        <span
+                          key={chip}
+                          className={`text-[11px] font-mono px-2.5 py-1 rounded-lg border ${ac.chip}`}
+                        >
+                          {chip}
+                        </span>
+                      ))}
+                    </div>
+
+                    {/* CTA */}
+                    <div
+                      className={`mt-auto flex items-center gap-2 text-sm font-medium ${ac.arrow} group-hover:gap-3 transition-all duration-300`}
+                    >
+                      <span>{section.cta}</span>
+                      <ArrowRight
+                        size={16}
+                        className="group-hover:translate-x-1 transition-transform duration-300"
+                      />
                     </div>
                   </div>
                 </Link>
-              </motion.div>
+              </CelestialCard3D>
             );
           })}
         </div>
