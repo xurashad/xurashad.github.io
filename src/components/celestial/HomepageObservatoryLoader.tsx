@@ -68,9 +68,15 @@ function LiteObservatoryFallback({ onSwitchToClassic }: { onSwitchToClassic: () 
 export function HomepageObservatoryLoader({
   onSwitchToClassic,
   introCollapsed = false,
+  paused = false,
+  onTogglePause,
+  onFocusChange,
 }: {
   onSwitchToClassic: () => void;
   introCollapsed?: boolean;
+  paused?: boolean;
+  onTogglePause?: () => void;
+  onFocusChange?: (focused: boolean) => void;
 }) {
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const { quality } = useCelestialQuality();
@@ -81,8 +87,10 @@ export function HomepageObservatoryLoader({
 
   return (
     <HomepageObservatory3D
-      onSwitchToClassic={onSwitchToClassic}
       introCollapsed={introCollapsed}
+      paused={paused}
+      onTogglePause={onTogglePause}
+      onFocusChange={onFocusChange}
     />
   );
 }

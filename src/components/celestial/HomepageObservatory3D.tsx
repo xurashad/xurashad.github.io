@@ -5,7 +5,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
-import { ArrowRight, Play, Pause, Maximize2, LayoutGrid } from "lucide-react";
+import { ArrowRight, X } from "lucide-react";
 import {
   ACCRETION_DISC_FRAG,
   ACCRETION_DISC_VERT,
@@ -543,16 +543,20 @@ function ObservatoryScene({
         oMat.opacity += (targetOp - oMat.opacity) * Math.min(1, dt * 7);
       }
 
-      // Project main planet label
-      scratchProjRef.current.copy(scratchPosRef.current);
-      scratchProjRef.current.y += realm.radius * 1.48 + 0.2;
-      scratchProjRef.current.project(camera);
-      if (scratchProjRef.current.z > 1) {
+      // Project main planet label (on mobile, hide distant unselected planet labels when focused)
+      if (selectedId !== null && size.width < 640 && selectedId !== realm.id) {
         onProjectLabel(realm.id, 0, 0, false);
       } else {
-        const sx = (scratchProjRef.current.x * 0.5 + 0.5) * size.width;
-        const sy = (-scratchProjRef.current.y * 0.5 + 0.5) * size.height;
-        onProjectLabel(realm.id, sx, sy, true);
+        scratchProjRef.current.copy(scratchPosRef.current);
+        scratchProjRef.current.y += realm.radius * 1.48 + 0.2;
+        scratchProjRef.current.project(camera);
+        if (scratchProjRef.current.z > 1) {
+          onProjectLabel(realm.id, 0, 0, false);
+        } else {
+          const sx = (scratchProjRef.current.x * 0.5 + 0.5) * size.width;
+          const sy = (-scratchProjRef.current.y * 0.5 + 0.5) * size.height;
+          onProjectLabel(realm.id, sx, sy, true);
+        }
       }
 
       // Orbiting sub-moons locked onto their visible orbital rings + projected mini-labels
@@ -866,12 +870,26 @@ function ObservatoryScene({
   );
 }
 
+function getOverviewDist(): number {
+  return typeof window !== "undefined" && window.innerWidth < 640 ? 48 : 37;
+}
+
+function getFocusDist(id: string): number {
+  const narrow = typeof window !== "undefined" && window.innerWidth < 640;
+  if (narrow) return id === "resources" ? 6.2 : 5.2;
+  return id === "resources" ? 4.8 : 4.0;
+}
+
 export function HomepageObservatory3D({
-  onSwitchToClassic,
   introCollapsed = false,
+  paused,
+  onTogglePause,
+  onFocusChange,
 }: {
-  onSwitchToClassic: () => void;
   introCollapsed?: boolean;
+  paused?: boolean;
+  onTogglePause?: () => void;
+  onFocusChange?: (focused: boolean) => void;
 }) {
   const router = useRouter();
   const { resolvedTheme } = useTheme();
@@ -879,7 +897,8 @@ export function HomepageObservatory3D({
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const [paused, setPaused] = useState(false);
+  const [localPaused, setLocalPaused] = useState(false);
+  const isPaused = paused ?? localPaused;
   const cameraControlRef = useRef({ yaw: 0.42, pitch: 0.44, dist: 37 });
   const dragRef = useRef({ active: false, lastX: 0, lastY: 0 });
   const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
@@ -887,10 +906,25 @@ export function HomepageObservatory3D({
   const labelRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   useEffect(() => {
+    cameraControlRef.current.dist = getOverviewDist();
+  }, []);
+
+  useEffect(() => {
+    onFocusChange?.(selectedId !== null);
+  }, [selectedId, onFocusChange]);
+
+  useEffect(() => {
+    return () => {
+      onFocusChange?.(false);
+    };
+  }, [onFocusChange]);
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.code === "Space" && document.activeElement?.tagName !== "BUTTON") {
         e.preventDefault();
-        setPaused((p) => !p);
+        if (onTogglePause) onTogglePause();
+        else setLocalPaused((p) => !p);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -898,7 +932,7 @@ export function HomepageObservatory3D({
       window.removeEventListener("keydown", onKey);
       document.body.style.cursor = "";
     };
-  }, []);
+  }, [onTogglePause]);
 
   useEffect(() => {
     const onWheel = (e: WheelEvent) => {
@@ -923,7 +957,7 @@ export function HomepageObservatory3D({
   const focusPlanet = useCallback((id: string | null) => {
     setSelectedId(id);
     if (!id) setHoveredId(null);
-    cameraControlRef.current.dist = id ? (id === "resources" ? 4.8 : 4.0) : 37;
+    cameraControlRef.current.dist = id ? getFocusDist(id) : getOverviewDist();
   }, []);
 
   const handleEnterHref = useCallback(
@@ -1042,7 +1076,7 @@ export function HomepageObservatory3D({
               isDark={isDark}
               selectedId={selectedId}
               hoveredId={hoveredId}
-              paused={paused}
+              paused={isPaused}
               overviewOffsetY={introCollapsed ? 0.3 : 2.3}
               onSelectRealm={handleSelectRealm}
               onResetOverview={() => focusPlanet(null)}
@@ -1104,123 +1138,85 @@ export function HomepageObservatory3D({
           ))}
         </div>
 
-        {/* Bottom Planet Inspector + Controls + Orbital Dock */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-3 sm:bottom-5 px-4 flex flex-col items-center gap-2.5 z-20">
-          {activeRealm && (
-            <div className="pointer-events-auto max-w-2xl w-full glass-card border border-quantum/35 bg-background/85 dark:bg-[#070a1c]/88 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_0_40px_rgba(0,229,255,0.18)]">
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 text-[10px] font-mono uppercase tracking-widest text-quantum mb-1">
-                  <span
-                    className="w-2 h-2 rounded-full"
-                    style={{ backgroundColor: activeRealm.color }}
-                  />
-                  <span>{activeRealm.subtitle}</span>
-                </div>
-                <h3 className="text-lg font-serif font-bold text-foreground">{activeRealm.label}</h3>
-                <p className="text-xs text-foreground/65 leading-relaxed mt-1">{activeRealm.desc}</p>
-
-                {(activeRealm.moons || activeRealm.quickLinks) && (
-                  <div className="flex flex-wrap gap-1.5 mt-3">
-                    {activeRealm.moons?.map((m) => (
-                      <button
-                        key={m.id}
-                        type="button"
-                        onClick={() => handleEnterHref(m.href)}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-foreground/[0.06] dark:bg-white/8 hover:bg-quantum/15 border border-foreground/15 dark:border-white/15 text-[11px] font-mono text-foreground/85 cursor-pointer transition-colors"
-                      >
-                        <span
-                          className="w-1.5 h-1.5 rounded-full"
-                          style={{ backgroundColor: m.color }}
-                        />
-                        <span>{m.label}</span>
-                        <ArrowRight size={10} className="text-quantum" />
-                      </button>
-                    ))}
-                    {activeRealm.quickLinks?.map((q) => (
-                      <button
-                        key={q.href}
-                        type="button"
-                        onClick={() => handleEnterHref(q.href)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-foreground/[0.06] dark:bg-white/8 hover:bg-quantum/15 border border-foreground/15 dark:border-white/15 text-[11px] font-mono text-foreground/80 cursor-pointer transition-colors"
-                      >
-                        <span>{q.label}</span>
-                        <ArrowRight size={10} className="text-quantum" />
-                      </button>
-                    ))}
+        {/* Dismissible Compact Bottom Planet Inspector Card */}
+        {activeRealm && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-3 sm:bottom-5 px-3 sm:px-4 flex justify-center z-20">
+            <div className="pointer-events-auto max-w-xl w-full glass-card border border-quantum/35 bg-background/88 dark:bg-[#070a1c]/90 p-3 sm:p-4 flex flex-col gap-2.5 shadow-[0_0_36px_rgba(0,229,255,0.18)]">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 text-[10px] font-mono uppercase tracking-widest text-quantum">
+                    <span
+                      className="w-2 h-2 rounded-full flex-shrink-0"
+                      style={{ backgroundColor: activeRealm.color }}
+                    />
+                    <span className="truncate">{activeRealm.subtitle}</span>
                   </div>
-                )}
+                  <h3 className="text-base sm:text-lg font-serif font-bold text-foreground mt-0.5 leading-snug">
+                    {activeRealm.label}
+                  </h3>
+                </div>
+
+                <div className="flex items-center gap-1.5 flex-shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleEnterHref(activeRealm.href)}
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl bg-gradient-to-r from-sky-500 via-indigo-500 to-purple-600 text-white text-xs font-semibold hover:shadow-[0_0_24px_rgba(0,229,255,0.4)] transition-all cursor-pointer"
+                  >
+                    <span>Enter Realm</span>
+                    <ArrowRight size={12} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => focusPlanet(null)}
+                    aria-label="Back to solar system overview"
+                    title="Back to Overview"
+                    className="p-1.5 sm:p-2 rounded-xl glass border border-foreground/15 dark:border-white/15 text-foreground/70 hover:text-quantum hover:border-quantum/45 transition-colors cursor-pointer"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
               </div>
 
-              <button
-                type="button"
-                onClick={() => handleEnterHref(activeRealm.href)}
-                className="flex-shrink-0 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-sky-500 via-indigo-500 to-purple-600 text-white text-xs font-semibold hover:shadow-[0_0_24px_rgba(0,229,255,0.4)] transition-all cursor-pointer"
-              >
-                <span>Enter Realm</span>
-                <ArrowRight size={13} />
-              </button>
-            </div>
-          )}
+              <p className="line-clamp-2 sm:line-clamp-none text-[11px] sm:text-xs text-foreground/65 leading-relaxed">
+                {activeRealm.desc}
+              </p>
 
-          {/* Orbital Dock & Quick Controls */}
-          <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 p-1.5 rounded-full glass border border-foreground/12 dark:border-white/12">
-            <button
-              type="button"
-              onClick={() => focusPlanet(null)}
-              className={`px-3 py-1.5 rounded-full text-xs font-mono transition-all cursor-pointer inline-flex items-center gap-1.5 ${
-                selectedId === null
-                  ? "bg-quantum/18 text-quantum border border-quantum/45 shadow-[0_0_14px_rgba(0,229,255,0.2)]"
-                  : "text-foreground/60 hover:text-foreground border border-transparent"
-              }`}
-            >
-              <Maximize2 size={11} />
-              <span>Overview</span>
-            </button>
-
-            {PORTAL_REALMS.map((r) => {
-              const active = selectedId === r.id;
-              return (
-                <button
-                  key={r.id}
-                  type="button"
-                  onClick={() => focusPlanet(r.id)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-mono transition-all cursor-pointer flex items-center gap-1.5 ${
-                    active
-                      ? "bg-quantum/18 text-foreground border border-quantum/50 shadow-[0_0_14px_rgba(0,229,255,0.22)]"
-                      : "text-foreground/60 hover:text-foreground border border-transparent"
-                  }`}
+              {(activeRealm.moons || activeRealm.quickLinks) && (
+                <div
+                  data-allow-scroll="true"
+                  className="flex items-center gap-1.5 overflow-x-auto sm:flex-wrap pb-0.5"
                 >
-                  <span
-                    className="w-1.5 h-1.5 rounded-full"
-                    style={{ backgroundColor: r.color }}
-                  />
-                  <span>{r.label}</span>
-                </button>
-              );
-            })}
-
-            <div className="w-px h-4 bg-foreground/15 dark:bg-white/15 mx-0.5 hidden sm:block" />
-
-            <button
-              type="button"
-              onClick={() => setPaused((p) => !p)}
-              title={paused ? "Resume orbits (Space)" : "Pause orbits (Space)"}
-              className="px-2.5 py-1.5 rounded-full text-xs font-mono text-foreground/65 hover:text-quantum transition-colors cursor-pointer inline-flex items-center gap-1"
-            >
-              {paused ? <Play size={11} /> : <Pause size={11} />}
-              <span className="hidden md:inline">{paused ? "Play" : "Pause"}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onSwitchToClassic}
-              className="px-3 py-1.5 rounded-full text-xs font-mono text-foreground/75 hover:text-quantum border border-foreground/12 dark:border-white/12 hover:border-quantum/40 transition-all cursor-pointer inline-flex items-center gap-1.5"
-            >
-              <LayoutGrid size={11} />
-              <span>Classic View</span>
-            </button>
+                  {activeRealm.moons?.map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => handleEnterHref(m.href)}
+                      className="flex-shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-foreground/[0.06] dark:bg-white/8 hover:bg-quantum/15 border border-foreground/15 dark:border-white/15 text-[11px] font-mono text-foreground/85 cursor-pointer transition-colors"
+                    >
+                      <span
+                        className="w-1.5 h-1.5 rounded-full"
+                        style={{ backgroundColor: m.color }}
+                      />
+                      <span>{m.label}</span>
+                      <ArrowRight size={10} className="text-quantum" />
+                    </button>
+                  ))}
+                  {activeRealm.quickLinks?.map((q) => (
+                    <button
+                      key={q.href}
+                      type="button"
+                      onClick={() => handleEnterHref(q.href)}
+                      className="flex-shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-foreground/[0.06] dark:bg-white/8 hover:bg-quantum/15 border border-foreground/15 dark:border-white/15 text-[11px] font-mono text-foreground/80 cursor-pointer transition-colors"
+                    >
+                      <span>{q.label}</span>
+                      <ArrowRight size={10} className="text-quantum" />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

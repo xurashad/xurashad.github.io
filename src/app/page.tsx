@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   Atom, Database, User, Mail,
   ArrowRight, ChevronDown, ChevronUp, Zap, Star, Code2, Sparkles,
-  GitFork, Infinity as InfinityIcon, Calendar, Orbit, LayoutGrid,
+  GitFork, Infinity as InfinityIcon, Calendar, Orbit, LayoutGrid, Play, Pause,
 } from "lucide-react";
 import { CelestialHeroField } from "@/components/celestial/CelestialHeroField";
 import { CelestialOrreryLoader } from "@/components/celestial/CelestialOrreryLoader";
@@ -481,6 +481,8 @@ export default function HomePage() {
   const containerRef = useRef<HTMLDivElement>(null);
   const [homeView, setHomeView] = useState<"observatory" | "classic">("observatory");
   const [introCollapsed, setIntroCollapsed] = useState(false);
+  const [orbitsPaused, setOrbitsPaused] = useState(false);
+  const [planetFocused, setPlanetFocused] = useState(false);
   const [selectedEqId, setSelectedEqId] = useState<QuantumEquationId>("yang-baxter");
   const { scrollYProgress } = useScroll({
     target: containerRef,
@@ -544,12 +546,15 @@ export default function HomePage() {
             <HomepageObservatoryLoader
               onSwitchToClassic={switchToClassic}
               introCollapsed={introCollapsed}
+              paused={orbitsPaused}
+              onTogglePause={() => setOrbitsPaused((p) => !p)}
+              onFocusChange={setPlanetFocused}
             />
           </div>
 
           {/* Floating Clear Top Personal Introduction (pointer-events-none wrapper lets empty-space clicks trigger CosmicBackdrop waves & 3D orbit/zoom) */}
           <header className="pointer-events-none absolute top-0 inset-x-0 z-20 pt-[4.75rem] sm:pt-20 px-4 sm:px-6 lg:px-8">
-            <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+            <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5 sm:gap-3">
               <div className="min-w-0 max-w-xl">
                 <div className="flex flex-wrap items-baseline gap-x-3.5 gap-y-0.5">
                   <h1 className="font-serif font-bold leading-tight">
@@ -558,7 +563,7 @@ export default function HomePage() {
                     </span>
                   </h1>
                   <span
-                    className="text-xl sm:text-2xl lg:text-[2rem] font-bold gradient-text-fluor overflow-visible pb-0.5 drop-shadow-[0_0_20px_rgba(192,132,252,0.16)]"
+                    className={`${planetFocused ? "hidden sm:inline " : ""}text-xl sm:text-2xl lg:text-[2rem] font-bold gradient-text-fluor overflow-visible pb-0.5 drop-shadow-[0_0_20px_rgba(192,132,252,0.16)]`}
                     style={{
                       fontFamily: '"DecoTypeThuluth", serif',
                       lineHeight: 1.35,
@@ -571,7 +576,7 @@ export default function HomePage() {
                 </div>
 
                 {!introCollapsed && (
-                  <div className="mt-1 space-y-1">
+                  <div className={planetFocused ? "hidden sm:block mt-1 space-y-1" : "mt-1 space-y-1"}>
                     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs sm:text-sm font-medium text-quantum dark:text-fluor-cyan">
                       <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full glass border border-quantum/30 text-[10px] font-mono text-quantum">
                         <Sparkles size={10} className="text-fluor-violet" />
@@ -588,14 +593,26 @@ export default function HomePage() {
                 )}
               </div>
 
-              <div className="pointer-events-auto flex flex-wrap items-center gap-2 self-start">
+              <div className="pointer-events-auto flex flex-wrap items-center gap-1.5 sm:gap-2 self-start">
+                <button
+                  type="button"
+                  onClick={() => setOrbitsPaused((p) => !p)}
+                  title={orbitsPaused ? "Resume orbits (Space)" : "Pause orbits (Space)"}
+                  aria-label={orbitsPaused ? "Resume orbits" : "Pause orbits"}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full glass border border-quantum/35 hover:border-fluor-cyan/60 text-xs font-mono text-foreground/80 dark:text-white/85 hover:text-quantum transition-all cursor-pointer"
+                >
+                  {orbitsPaused ? <Play size={12} /> : <Pause size={12} />}
+                  <span className="hidden sm:inline">{orbitsPaused ? "Play" : "Pause"}</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => setIntroCollapsed((prev) => !prev)}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full glass border border-quantum/30 hover:border-fluor-cyan/60 text-xs font-mono text-foreground/75 dark:text-white/80 hover:text-quantum transition-all cursor-pointer"
+                  title={introCollapsed ? "Show introduction" : "Hide introduction"}
+                  aria-label={introCollapsed ? "Show introduction" : "Hide introduction"}
+                  className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-full glass border border-quantum/30 hover:border-fluor-cyan/60 text-xs font-mono text-foreground/75 dark:text-white/80 hover:text-quantum transition-all cursor-pointer"
                 >
                   {introCollapsed ? <ChevronDown size={13} /> : <ChevronUp size={13} />}
-                  <span>{introCollapsed ? "Show Intro" : "Hide Intro"}</span>
+                  <span className="hidden sm:inline">{introCollapsed ? "Show Intro" : "Hide Intro"}</span>
                 </button>
                 <HomeViewSwitcher view={homeView} onChange={setHomeView} />
               </div>
