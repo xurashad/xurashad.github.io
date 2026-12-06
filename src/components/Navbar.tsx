@@ -21,6 +21,7 @@ import { ThemeToggle } from "./ThemeToggle";
 import { pauseAmbientMusic, MusicToggle } from "./MusicToggle";
 import { KitsuneToggle } from "./KitsuneToggle";
 import { CommandPalette } from "./CommandPalette";
+import { AccountMenu, MobileAccountSection } from "./auth/AccountMenu";
 
 interface NavChild {
   href: string;
@@ -415,6 +416,7 @@ export function Navbar() {
               <MusicToggle />
               <KitsuneToggle />
               <ThemeToggle />
+              <AccountMenu />
 
               {/* Mobile hamburger */}
               <motion.button
@@ -536,6 +538,7 @@ export function Navbar() {
                     );
                   })}
                 </div>
+                <MobileAccountSection onNavigate={() => setIsOpen(false)} />
                 {/* Blue-to-violet cosmic accent strip */}
                 <div className="flex h-0.5 mt-2 rounded-full overflow-hidden mx-4">
                   <div className="flex-1 bg-sky-400" />

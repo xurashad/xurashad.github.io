@@ -14,6 +14,9 @@ import {
 import { WaveDivider } from "@/components/ui";
 import { CelestialCard3D } from "@/components/celestial/CelestialCard3D";
 import { CelestialRelic3D } from "@/components/celestial/CelestialRelic3D";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { TierBadge } from "@/components/auth/TierBadge";
+import { getAppSlugFromPathname, type AccountTier } from "@/lib/appAccess";
 
 /* ─── Types ───────────────────────────────────────────────────────────────── */
 type Category =
@@ -412,7 +415,17 @@ const ACCENT = {
   },
 };
 
-function AppCard({ app, index }: { app: App; index: number }) {
+function AppCard({
+  app,
+  index,
+  requiredPlan,
+  locked,
+}: {
+  app: App;
+  index: number;
+  requiredPlan: AccountTier;
+  locked: boolean;
+}) {
   const Icon = app.icon;
   const ac = ACCENT[app.accent];
 
@@ -438,6 +451,9 @@ function AppCard({ app, index }: { app: App; index: number }) {
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
 
           {/* Badges on top of image */}
+          <div className="absolute top-2.5 left-2.5 z-10">
+            <TierBadge tier={requiredPlan} locked={locked} />
+          </div>
           <div className="absolute top-2.5 right-2.5 flex flex-col items-end gap-1 z-10">
             {app.featured && (
               <span className="text-[9px] font-mono px-2 py-0.5 rounded-full bg-solar-400/20 backdrop-blur-md text-solar-300 border border-solar-300/40 uppercase tracking-widest font-semibold shadow-sm">
@@ -512,7 +528,17 @@ function AppCard({ app, index }: { app: App; index: number }) {
 }
 
 /* ─── List row ────────────────────────────────────────────────────────────── */
-function AppRow({ app, index }: { app: App; index: number }) {
+function AppRow({
+  app,
+  index,
+  requiredPlan,
+  locked,
+}: {
+  app: App;
+  index: number;
+  requiredPlan: AccountTier;
+  locked: boolean;
+}) {
   const Icon = app.icon;
   const ac = ACCENT[app.accent];
 
@@ -544,6 +570,7 @@ function AppRow({ app, index }: { app: App; index: number }) {
           <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
             <div className="flex items-center gap-2">
               <span className="font-semibold text-sm text-foreground/90">{app.title}</span>
+              <TierBadge tier={requiredPlan} locked={locked} />
               {app.featured && (
                 <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full bg-quantum/12 text-quantum border border-quantum/20">Featured</span>
               )}
@@ -586,20 +613,34 @@ function AppRow({ app, index }: { app: App; index: number }) {
 
 /* ─── Page ────────────────────────────────────────────────────────────────── */
 export default function AppsPage() {
+  const { entitlements, isPro } = useAuth();
   const [view, setView] = useState<"grid" | "list">("grid");
   const [category, setCategory] = useState<Category>("All");
+  const [tierFilter, setTierFilter] = useState<"all" | "free" | "pro">("all");
   const [search, setSearch] = useState("");
+
+  const getAppTier = (app: App): AccountTier => {
+    const slug = getAppSlugFromPathname(app.links[0]?.href);
+    return (slug ? entitlements[slug]?.requiredPlan : undefined) ?? "free";
+  };
 
   const filtered = APPS.filter((a) => {
     const matchCat = category === "All" || a.category === category;
+    const tier = getAppTier(a);
+    const matchTier = tierFilter === "all" || tier === tierFilter;
     const matchSearch = !search ||
       a.title.toLowerCase().includes(search.toLowerCase()) ||
       a.desc.toLowerCase().includes(search.toLowerCase()) ||
       a.tags.some((t) => t.toLowerCase().includes(search.toLowerCase()));
-    return matchCat && matchSearch;
+    return matchCat && matchTier && matchSearch;
   });
 
-  const featured = APPS.filter((a) => a.featured && (category === "All" || a.category === category));
+  const featured = APPS.filter(
+    (a) =>
+      a.featured &&
+      (category === "All" || a.category === category) &&
+      (tierFilter === "all" || getAppTier(a) === tierFilter),
+  );
 
   return (
     <div className="min-h-screen celestial-bg">
@@ -676,7 +717,7 @@ export default function AppsPage() {
           })}
         </motion.div>
 
-        {/* ── Search + view toggle ──────────────────────────────────────── */}
+        {/* ── Search + tier + view toggle ──────────────────────────────── */}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -693,7 +734,25 @@ export default function AppsPage() {
               className="w-full pl-9 pr-4 py-2.5 rounded-xl glass border border-white/8 bg-transparent text-sm text-foreground/80 placeholder:text-foreground/25 focus:outline-none focus:border-quantum/40 transition-all"
             />
           </div>
-          <div className="flex items-center gap-1 glass rounded-xl p-1 border border-white/8">
+          <div className="flex items-center gap-1 glass rounded-xl p-1 border border-white/8 self-start">
+            {(["all", "free", "pro"] as const).map((tier) => (
+              <button
+                key={tier}
+                type="button"
+                onClick={() => setTierFilter(tier)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-mono uppercase transition-all cursor-pointer ${
+                  tierFilter === tier
+                    ? tier === "pro"
+                      ? "bg-solar-400/20 text-solar-300"
+                      : "bg-quantum/20 text-quantum"
+                    : "text-foreground/45 hover:text-foreground/75"
+                }`}
+              >
+                {tier}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-1 glass rounded-xl p-1 border border-white/8 self-start">
             {(["grid", "list"] as const).map((v) => (
               <button
                 key={v}
@@ -711,10 +770,10 @@ export default function AppsPage() {
         <div className="text-xs font-mono text-foreground/30 mb-6 flex items-center gap-3">
           <Filter size={11} className="text-foreground/20" />
           Showing {filtered.length} of {APPS.length} apps
-          {(search || category !== "All") && (
+          {(search || category !== "All" || tierFilter !== "all") && (
             <button
-              onClick={() => { setSearch(""); setCategory("All"); }}
-              className="text-quantum/60 hover:text-quantum underline transition-colors"
+              onClick={() => { setSearch(""); setCategory("All"); setTierFilter("all"); }}
+              className="text-quantum/60 hover:text-quantum underline transition-colors cursor-pointer"
             >
               Clear
             </button>
@@ -725,7 +784,7 @@ export default function AppsPage() {
 
         {/* ── Featured row (only when "All" category & no search) ────────── */}
         <AnimatePresence mode="wait">
-          {category === "All" && !search && featured.length > 0 && view === "grid" && (
+          {category === "All" && tierFilter === "all" && !search && featured.length > 0 && view === "grid" && (
             <motion.div
               key="featured"
               initial={{ opacity: 0 }}
@@ -737,9 +796,18 @@ export default function AppsPage() {
                 {"// Featured"}
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
-                {featured.map((app, i) => (
-                  <AppCard key={app.id} app={app} index={i} />
-                ))}
+                {featured.map((app, i) => {
+                  const tier = getAppTier(app);
+                  return (
+                    <AppCard
+                      key={app.id}
+                      app={app}
+                      index={i}
+                      requiredPlan={tier}
+                      locked={tier === "pro" && !isPro}
+                    />
+                  );
+                })}
               </div>
               <WaveDivider variant="olive" />
               <div className="text-xs font-mono text-foreground/30 uppercase tracking-widest mb-5">
@@ -772,11 +840,27 @@ export default function AppsPage() {
               transition={{ duration: 0.2 }}
               className={view === "grid" ? "grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5" : "flex flex-col gap-3"}
             >
-              {filtered.map((app, i) =>
-                view === "grid"
-                  ? <AppCard key={app.id} app={app} index={i} />
-                  : <AppRow key={app.id} app={app} index={i} />
-              )}
+              {filtered.map((app, i) => {
+                const tier = getAppTier(app);
+                const locked = tier === "pro" && !isPro;
+                return view === "grid" ? (
+                  <AppCard
+                    key={app.id}
+                    app={app}
+                    index={i}
+                    requiredPlan={tier}
+                    locked={locked}
+                  />
+                ) : (
+                  <AppRow
+                    key={app.id}
+                    app={app}
+                    index={i}
+                    requiredPlan={tier}
+                    locked={locked}
+                  />
+                );
+              })}
             </motion.div>
           )}
         </AnimatePresence>

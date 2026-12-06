@@ -37,6 +37,8 @@ const FOOTER_LINKS: FooterNavItem[] = [
     ],
   },
   { href: "/cv", label: "CV" },
+  { href: "/pricing", label: "Plans (Free / Pro)" },
+  { href: "/account", label: "Account" },
   { href: "/contact", label: "Contact" },
 ];
 

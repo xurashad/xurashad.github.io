@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Inter, Playfair_Display, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import { AuthProvider } from "@/components/auth/AuthProvider";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { KitsuneLoader } from "@/components/KitsuneLoader";
@@ -47,6 +48,7 @@ export const metadata: Metadata = {
     "sigma models",
   ],
   authors: [{ name: "Rashad Hamidi", url: "https://xurashad.github.io/" }],
+  referrer: "strict-origin-when-cross-origin",
   openGraph: {
     type: "website",
     locale: "en_US",
@@ -90,12 +92,14 @@ export default function RootLayout({
           `}
         </Script>
         <ThemeProvider>
-          <CosmicBackdrop />
-          <CustomCursor />
-          <Navbar />
-          <KitsuneLoader />
-          <main className="flex-1 pt-20">{children}</main>
-          <Footer />
+          <AuthProvider>
+            <CosmicBackdrop />
+            <CustomCursor />
+            <Navbar />
+            <KitsuneLoader />
+            <main className="flex-1 pt-20">{children}</main>
+            <Footer />
+          </AuthProvider>
         </ThemeProvider>
       </body>
     </html>

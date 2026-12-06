@@ -7,7 +7,9 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   Search, X, ArrowRight, Compass, Atom, BookOpen, Database,
   FileText, User, Sun, Moon, Download, CornerDownLeft, Sparkles,
+  Crown, LogIn, LogOut, Settings, UserPlus,
 } from "lucide-react";
+import { useAuth } from "./auth/AuthProvider";
 import { toggleKitsuneGlobal } from "@/lib/kitsuneState";
 import { cycleCelestialQualityGlobal, useCelestialQuality } from "@/lib/celestialPerformance";
 import { getLunarPhase } from "@/lib/celestialAstronomy";
@@ -38,6 +40,8 @@ const PAGES_AND_CONTENT: Omit<PaletteItem, "action">[] = [
   { id: "page-art-images", title: "AI Image Generations", subtitle: "Personal · Art · Curated diffusion & generative visual gallery", group: "Pages", keywords: "personal art ai images gallery prompts", href: "/art/ai-images" },
   { id: "page-art-music", title: "AI Music Generations", subtitle: "Personal · Art · Levantine & Celtic ambient compositions", group: "Pages", keywords: "personal art ai music audio tracks", href: "/art/ai-music" },
   { id: "page-cv", title: "Curriculum Vitae", subtitle: "Academic profile, publications, talks & coursework", group: "Pages", keywords: "cv resume durham publications education", href: "/cv" },
+  { id: "page-pricing", title: "Free & Pro Plans", subtitle: "Compare Free and Pro membership tiers & app access", group: "Pages", keywords: "pricing plans free pro upgrade membership tier", href: "/pricing" },
+  { id: "page-account", title: "Account & Profile", subtitle: "Manage username, email, plan status & security", group: "Pages", keywords: "account profile username password delete security", href: "/account" },
   { id: "page-contact", title: "Contact", subtitle: "Collaborations, postdoc & direct channels", group: "Pages", keywords: "contact email github linkedin message", href: "/contact" },
 
   // Apps (all 24)
@@ -112,6 +116,7 @@ interface CommandPaletteProps {
 function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   const { resolvedTheme, setTheme } = useTheme();
+  const { user, profile, effectivePlan, signOut } = useAuth();
   const { quality, setting } = useCelestialQuality();
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -165,9 +170,48 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
         href: "/documents/cv-short.pdf",
         download: "Rashad_Hamidi_CV_Short.pdf",
       },
+      ...(user
+        ? [
+            {
+              id: "action-account",
+              title: `Manage Account (@${profile?.username ?? "explorer"} · ${effectivePlan.toUpperCase()})`,
+              subtitle: "Edit username, inspect Free/Pro plan, or update security",
+              group: "Actions" as const,
+              keywords: "account profile username plan pro free settings",
+              href: "/account",
+            },
+            {
+              id: "action-signout",
+              title: "Sign Out",
+              subtitle: `End session for ${user.email ?? "current account"}`,
+              group: "Actions" as const,
+              keywords: "sign out logout session",
+              action: () => {
+                void signOut();
+              },
+            },
+          ]
+        : [
+            {
+              id: "action-signin",
+              title: "Sign In",
+              subtitle: "Log in with your email and password",
+              group: "Actions" as const,
+              keywords: "sign in login account email",
+              href: "/login",
+            },
+            {
+              id: "action-signup",
+              title: "Create Free Account",
+              subtitle: "Sign up with email and a customisable username",
+              group: "Actions" as const,
+              keywords: "sign up register create account username free",
+              href: "/signup",
+            },
+          ]),
     ];
     return [...actionItems, ...PAGES_AND_CONTENT];
-  }, [resolvedTheme, setTheme, quality, setting]);
+  }, [resolvedTheme, setTheme, quality, setting, user, profile?.username, effectivePlan, signOut]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -316,9 +360,19 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
                     : Moon
                   : item.id === "action-kitsune" || item.id === "action-quality"
                     ? Sparkles
-                    : item.download
-                      ? Download
-                      : GROUP_ICON[item.group];
+                    : item.id === "action-account" || item.id === "page-pricing"
+                      ? Crown
+                      : item.id === "action-signin"
+                        ? LogIn
+                        : item.id === "action-signup"
+                          ? UserPlus
+                          : item.id === "action-signout"
+                            ? LogOut
+                            : item.id === "page-account"
+                              ? Settings
+                              : item.download
+                                ? Download
+                                : GROUP_ICON[item.group];
 
               return (
                 <button

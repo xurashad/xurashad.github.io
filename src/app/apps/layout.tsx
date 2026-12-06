@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AppAccessGate } from "@/components/auth/AppAccessGate";
 
 export const metadata: Metadata = {
   title: "Apps",
@@ -7,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function AppsLayout({ children }: { children: React.ReactNode }) {
-  return <>{children}</>;
+  return <AppAccessGate>{children}</AppAccessGate>;
 }
