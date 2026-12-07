@@ -23,9 +23,11 @@ Your site (`next.config.ts`) uses `output: "export"`, which compiles Next.js int
 This creates:
 - `public.profiles` (linked to `auth.users` with `ON DELETE CASCADE`)
 - `public.app_entitlements` (pre-seeded with all 24 existing apps set to `'free'`)
+- `public.promo_codes`, `public.promo_code_redemptions`, and `public.promo_redemption_attempts` (for private, rate-limited Pro promotion codes)
 - `public.handle_new_user()` trigger (automatically creates a profile row when a user signs up)
-- `public.guard_profile_sensitive_columns()` trigger (blocks users from self-upgrading `plan` or `role`)
+- `public.guard_profile_sensitive_columns()` trigger (`SECURITY INVOKER` — blocks browser clients from self-upgrading `plan` or `role`)
 - `public.is_username_available(candidate)` RPC (checks username uniqueness without exposing user rows)
+- `public.redeem_promo_code(raw_code)` RPC (atomically validates, rate-limits, and applies Pro promotion codes)
 - `public.delete_own_account()` RPC (lets authenticated users permanently delete their own account)
 
 ### Step B: Configure Site URL & Redirect URLs
@@ -119,6 +121,52 @@ All 24 existing apps start as `'free'`. Whenever you decide to make an app Pro-o
    </ProFeatureGate>
    ```
 
+### E. Promotion Codes (Free -> Pro Upgrades)
+If you already ran an earlier version of `supabase/schema.sql`, re-run the updated [`supabase/schema.sql`](../supabase/schema.sql) in the **Supabase SQL Editor** (it is idempotent) to add `public.promo_codes`, `public.promo_code_redemptions`, `public.promo_redemption_attempts`, `public.redeem_promo_code(raw_code)`, and the `SECURITY INVOKER` fix on `guard_profile_sensitive_columns()`.
+
+1. **Create a Promo Code (SQL Editor or Table Editor -> `promo_codes`)**:
+   - **Lifetime Pro code** (e.g., max 10 redemptions, `duration_days = null`):
+     ```sql
+     insert into public.promo_codes (code, description, duration_days, max_redemptions)
+     values ('QUANTUM-VIP', 'Lifetime Observatory Pro invitation', null, 10);
+     ```
+   - **Single-use invite code** (`max_redemptions = 1`):
+     ```sql
+     insert into public.promo_codes (code, description, duration_days, max_redemptions)
+     values ('VIP-FRIEND-01', 'Single-use Pro invite', null, 1);
+     ```
+   - **Timed Pro pass** (e.g., 30 days of Pro, code itself expires in 60 days):
+     ```sql
+     insert into public.promo_codes (code, description, duration_days, max_redemptions, expires_at)
+     values ('SPRING-PRO-30', '30-day Observatory Pro pass', 30, 50, now() + interval '60 days');
+     ```
+   - Code format rules: `3–64` characters using letters, numbers, `-`, or `_` (case-insensitive on redemption).
+2. **Monitor Codes & Redemptions**:
+   ```sql
+   -- View all promo codes and usage counts
+   select code, is_active, duration_days, redemption_count, max_redemptions, expires_at
+   from public.promo_codes
+   order by created_at desc;
+
+   -- See which user redeemed which code
+   select c.code, p.username, u.email, r.redeemed_at, r.granted_expires_at
+   from public.promo_code_redemptions r
+   join public.promo_codes c on c.id = r.promo_code_id
+   join public.profiles p on p.id = r.user_id
+   join auth.users u on u.id = r.user_id
+   order by r.redeemed_at desc;
+   ```
+3. **Deactivate a Promo Code Anytime**:
+   ```sql
+   update public.promo_codes
+   set is_active = false, updated_at = now()
+   where upper(code) = upper('QUANTUM-VIP');
+   ```
+4. **Where Users Redeem Codes**:
+   - Inside `/account` -> **Plan & Access**
+   - On `/pricing` (below the Free vs Pro comparison cards)
+   - Directly inside `<AppAccessGate />` when encountering any Pro-only app
+
 ---
 
 ## 4. Security & Privacy Architecture
@@ -127,9 +175,12 @@ All 24 existing apps start as `'free'`. Whenever you decide to make an app Pro-o
    - `profiles_select_own`: `auth.uid() = id` — a signed-in user can only read their own row; anonymous visitors cannot read any profile.
    - `profiles_update_own`: `auth.uid() = id` — users can only update their own `username`, `display_name`, and `bio`.
    - Emails live in `auth.users` and are never exposed in public tables.
-2. **Protected Columns Trigger**:
-   - `guard_profile_sensitive_columns()` rejects any browser-originated update that attempts to modify `id`, `plan`, `plan_expires_at`, `role`, or `created_at`.
-3. **Safe Username Checks (`is_username_available`)**:
+2. **Protected Columns Trigger (`SECURITY INVOKER`)**:
+   - `guard_profile_sensitive_columns()` runs as `SECURITY INVOKER`, so direct browser updates from `authenticated` clients attempting to modify `id`, `plan`, `plan_expires_at`, `role`, or `created_at` are rejected at the database layer, while trusted `SECURITY DEFINER` RPCs (`redeem_promo_code`) and SQL Editor admin sessions (`postgres` / `supabase_admin`) are permitted.
+3. **Private & Rate-Limited Promotion Codes**:
+   - `public.promo_codes` and `public.promo_redemption_attempts` use `FORCE ROW LEVEL SECURITY` with zero read/write policies for normal users — no visitor or signed-in user can list or inspect codes.
+   - `redeem_promo_code(raw_code)` locks the promo row (`FOR UPDATE`), limits each user to **5 attempts per 15 minutes**, blocks duplicate redemptions per user (`UNIQUE (promo_code_id, user_id)`), refuses to waste codes on accounts that already have lifetime Pro, and extends timed Pro expiry rather than shortening remaining time.
+4. **Safe Username Checks (`is_username_available`)**:
    - Runs as a `SECURITY DEFINER` RPC returning only `true` or `false`, never leaking emails or user IDs.
    - Enforces length (3–24 chars), character whitelist (`a-zA-Z0-9_.-`), no `..`, case-insensitive uniqueness (`profiles_username_lower_uidx`), and a reserved-word blocklist (`admin`, `root`, `pro`, `billing`, etc.).
 4. **Password Re-Authentication on Deletion**:
@@ -155,6 +206,7 @@ All 24 existing apps start as `'free'`. Whenever you decide to make an app Pro-o
 | `src/components/auth/AccountMenu.tsx` | Desktop navbar account pill/dropdown & mobile drawer auth controls |
 | `src/components/auth/AppAccessGate.tsx` | Route-level `AppAccessGate` (in `/apps/layout.tsx`) and inline `ProFeatureGate` |
 | `src/components/auth/TierBadge.tsx` & `SupabaseSetupNotice.tsx` | Free/Pro badges and unconfigured database setup notice |
+| `src/components/auth/PromoCodeRedeemCard.tsx` | Reusable promo code redemption widget used on `/account`, `/pricing`, and `<AppAccessGate />` |
 | `src/app/login/` | Email + password login and inline password reset flow |
 | `src/app/signup/` | Registration with live `@username` availability check and password strength meter |
 | `src/app/account/` | Tabbed Account Portal (Profile, Plan & Access, Security, Danger Zone deletion, and Recovery mode) |

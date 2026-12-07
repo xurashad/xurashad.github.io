@@ -11,6 +11,7 @@ export interface UserProfile {
   role: AccountRole;
   created_at: string;
   updated_at: string;
+  effective_plan?: AccountTier;
 }
 
 export interface AppEntitlement {
@@ -179,12 +180,20 @@ export function getAppSlugFromPathname(pathname: string | null | undefined): str
   return match ? match[1] : null;
 }
 
-export function getEffectivePlan(profile: UserProfile | null): AccountTier {
+export function getEffectivePlan(
+  profile: UserProfile | null,
+  serverNowMs?: number | null,
+): AccountTier {
   if (!profile) return "free";
-  if (profile.plan !== "pro") return "free";
+  if (profile.effective_plan === "pro" || profile.effective_plan === "free") {
+    return profile.effective_plan;
+  }
+  const normalizedPlan = String(profile.plan ?? "").trim().toLowerCase();
+  if (normalizedPlan !== "pro") return "free";
   if (profile.plan_expires_at) {
     const expiry = Date.parse(profile.plan_expires_at);
-    if (Number.isFinite(expiry) && expiry <= Date.now()) {
+    const nowMs = serverNowMs ?? Date.now();
+    if (Number.isFinite(expiry) && expiry <= nowMs) {
       return "free";
     }
   }

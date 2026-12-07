@@ -81,7 +81,7 @@ create policy "profiles_update_own"
 create or replace function public.guard_profile_sensitive_columns()
 returns trigger
 language plpgsql
-security definer
+security invoker
 set search_path = public
 as $$
 begin
@@ -291,6 +291,269 @@ insert into public.app_entitlements (slug, title, required_plan, pro_pitch) valu
   ('wetex', 'WeTeX — Online LaTeX Studio', 'free', 'Real TeX Live PDF compiler, BibTeX, TikZ & SyncTeX.')
 on conflict (slug) do nothing;
 
+-- 8. Promotion Codes & Redemptions (Private, Atomic & Rate-Limited) ---------
+create table if not exists public.promo_codes (
+  id uuid primary key default gen_random_uuid(),
+  code text not null,
+  description text,
+  duration_days integer,
+  max_redemptions integer,
+  redemption_count integer not null default 0,
+  expires_at timestamptz,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint promo_codes_format_chk check (code ~ '^[A-Za-z0-9_-]{3,64}$'),
+  constraint promo_codes_desc_len_chk check (
+    description is null or char_length(description) <= 140
+  ),
+  constraint promo_codes_duration_chk check (
+    duration_days is null or duration_days > 0
+  ),
+  constraint promo_codes_max_redemptions_chk check (
+    max_redemptions is null or max_redemptions > 0
+  ),
+  constraint promo_codes_redemption_count_chk check (redemption_count >= 0)
+);
+
+create unique index if not exists promo_codes_code_upper_uidx
+  on public.promo_codes (upper(code));
+
+alter table public.promo_codes enable row level security;
+alter table public.promo_codes force row level security;
+
+drop policy if exists "promo_codes_admin_only" on public.promo_codes;
+create policy "promo_codes_admin_only"
+  on public.promo_codes
+  for all
+  to authenticated
+  using (
+    auth.role() = 'service_role'
+    or exists (
+      select 1 from public.profiles
+      where id = auth.uid() and role = 'admin'
+    )
+  )
+  with check (
+    auth.role() = 'service_role'
+    or exists (
+      select 1 from public.profiles
+      where id = auth.uid() and role = 'admin'
+    )
+  );
+
+create table if not exists public.promo_code_redemptions (
+  id uuid primary key default gen_random_uuid(),
+  promo_code_id uuid not null references public.promo_codes(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  redeemed_at timestamptz not null default now(),
+  granted_expires_at timestamptz,
+  unique (promo_code_id, user_id)
+);
+
+alter table public.promo_code_redemptions enable row level security;
+alter table public.promo_code_redemptions force row level security;
+
+drop policy if exists "promo_redemptions_select_own" on public.promo_code_redemptions;
+create policy "promo_redemptions_select_own"
+  on public.promo_code_redemptions
+  for select
+  to authenticated
+  using (auth.uid() = user_id);
+
+create table if not exists public.promo_redemption_attempts (
+  id bigserial primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  attempted_at timestamptz not null default now()
+);
+
+create index if not exists promo_attempts_user_time_idx
+  on public.promo_redemption_attempts (user_id, attempted_at desc);
+
+alter table public.promo_redemption_attempts enable row level security;
+alter table public.promo_redemption_attempts force row level security;
+
+create or replace function public.redeem_promo_code(raw_code text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_code text := upper(trim(coalesce(raw_code, '')));
+  v_recent_attempts integer := 0;
+  v_promo public.promo_codes%rowtype;
+  v_profile public.profiles%rowtype;
+  v_new_expires_at timestamptz;
+begin
+  if v_uid is null then
+    raise exception 'Not authenticated';
+  end if;
+
+  if not (v_code ~ '^[A-Z0-9_-]{3,64}$') then
+    raise exception 'Invalid or expired promotion code.';
+  end if;
+
+  select count(*)
+  into v_recent_attempts
+  from public.promo_redemption_attempts
+  where user_id = v_uid
+    and attempted_at > now() - interval '15 minutes';
+
+  if v_recent_attempts >= 5 then
+    raise exception 'Too many promotion code attempts. Please wait 15 minutes and try again.';
+  end if;
+
+  insert into public.promo_redemption_attempts (user_id)
+  values (v_uid);
+
+  delete from public.promo_redemption_attempts
+  where user_id = v_uid
+    and attempted_at < now() - interval '24 hours';
+
+  select *
+  into v_promo
+  from public.promo_codes
+  where upper(code) = v_code
+  for update;
+
+  if not found
+     or not v_promo.is_active
+     or (v_promo.expires_at is not null and v_promo.expires_at <= now())
+     or (v_promo.max_redemptions is not null and v_promo.redemption_count >= v_promo.max_redemptions) then
+    raise exception 'Invalid or expired promotion code.';
+  end if;
+
+  if exists (
+    select 1
+    from public.promo_code_redemptions
+    where promo_code_id = v_promo.id
+      and user_id = v_uid
+  ) then
+    raise exception 'You have already redeemed this promotion code.';
+  end if;
+
+  select *
+  into v_profile
+  from public.profiles
+  where id = v_uid
+  for update;
+
+  if not found then
+    raise exception 'Account profile not found.';
+  end if;
+
+  if v_profile.plan = 'pro' and v_profile.plan_expires_at is null then
+    raise exception 'Your account already has lifetime Pro access.';
+  end if;
+
+  if v_promo.duration_days is null then
+    v_new_expires_at := null;
+  else
+    v_new_expires_at :=
+      greatest(coalesce(v_profile.plan_expires_at, now()), now())
+      + make_interval(days => v_promo.duration_days);
+  end if;
+
+  insert into public.promo_code_redemptions (promo_code_id, user_id, granted_expires_at)
+  values (v_promo.id, v_uid, v_new_expires_at);
+
+  update public.promo_codes
+  set redemption_count = redemption_count + 1,
+      updated_at = now()
+  where id = v_promo.id;
+
+  update public.profiles
+  set plan = 'pro',
+      plan_expires_at = v_new_expires_at
+  where id = v_uid
+  returning * into v_profile;
+
+  return jsonb_build_object(
+    'plan', 'pro',
+    'plan_expires_at', v_new_expires_at,
+    'duration_days', v_promo.duration_days,
+    'description', v_promo.description,
+    'server_now', now(),
+    'profile', jsonb_build_object(
+      'id', v_profile.id,
+      'username', v_profile.username,
+      'display_name', v_profile.display_name,
+      'bio', v_profile.bio,
+      'plan', v_profile.plan,
+      'plan_expires_at', v_profile.plan_expires_at,
+      'role', v_profile.role,
+      'created_at', v_profile.created_at,
+      'updated_at', v_profile.updated_at,
+      'effective_plan', 'pro'
+    )
+  );
+end;
+$$;
+
+revoke all on function public.redeem_promo_code(text) from public;
+grant execute on function public.redeem_promo_code(text) to authenticated;
+
+-- 9. Self-Service Profile Fetch RPC (with Server-Side Effective Plan) --------
+create or replace function public.get_my_profile()
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_profile public.profiles%rowtype;
+  v_effective_plan public.account_tier;
+begin
+  if v_uid is null then
+    return null;
+  end if;
+
+  select *
+  into v_profile
+  from public.profiles
+  where id = v_uid;
+
+  if not found then
+    return null;
+  end if;
+
+  v_effective_plan := case
+    when v_profile.plan = 'pro'
+         and (v_profile.plan_expires_at is null or v_profile.plan_expires_at > now())
+      then 'pro'::public.account_tier
+    else 'free'::public.account_tier
+  end;
+
+  return jsonb_build_object(
+    'id', v_profile.id,
+    'username', v_profile.username,
+    'display_name', v_profile.display_name,
+    'bio', v_profile.bio,
+    'plan', v_profile.plan,
+    'plan_expires_at', v_profile.plan_expires_at,
+    'role', v_profile.role,
+    'created_at', v_profile.created_at,
+    'updated_at', v_profile.updated_at,
+    'effective_plan', v_effective_plan,
+    'server_now', now()
+  );
+end;
+$$;
+
+revoke all on function public.get_my_profile() from public;
+grant execute on function public.get_my_profile() to authenticated;
+
+-- 10. Explicit Schema & Table Grants -----------------------------------------
+grant usage on schema public to anon, authenticated;
+grant select, update on public.profiles to authenticated;
+grant select on public.app_entitlements to anon, authenticated;
+grant select on public.promo_code_redemptions to authenticated;
+
+notify pgrst, 'reload schema';
+
 -- ============================================================================
 -- OWNER CHEAT SHEET (Run manually in Supabase SQL Editor when needed)
 -- ============================================================================
@@ -322,3 +585,42 @@ on conflict (slug) do nothing;
 -- from public.profiles p
 -- join auth.users u on u.id = p.id
 -- order by p.created_at desc;
+--
+-- 6) Create a LIFETIME Pro promo code (e.g., max 10 users):
+-- insert into public.promo_codes (code, description, duration_days, max_redemptions)
+-- values ('QUANTUM-VIP', 'Lifetime Observatory Pro invitation', null, 10);
+--
+-- 7) Create a 30-DAY timed Pro promo code with an expiration deadline:
+-- insert into public.promo_codes (code, description, duration_days, max_redemptions, expires_at)
+-- values ('SPRING-PRO-30', '30-day Observatory Pro pass', 30, 50, now() + interval '60 days');
+--
+-- 8) Inspect promo codes & redemptions:
+-- select c.code, c.is_active, c.duration_days, c.redemption_count, c.max_redemptions, c.expires_at
+-- from public.promo_codes c
+-- order by c.created_at desc;
+--
+-- select c.code, p.username, u.email, r.redeemed_at, r.granted_expires_at
+-- from public.promo_code_redemptions r
+-- join public.promo_codes c on c.id = r.promo_code_id
+-- join public.profiles p on p.id = r.user_id
+-- join auth.users u on u.id = r.user_id
+-- order by r.redeemed_at desc;
+--
+-- 9) Deactivate a promo code immediately:
+-- update public.promo_codes
+-- set is_active = false, updated_at = now()
+-- where upper(code) = upper('QUANTUM-VIP');
+--
+-- 10) Update max_redemptions (or duration/expiry) on an existing promo code:
+-- update public.promo_codes
+-- set max_redemptions = 7, updated_at = now()
+-- where upper(code) = upper('YOUR-CODE');
+--
+-- Or upsert (insert new or update max_redemptions if code already exists):
+-- insert into public.promo_codes (code, description, duration_days, max_redemptions)
+-- values ('YOUR-CODE', 'Lifetime Observatory Pro invitation', null, 7)
+-- on conflict (upper(code)) do update
+-- set max_redemptions = excluded.max_redemptions,
+--     description = excluded.description,
+--     duration_days = excluded.duration_days,
+--     updated_at = now();

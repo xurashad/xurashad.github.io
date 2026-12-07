@@ -8,6 +8,7 @@ import { useAuth } from "./AuthProvider";
 import { getAppSlugFromPathname, hasTierAccess } from "@/lib/appAccess";
 import { QuantumLoader } from "@/components/ui";
 import { TierBadge } from "./TierBadge";
+import { PromoCodeRedeemCard } from "./PromoCodeRedeemCard";
 
 export function AppAccessGate({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -85,6 +86,8 @@ export function AppAccessGate({ children }: { children: ReactNode }) {
             Compare Free &amp; Pro
           </Link>
         </div>
+
+        <PromoCodeRedeemCard compact returnPath={pathname || "/apps"} />
 
         <div>
           <Link

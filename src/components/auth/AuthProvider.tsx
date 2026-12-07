@@ -26,6 +26,7 @@ import {
 import {
   mapAuthError,
   validateEmail,
+  validatePromoCode,
   validateUsername,
 } from "@/lib/authValidation";
 
@@ -35,9 +36,18 @@ export interface ActionResult {
   needsEmailConfirmation?: boolean;
 }
 
+export interface PromoRedemptionResult {
+  ok: boolean;
+  error?: string;
+  planExpiresAt?: string | null;
+  durationDays?: number | null;
+  description?: string | null;
+}
+
 interface AuthContextValue {
   user: User | null;
   profile: UserProfile | null;
+  profileError: string | null;
   effectivePlan: AccountTier;
   isPro: boolean;
   loading: boolean;
@@ -65,6 +75,7 @@ interface AuthContextValue {
     error?: string;
   }>;
   deleteAccount: (currentPassword: string) => Promise<ActionResult>;
+  redeemPromoCode: (rawCode: string) => Promise<PromoRedemptionResult>;
   refreshProfile: () => Promise<void>;
   refreshEntitlements: () => Promise<void>;
   clearRecoveryMode: () => void;
@@ -75,6 +86,8 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [profileError, setProfileError] = useState<string | null>(null);
+  const [serverNowDelta, setServerNowDelta] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured);
   const [isRecoveryMode, setIsRecoveryMode] = useState(false);
   const [entitlements, setEntitlements] = useState<Record<string, AppEntitlement>>(
@@ -82,6 +95,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const mountedRef = useRef(true);
+  const lastFocusRefreshRef = useRef<number>(0);
 
   const fetchEntitlements = useCallback(async () => {
     const supabase = getSupabaseBrowserClient();
@@ -117,11 +131,49 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const fetchProfileForUser = useCallback(async (targetUser: User | null) => {
     const supabase = getSupabaseBrowserClient();
     if (!supabase || !targetUser) {
-      if (mountedRef.current) setProfile(null);
+      if (mountedRef.current) {
+        setProfile(null);
+        setProfileError(null);
+      }
       return;
     }
 
     try {
+      const { data: rpcData, error: rpcError } = await supabase.rpc("get_my_profile");
+
+      if (!mountedRef.current) return;
+
+      if (!rpcError) {
+        if (rpcData && typeof rpcData === "object" && "id" in rpcData) {
+          const payload = rpcData as UserProfile & { server_now?: string };
+          if (payload.server_now) {
+            const parsedServerNow = Date.parse(payload.server_now);
+            if (Number.isFinite(parsedServerNow)) {
+              setServerNowDelta(parsedServerNow - Date.now());
+            }
+          }
+          setProfile(payload);
+          setProfileError(null);
+        } else {
+          setProfile(null);
+          setProfileError(null);
+        }
+        return;
+      }
+
+      const rpcCode = String((rpcError as { code?: unknown }).code ?? "");
+      const rpcMsg = String(rpcError.message ?? "").toLowerCase();
+      const isMissingRpc =
+        rpcCode === "42883" ||
+        rpcCode === "PGRST202" ||
+        rpcMsg.includes("get_my_profile");
+
+      if (!isMissingRpc) {
+        console.error("[AuthProvider] Failed to load profile via RPC:", rpcError);
+        setProfileError(mapAuthError(rpcError));
+        return;
+      }
+
       const { data, error } = await supabase
         .from("profiles")
         .select("id, username, display_name, bio, plan, plan_expires_at, role, created_at, updated_at")
@@ -130,13 +182,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (!mountedRef.current) return;
 
-      if (!error && data) {
-        setProfile(data as UserProfile);
+      if (!error) {
+        setProfile((data as UserProfile | null) ?? null);
+        setProfileError(null);
       } else {
-        setProfile(null);
+        console.error("[AuthProvider] Failed to load profile:", error);
+        setProfileError(mapAuthError(error));
       }
-    } catch {
-      if (mountedRef.current) setProfile(null);
+    } catch (err) {
+      console.error("[AuthProvider] Unexpected profile fetch error:", err);
+      if (mountedRef.current) {
+        setProfileError(mapAuthError(err));
+      }
     }
   }, []);
 
@@ -492,21 +549,131 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [user],
   );
 
+  const redeemPromoCode = useCallback(
+    async (rawCode: string): Promise<PromoRedemptionResult> => {
+      const supabase = getSupabaseBrowserClient();
+      if (!supabase || !user) {
+        return {
+          ok: false,
+          error: "Please sign in first to redeem a promotion code.",
+        };
+      }
+
+      const check = validatePromoCode(rawCode);
+      if (!check.valid) {
+        return { ok: false, error: check.error };
+      }
+
+      const { data, error } = await supabase.rpc("redeem_promo_code", {
+        raw_code: check.normalized,
+      });
+
+      if (error) {
+        return { ok: false, error: mapAuthError(error) };
+      }
+
+      const payload = (data ?? {}) as {
+        plan_expires_at?: string | null;
+        duration_days?: number | null;
+        description?: string | null;
+        server_now?: string | null;
+        profile?: UserProfile | null;
+      };
+
+      if (payload.server_now) {
+        const parsedServerNow = Date.parse(payload.server_now);
+        if (Number.isFinite(parsedServerNow)) {
+          setServerNowDelta(parsedServerNow - Date.now());
+        }
+      }
+
+      if (mountedRef.current) {
+        setProfileError(null);
+        if (payload.profile && typeof payload.profile === "object" && payload.profile.id) {
+          setProfile(payload.profile);
+        } else {
+          setProfile((prev) => {
+            const nowIso = new Date().toISOString();
+            const fallbackUsername =
+              typeof user.user_metadata?.username === "string" && user.user_metadata.username.trim()
+                ? user.user_metadata.username.trim()
+                : user.email?.split("@")[0] ?? "explorer";
+            if (!prev) {
+              return {
+                id: user.id,
+                username: fallbackUsername,
+                display_name: null,
+                bio: null,
+                plan: "pro",
+                plan_expires_at: payload.plan_expires_at ?? null,
+                role: "user",
+                created_at: nowIso,
+                updated_at: nowIso,
+                effective_plan: "pro",
+              };
+            }
+            return {
+              ...prev,
+              plan: "pro",
+              plan_expires_at: payload.plan_expires_at ?? null,
+              effective_plan: "pro",
+            };
+          });
+        }
+      }
+
+      await fetchProfileForUser(user);
+
+      return {
+        ok: true,
+        planExpiresAt: payload.plan_expires_at ?? null,
+        durationDays: payload.duration_days ?? null,
+        description: payload.description ?? null,
+      };
+    },
+    [fetchProfileForUser, user],
+  );
+
   const refreshProfile = useCallback(async () => {
     await fetchProfileForUser(user);
   }, [fetchProfileForUser, user]);
+
+  // Refresh profile & entitlements when tab regains focus (throttled >= 10s)
+  useEffect(() => {
+    if (!user) return;
+
+    const triggerFocusRefresh = () => {
+      if (document.visibilityState === "hidden") return;
+      const now = Date.now();
+      if (now - lastFocusRefreshRef.current < 10_000) return;
+      lastFocusRefreshRef.current = now;
+      void fetchProfileForUser(user);
+      void fetchEntitlements();
+    };
+
+    window.addEventListener("focus", triggerFocusRefresh);
+    document.addEventListener("visibilitychange", triggerFocusRefresh);
+    return () => {
+      window.removeEventListener("focus", triggerFocusRefresh);
+      document.removeEventListener("visibilitychange", triggerFocusRefresh);
+    };
+  }, [user, fetchProfileForUser, fetchEntitlements]);
 
   const clearRecoveryMode = useCallback(() => {
     setIsRecoveryMode(false);
   }, []);
 
-  const effectivePlan = useMemo(() => getEffectivePlan(profile), [profile]);
+  const effectivePlan = useMemo(
+    () => getEffectivePlan(profile, Date.now() + serverNowDelta),
+    [profile, serverNowDelta],
+  );
   const isPro = effectivePlan === "pro";
 
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
       profile,
+      profileError,
       effectivePlan,
       isPro,
       loading,
@@ -522,6 +689,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       updateEmail,
       checkUsernameAvailable,
       deleteAccount,
+      redeemPromoCode,
       refreshProfile,
       refreshEntitlements: fetchEntitlements,
       clearRecoveryMode,
@@ -529,6 +697,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [
       user,
       profile,
+      profileError,
       effectivePlan,
       isPro,
       loading,
@@ -543,6 +712,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       updateEmail,
       checkUsernameAvailable,
       deleteAccount,
+      redeemPromoCode,
       refreshProfile,
       fetchEntitlements,
       clearRecoveryMode,

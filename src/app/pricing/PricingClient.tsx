@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { TierBadge } from "@/components/auth/TierBadge";
+import { PromoCodeRedeemCard } from "@/components/auth/PromoCodeRedeemCard";
 import { WaveDivider } from "@/components/ui";
 import { FREE_PLAN_FEATURES, PRO_PLAN_FEATURES } from "@/lib/appAccess";
 
@@ -151,7 +152,7 @@ export function PricingClient() {
             <div className="space-y-3 pt-2">
               <div className="rounded-xl border border-solar-400/25 bg-black/15 px-3.5 py-2.5 text-[11px] text-foreground/65 leading-relaxed">
                 Pro status is verified directly from your encrypted Supabase profile and
-                activated by the site owner (or your future billing webhook).
+                activated by a promotion code or the site owner.
               </div>
               {isPro ? (
                 <Link
@@ -172,6 +173,10 @@ export function PricingClient() {
               )}
             </div>
           </div>
+        </div>
+
+        <div className="mb-12">
+          <PromoCodeRedeemCard returnPath="/pricing" />
         </div>
 
         <WaveDivider variant="celestial" />

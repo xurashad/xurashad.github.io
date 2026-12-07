@@ -203,6 +203,38 @@ export function mapAuthError(err: unknown): string {
   if (msg.includes("not authenticated") || msg.includes("jwt")) {
     return "Your session expired. Please sign in again.";
   }
+  if (msg.includes("invalid or expired promotion code")) {
+    return "Invalid or expired promotion code.";
+  }
+  if (msg.includes("already redeemed this promotion code")) {
+    return "You have already redeemed this promotion code.";
+  }
+  if (msg.includes("too many promotion code attempts")) {
+    return "Too many promotion code attempts. Please wait 15 minutes and try again.";
+  }
+  if (msg.includes("already has lifetime pro access")) {
+    return "Your account already has lifetime Pro access.";
+  }
 
   return raw;
+}
+
+const PROMO_CODE_REGEX = /^[A-Z0-9_-]{3,64}$/;
+
+export function validatePromoCode(raw: string): ValidationResult {
+  const normalized = raw.trim().toUpperCase();
+
+  if (!normalized) {
+    return { valid: false, normalized, error: "Please enter a promotion code." };
+  }
+
+  if (!PROMO_CODE_REGEX.test(normalized)) {
+    return {
+      valid: false,
+      normalized,
+      error: "Promotion codes use 3–64 letters, numbers, hyphens (-), or underscores (_).",
+    };
+  }
+
+  return { valid: true, normalized };
 }

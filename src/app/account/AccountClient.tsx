@@ -30,6 +30,7 @@ import {
 import { useAuth } from "@/components/auth/AuthProvider";
 import { SupabaseSetupNotice } from "@/components/auth/SupabaseSetupNotice";
 import { TierBadge } from "@/components/auth/TierBadge";
+import { PromoCodeRedeemCard } from "@/components/auth/PromoCodeRedeemCard";
 import { QuantumLoader } from "@/components/ui";
 import { evaluatePasswordStrength, validateUsername } from "@/lib/authValidation";
 
@@ -43,6 +44,7 @@ export function AccountClient() {
   const {
     user,
     profile,
+    profileError,
     effectivePlan,
     isPro,
     loading,
@@ -503,6 +505,30 @@ export function AccountClient() {
           </button>
         </motion.div>
 
+        {profileError && (
+          <div
+            role="alert"
+            className="mb-6 rounded-2xl border border-solar-400/40 bg-solar-500/10 px-4 py-3 text-xs text-solar-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          >
+            <div className="flex items-start gap-2.5">
+              <AlertTriangle size={15} className="text-solar-300 flex-shrink-0 mt-0.5" />
+              <span>
+                Could not sync your database profile ({profileError}). Please check your connection or retry.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                void refreshProfile();
+              }}
+              className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-solar-300/45 bg-solar-400/15 hover:bg-solar-400/25 font-mono text-solar-300 transition-colors cursor-pointer"
+            >
+              <RefreshCw size={12} />
+              Retry
+            </button>
+          </div>
+        )}
+
         {/* Tab navigation */}
         <div className="flex flex-wrap gap-2 mb-6">
           {tabs.map(({ id, label, icon: Icon }) => {
@@ -688,6 +714,11 @@ export function AccountClient() {
                 <div className="text-lg font-bold text-foreground capitalize">
                   {isPro ? "Pro Member" : "Free Tier"}
                 </div>
+                {isPro && !profile?.plan_expires_at && (
+                  <div className="text-[11px] font-mono text-solar-300/80">
+                    Lifetime access
+                  </div>
+                )}
                 {profile?.plan_expires_at && (
                   <div className="text-[11px] font-mono text-foreground/50">
                     Valid until {new Date(profile.plan_expires_at).toLocaleDateString()}
@@ -750,6 +781,8 @@ export function AccountClient() {
                 Compare Free &amp; Pro Plans
               </Link>
             </div>
+
+            <PromoCodeRedeemCard returnPath="/account" />
           </div>
         )}
 
