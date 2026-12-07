@@ -22,6 +22,9 @@ import { pauseAmbientMusic, MusicToggle } from "./MusicToggle";
 import { KitsuneToggle } from "./KitsuneToggle";
 import { CommandPalette } from "./CommandPalette";
 import { AccountMenu, MobileAccountSection } from "./auth/AccountMenu";
+import { useAuth } from "./auth/AuthProvider";
+import { ACCENT_COLOR_OPTIONS } from "@/lib/appAccess";
+import { toggleKitsuneGlobal, useKitsuneEnabled } from "@/lib/kitsuneState";
 
 interface NavChild {
   href: string;
@@ -123,12 +126,23 @@ const itemVariants: Variants = {
 
 export function Navbar() {
   const pathname = usePathname();
+  const { activeAccentColor } = useAuth();
+  const accent = ACCENT_COLOR_OPTIONS[activeAccentColor];
+  const [kitsuneEnabled] = useKitsuneEnabled();
   const isBuilderEditor = Boolean(
     pathname?.includes("/website-builder/editor") ||
       pathname?.includes("/wetex/editor") ||
       pathname?.includes("/markdown-studio/editor"),
   );
-  const [isOpen, setIsOpen] = useState(false);
+  const [openMenuPath, setOpenMenuPath] = useState<string | null>(null);
+  const isOpen = openMenuPath !== null && openMenuPath === pathname;
+  const setIsOpen = (val: boolean | ((prev: boolean) => boolean)) => {
+    setOpenMenuPath((prev) => {
+      const currentOpen = prev !== null && prev === pathname;
+      const next = typeof val === "function" ? val(currentOpen) : val;
+      return next ? (pathname ?? "/") : null;
+    });
+  };
   const [scrolled, setScrolled] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
@@ -201,44 +215,70 @@ export function Navbar() {
 
   return (
     <>
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            onClick={() => setIsOpen(false)}
+            aria-hidden="true"
+            className="lg:hidden fixed inset-0 top-16 bg-black/50 backdrop-blur-[2px] z-40"
+          />
+        )}
+      </AnimatePresence>
+
       <motion.nav
         ref={navContainerRef}
         initial={{ y: -80, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.6, ease: [0.34, 1.56, 0.64, 1] }}
+        style={
+          scrolled
+            ? {
+                boxShadow: `0 8px 32px rgba(4,6,17,0.22), 0 1px 0 ${accent.border}, 0 0 24px ${accent.cssGlow}`,
+              }
+            : undefined
+        }
         className={`
           fixed top-0 left-0 right-0 z-50 transition-all duration-500
-          ${scrolled
-            ? "glass-nav shadow-[0_8px_32px_rgba(4,6,17,0.22),0_1px_0_rgba(0,229,255,0.12)] py-2"
-            : "bg-transparent py-4"
+          ${scrolled || isOpen
+            ? "glass-nav py-2"
+            : "bg-transparent py-3 sm:py-4"
           }
         `}
       >
         {scrolled && (
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-fluor-cyan/40 via-50% to-transparent" />
+          <div
+            style={{
+              background: `linear-gradient(90deg, transparent, ${accent.primary}, transparent)`,
+            }}
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-px opacity-75"
+          />
         )}
         <div className="section-container">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
 
             {/* Logo */}
-            <Link href="/" className="flex items-center gap-2 group" onClick={() => setOpenDropdown(null)}>
+            <Link href="/" className="flex items-center gap-2 group min-w-0" onClick={() => setOpenDropdown(null)}>
               <motion.div
-                className="relative w-9 h-9 rounded-lg overflow-hidden"
+                className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-lg overflow-hidden flex-shrink-0"
                 whileHover={{ scale: 1.1 }}
                 transition={{ type: "spring", stiffness: 260, damping: 20 }}
               >
                 <Image src="/images/logo.png" alt="Logo" width={36} height={36} className="object-contain" />
                 <span className="absolute inset-0 rounded-lg bg-gradient-to-br from-sky-400 via-aurora-400 to-nebula-400 opacity-0 group-hover:opacity-25 blur-md transition-opacity duration-300" />
               </motion.div>
-              <div className="flex flex-col leading-none">
-                <span className="font-serif font-bold text-base bg-gradient-to-r from-sky-400 via-aurora-400 to-nebula-300 bg-clip-text text-transparent">
+              <div className="flex flex-col leading-none min-w-0">
+                <span className="font-serif font-bold text-sm sm:text-base truncate bg-gradient-to-r from-sky-400 via-aurora-400 to-nebula-300 bg-clip-text text-transparent">
                   Rashad Hamidi
                 </span>
                 <span
-                  className="font-serif font-bold text-base bg-gradient-to-r from-sky-400 via-aurora-400 to-nebula-300 bg-clip-text text-transparent"
+                  className="font-serif font-bold text-xs sm:text-base bg-gradient-to-r from-sky-400 via-aurora-400 to-nebula-300 bg-clip-text text-transparent"
                   style={{
                     fontFamily: '"DecoTypeThuluth", serif',
-                    lineHeight: 1.6,
+                    lineHeight: 1.5,
                     textAlign: "center",
                     direction: "rtl",
                   }}
@@ -261,10 +301,18 @@ export function Navbar() {
                       key={link.href}
                       href={link.href}
                       onClick={() => setOpenDropdown(null)}
+                      style={
+                        isActive
+                          ? {
+                              color: accent.primary,
+                              backgroundColor: accent.softBg,
+                            }
+                          : undefined
+                      }
                       className={`
                         nav-link relative px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200
                         ${isActive
-                          ? "text-quantum bg-aurora/10"
+                          ? ""
                           : "text-foreground/70 hover:text-foreground hover:bg-foreground/[0.04] dark:hover:bg-white/5"
                         }
                       `}
@@ -273,7 +321,10 @@ export function Navbar() {
                       {isActive && (
                         <motion.div
                           layoutId="nav-indicator"
-                          className="absolute bottom-0 left-1/2 -translate-x-1/2 w-5 h-0.5 bg-gradient-to-r from-sky-400 via-aurora-400 to-nebula-400 rounded-full"
+                          style={{
+                            background: `linear-gradient(90deg, ${accent.primary}, ${accent.secondary})`,
+                          }}
+                          className="absolute bottom-0 left-1/2 -translate-x-1/2 w-5 h-0.5 rounded-full"
                           transition={{ type: "spring", stiffness: 380, damping: 30 }}
                         />
                       )}
@@ -289,10 +340,18 @@ export function Navbar() {
                     onMouseLeave={handleGroupLeave}
                   >
                     <div
+                      style={
+                        isActive
+                          ? {
+                              color: accent.primary,
+                              backgroundColor: accent.softBg,
+                            }
+                          : undefined
+                      }
                       className={`
                         nav-link relative inline-flex items-center rounded-lg text-sm font-medium transition-all duration-200
                         ${isActive
-                          ? "text-quantum bg-aurora/10"
+                          ? ""
                           : "text-foreground/70 hover:text-foreground hover:bg-foreground/[0.04] dark:hover:bg-white/5"
                         }
                       `}
@@ -322,7 +381,10 @@ export function Navbar() {
                       {isActive && (
                         <motion.div
                           layoutId="nav-indicator"
-                          className="absolute bottom-0 left-1/2 -translate-x-1/2 w-5 h-0.5 bg-gradient-to-r from-sky-400 via-aurora-400 to-nebula-400 rounded-full"
+                          style={{
+                            background: `linear-gradient(90deg, ${accent.primary}, ${accent.secondary})`,
+                          }}
+                          className="absolute bottom-0 left-1/2 -translate-x-1/2 w-5 h-0.5 rounded-full"
                           transition={{ type: "spring", stiffness: 380, damping: 30 }}
                         />
                       )}
@@ -339,13 +401,24 @@ export function Navbar() {
                           role="menu"
                           className="absolute left-0 top-full pt-2 w-64 z-50"
                         >
-                          <div className="relative overflow-hidden glass-card border border-quantum/20 dark:border-nebula/25 p-2 shadow-[0_18px_50px_rgba(2,4,18,0.45),0_0_24px_rgba(99,102,241,0.16)] space-y-1">
-                            <div className="pointer-events-none absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-fluor-cyan/55 to-transparent" />
+                          <div
+                            style={{
+                              borderColor: accent.border,
+                              boxShadow: `0 18px 50px rgba(2,4,18,0.45), 0 0 24px ${accent.cssGlow}`,
+                            }}
+                            className="relative overflow-hidden glass-card border p-2 space-y-1"
+                          >
+                            <div
+                              style={{
+                                background: `linear-gradient(90deg, transparent, ${accent.primary}, transparent)`,
+                              }}
+                              className="pointer-events-none absolute inset-x-4 top-0 h-px opacity-75"
+                            />
                             <Link
                               href={link.href}
                               role="menuitem"
                               onClick={() => setOpenDropdown(null)}
-                              className="flex items-center justify-between px-3 py-1.5 rounded-lg text-[11px] font-mono uppercase tracking-wider text-foreground/50 hover:text-quantum hover:bg-foreground/[0.04] dark:hover:bg-white/5 transition-colors"
+                              className="flex items-center justify-between px-3 py-1.5 rounded-lg text-[11px] font-mono uppercase tracking-wider text-foreground/50 hover:text-foreground hover:bg-foreground/[0.04] dark:hover:bg-white/5 transition-colors"
                             >
                               <span>All {link.label}</span>
                               <ArrowRight size={11} />
@@ -360,16 +433,33 @@ export function Navbar() {
                                   href={child.href}
                                   role="menuitem"
                                   onClick={() => setOpenDropdown(null)}
-                                  className={`flex items-start gap-3 px-3 py-2.5 rounded-xl transition-colors ${
+                                  style={
                                     childActive
-                                      ? "bg-aurora/12 text-quantum border border-aurora/25"
-                                      : "hover:bg-foreground/[0.04] dark:hover:bg-white/5 border border-transparent"
+                                      ? {
+                                          backgroundColor: accent.softBg,
+                                          borderColor: accent.border,
+                                          color: accent.primary,
+                                        }
+                                      : undefined
+                                  }
+                                  className={`flex items-start gap-3 px-3 py-2.5 rounded-xl border transition-colors ${
+                                    childActive
+                                      ? ""
+                                      : "hover:bg-foreground/[0.04] dark:hover:bg-white/5 border-transparent"
                                   }`}
                                 >
                                   <span
+                                    style={
+                                      childActive
+                                        ? {
+                                            backgroundColor: accent.softBg,
+                                            color: accent.primary,
+                                          }
+                                        : undefined
+                                    }
                                     className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5 ${
                                       childActive
-                                        ? "bg-quantum/15 text-quantum"
+                                        ? ""
                                         : "bg-foreground/[0.05] dark:bg-white/5 text-foreground/65"
                                     }`}
                                   >
@@ -396,15 +486,15 @@ export function Navbar() {
             </div>
 
             {/* Right side controls */}
-            <div className="flex items-center gap-2.5 sm:gap-3">
-              {/* Command Palette trigger (desktop pill + mobile icon) */}
+            <div className="flex items-center gap-1.5 sm:gap-2.5 flex-shrink-0">
+              {/* Command Palette trigger (desktop/tablet pill; on < sm phones available inside menu drawer) */}
               <motion.button
                 whileHover={{ scale: 1.04 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={() => setPaletteOpen(true)}
                 aria-label="Open quick search (Ctrl+K)"
                 title="Quick Search (Ctrl+K / ⌘K)"
-                className="h-10 px-2.5 sm:px-3 rounded-full glass border border-foreground/10 dark:border-white/10 hover:border-quantum/40 flex items-center gap-2 text-foreground/65 hover:text-quantum transition-colors cursor-pointer"
+                className="hidden sm:flex h-10 px-3 rounded-full glass border border-foreground/10 dark:border-white/10 hover:border-quantum/40 items-center justify-center gap-2 text-foreground/65 hover:text-quantum transition-colors cursor-pointer"
               >
                 <Search size={15} />
                 <span className="hidden sm:inline text-xs font-mono text-foreground/45">Search</span>
@@ -414,7 +504,9 @@ export function Navbar() {
               </motion.button>
 
               <MusicToggle />
-              <KitsuneToggle />
+              <div className="hidden sm:block">
+                <KitsuneToggle />
+              </div>
               <ThemeToggle />
               <AccountMenu />
 
@@ -423,7 +515,9 @@ export function Navbar() {
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={() => setIsOpen((v) => !v)}
-                className="lg:hidden w-10 h-10 rounded-lg glass flex items-center justify-center text-foreground/80 hover:text-foreground transition-colors"
+                aria-expanded={isOpen}
+                style={isOpen ? { borderColor: accent.border } : undefined}
+                className="lg:hidden w-9 h-9 sm:w-10 sm:h-10 rounded-xl glass border border-foreground/10 dark:border-white/10 flex items-center justify-center text-foreground/80 hover:text-foreground transition-colors cursor-pointer"
                 aria-label="Toggle menu"
               >
                 <AnimatePresence mode="wait">
@@ -461,7 +555,7 @@ export function Navbar() {
                 initial="hidden"
                 animate="visible"
                 exit="hidden"
-                className="lg:hidden overflow-hidden"
+                className="lg:hidden max-h-[calc(100dvh-4.75rem)] overflow-y-auto overscroll-contain pb-4"
               >
                 <div className="pt-4 pb-2 space-y-1">
                   {NAV_LINKS.map((link) => {
@@ -472,11 +566,20 @@ export function Navbar() {
                     return (
                       <motion.div key={link.href} variants={itemVariants}>
                         <div
+                          style={
+                            isActive
+                              ? {
+                                  backgroundColor: accent.softBg,
+                                  borderColor: accent.border,
+                                  color: accent.primary,
+                                }
+                              : undefined
+                          }
                           className={`
-                            flex items-center rounded-xl text-sm font-medium transition-all duration-200
+                            flex items-center rounded-xl text-sm font-medium border transition-all duration-200
                             ${isActive
-                              ? "bg-aurora/10 text-quantum border border-aurora/25"
-                              : "text-foreground/70 hover:text-foreground hover:bg-foreground/[0.04] dark:hover:bg-white/5"
+                              ? ""
+                              : "border-transparent text-foreground/75 hover:text-foreground hover:bg-foreground/[0.04] dark:hover:bg-white/5"
                             }
                           `}
                         >
@@ -521,9 +624,17 @@ export function Navbar() {
                                   key={child.href}
                                   href={child.href}
                                   onClick={() => setIsOpen(false)}
-                                  className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors ${
+                                  style={
                                     childActive
-                                      ? "text-quantum bg-quantum/10"
+                                      ? {
+                                          color: accent.primary,
+                                          backgroundColor: accent.softBg,
+                                        }
+                                      : undefined
+                                  }
+                                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors ${
+                                    childActive
+                                      ? ""
                                       : "text-foreground/65 hover:text-foreground hover:bg-foreground/[0.04] dark:hover:bg-white/5"
                                   }`}
                                 >
@@ -538,23 +649,55 @@ export function Navbar() {
                     );
                   })}
                 </div>
-                <MobileAccountSection onNavigate={() => setIsOpen(false)} />
-                {/* Blue-to-violet cosmic accent strip */}
-                <div className="flex h-0.5 mt-2 rounded-full overflow-hidden mx-4">
-                  <div className="flex-1 bg-sky-400" />
-                  <div className="flex-1 bg-aurora" />
-                  <div className="flex-1 bg-nebula" />
-                  <div className="flex-1 bg-quantum" />
+
+                {/* Mobile quick utilities for compact phones (< sm) */}
+                <div className="sm:hidden grid grid-cols-2 gap-2 px-1 pt-2 pb-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsOpen(false);
+                      setPaletteOpen(true);
+                    }}
+                    className="flex items-center justify-center gap-2 px-3 py-2 rounded-xl glass border border-foreground/10 dark:border-white/10 text-xs font-mono text-foreground/80 cursor-pointer"
+                  >
+                    <Search size={13} />
+                    Quick Search
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => toggleKitsuneGlobal()}
+                    style={
+                      kitsuneEnabled
+                        ? { borderColor: accent.border, color: accent.primary }
+                        : undefined
+                    }
+                    className="flex items-center justify-center gap-2 px-3 py-2 rounded-xl glass border border-foreground/10 dark:border-white/10 text-xs font-mono text-foreground/80 cursor-pointer"
+                  >
+                    <span>🦊</span>
+                    Kitsune: {kitsuneEnabled ? "On" : "Off"}
+                  </button>
                 </div>
+
+                <MobileAccountSection onNavigate={() => setIsOpen(false)} />
+                {/* Personalised cosmic accent strip */}
+                <div
+                  style={{
+                    background: `linear-gradient(90deg, ${accent.primary}, ${accent.secondary}, ${accent.primary})`,
+                  }}
+                  className="h-0.5 mt-3 rounded-full mx-4 opacity-85"
+                />
               </motion.div>
             )}
           </AnimatePresence>
         </div>
 
-        {/* GPU-accelerated top scroll progress bar */}
+        {/* GPU-accelerated top scroll progress bar synced with Personal Accent Aura */}
         <motion.div
-          style={{ scaleX }}
-          className="absolute bottom-0 left-0 right-0 h-[2px] origin-left bg-gradient-to-r from-quantum via-nebula to-aurora pointer-events-none"
+          style={{
+            scaleX,
+            background: `linear-gradient(90deg, ${accent.primary}, ${accent.secondary}, ${accent.primary})`,
+          }}
+          className="absolute bottom-0 left-0 right-0 h-[2px] origin-left pointer-events-none"
         />
       </motion.nav>
 

@@ -356,6 +356,11 @@
   --cursor-secondary: #7b2ff7;
   --cursor-ring: rgba(0, 136, 179, 0.16);
   --cursor-glow: rgba(123, 47, 247, 0.28);
+  --user-accent: #00c3f5;
+  --user-accent-secondary: #6366f1;
+  --user-accent-soft: rgba(0, 195, 245, 0.12);
+  --user-accent-border: rgba(0, 195, 245, 0.38);
+  --user-accent-glow: rgba(0, 195, 245, 0.22);
 }
 
 .dark {
@@ -862,7 +867,7 @@ pre {
   left: 0;
   width: 0;
   height: 2px;
-  background: linear-gradient(90deg, #38bdf8, #6366f1, #a855f7);
+  background: linear-gradient(90deg, var(--user-accent), var(--user-accent-secondary));
   border-radius: 2px;
   transition: width 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
@@ -893,8 +898,15 @@ pre {
 .section-container {
   max-width: 1280px;
   margin: 0 auto;
-  padding-left: 1.5rem;
-  padding-right: 1.5rem;
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+
+@media (min-width: 640px) {
+  .section-container {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
 }
 
 @media (min-width: 768px) {
@@ -909,6 +921,15 @@ pre {
     padding-left: 4rem;
     padding-right: 4rem;
   }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 .animate-float {

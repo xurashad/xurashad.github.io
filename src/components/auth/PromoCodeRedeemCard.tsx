@@ -156,7 +156,7 @@ export function PromoCodeRedeemCard({
               placeholder="ENTER-PROMO-CODE"
               aria-label="Promotion code"
               disabled={submitting}
-              className="flex-1 px-3.5 py-2 rounded-xl bg-transparent border border-solar-400/35 text-xs sm:text-sm font-mono uppercase tracking-wider text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-solar-300 transition-colors"
+              className="flex-1 px-3.5 py-2.5 sm:py-2 rounded-xl bg-transparent border border-solar-400/35 text-base sm:text-sm font-mono uppercase tracking-wider text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-solar-300 transition-colors"
             />
             <button
               type="submit"

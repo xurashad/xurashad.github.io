@@ -700,20 +700,20 @@ export default function AppsPage() {
 
   return (
     <div className="min-h-screen celestial-bg">
-      <div className="section-container py-16 pb-32">
+      <div className="section-container py-10 sm:py-16 pb-24">
 
         {/* ── Header ───────────────────────────────────────────────────── */}
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7 }}
-          className="mb-12 flex items-start justify-between gap-6"
+          className="mb-8 sm:mb-12 flex items-start justify-between gap-6"
         >
           <div>
             <div className="text-xs font-mono text-quantum/55 tracking-widest uppercase mb-3">
               {"// Applications"}
             </div>
-            <h1 className="text-5xl sm:text-6xl font-serif font-bold mb-4">
+            <h1 className="text-4xl sm:text-5xl md:text-6xl font-serif font-bold mb-4">
               <span className="gradient-text-fluor">Apps & Tools</span>
             </h1>
             <p className="text-foreground/50 max-w-2xl leading-relaxed">
@@ -739,12 +739,12 @@ export default function AppsPage() {
           <CelestialRelic3D variant="astrolabe" size={96} className="hidden md:flex flex-shrink-0 mt-2" />
         </motion.div>
 
-        {/* ── Category tabs ─────────────────────────────────────────────── */}
+        {/* ── Category tabs (scrollable single rail on mobile) ────────────── */}
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.15 }}
-          className="flex flex-wrap gap-2 mb-8"
+          className="flex overflow-x-auto no-scrollbar sm:flex-wrap gap-2 mb-6 sm:mb-8 pb-2 -mx-4 px-4 sm:mx-0 sm:px-0"
         >
           {CATEGORIES.map((cat) => {
             const count = cat.label === "All" ? APPS.length : APPS.filter((a) => a.category === cat.label).length;
@@ -753,7 +753,7 @@ export default function AppsPage() {
               <button
                 key={cat.label}
                 onClick={() => setCategory(cat.label)}
-                className={`relative flex items-center gap-2 text-xs font-mono px-3 py-2 rounded-xl border transition-all duration-200 cursor-pointer ${active
+                className={`shrink-0 relative flex items-center gap-2 text-xs font-mono px-3 py-2 rounded-xl border transition-all duration-200 cursor-pointer ${active
                   ? "text-quantum border-quantum/40 shadow-[0_0_18px_rgba(0,229,255,0.16)]"
                   : "border-white/8 text-foreground/45 hover:border-white/18 hover:text-foreground/75"
                   }`}
@@ -787,38 +787,40 @@ export default function AppsPage() {
               placeholder="Search apps, tags…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-4 py-2.5 rounded-xl glass border border-white/8 bg-transparent text-sm text-foreground/80 placeholder:text-foreground/25 focus:outline-none focus:border-quantum/40 transition-all"
+              className="w-full pl-9 pr-4 py-2.5 rounded-xl glass border border-white/8 bg-transparent text-base sm:text-sm text-foreground/80 placeholder:text-foreground/25 focus:outline-none focus:border-quantum/40 transition-all"
             />
           </div>
-          <div className="flex items-center gap-1 glass rounded-xl p-1 border border-white/8 self-start">
-            {(["all", "free", "pro", ...(user ? ["pinned" as const] : [])] as const).map((tier) => (
-              <button
-                key={tier}
-                type="button"
-                onClick={() => setTierFilter(tier)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-mono uppercase transition-all cursor-pointer ${
-                  tierFilter === tier
-                    ? tier === "pro"
-                      ? "bg-solar-400/20 text-solar-300"
-                      : "bg-quantum/20 text-quantum"
-                    : "text-foreground/45 hover:text-foreground/75"
-                }`}
-              >
-                {tier === "pinned" ? `pinned (${pinnedSlugs.length})` : tier}
-              </button>
-            ))}
-          </div>
-          <div className="flex items-center gap-1 glass rounded-xl p-1 border border-white/8 self-start">
-            {(["grid", "list"] as const).map((v) => (
-              <button
-                key={v}
-                onClick={() => setViewOverride(v)}
-                className={`p-2 rounded-lg transition-all duration-200 ${view === v ? "bg-quantum/20 text-quantum" : "text-foreground/40 hover:text-foreground/70"}`}
-                aria-label={v === "grid" ? "Grid view" : "List view"}
-              >
-                {v === "grid" ? <LayoutGrid size={15} /> : <LayoutList size={15} />}
-              </button>
-            ))}
+          <div className="flex items-center justify-between sm:justify-start gap-2.5">
+            <div className="flex items-center gap-1 glass rounded-xl p-1 border border-white/8 max-w-full overflow-x-auto no-scrollbar">
+              {(["all", "free", "pro", ...(user ? ["pinned" as const] : [])] as const).map((tier) => (
+                <button
+                  key={tier}
+                  type="button"
+                  onClick={() => setTierFilter(tier)}
+                  className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-mono uppercase transition-all cursor-pointer ${
+                    tierFilter === tier
+                      ? tier === "pro"
+                        ? "bg-solar-400/20 text-solar-300"
+                        : "bg-quantum/20 text-quantum"
+                      : "text-foreground/45 hover:text-foreground/75"
+                  }`}
+                >
+                  {tier === "pinned" ? `pinned (${pinnedSlugs.length})` : tier}
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-1 glass rounded-xl p-1 border border-white/8 shrink-0">
+              {(["grid", "list"] as const).map((v) => (
+                <button
+                  key={v}
+                  onClick={() => setViewOverride(v)}
+                  className={`p-2 rounded-lg transition-all duration-200 ${view === v ? "bg-quantum/20 text-quantum" : "text-foreground/40 hover:text-foreground/70"}`}
+                  aria-label={v === "grid" ? "Grid view" : "List view"}
+                >
+                  {v === "grid" ? <LayoutGrid size={15} /> : <LayoutList size={15} />}
+                </button>
+              ))}
+            </div>
           </div>
         </motion.div>
 

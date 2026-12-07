@@ -52,6 +52,13 @@ export interface UserProfile {
   username: string;
   display_name: string | null;
   bio: string | null;
+  email?: string | null;
+  email_confirmed?: boolean;
+  email_confirmed_at?: string | null;
+  has_password?: boolean;
+  password_updated_at?: string | null;
+  auth_provider?: string | null;
+  last_sign_in_at?: string | null;
   avatar_preset?: AvatarPreset | null;
   avatar_emoji?: string | null;
   accent_color?: AccentColor | null;
@@ -141,6 +148,11 @@ export const ACCENT_COLOR_OPTIONS: Record<
     text: string;
     badge: string;
     glow: string;
+    primary: string;
+    secondary: string;
+    softBg: string;
+    border: string;
+    cssGlow: string;
   }
 > = {
   quantum: {
@@ -150,6 +162,11 @@ export const ACCENT_COLOR_OPTIONS: Record<
     text: "text-quantum",
     badge: "bg-quantum/12 text-quantum border-quantum/30",
     glow: "shadow-[0_0_32px_rgba(0,195,245,0.14)]",
+    primary: "#00c3f5",
+    secondary: "#6366f1",
+    softBg: "rgba(0, 195, 245, 0.12)",
+    border: "rgba(0, 195, 245, 0.38)",
+    cssGlow: "rgba(0, 195, 245, 0.22)",
   },
   nebula: {
     label: "Nebula Violet",
@@ -158,6 +175,11 @@ export const ACCENT_COLOR_OPTIONS: Record<
     text: "text-nebula-300",
     badge: "bg-nebula-400/12 text-nebula-300 border-nebula-400/30",
     glow: "shadow-[0_0_32px_rgba(147,51,234,0.16)]",
+    primary: "#c084fc",
+    secondary: "#7b2ff7",
+    softBg: "rgba(192, 132, 252, 0.13)",
+    border: "rgba(192, 132, 252, 0.40)",
+    cssGlow: "rgba(147, 51, 234, 0.25)",
   },
   solar: {
     label: "Solar Gold",
@@ -166,6 +188,11 @@ export const ACCENT_COLOR_OPTIONS: Record<
     text: "text-solar-300",
     badge: "bg-solar-400/12 text-solar-300 border-solar-300/30",
     glow: "shadow-[0_0_32px_rgba(251,191,36,0.16)]",
+    primary: "#fbbf24",
+    secondary: "#f59e0b",
+    softBg: "rgba(251, 191, 36, 0.13)",
+    border: "rgba(252, 211, 77, 0.42)",
+    cssGlow: "rgba(245, 158, 11, 0.24)",
   },
   olive: {
     label: "Olive Emerald",
@@ -174,6 +201,11 @@ export const ACCENT_COLOR_OPTIONS: Record<
     text: "text-olive-400",
     badge: "bg-olive-400/12 text-olive-400 border-olive-400/30",
     glow: "shadow-[0_0_32px_rgba(107,143,39,0.16)]",
+    primary: "#8bac35",
+    secondary: "#537120",
+    softBg: "rgba(139, 172, 53, 0.13)",
+    border: "rgba(139, 172, 53, 0.40)",
+    cssGlow: "rgba(107, 143, 39, 0.24)",
   },
   crimson: {
     label: "Crimson Rose",
@@ -182,6 +214,11 @@ export const ACCENT_COLOR_OPTIONS: Record<
     text: "text-crimson",
     badge: "bg-crimson/12 text-crimson border-crimson/30",
     glow: "shadow-[0_0_32px_rgba(220,20,60,0.16)]",
+    primary: "#f87171",
+    secondary: "#dc143c",
+    softBg: "rgba(220, 20, 60, 0.13)",
+    border: "rgba(248, 113, 113, 0.42)",
+    cssGlow: "rgba(220, 20, 60, 0.24)",
   },
   aurora: {
     label: "Aurora Indigo",
@@ -190,6 +227,11 @@ export const ACCENT_COLOR_OPTIONS: Record<
     text: "text-aurora-300",
     badge: "bg-aurora-400/12 text-aurora-300 border-aurora-400/30",
     glow: "shadow-[0_0_32px_rgba(99,102,241,0.16)]",
+    primary: "#818cf8",
+    secondary: "#4f46e5",
+    softBg: "rgba(129, 140, 248, 0.13)",
+    border: "rgba(129, 140, 248, 0.40)",
+    cssGlow: "rgba(99, 102, 241, 0.24)",
   },
 };
 

@@ -12,6 +12,7 @@ import {
   Building2,
   Check,
   CheckCircle2,
+  Copy,
   Crown,
   Download,
   ExternalLink,
@@ -79,6 +80,7 @@ export function AccountClient() {
     entitlements,
     signOut,
     signOutAllDevices,
+    setPreviewAccentColor,
     updateProfile,
     toggleFavoriteApp,
     updateEmail,
@@ -149,6 +151,7 @@ export function AccountClient() {
     text: string;
   } | null>(null);
   const [signingOutAll, setSigningOutAll] = useState(false);
+  const [copiedUid, setCopiedUid] = useState(false);
 
   // Danger zone: delete account
   const [deletePhrase, setDeletePhrase] = useState("");
@@ -161,6 +164,16 @@ export function AccountClient() {
     const raf = requestAnimationFrame(() => setClockMs(Date.now()));
     return () => cancelAnimationFrame(raf);
   }, [profile?.plan_expires_at]);
+
+  // Clear live navbar accent preview when leaving Customise tab or unmounting
+  useEffect(() => {
+    if (activeTab !== "customise") {
+      setPreviewAccentColor(null);
+    }
+    return () => {
+      setPreviewAccentColor(null);
+    };
+  }, [activeTab, setPreviewAccentColor]);
 
   // Sync profile & customisation fields when profile loads
   useEffect(() => {
@@ -363,6 +376,7 @@ export function AccountClient() {
         return;
       }
       setTheme(preferredTheme);
+      setPreviewAccentColor(null);
       setCustomiseFeedback({
         type: "ok",
         text: "Appearance & workspace preferences saved.",
@@ -677,12 +691,12 @@ export function AccountClient() {
 
   return (
     <div className="min-h-screen celestial-bg">
-      <div className="section-container py-14 pb-28 max-w-4xl">
+      <div className="section-container py-8 sm:py-14 pb-24 max-w-4xl">
         {/* Header with Customisable Avatar & Accent Aura */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className={`mb-8 glass-card border ${activeAccent.ring} ${activeAccent.glow} p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4`}
+          className={`mb-6 sm:mb-8 glass-card border ${activeAccent.ring} ${activeAccent.glow} p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4`}
         >
           <div className="flex items-start sm:items-center gap-4">
             <UserAvatar
@@ -773,8 +787,8 @@ export function AccountClient() {
           </div>
         )}
 
-        {/* Tab navigation */}
-        <div className="flex flex-wrap gap-2 mb-6">
+        {/* Tab navigation (horizontally scrollable rail on narrow phones) */}
+        <div className="flex overflow-x-auto no-scrollbar sm:flex-wrap gap-2 mb-6 pb-1 -mx-1 px-1">
           {tabs.map(({ id, label, icon: Icon }) => {
             const active = activeTab === id;
             const isDanger = id === "danger";
@@ -783,7 +797,7 @@ export function AccountClient() {
                 key={id}
                 type="button"
                 onClick={() => setActiveTab(id)}
-                className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-mono border transition-all cursor-pointer ${
+                className={`shrink-0 inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs font-mono border transition-all cursor-pointer ${
                   active
                     ? isDanger
                       ? "bg-crimson/15 text-crimson border-crimson/45"
@@ -875,7 +889,7 @@ export function AccountClient() {
                       maxLength={24}
                       value={username}
                       onChange={(e) => setUsername(e.target.value)}
-                      className="w-full pl-9 pr-9 py-2.5 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-sm font-mono text-foreground focus:outline-none focus:border-quantum/60"
+                      className="w-full pl-9 pr-9 py-2.5 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-base sm:text-sm font-mono text-foreground focus:outline-none focus:border-quantum/60"
                     />
                     <span className="absolute right-3 top-1/2 -translate-y-1/2">
                       {usernameStatus === "checking" && (
@@ -919,7 +933,7 @@ export function AccountClient() {
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
                     placeholder="Your preferred name"
-                    className="w-full px-4 py-2.5 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-sm text-foreground focus:outline-none focus:border-quantum/60"
+                    className="w-full px-4 py-2.5 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-base sm:text-sm text-foreground focus:outline-none focus:border-quantum/60"
                   />
                 </div>
 
@@ -937,7 +951,7 @@ export function AccountClient() {
                     value={titleBadge}
                     onChange={(e) => setTitleBadge(e.target.value)}
                     placeholder="e.g. Theoretical Physicist, Builder"
-                    className="w-full px-4 py-2.5 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-sm text-foreground focus:outline-none focus:border-quantum/60"
+                    className="w-full px-4 py-2.5 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-base sm:text-sm text-foreground focus:outline-none focus:border-quantum/60"
                   />
                 </div>
 
@@ -955,7 +969,7 @@ export function AccountClient() {
                     value={affiliation}
                     onChange={(e) => setAffiliation(e.target.value)}
                     placeholder="University, lab, or organisation"
-                    className="w-full px-4 py-2.5 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-sm text-foreground focus:outline-none focus:border-quantum/60"
+                    className="w-full px-4 py-2.5 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-base sm:text-sm text-foreground focus:outline-none focus:border-quantum/60"
                   />
                 </div>
               </div>
@@ -974,7 +988,7 @@ export function AccountClient() {
                   value={websiteUrl}
                   onChange={(e) => setWebsiteUrl(e.target.value)}
                   placeholder="https://..."
-                  className="w-full px-4 py-2.5 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-sm font-mono text-foreground focus:outline-none focus:border-quantum/60"
+                  className="w-full px-4 py-2.5 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-base sm:text-sm font-mono text-foreground focus:outline-none focus:border-quantum/60"
                 />
               </div>
 
@@ -997,11 +1011,11 @@ export function AccountClient() {
                   value={bio}
                   onChange={(e) => setBio(e.target.value)}
                   placeholder="Research interests, hobbies, or notes…"
-                  className="w-full px-4 py-2.5 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-sm text-foreground focus:outline-none focus:border-quantum/60 resize-none"
+                  className="w-full px-4 py-2.5 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-base sm:text-sm text-foreground focus:outline-none focus:border-quantum/60 resize-none"
                 />
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-2 text-xs font-mono text-foreground/45">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 text-xs font-mono text-foreground/45">
                 <span>
                   Member since{" "}
                   {profile?.created_at
@@ -1011,7 +1025,7 @@ export function AccountClient() {
                 <button
                   type="submit"
                   disabled={profileSaving}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-quantum/20 hover:bg-quantum/30 border border-quantum/40 text-sm font-sans font-medium text-quantum transition-colors cursor-pointer"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-quantum/20 hover:bg-quantum/30 border border-quantum/40 text-sm font-sans font-medium text-quantum transition-colors cursor-pointer"
                 >
                   {profileSaving ? (
                     <Loader2 size={14} className="animate-spin" />
@@ -1143,7 +1157,7 @@ export function AccountClient() {
                       onChange={(e) => setAvatarEmoji(e.target.value)}
                       placeholder="Custom"
                       aria-label="Custom avatar emoji"
-                      className="w-20 px-2.5 py-1.5 rounded-lg bg-transparent border border-foreground/15 dark:border-white/15 text-xs text-center focus:outline-none focus:border-quantum/60"
+                      className="w-24 px-2.5 py-1.5 rounded-lg bg-transparent border border-foreground/15 dark:border-white/15 text-base sm:text-xs text-center focus:outline-none focus:border-quantum/60"
                     />
                   </div>
                 </div>
@@ -1152,7 +1166,7 @@ export function AccountClient() {
               {/* Personal Accent Color */}
               <div>
                 <span className="block text-xs font-mono text-foreground/50 uppercase tracking-wider mb-2">
-                  Personal Accent Aura
+                  Personal Accent Aura (Live Navbar Preview)
                 </span>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                   {(Object.keys(ACCENT_COLOR_OPTIONS) as AccentColor[]).map((key) => {
@@ -1162,8 +1176,11 @@ export function AccountClient() {
                       <button
                         key={key}
                         type="button"
-                        onClick={() => setAccentColor(key)}
-                        className={`flex items-center gap-2.5 px-3 py-2 rounded-xl border text-xs font-mono transition-all cursor-pointer ${
+                        onClick={() => {
+                          setAccentColor(key);
+                          setPreviewAccentColor(key);
+                        }}
+                        className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl border text-xs font-mono transition-all cursor-pointer ${
                           active
                             ? `${opt.ring} bg-foreground/[0.05] dark:bg-white/[0.06] text-foreground`
                             : "border-foreground/10 dark:border-white/10 text-foreground/65 hover:border-foreground/25"
@@ -1247,7 +1264,7 @@ export function AccountClient() {
                 <button
                   type="submit"
                   disabled={customiseSaving}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-quantum/20 hover:bg-quantum/30 border border-quantum/40 text-sm font-medium text-quantum transition-colors cursor-pointer"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-quantum/20 hover:bg-quantum/30 border border-quantum/40 text-sm font-medium text-quantum transition-colors cursor-pointer"
                 >
                   {customiseSaving ? (
                     <Loader2 size={14} className="animate-spin" />
@@ -1471,6 +1488,134 @@ export function AccountClient() {
               </div>
             </div>
 
+            {/* Account Credentials & Synced Metadata */}
+            {(() => {
+              const displayEmail = profile?.email ?? user.email ?? "Not set";
+              const isEmailVerified =
+                typeof profile?.email_confirmed === "boolean"
+                  ? profile.email_confirmed
+                  : Boolean(user.email_confirmed_at);
+              const hasPassword =
+                typeof profile?.has_password === "boolean" ? profile.has_password : true;
+              const passwordUpdatedAt = profile?.password_updated_at;
+              const authProvider =
+                profile?.auth_provider ||
+                (typeof user.app_metadata?.provider === "string"
+                  ? user.app_metadata.provider
+                  : "email");
+              const lastSignInAt = profile?.last_sign_in_at ?? user.last_sign_in_at ?? null;
+
+              return (
+                <div className="glass-card border border-foreground/10 dark:border-white/12 p-6 space-y-4">
+                  <div className="space-y-1">
+                    <h2 className="text-lg font-serif font-bold text-foreground">
+                      Account Credentials &amp; Metadata
+                    </h2>
+                    <p className="text-xs text-foreground/55">
+                      Synced authentication metadata linked to your private observatory record. Passwords are stored strictly as one-way salted bcrypt hashes and are never displayed.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
+                    {/* User UID */}
+                    <div className="rounded-xl border border-foreground/10 dark:border-white/10 bg-foreground/[0.02] dark:bg-white/[0.02] p-3.5 space-y-1.5">
+                      <div className="text-[11px] font-mono uppercase tracking-wider text-foreground/45">
+                        User UID
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <code className="font-mono text-foreground/85 break-all text-[11px] leading-relaxed">
+                          {user.id}
+                        </code>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (typeof navigator !== "undefined" && navigator.clipboard) {
+                              void navigator.clipboard.writeText(user.id).then(() => {
+                                setCopiedUid(true);
+                                setTimeout(() => setCopiedUid(false), 1800);
+                              });
+                            }
+                          }}
+                          className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg glass border border-foreground/12 dark:border-white/12 hover:border-quantum/45 text-[11px] font-mono text-foreground/75 transition-colors cursor-pointer"
+                          aria-label="Copy User UID"
+                        >
+                          {copiedUid ? (
+                            <>
+                              <Check size={12} className="text-olive-400" />
+                              Copied
+                            </>
+                          ) : (
+                            <>
+                              <Copy size={12} />
+                              Copy
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Email & Verification */}
+                    <div className="rounded-xl border border-foreground/10 dark:border-white/10 bg-foreground/[0.02] dark:bg-white/[0.02] p-3.5 space-y-1.5">
+                      <div className="text-[11px] font-mono uppercase tracking-wider text-foreground/45">
+                        Email &amp; Verification
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-mono text-foreground/85 break-all">
+                          {displayEmail}
+                        </span>
+                        <span
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono border ${
+                            isEmailVerified
+                              ? "border-olive/40 bg-olive/15 text-olive-300"
+                              : "border-solar-400/40 bg-solar-500/15 text-solar-300"
+                          }`}
+                        >
+                          {isEmailVerified ? "Verified" : "Unverified"}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Password Status */}
+                    <div className="rounded-xl border border-foreground/10 dark:border-white/10 bg-foreground/[0.02] dark:bg-white/[0.02] p-3.5 space-y-1.5">
+                      <div className="text-[11px] font-mono uppercase tracking-wider text-foreground/45">
+                        Password Status
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 font-mono text-foreground/85">
+                          <Lock size={12} className="text-olive-400" />
+                          {hasPassword
+                            ? "Protected (bcrypt hash)"
+                            : "Passwordless / Magic Link"}
+                        </span>
+                        {hasPassword && passwordUpdatedAt && (
+                          <span className="text-[11px] font-mono text-foreground/45">
+                            Updated {new Date(passwordUpdatedAt).toLocaleDateString()}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Sign-In Method & Last Sign-In */}
+                    <div className="rounded-xl border border-foreground/10 dark:border-white/10 bg-foreground/[0.02] dark:bg-white/[0.02] p-3.5 space-y-1.5">
+                      <div className="text-[11px] font-mono uppercase tracking-wider text-foreground/45">
+                        Sign-In Method &amp; Last Sign-In
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 font-mono">
+                        <span className="px-2 py-0.5 rounded-md border border-foreground/12 dark:border-white/12 bg-foreground/[0.04] dark:bg-white/[0.04] text-[11px] text-foreground/80">
+                          {authProvider}
+                        </span>
+                        <span className="text-[11px] text-foreground/55">
+                          {lastSignInAt
+                            ? new Date(lastSignInAt).toLocaleString()
+                            : "Current session"}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+
             {/* Session Controls & Data Export */}
             <div className="glass-card border border-foreground/10 dark:border-white/12 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
@@ -1543,7 +1688,7 @@ export function AccountClient() {
                     required
                     value={newEmail}
                     onChange={(e) => setNewEmail(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-sm text-foreground focus:outline-none focus:border-quantum/60"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-base sm:text-sm text-foreground focus:outline-none focus:border-quantum/60"
                   />
                 </div>
                 <button
@@ -1595,7 +1740,7 @@ export function AccountClient() {
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)}
                         placeholder="Minimum 10 characters"
-                        className="w-full pl-4 pr-10 py-2.5 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-sm text-foreground focus:outline-none focus:border-quantum/60"
+                        className="w-full pl-4 pr-10 py-2.5 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-base sm:text-sm text-foreground focus:outline-none focus:border-quantum/60"
                       />
                       <button
                         type="button"
@@ -1621,7 +1766,7 @@ export function AccountClient() {
                       value={confirmNewPassword}
                       onChange={(e) => setConfirmNewPassword(e.target.value)}
                       placeholder="Re-enter new password"
-                      className="w-full px-4 py-2.5 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-sm text-foreground focus:outline-none focus:border-quantum/60"
+                      className="w-full px-4 py-2.5 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-base sm:text-sm text-foreground focus:outline-none focus:border-quantum/60"
                     />
                   </div>
                 </div>
@@ -1747,7 +1892,7 @@ export function AccountClient() {
                   value={deletePhrase}
                   onChange={(e) => setDeletePhrase(e.target.value)}
                   placeholder="DELETE"
-                  className="w-full px-4 py-2.5 rounded-xl bg-transparent border border-crimson/35 text-sm font-mono text-foreground focus:outline-none focus:border-crimson"
+                  className="w-full px-4 py-2.5 rounded-xl bg-transparent border border-crimson/35 text-base sm:text-sm font-mono text-foreground focus:outline-none focus:border-crimson"
                 />
               </div>
 
@@ -1766,7 +1911,7 @@ export function AccountClient() {
                     value={deletePassword}
                     onChange={(e) => setDeletePassword(e.target.value)}
                     placeholder="Enter your password"
-                    className="w-full pl-4 pr-10 py-2.5 rounded-xl bg-transparent border border-crimson/35 text-sm text-foreground focus:outline-none focus:border-crimson"
+                    className="w-full pl-4 pr-10 py-2.5 rounded-xl bg-transparent border border-crimson/35 text-base sm:text-sm text-foreground focus:outline-none focus:border-crimson"
                   />
                   <button
                     type="button"
@@ -1782,7 +1927,7 @@ export function AccountClient() {
               <button
                 type="submit"
                 disabled={deleting || deletePhrase.trim() !== "DELETE" || !deletePassword}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-crimson/20 hover:bg-crimson/30 disabled:opacity-45 border border-crimson/50 text-sm font-medium text-crimson transition-colors cursor-pointer disabled:cursor-not-allowed"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-crimson/20 hover:bg-crimson/30 disabled:opacity-45 border border-crimson/50 text-sm font-medium text-crimson transition-colors cursor-pointer disabled:cursor-not-allowed"
               >
                 {deleting ? (
                   <Loader2 size={15} className="animate-spin" />

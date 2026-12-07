@@ -66,6 +66,24 @@ alter table public.profiles add column if not exists favorite_apps text[] not nu
 alter table public.profiles add column if not exists plan_source text not null default 'default';
 alter table public.profiles add column if not exists plan_notes text;
 alter table public.profiles add column if not exists last_seen_at timestamptz;
+alter table public.profiles add column if not exists email text;
+alter table public.profiles add column if not exists email_confirmed boolean not null default false;
+alter table public.profiles add column if not exists email_confirmed_at timestamptz;
+alter table public.profiles add column if not exists has_password boolean not null default false;
+alter table public.profiles add column if not exists password_updated_at timestamptz;
+alter table public.profiles add column if not exists auth_provider text not null default 'email';
+alter table public.profiles add column if not exists last_sign_in_at timestamptz;
+
+create index if not exists profiles_email_lower_idx
+  on public.profiles (lower(email));
+
+comment on table public.profiles is 'Per-user observatory profile, tier, customisation, and safe auth metadata (protected by strict RLS).';
+comment on column public.profiles.id is 'Auth user UID (matches auth.users.id).';
+comment on column public.profiles.email is 'Synced private account email from auth.users (protected by RLS).';
+comment on column public.profiles.has_password is 'Boolean flag indicating whether a bcrypt password hash exists in auth.users. Plaintext passwords and hashes are never stored here.';
+comment on column public.profiles.password_updated_at is 'Timestamp of last recorded password setup or change (no secret material stored).';
+comment on column public.profiles.auth_provider is 'Primary Supabase Auth provider (e.g. email).';
+comment on column public.profiles.last_sign_in_at is 'Timestamp of the most recent sign-in synced from auth.users.';
 
 do $$
 begin
@@ -145,6 +163,13 @@ begin
   if coalesce(auth.role(), '') <> 'service_role'
      and current_user not in ('postgres', 'supabase_admin') then
     if new.id is distinct from old.id
+       or new.email is distinct from old.email
+       or new.email_confirmed is distinct from old.email_confirmed
+       or new.email_confirmed_at is distinct from old.email_confirmed_at
+       or new.has_password is distinct from old.has_password
+       or new.password_updated_at is distinct from old.password_updated_at
+       or new.auth_provider is distinct from old.auth_provider
+       or new.last_sign_in_at is distinct from old.last_sign_in_at
        or new.plan is distinct from old.plan
        or new.plan_expires_at is distinct from old.plan_expires_at
        or new.plan_source is distinct from old.plan_source
@@ -190,11 +215,16 @@ create trigger trg_guard_profile_sensitive_columns
 create table if not exists public.account_activity_logs (
   id bigserial primary key,
   user_id uuid not null references auth.users(id) on delete cascade,
+  username text,
+  user_email text,
   event_type text not null,
   summary text not null,
   metadata jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );
+
+alter table public.account_activity_logs add column if not exists username text;
+alter table public.account_activity_logs add column if not exists user_email text;
 
 create index if not exists account_activity_user_time_idx
   on public.account_activity_logs (user_id, created_at desc);
@@ -217,19 +247,35 @@ set search_path = public
 as $$
 begin
   if new.username is distinct from old.username then
-    insert into public.account_activity_logs (user_id, event_type, summary, metadata)
+    insert into public.account_activity_logs (user_id, username, user_email, event_type, summary, metadata)
     values (
       new.id,
+      new.username,
+      new.email,
       'username_changed',
       'Updated username to @' || new.username,
       jsonb_build_object('previous', old.username, 'current', new.username)
     );
   end if;
 
-  if new.plan is distinct from old.plan or new.plan_expires_at is distinct from old.plan_expires_at then
-    insert into public.account_activity_logs (user_id, event_type, summary, metadata)
+  if old.email is not null and new.email is distinct from old.email then
+    insert into public.account_activity_logs (user_id, username, user_email, event_type, summary, metadata)
     values (
       new.id,
+      new.username,
+      new.email,
+      'email_changed',
+      'Account email address updated',
+      jsonb_build_object('updated_at', now())
+    );
+  end if;
+
+  if new.plan is distinct from old.plan or new.plan_expires_at is distinct from old.plan_expires_at then
+    insert into public.account_activity_logs (user_id, username, user_email, event_type, summary, metadata)
+    values (
+      new.id,
+      new.username,
+      new.email,
       'plan_changed',
       case when new.plan = 'pro' then 'Account upgraded to Observatory Pro' else 'Account changed to Free tier' end,
       jsonb_build_object(
@@ -243,9 +289,11 @@ begin
   if new.avatar_preset is distinct from old.avatar_preset
      or new.accent_color is distinct from old.accent_color
      or new.avatar_emoji is distinct from old.avatar_emoji then
-    insert into public.account_activity_logs (user_id, event_type, summary, metadata)
+    insert into public.account_activity_logs (user_id, username, user_email, event_type, summary, metadata)
     values (
       new.id,
+      new.username,
+      new.email,
       'appearance_updated',
       'Customised avatar or accent appearance',
       jsonb_build_object('avatar_preset', new.avatar_preset, 'accent_color', new.accent_color)
@@ -275,6 +323,8 @@ declare
   v_fallback text;
   v_valid boolean := false;
   v_final_username text;
+  v_has_password boolean := coalesce(new.encrypted_password, '') <> '';
+  v_provider text := coalesce(nullif(new.raw_app_meta_data->>'provider', ''), 'email');
 begin
   v_candidate := trim(coalesce(new.raw_user_meta_data->>'username', ''));
   v_display := nullif(left(trim(coalesce(new.raw_user_meta_data->>'display_name', '')), 60), '');
@@ -301,21 +351,42 @@ begin
 
   v_final_username := case when v_valid then v_candidate else v_fallback end;
 
-  insert into public.profiles (id, username, display_name, avatar_preset)
+  insert into public.profiles (
+    id,
+    username,
+    display_name,
+    avatar_preset,
+    email,
+    email_confirmed,
+    email_confirmed_at,
+    has_password,
+    password_updated_at,
+    auth_provider,
+    last_sign_in_at
+  )
   values (
     new.id,
     v_final_username,
     v_display,
-    v_preset
+    v_preset,
+    new.email,
+    (new.email_confirmed_at is not null),
+    new.email_confirmed_at,
+    v_has_password,
+    case when v_has_password then coalesce(new.created_at, now()) else null end,
+    v_provider,
+    new.last_sign_in_at
   )
   on conflict (id) do nothing;
 
-  insert into public.account_activity_logs (user_id, event_type, summary, metadata)
+  insert into public.account_activity_logs (user_id, username, user_email, event_type, summary, metadata)
   values (
     new.id,
+    v_final_username,
+    new.email,
     'account_created',
     'Account registered as @' || v_final_username,
-    jsonb_build_object('plan', 'free')
+    jsonb_build_object('plan', 'free', 'auth_provider', v_provider)
   );
 
   return new;
@@ -327,6 +398,73 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row
   execute function public.handle_new_user();
+
+create or replace function public.sync_auth_user_to_profile()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+declare
+  v_has_password boolean := coalesce(new.encrypted_password, '') <> '';
+  v_password_changed boolean := (new.encrypted_password is distinct from old.encrypted_password) and v_has_password;
+  v_provider text := coalesce(nullif(new.raw_app_meta_data->>'provider', ''), 'email');
+  v_username text;
+begin
+  if new.email is distinct from old.email
+     or new.email_confirmed_at is distinct from old.email_confirmed_at
+     or new.encrypted_password is distinct from old.encrypted_password
+     or new.last_sign_in_at is distinct from old.last_sign_in_at
+     or new.raw_app_meta_data is distinct from old.raw_app_meta_data then
+    update public.profiles
+    set email = new.email,
+        email_confirmed = (new.email_confirmed_at is not null),
+        email_confirmed_at = new.email_confirmed_at,
+        has_password = v_has_password,
+        password_updated_at = case
+          when v_password_changed then now()
+          when not v_has_password then null
+          else coalesce(password_updated_at, new.created_at)
+        end,
+        auth_provider = v_provider,
+        last_sign_in_at = new.last_sign_in_at
+    where id = new.id
+    returning username into v_username;
+
+    if old.email_confirmed_at is null and new.email_confirmed_at is not null then
+      insert into public.account_activity_logs (user_id, username, user_email, event_type, summary, metadata)
+      values (
+        new.id,
+        v_username,
+        new.email,
+        'email_verified',
+        'Email address verified',
+        jsonb_build_object('confirmed_at', new.email_confirmed_at)
+      );
+    end if;
+
+    if v_password_changed then
+      insert into public.account_activity_logs (user_id, username, user_email, event_type, summary, metadata)
+      values (
+        new.id,
+        v_username,
+        new.email,
+        'password_changed',
+        'Account password updated',
+        jsonb_build_object('updated_at', now())
+      );
+    end if;
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_updated on auth.users;
+create trigger on_auth_user_updated
+  after update of email, email_confirmed_at, encrypted_password, last_sign_in_at, raw_app_meta_data on auth.users
+  for each row
+  execute function public.sync_auth_user_to_profile();
 
 -- 5. Username Availability RPC (Privacy-Preserving) --------------------------
 create or replace function public.is_username_available(candidate text)
@@ -403,6 +541,10 @@ create table if not exists public.app_entitlements (
 alter table public.app_entitlements add column if not exists category text;
 alter table public.app_entitlements add column if not exists is_featured boolean not null default false;
 alter table public.app_entitlements add column if not exists min_account_required boolean not null default false;
+alter table public.app_entitlements add column if not exists route_path text;
+
+comment on column public.app_entitlements.required_plan is 'Minimum tier required to open this app: free or pro.';
+comment on column public.app_entitlements.min_account_required is 'When true, even Free apps require the user to sign in first.';
 
 alter table public.app_entitlements enable row level security;
 alter table public.app_entitlements force row level security;
@@ -464,8 +606,9 @@ on conflict (slug) do nothing;
 
 -- Backfill metadata on existing app_entitlements rows without touching required_plan
 update public.app_entitlements as e
-set category = v.category,
-    is_featured = v.is_featured
+set category = coalesce(e.category, v.category),
+    is_featured = case when e.category is null then v.is_featured else e.is_featured end,
+    route_path = coalesce(e.route_path, '/apps/' || e.slug)
 from (values
   ('2048', 'Games', true),
   ('ai-chatbot', 'AI', true),
@@ -492,8 +635,7 @@ from (values
   ('website-builder', 'Professional', true),
   ('wetex', 'Professional', true)
 ) as v(slug, category, is_featured)
-where e.slug = v.slug
-  and e.category is null;
+where e.slug = v.slug;
 
 -- 8. Promotion Codes & Redemptions (Private, Atomic & Rate-Limited) ---------
 create table if not exists public.promo_codes (
@@ -523,6 +665,21 @@ create table if not exists public.promo_codes (
 create unique index if not exists promo_codes_code_upper_uidx
   on public.promo_codes (upper(code));
 
+alter table public.promo_codes add column if not exists notes text;
+alter table public.promo_codes add column if not exists last_redeemed_at timestamptz;
+
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'promo_codes_notes_len_chk') then
+    alter table public.promo_codes add constraint promo_codes_notes_len_chk
+      check (notes is null or char_length(notes) <= 200);
+  end if;
+end $$;
+
+comment on column public.promo_codes.duration_days is 'Days of Pro granted on redemption; NULL means Lifetime Pro.';
+comment on column public.promo_codes.max_redemptions is 'Maximum total uses allowed; NULL means unlimited.';
+comment on column public.promo_codes.expires_at is 'Deadline after which this promo code can no longer be redeemed.';
+
 alter table public.promo_codes enable row level security;
 alter table public.promo_codes force row level security;
 
@@ -550,10 +707,21 @@ create table if not exists public.promo_code_redemptions (
   id uuid primary key default gen_random_uuid(),
   promo_code_id uuid not null references public.promo_codes(id) on delete cascade,
   user_id uuid not null references auth.users(id) on delete cascade,
+  promo_code text,
+  username text,
+  user_email text,
+  duration_days integer,
+  description text,
   redeemed_at timestamptz not null default now(),
   granted_expires_at timestamptz,
   unique (promo_code_id, user_id)
 );
+
+alter table public.promo_code_redemptions add column if not exists promo_code text;
+alter table public.promo_code_redemptions add column if not exists username text;
+alter table public.promo_code_redemptions add column if not exists user_email text;
+alter table public.promo_code_redemptions add column if not exists duration_days integer;
+alter table public.promo_code_redemptions add column if not exists description text;
 
 alter table public.promo_code_redemptions enable row level security;
 alter table public.promo_code_redemptions force row level security;
@@ -568,8 +736,19 @@ create policy "promo_redemptions_select_own"
 create table if not exists public.promo_redemption_attempts (
   id bigserial primary key,
   user_id uuid not null references auth.users(id) on delete cascade,
+  username text,
+  user_email text,
+  attempted_code text,
+  succeeded boolean not null default false,
+  failure_reason text,
   attempted_at timestamptz not null default now()
 );
+
+alter table public.promo_redemption_attempts add column if not exists username text;
+alter table public.promo_redemption_attempts add column if not exists user_email text;
+alter table public.promo_redemption_attempts add column if not exists attempted_code text;
+alter table public.promo_redemption_attempts add column if not exists succeeded boolean not null default false;
+alter table public.promo_redemption_attempts add column if not exists failure_reason text;
 
 create index if not exists promo_attempts_user_time_idx
   on public.promo_redemption_attempts (user_id, attempted_at desc);
@@ -581,7 +760,7 @@ create or replace function public.redeem_promo_code(raw_code text)
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, auth
 as $$
 declare
   v_uid uuid := auth.uid();
@@ -589,32 +768,50 @@ declare
   v_recent_attempts integer := 0;
   v_promo public.promo_codes%rowtype;
   v_profile public.profiles%rowtype;
+  v_username text;
+  v_email text;
   v_new_expires_at timestamptz;
 begin
   if v_uid is null then
     raise exception 'Not authenticated';
   end if;
 
-  if not (v_code ~ '^[A-Z0-9_-]{3,64}$') then
-    raise exception 'Invalid or expired promotion code.';
-  end if;
+  select p.username, coalesce(p.email, u.email)
+  into v_username, v_email
+  from auth.users u
+  left join public.profiles p on p.id = u.id
+  where u.id = v_uid;
+
+  delete from public.promo_redemption_attempts
+  where user_id = v_uid
+    and attempted_at < now() - interval '24 hours';
 
   select count(*)
   into v_recent_attempts
   from public.promo_redemption_attempts
   where user_id = v_uid
-    and attempted_at > now() - interval '15 minutes';
+    and attempted_at > now() - interval '15 minutes'
+    and not succeeded;
 
   if v_recent_attempts >= 5 then
-    raise exception 'Too many promotion code attempts. Please wait 15 minutes and try again.';
+    insert into public.promo_redemption_attempts (user_id, username, user_email, attempted_code, succeeded, failure_reason)
+    values (v_uid, v_username, v_email, nullif(left(v_code, 64), ''), false, 'rate_limited');
+
+    return jsonb_build_object(
+      'ok', false,
+      'error', 'Too many promotion code attempts. Please wait 15 minutes and try again.'
+    );
   end if;
 
-  insert into public.promo_redemption_attempts (user_id)
-  values (v_uid);
+  if not (v_code ~ '^[A-Z0-9_-]{3,64}$') then
+    insert into public.promo_redemption_attempts (user_id, username, user_email, attempted_code, succeeded, failure_reason)
+    values (v_uid, v_username, v_email, nullif(left(v_code, 64), ''), false, 'invalid_format');
 
-  delete from public.promo_redemption_attempts
-  where user_id = v_uid
-    and attempted_at < now() - interval '24 hours';
+    return jsonb_build_object(
+      'ok', false,
+      'error', 'Invalid or expired promotion code.'
+    );
+  end if;
 
   select *
   into v_promo
@@ -626,7 +823,13 @@ begin
      or not v_promo.is_active
      or (v_promo.expires_at is not null and v_promo.expires_at <= now())
      or (v_promo.max_redemptions is not null and v_promo.redemption_count >= v_promo.max_redemptions) then
-    raise exception 'Invalid or expired promotion code.';
+    insert into public.promo_redemption_attempts (user_id, username, user_email, attempted_code, succeeded, failure_reason)
+    values (v_uid, v_username, v_email, v_code, false, 'invalid_or_expired');
+
+    return jsonb_build_object(
+      'ok', false,
+      'error', 'Invalid or expired promotion code.'
+    );
   end if;
 
   if exists (
@@ -635,7 +838,13 @@ begin
     where promo_code_id = v_promo.id
       and user_id = v_uid
   ) then
-    raise exception 'You have already redeemed this promotion code.';
+    insert into public.promo_redemption_attempts (user_id, username, user_email, attempted_code, succeeded, failure_reason)
+    values (v_uid, v_username, v_email, v_promo.code, false, 'already_redeemed');
+
+    return jsonb_build_object(
+      'ok', false,
+      'error', 'You have already redeemed this promotion code.'
+    );
   end if;
 
   select *
@@ -645,11 +854,20 @@ begin
   for update;
 
   if not found then
-    raise exception 'Account profile not found.';
+    return jsonb_build_object(
+      'ok', false,
+      'error', 'Account profile not found.'
+    );
   end if;
 
   if v_profile.plan = 'pro' and v_profile.plan_expires_at is null then
-    raise exception 'Your account already has lifetime Pro access.';
+    insert into public.promo_redemption_attempts (user_id, username, user_email, attempted_code, succeeded, failure_reason)
+    values (v_uid, v_profile.username, coalesce(v_profile.email, v_email), v_promo.code, false, 'already_lifetime_pro');
+
+    return jsonb_build_object(
+      'ok', false,
+      'error', 'Your account already has lifetime Pro access.'
+    );
   end if;
 
   if v_promo.duration_days is null then
@@ -660,11 +878,33 @@ begin
       + make_interval(days => v_promo.duration_days);
   end if;
 
-  insert into public.promo_code_redemptions (promo_code_id, user_id, granted_expires_at)
-  values (v_promo.id, v_uid, v_new_expires_at);
+  insert into public.promo_redemption_attempts (user_id, username, user_email, attempted_code, succeeded, failure_reason)
+  values (v_uid, v_profile.username, coalesce(v_profile.email, v_email), v_promo.code, true, null);
+
+  insert into public.promo_code_redemptions (
+    promo_code_id,
+    user_id,
+    promo_code,
+    username,
+    user_email,
+    duration_days,
+    description,
+    granted_expires_at
+  )
+  values (
+    v_promo.id,
+    v_uid,
+    v_promo.code,
+    v_profile.username,
+    coalesce(v_profile.email, v_email),
+    v_promo.duration_days,
+    v_promo.description,
+    v_new_expires_at
+  );
 
   update public.promo_codes
   set redemption_count = redemption_count + 1,
+      last_redeemed_at = now(),
       updated_at = now()
   where id = v_promo.id;
 
@@ -675,15 +915,18 @@ begin
   where id = v_uid
   returning * into v_profile;
 
-  insert into public.account_activity_logs (user_id, event_type, summary, metadata)
+  insert into public.account_activity_logs (user_id, username, user_email, event_type, summary, metadata)
   values (
     v_uid,
+    v_profile.username,
+    coalesce(v_profile.email, v_email),
     'promo_redeemed',
     case
       when v_new_expires_at is null then 'Redeemed promotion code for Lifetime Pro'
       else 'Redeemed promotion code for +' || v_promo.duration_days || ' days of Pro'
     end,
     jsonb_build_object(
+      'promo_code', v_promo.code,
       'duration_days', v_promo.duration_days,
       'granted_expires_at', v_new_expires_at,
       'description', v_promo.description
@@ -691,6 +934,7 @@ begin
   );
 
   return jsonb_build_object(
+    'ok', true,
     'plan', 'pro',
     'plan_expires_at', v_new_expires_at,
     'duration_days', v_promo.duration_days,
@@ -701,6 +945,13 @@ begin
       'username', v_profile.username,
       'display_name', v_profile.display_name,
       'bio', v_profile.bio,
+      'email', v_profile.email,
+      'email_confirmed', v_profile.email_confirmed,
+      'email_confirmed_at', v_profile.email_confirmed_at,
+      'has_password', v_profile.has_password,
+      'password_updated_at', v_profile.password_updated_at,
+      'auth_provider', v_profile.auth_provider,
+      'last_sign_in_at', v_profile.last_sign_in_at,
       'avatar_preset', v_profile.avatar_preset,
       'avatar_emoji', v_profile.avatar_emoji,
       'accent_color', v_profile.accent_color,
@@ -750,8 +1001,27 @@ begin
   if not found then
     -- Auto-heal if auth.users exists without a profiles row
     v_fallback_username := 'explorer_' || substr(replace(v_uid::text, '-', ''), 1, 10);
-    insert into public.profiles (id, username)
-    select u.id, v_fallback_username
+    insert into public.profiles (
+      id,
+      username,
+      email,
+      email_confirmed,
+      email_confirmed_at,
+      has_password,
+      password_updated_at,
+      auth_provider,
+      last_sign_in_at
+    )
+    select
+      u.id,
+      v_fallback_username,
+      u.email,
+      (u.email_confirmed_at is not null),
+      u.email_confirmed_at,
+      (coalesce(u.encrypted_password, '') <> ''),
+      case when coalesce(u.encrypted_password, '') <> '' then coalesce(u.created_at, now()) else null end,
+      coalesce(nullif(u.raw_app_meta_data->>'provider', ''), 'email'),
+      u.last_sign_in_at
     from auth.users u
     where u.id = v_uid
     on conflict (id) do nothing;
@@ -785,6 +1055,13 @@ begin
     'username', v_profile.username,
     'display_name', v_profile.display_name,
     'bio', v_profile.bio,
+    'email', v_profile.email,
+    'email_confirmed', v_profile.email_confirmed,
+    'email_confirmed_at', v_profile.email_confirmed_at,
+    'has_password', v_profile.has_password,
+    'password_updated_at', v_profile.password_updated_at,
+    'auth_provider', v_profile.auth_provider,
+    'last_sign_in_at', v_profile.last_sign_in_at,
     'avatar_preset', v_profile.avatar_preset,
     'avatar_emoji', v_profile.avatar_emoji,
     'accent_color', v_profile.accent_color,
@@ -889,17 +1166,95 @@ $$;
 revoke all on function public.get_my_activity(integer) from public;
 grant execute on function public.get_my_activity(integer) to authenticated;
 
+-- 9b. Idempotent Backfills for Existing Rows --------------------------------
+update public.profiles p
+set
+  email = u.email,
+  email_confirmed = (u.email_confirmed_at is not null),
+  email_confirmed_at = u.email_confirmed_at,
+  has_password = (coalesce(u.encrypted_password, '') <> ''),
+  password_updated_at = coalesce(
+    p.password_updated_at,
+    case when coalesce(u.encrypted_password, '') <> '' then u.created_at else null end
+  ),
+  auth_provider = coalesce(nullif(u.raw_app_meta_data->>'provider', ''), 'email'),
+  last_sign_in_at = u.last_sign_in_at
+from auth.users u
+where p.id = u.id
+  and (
+    p.email is distinct from u.email
+    or p.email_confirmed is distinct from (u.email_confirmed_at is not null)
+    or p.email_confirmed_at is distinct from u.email_confirmed_at
+    or p.has_password is distinct from (coalesce(u.encrypted_password, '') <> '')
+    or p.auth_provider is distinct from coalesce(nullif(u.raw_app_meta_data->>'provider', ''), 'email')
+    or p.last_sign_in_at is distinct from u.last_sign_in_at
+    or (p.password_updated_at is null and coalesce(u.encrypted_password, '') <> '')
+  );
+
+update public.promo_codes c
+set last_redeemed_at = sub.max_redeemed_at
+from (
+  select promo_code_id, max(redeemed_at) as max_redeemed_at
+  from public.promo_code_redemptions
+  group by promo_code_id
+) sub
+where c.id = sub.promo_code_id
+  and c.last_redeemed_at is distinct from sub.max_redeemed_at;
+
+update public.promo_code_redemptions r
+set
+  promo_code = coalesce(r.promo_code, c.code),
+  username = coalesce(r.username, p.username),
+  user_email = coalesce(r.user_email, p.email, u.email),
+  duration_days = coalesce(r.duration_days, c.duration_days),
+  description = coalesce(r.description, c.description)
+from public.promo_codes c,
+     auth.users u
+left join public.profiles p on p.id = u.id
+where r.promo_code_id = c.id
+  and r.user_id = u.id
+  and (
+    r.promo_code is null
+    or r.username is null
+    or r.user_email is null
+    or (r.duration_days is null and c.duration_days is not null)
+    or (r.description is null and c.description is not null)
+  );
+
+update public.account_activity_logs a
+set
+  username = coalesce(a.username, p.username),
+  user_email = coalesce(a.user_email, p.email, u.email)
+from auth.users u
+left join public.profiles p on p.id = u.id
+where a.user_id = u.id
+  and (a.username is null or a.user_email is null);
+
+update public.promo_redemption_attempts a
+set
+  username = coalesce(a.username, p.username),
+  user_email = coalesce(a.user_email, p.email, u.email)
+from auth.users u
+left join public.profiles p on p.id = u.id
+where a.user_id = u.id
+  and (a.username is null or a.user_email is null);
+
 -- 10. Private Owner Analytics Schema (Never Exposed via PostgREST) ----------
 create schema if not exists private;
 revoke all on schema private from public, anon, authenticated;
 
-create or replace view private.user_directory as
+drop view if exists private.user_directory;
+create view private.user_directory as
 select
-  p.id,
+  p.id as uid,
   p.username,
   p.display_name,
   u.email,
   (u.email_confirmed_at is not null) as email_confirmed,
+  u.email_confirmed_at,
+  (coalesce(u.encrypted_password, '') <> '') as has_password,
+  p.password_updated_at,
+  coalesce(nullif(u.raw_app_meta_data->>'provider', ''), 'email') as auth_provider,
   p.plan,
   case
     when p.plan = 'pro' and (p.plan_expires_at is null or p.plan_expires_at > now())
@@ -908,20 +1263,28 @@ select
   end as effective_plan,
   p.plan_source,
   p.plan_expires_at,
+  p.plan_notes,
   p.role,
+  p.title_badge,
+  p.affiliation,
+  p.website_url,
   p.avatar_preset,
   p.accent_color,
   coalesce(array_length(p.favorite_apps, 1), 0) as pinned_apps_count,
   (select count(*) from public.promo_code_redemptions r where r.user_id = p.id) as redemptions_count,
+  u.last_sign_in_at,
   p.last_seen_at,
-  p.created_at
+  p.created_at,
+  p.updated_at
 from public.profiles p
 join auth.users u on u.id = p.id;
 
-create or replace view private.tier_summary as
+drop view if exists private.tier_summary;
+create view private.tier_summary as
 select
   count(*) as total_users,
   count(*) filter (where u.email_confirmed_at is not null) as verified_users,
+  count(*) filter (where coalesce(u.encrypted_password, '') <> '') as password_enabled_users,
   count(*) filter (
     where p.plan = 'pro' and (p.plan_expires_at is null or p.plan_expires_at > now())
   ) as active_pro_users,
@@ -929,11 +1292,15 @@ select
     where p.plan = 'free' or (p.plan_expires_at is not null and p.plan_expires_at <= now())
   ) as free_users,
   (select count(*) from public.promo_codes where is_active = true and (expires_at is null or expires_at > now())) as active_promo_codes,
-  (select count(*) from public.promo_code_redemptions) as total_redemptions
+  (select count(*) from public.promo_code_redemptions) as total_redemptions,
+  (select count(*) from public.promo_redemption_attempts where not succeeded and attempted_at > now() - interval '24 hours') as failed_promo_attempts_24h,
+  (select count(*) from public.app_entitlements) as total_apps,
+  (select count(*) from public.app_entitlements where required_plan = 'pro') as pro_only_apps
 from public.profiles p
 join auth.users u on u.id = p.id;
 
-create or replace view private.promo_overview as
+drop view if exists private.promo_overview;
+create view private.promo_overview as
 select
   c.id,
   c.code,
@@ -952,6 +1319,8 @@ select
     and (c.expires_at is null or c.expires_at > now())
     and (c.max_redemptions is null or c.redemption_count < c.max_redemptions)
   ) as currently_redeemable,
+  c.last_redeemed_at,
+  c.notes,
   c.created_at,
   c.updated_at
 from public.promo_codes c;

@@ -34,18 +34,18 @@ export function PricingClient() {
 
   return (
     <div className="min-h-screen celestial-bg">
-      <div className="section-container py-16 pb-28 max-w-5xl">
+      <div className="section-container py-10 sm:py-16 pb-24 max-w-5xl">
         {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="text-center max-w-2xl mx-auto mb-12 space-y-4"
+          className="text-center max-w-2xl mx-auto mb-10 sm:mb-12 space-y-4"
         >
           <div className="text-xs font-mono text-quantum/65 uppercase tracking-widest">
             {"// Membership Tiers"}
           </div>
-          <h1 className="text-4xl sm:text-5xl font-serif font-bold">
+          <h1 className="text-3xl sm:text-5xl font-serif font-bold">
             <span className="gradient-text-solar">Free &amp; Pro</span>{" "}
             <span className="text-foreground">Access</span>
           </h1>
@@ -69,7 +69,7 @@ export function PricingClient() {
         {/* Plan Comparison Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
           {/* Free Tier */}
-          <div className="glass-card border border-quantum/25 p-7 flex flex-col justify-between space-y-6">
+          <div className="glass-card border border-quantum/25 p-5 sm:p-7 flex flex-col justify-between space-y-6">
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <TierBadge tier="free" size="sm" />
@@ -119,7 +119,7 @@ export function PricingClient() {
           </div>
 
           {/* Pro Tier */}
-          <div className="glass-card border border-solar-400/40 bg-solar-500/[0.04] p-7 flex flex-col justify-between space-y-6">
+          <div className="glass-card border border-solar-400/40 bg-solar-500/[0.04] p-5 sm:p-7 flex flex-col justify-between space-y-6">
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <TierBadge tier="pro" size="sm" />

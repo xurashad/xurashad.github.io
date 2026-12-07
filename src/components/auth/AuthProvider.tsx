@@ -17,6 +17,7 @@ import {
   isSupabaseConfigured,
 } from "@/lib/supabase/client";
 import {
+  ACCENT_COLOR_OPTIONS,
   DEFAULT_APP_ENTITLEMENTS,
   getEffectivePlan,
   type AccentColor,
@@ -71,6 +72,8 @@ interface AuthContextValue {
   profile: UserProfile | null;
   profileError: string | null;
   effectivePlan: AccountTier;
+  activeAccentColor: AccentColor;
+  setPreviewAccentColor: (color: AccentColor | null) => void;
   isPro: boolean;
   loading: boolean;
   isConfigured: boolean;
@@ -115,6 +118,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [serverNowDelta, setServerNowDelta] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured);
   const [isRecoveryMode, setIsRecoveryMode] = useState(false);
+  const [previewAccentColor, setPreviewAccentColor] = useState<AccentColor | null>(null);
   const [entitlements, setEntitlements] = useState<Record<string, AppEntitlement>>(
     DEFAULT_APP_ENTITLEMENTS,
   );
@@ -488,6 +492,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(null);
       setProfile(null);
       setProfileError(null);
+      setPreviewAccentColor(null);
       setIsRecoveryMode(false);
     }
   }, []);
@@ -507,6 +512,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(null);
       setProfile(null);
       setProfileError(null);
+      setPreviewAccentColor(null);
       setIsRecoveryMode(false);
     }
 
@@ -775,12 +781,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       const payload = (data ?? {}) as {
+        ok?: boolean;
+        error?: string;
         plan_expires_at?: string | null;
         duration_days?: number | null;
         description?: string | null;
         server_now?: string | null;
         profile?: UserProfile | null;
       };
+
+      if (payload.ok === false) {
+        return {
+          ok: false,
+          error: payload.error || "Invalid or expired promotion code.",
+        };
+      }
 
       if (payload.server_now) {
         const parsedServerNow = Date.parse(payload.server_now);
@@ -892,12 +907,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
   const isPro = effectivePlan === "pro";
 
+  const activeAccentColor: AccentColor = useMemo(() => {
+    const candidate = previewAccentColor ?? profile?.accent_color;
+    return candidate && candidate in ACCENT_COLOR_OPTIONS
+      ? candidate
+      : "quantum";
+  }, [previewAccentColor, profile?.accent_color]);
+
+  // Sync user's Personal Accent Aura to global CSS custom properties (used by Navbar & UI)
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const palette = ACCENT_COLOR_OPTIONS[activeAccentColor];
+    const rootStyle = document.documentElement.style;
+    rootStyle.setProperty("--user-accent", palette.primary);
+    rootStyle.setProperty("--user-accent-secondary", palette.secondary);
+    rootStyle.setProperty("--user-accent-soft", palette.softBg);
+    rootStyle.setProperty("--user-accent-border", palette.border);
+    rootStyle.setProperty("--user-accent-glow", palette.cssGlow);
+  }, [activeAccentColor]);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
       profile,
       profileError,
       effectivePlan,
+      activeAccentColor,
+      setPreviewAccentColor,
       isPro,
       loading,
       isConfigured: isSupabaseConfigured,
@@ -928,6 +964,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       profile,
       profileError,
       effectivePlan,
+      activeAccentColor,
       isPro,
       loading,
       isRecoveryMode,

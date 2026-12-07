@@ -154,7 +154,7 @@ export function SignupClient() {
   };
 
   return (
-    <div className="min-h-screen celestial-bg py-16 px-4 flex items-center justify-center">
+    <div className="min-h-screen celestial-bg py-10 sm:py-16 px-4 flex items-center justify-center">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -165,7 +165,7 @@ export function SignupClient() {
           <div className="text-xs font-mono text-quantum/65 uppercase tracking-widest">
             {"// Create Account"}
           </div>
-          <h1 className="text-4xl font-serif font-bold">
+          <h1 className="text-3xl sm:text-4xl font-serif font-bold">
             <span className="gradient-text-fluor">Join the Observatory</span>
           </h1>
           <p className="text-sm text-foreground/55 max-w-md mx-auto">
@@ -273,7 +273,7 @@ export function SignupClient() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-quantum/60 transition-colors"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-base sm:text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-quantum/60 transition-colors"
                   />
                 </div>
               </div>
@@ -300,7 +300,7 @@ export function SignupClient() {
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     placeholder="e.g. quantumnomad"
-                    className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-sm font-mono text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-quantum/60 transition-colors"
+                    className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-base sm:text-sm font-mono text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-quantum/60 transition-colors"
                   />
                   <span className="absolute right-3 top-1/2 -translate-y-1/2">
                     {usernameStatus === "checking" && (
@@ -350,7 +350,7 @@ export function SignupClient() {
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
                     placeholder="How you appear inside your dashboard"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-quantum/60 transition-colors"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-base sm:text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-quantum/60 transition-colors"
                   />
                 </div>
               </div>
@@ -404,7 +404,7 @@ export function SignupClient() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Minimum 10 characters"
-                    className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-quantum/60 transition-colors"
+                    className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-base sm:text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-quantum/60 transition-colors"
                   />
                   <button
                     type="button"
@@ -448,7 +448,7 @@ export function SignupClient() {
                         />
                       ))}
                     </div>
-                    <div className="grid grid-cols-2 gap-1 text-[11px] font-mono text-foreground/55">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px] font-mono text-foreground/55">
                       {[
                         { ok: passwordStrength.checks.minLength, text: "10+ characters" },
                         { ok: passwordStrength.checks.uppercase, text: "Uppercase letter" },
@@ -493,7 +493,7 @@ export function SignupClient() {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Re-enter your password"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-quantum/60 transition-colors"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-base sm:text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-quantum/60 transition-colors"
                   />
                 </div>
               </div>

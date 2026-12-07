@@ -127,7 +127,7 @@ export function LoginClient() {
   };
 
   return (
-    <div className="min-h-screen celestial-bg py-16 px-4 flex items-center justify-center">
+    <div className="min-h-screen celestial-bg py-10 sm:py-16 px-4 flex items-center justify-center">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -138,7 +138,7 @@ export function LoginClient() {
           <div className="text-xs font-mono text-quantum/65 uppercase tracking-widest">
             {"// Member Access"}
           </div>
-          <h1 className="text-4xl font-serif font-bold">
+          <h1 className="text-3xl sm:text-4xl font-serif font-bold">
             <span className="gradient-text-fluor">
               {forgotMode ? "Reset Password" : "Welcome Back"}
             </span>
@@ -246,7 +246,7 @@ export function LoginClient() {
                       value={resetEmail || email}
                       onChange={(e) => setResetEmail(e.target.value)}
                       placeholder="you@example.com"
-                      className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-quantum/60 transition-colors"
+                      className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-base sm:text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-quantum/60 transition-colors"
                     />
                   </div>
                 </div>
@@ -334,7 +334,7 @@ export function LoginClient() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="you@example.com"
-                      className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-quantum/60 transition-colors"
+                      className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-base sm:text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-quantum/60 transition-colors"
                     />
                   </div>
                 </div>
@@ -374,7 +374,7 @@ export function LoginClient() {
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="••••••••••••"
-                        className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-quantum/60 transition-colors"
+                        className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-base sm:text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-quantum/60 transition-colors"
                       />
                       <button
                         type="button"

@@ -21,13 +21,13 @@ Your site (`next.config.ts`) uses `output: "export"`, which compiles Next.js int
 2. Open **SQL Editor** in the Supabase sidebar, click **New query**, paste the full contents of [`supabase/schema.sql`](../supabase/schema.sql), and click **Run**.
 
 This creates & upgrades:
-- `public.profiles` (linked to `auth.users` with `ON DELETE CASCADE`, plus customisation columns: `avatar_preset`, `avatar_emoji`, `accent_color`, `title_badge`, `affiliation`, `website_url`, `preferences`, `favorite_apps`, `plan_source`, `last_seen_at`)
-- `public.app_entitlements` (pre-seeded with all 24 existing apps set to `'free'`, with `category`, `is_featured`, and `min_account_required`)
-- `public.account_activity_logs` (private per-user audit history populated automatically by triggers and promo redemptions)
-- `public.promo_codes`, `public.promo_code_redemptions`, and `public.promo_redemption_attempts` (for private, rate-limited Pro promotion codes)
+- `public.profiles` (linked to `auth.users` via `id` [the user UID] with `ON DELETE CASCADE`, synced private auth metadata `email`, `email_confirmed`, `email_confirmed_at`, `has_password`, `password_updated_at`, `auth_provider`, `last_sign_in_at`, plus `@username`, `display_name`, `bio`, `avatar_preset`, `avatar_emoji`, `accent_color`, `title_badge`, `affiliation`, `website_url`, `preferences`, `favorite_apps`, `plan`, `plan_expires_at`, `plan_source`, `plan_notes`, `role`, and `last_seen_at`)
+- `public.app_entitlements` (pre-seeded with all 24 existing apps set to `'free'`, with `category`, `route_path`, `is_featured`, `min_account_required`, and `pro_pitch`)
+- `public.account_activity_logs` (private per-user audit history with `username`, `user_email`, `event_type`, `summary`, `metadata`, populated automatically by triggers and promo redemptions)
+- `public.promo_codes`, `public.promo_code_redemptions` (`promo_code`, `username`, `user_email`, `duration_days`, `description`, `granted_expires_at`), and `public.promo_redemption_attempts` (`username`, `user_email`, `attempted_code`, `succeeded`, `failure_reason`)
 - `private.user_directory`, `private.tier_summary`, and `private.promo_overview` (owner-only analytics views inside the non-exposed `private` schema)
-- `public.handle_new_user()` & `public.log_profile_audit_changes()` triggers
-- `public.guard_profile_sensitive_columns()` trigger (`SECURITY INVOKER` — blocks browser clients from self-upgrading `plan`, `plan_source`, or `role`)
+- `public.handle_new_user()`, `public.sync_auth_user_to_profile()`, and `public.log_profile_audit_changes()` triggers (automatically keeping `email`, confirmation status, `has_password`, `password_updated_at`, `auth_provider`, and `last_sign_in_at` synced without ever storing plaintext passwords)
+- `public.guard_profile_sensitive_columns()` trigger (`SECURITY INVOKER` — blocks browser clients from spoofing `id`, synced auth fields, `plan`, `plan_source`, `plan_notes`, or `role`)
 - `public.get_my_profile()`, `public.get_my_redemptions()`, `public.get_my_activity()`, `public.is_username_available()`, `public.redeem_promo_code()`, and `public.delete_own_account()` RPCs
 
 ### Step B: Configure Site URL & Redirect URLs
@@ -65,14 +65,18 @@ In Supabase Dashboard -> **Authentication** -> **URL Configuration**:
 
 ### A. View Users, Usernames & Plans Anytime
 In the Supabase Dashboard:
+- **Table Editor -> `profiles`**: see each user's UID (`id`), `@username`, `display_name`, `email`, `email_confirmed`, `email_confirmed_at`, `has_password`, `password_updated_at`, `auth_provider`, `last_sign_in_at`, `plan` (`free` or `pro`), `plan_source`, `plan_expires_at`, `plan_notes`, `role`, `title_badge`, `affiliation`, `website_url`, `favorite_apps`, and `last_seen_at`.
+- **Table Editor -> `promo_codes`, `promo_code_redemptions`, `promo_redemption_attempts`, `account_activity_logs`, `app_entitlements`**: every table includes human-readable labels (`promo_code`, `username`, `user_email`, `attempted_code`, `succeeded`, `failure_reason`, `route_path`, `last_redeemed_at`) so you never need to decode UUIDs manually.
 - **Authentication -> Users**: see every registered email, sign-up timestamp, last sign-in, and verification status.
-- **Table Editor -> `profiles`**: see every `@username`, `display_name`, `plan` (`free` or `pro`), and `plan_expires_at`.
 - **SQL Editor** (owner-only private analytics views):
   ```sql
   select * from private.tier_summary;
   select * from private.user_directory order by created_at desc;
   select * from private.promo_overview order by created_at desc;
   ```
+
+> **Security Note on Passwords (`has_password` vs Plaintext):**
+> Neither Supabase Auth nor `public.profiles` stores plaintext passwords — Supabase Auth hashes every password using one-way salted **bcrypt** inside `auth.users` and never makes it readable again. Instead of storing plaintext passwords or copying hashes into `public.profiles`, the `sync_auth_user_to_profile()` trigger sets `has_password` (`true`/`false`) and `password_updated_at` so you can verify password status safely in the Table Editor without putting user credentials at risk.
 
 ### B. Get Notified Automatically on Signups or Deletions
 If you want automatic alerts whenever someone creates an account, edits a username, or deletes an account:
