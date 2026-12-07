@@ -3,25 +3,38 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useTheme } from "next-themes";
 import { motion } from "framer-motion";
 import {
+  Activity,
   AlertTriangle,
   AtSign,
+  Building2,
   Check,
   CheckCircle2,
   Crown,
+  Download,
+  ExternalLink,
   Eye,
   EyeOff,
+  Globe,
+  History,
   KeyRound,
+  LayoutGrid,
+  LayoutList,
   Loader2,
   Lock,
   LogIn,
   LogOut,
   Mail,
+  Moon,
+  Palette,
+  Pin,
   RefreshCw,
   Save,
   ShieldCheck,
   Sparkles,
+  Sun,
   Trash2,
   User as UserIcon,
   UserPlus,
@@ -31,15 +44,28 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { SupabaseSetupNotice } from "@/components/auth/SupabaseSetupNotice";
 import { TierBadge } from "@/components/auth/TierBadge";
 import { PromoCodeRedeemCard } from "@/components/auth/PromoCodeRedeemCard";
+import { UserAvatar } from "@/components/auth/UserAvatar";
 import { QuantumLoader } from "@/components/ui";
+import {
+  ACCENT_COLOR_OPTIONS,
+  AVATAR_PRESETS,
+  COSMIC_EMOJIS,
+  PLAN_SOURCE_LABELS,
+  type AccentColor,
+  type AccountActivityItem,
+  type AvatarPreset,
+  type PlanSource,
+  type PromoRedemptionRecord,
+} from "@/lib/appAccess";
 import { evaluatePasswordStrength, validateUsername } from "@/lib/authValidation";
 
-type AccountTab = "profile" | "plan" | "security" | "danger";
+type AccountTab = "profile" | "customise" | "plan" | "security" | "danger";
 
 export function AccountClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const modeParam = searchParams.get("mode");
+  const { setTheme } = useTheme();
 
   const {
     user,
@@ -52,21 +78,29 @@ export function AccountClient() {
     isRecoveryMode,
     entitlements,
     signOut,
+    signOutAllDevices,
     updateProfile,
+    toggleFavoriteApp,
     updateEmail,
     updatePassword,
     checkUsernameAvailable,
     deleteAccount,
+    getMyRedemptions,
+    getMyActivity,
     refreshProfile,
     refreshEntitlements,
     clearRecoveryMode,
   } = useAuth();
 
   const [activeTab, setActiveTab] = useState<AccountTab>("profile");
+  const [clockMs, setClockMs] = useState<number | null>(null);
 
   // Profile form state
   const [username, setUsername] = useState("");
   const [displayName, setDisplayName] = useState("");
+  const [titleBadge, setTitleBadge] = useState("");
+  const [affiliation, setAffiliation] = useState("");
+  const [websiteUrl, setWebsiteUrl] = useState("");
   const [bio, setBio] = useState("");
   const [usernameStatus, setUsernameStatus] = useState<
     "idle" | "checking" | "available" | "unavailable" | "invalid"
@@ -78,10 +112,27 @@ export function AccountClient() {
     text: string;
   } | null>(null);
 
-  // Plan refresh state
-  const [refreshingPlan, setRefreshingPlan] = useState(false);
+  // Customisation form state
+  const [avatarPreset, setAvatarPreset] = useState<AvatarPreset>("nebula");
+  const [avatarEmoji, setAvatarEmoji] = useState("");
+  const [accentColor, setAccentColor] = useState<AccentColor>("quantum");
+  const [defaultAppsView, setDefaultAppsView] = useState<"grid" | "list">("grid");
+  const [compactCards, setCompactCards] = useState(false);
+  const [preferredTheme, setPreferredTheme] = useState<"dark" | "light">("dark");
+  const [customiseSaving, setCustomiseSaving] = useState(false);
+  const [customiseFeedback, setCustomiseFeedback] = useState<{
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
 
-  // Security: email + password forms
+  // Plan, redemptions & activity state
+  const [refreshingPlan, setRefreshingPlan] = useState(false);
+  const [redemptions, setRedemptions] = useState<PromoRedemptionRecord[]>([]);
+  const [redemptionsLoading, setRedemptionsLoading] = useState(false);
+  const [activityLogs, setActivityLogs] = useState<AccountActivityItem[]>([]);
+  const [activityLoading, setActivityLoading] = useState(false);
+
+  // Security: email + password + global sign out
   const [newEmail, setNewEmail] = useState("");
   const [emailSaving, setEmailSaving] = useState(false);
   const [emailFeedback, setEmailFeedback] = useState<{
@@ -97,6 +148,7 @@ export function AccountClient() {
     type: "ok" | "err";
     text: string;
   } | null>(null);
+  const [signingOutAll, setSigningOutAll] = useState(false);
 
   // Danger zone: delete account
   const [deletePhrase, setDeletePhrase] = useState("");
@@ -105,42 +157,107 @@ export function AccountClient() {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  // Sync profile fields when loaded
   useEffect(() => {
-    if (profile) {
+    const raf = requestAnimationFrame(() => setClockMs(Date.now()));
+    return () => cancelAnimationFrame(raf);
+  }, [profile?.plan_expires_at]);
+
+  // Sync profile & customisation fields when profile loads
+  useEffect(() => {
+    if (!profile) return;
+    const raf = requestAnimationFrame(() => {
       setUsername(profile.username);
       setDisplayName(profile.display_name ?? "");
+      setTitleBadge(profile.title_badge ?? "");
+      setAffiliation(profile.affiliation ?? "");
+      setWebsiteUrl(profile.website_url ?? "");
       setBio(profile.bio ?? "");
-    }
+
+      if (profile.avatar_preset && profile.avatar_preset in AVATAR_PRESETS) {
+        setAvatarPreset(profile.avatar_preset);
+      }
+      setAvatarEmoji(profile.avatar_emoji ?? "");
+      if (profile.accent_color && profile.accent_color in ACCENT_COLOR_OPTIONS) {
+        setAccentColor(profile.accent_color);
+      }
+      const prefs = profile.preferences ?? {};
+      setDefaultAppsView(prefs.defaultAppsView === "list" ? "list" : "grid");
+      setCompactCards(Boolean(prefs.compactCards));
+      setPreferredTheme(prefs.preferredTheme === "light" ? "light" : "dark");
+    });
+    return () => cancelAnimationFrame(raf);
   }, [profile]);
 
   useEffect(() => {
     if (user?.email) {
-      setNewEmail(user.email);
+      const raf = requestAnimationFrame(() => setNewEmail(user.email ?? ""));
+      return () => cancelAnimationFrame(raf);
     }
   }, [user?.email]);
+
+  // Fetch redemption history when viewing Plan tab
+  useEffect(() => {
+    if (!user || activeTab !== "plan") return;
+    let cancelled = false;
+    const load = async () => {
+      setRedemptionsLoading(true);
+      const rows = await getMyRedemptions();
+      if (!cancelled) {
+        setRedemptions(rows);
+        setRedemptionsLoading(false);
+      }
+    };
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [user, activeTab, getMyRedemptions]);
+
+  // Fetch activity log when viewing Security tab
+  useEffect(() => {
+    if (!user || activeTab !== "security") return;
+    let cancelled = false;
+    const load = async () => {
+      setActivityLoading(true);
+      const rows = await getMyActivity(20);
+      if (!cancelled) {
+        setActivityLogs(rows);
+        setActivityLoading(false);
+      }
+    };
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [user, activeTab, getMyActivity]);
 
   // Debounced username availability check when editing username
   useEffect(() => {
     const trimmed = username.trim();
     if (!trimmed || (profile && trimmed.toLowerCase() === profile.username.toLowerCase())) {
-      setUsernameStatus("idle");
-      setUsernameMessage("");
-      return;
+      const raf = requestAnimationFrame(() => {
+        setUsernameStatus("idle");
+        setUsernameMessage("");
+      });
+      return () => cancelAnimationFrame(raf);
     }
 
     const formatCheck = validateUsername(trimmed);
     if (!formatCheck.valid) {
-      setUsernameStatus("invalid");
-      setUsernameMessage(formatCheck.error ?? "Invalid username.");
-      return;
+      const raf = requestAnimationFrame(() => {
+        setUsernameStatus("invalid");
+        setUsernameMessage(formatCheck.error ?? "Invalid username.");
+      });
+      return () => cancelAnimationFrame(raf);
     }
 
     if (!isConfigured) return;
 
     let cancelled = false;
-    setUsernameStatus("checking");
-    setUsernameMessage("Checking availability…");
+    const raf = requestAnimationFrame(() => {
+      setUsernameStatus("checking");
+      setUsernameMessage("Checking availability…");
+    });
 
     const timer = setTimeout(async () => {
       const res = await checkUsernameAvailable(trimmed);
@@ -156,6 +273,7 @@ export function AccountClient() {
 
     return () => {
       cancelled = true;
+      cancelAnimationFrame(raf);
       clearTimeout(timer);
     };
   }, [username, profile, isConfigured, checkUsernameAvailable]);
@@ -172,12 +290,43 @@ export function AccountClient() {
     return { total: list.length, freeApps, proApps };
   }, [entitlements]);
 
+  const activeAccent = useMemo(() => {
+    const key =
+      profile?.accent_color && profile.accent_color in ACCENT_COLOR_OPTIONS
+        ? profile.accent_color
+        : accentColor;
+    return ACCENT_COLOR_OPTIONS[key];
+  }, [profile?.accent_color, accentColor]);
+
+  const pinnedApps = useMemo(() => {
+    const slugs = Array.isArray(profile?.favorite_apps) ? profile.favorite_apps : [];
+    return slugs.map((slug) => ({
+      slug,
+      title: entitlements[slug]?.title ?? slug,
+      requiredPlan: entitlements[slug]?.requiredPlan ?? "free",
+    }));
+  }, [profile?.favorite_apps, entitlements]);
+
+  const daysRemaining = useMemo(() => {
+    if (!profile?.plan_expires_at || clockMs === null) return null;
+    const diff = Date.parse(profile.plan_expires_at) - clockMs;
+    if (!Number.isFinite(diff) || diff <= 0) return 0;
+    return Math.ceil(diff / 86_400_000);
+  }, [profile?.plan_expires_at, clockMs]);
+
   const handleProfileSave = async (e: FormEvent) => {
     e.preventDefault();
     setProfileFeedback(null);
     setProfileSaving(true);
     try {
-      const res = await updateProfile({ username, displayName, bio });
+      const res = await updateProfile({
+        username,
+        displayName,
+        titleBadge,
+        affiliation,
+        websiteUrl,
+        bio,
+      });
       if (!res.ok) {
         setProfileFeedback({
           type: "err",
@@ -188,6 +337,38 @@ export function AccountClient() {
       setProfileFeedback({ type: "ok", text: "Profile updated successfully." });
     } finally {
       setProfileSaving(false);
+    }
+  };
+
+  const handleCustomiseSave = async (e: FormEvent) => {
+    e.preventDefault();
+    setCustomiseFeedback(null);
+    setCustomiseSaving(true);
+    try {
+      const res = await updateProfile({
+        avatarPreset,
+        avatarEmoji,
+        accentColor,
+        preferences: {
+          defaultAppsView,
+          compactCards,
+          preferredTheme,
+        },
+      });
+      if (!res.ok) {
+        setCustomiseFeedback({
+          type: "err",
+          text: res.error ?? "Could not save appearance preferences.",
+        });
+        return;
+      }
+      setTheme(preferredTheme);
+      setCustomiseFeedback({
+        type: "ok",
+        text: "Appearance & workspace preferences saved.",
+      });
+    } finally {
+      setCustomiseSaving(false);
     }
   };
 
@@ -252,6 +433,30 @@ export function AccountClient() {
     } finally {
       setPasswordSaving(false);
     }
+  };
+
+  const handleExportAccountData = async () => {
+    const [myRedemptions, myActivity] = await Promise.all([
+      getMyRedemptions(),
+      getMyActivity(50),
+    ]);
+    const exportPayload = {
+      exportedAt: new Date().toISOString(),
+      email: user?.email ?? null,
+      profile,
+      effectivePlan,
+      redemptions: myRedemptions,
+      recentActivity: myActivity,
+    };
+    const blob = new Blob([JSON.stringify(exportPayload, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `account-${profile?.username ?? "export"}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const handleDeleteAccount = async (e: FormEvent) => {
@@ -430,8 +635,8 @@ export function AccountClient() {
               </h1>
               <p className="text-sm text-foreground/60 leading-relaxed">
                 Access your private profile, customise your{" "}
-                <code className="font-mono text-quantum">@username</code>, inspect your
-                Free or Pro plan, or manage security settings.
+                <code className="font-mono text-quantum">@username</code> and cosmic avatar,
+                inspect your Free or Pro plan, or manage security settings.
               </p>
             </div>
             <div className="flex flex-col sm:flex-row gap-3 justify-center pt-1">
@@ -458,37 +663,76 @@ export function AccountClient() {
 
   const tabs: { id: AccountTab; label: string; icon: typeof UserIcon }[] = [
     { id: "profile", label: "Profile", icon: UserIcon },
+    { id: "customise", label: "Customise", icon: Palette },
     { id: "plan", label: "Plan & Access", icon: Crown },
-    { id: "security", label: "Security", icon: ShieldCheck },
+    { id: "security", label: "Security & Activity", icon: ShieldCheck },
     { id: "danger", label: "Danger Zone", icon: Trash2 },
   ];
+
+  const planSourceKey = (
+    profile?.plan_source && profile.plan_source in PLAN_SOURCE_LABELS
+      ? profile.plan_source
+      : "default"
+  ) as PlanSource;
 
   return (
     <div className="min-h-screen celestial-bg">
       <div className="section-container py-14 pb-28 max-w-4xl">
-        {/* Header */}
+        {/* Header with Customisable Avatar & Accent Aura */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+          className={`mb-8 glass-card border ${activeAccent.ring} ${activeAccent.glow} p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4`}
         >
-          <div>
-            <div className="text-xs font-mono text-quantum/60 uppercase tracking-widest mb-2">
-              {"// Private Account Portal"}
-            </div>
-            <h1 className="text-4xl sm:text-5xl font-serif font-bold">
-              <span className="gradient-text-fluor">
-                {profile?.display_name || `@${profile?.username ?? "explorer"}`}
-              </span>
-            </h1>
-            <div className="flex flex-wrap items-center gap-2.5 mt-2 text-xs font-mono text-foreground/55">
-              <span className="text-quantum">@{profile?.username ?? "explorer"}</span>
-              <span>·</span>
-              <TierBadge tier={effectivePlan} size="sm" />
-              <span>·</span>
-              <span className="inline-flex items-center gap-1 text-olive-400">
-                <ShieldCheck size={12} /> Private RLS Profile
-              </span>
+          <div className="flex items-start sm:items-center gap-4">
+            <UserAvatar
+              username={profile?.username}
+              email={user.email}
+              preset={profile?.avatar_preset ?? avatarPreset}
+              emoji={profile?.avatar_emoji ?? avatarEmoji}
+              tier={effectivePlan}
+              size="lg"
+            />
+            <div className="space-y-1.5 min-w-0">
+              <div className="text-[11px] font-mono text-quantum/65 uppercase tracking-widest">
+                {"// Private Account Portal"}
+              </div>
+              <h1 className="text-2xl sm:text-3xl font-serif font-bold truncate">
+                <span className="gradient-text-fluor">
+                  {profile?.display_name || `@${profile?.username ?? "explorer"}`}
+                </span>
+              </h1>
+              <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-foreground/60">
+                <span className={activeAccent.text}>
+                  @{profile?.username ?? "explorer"}
+                </span>
+                <TierBadge tier={effectivePlan} size="sm" />
+                {profile?.title_badge && (
+                  <span
+                    className={`text-[10px] px-2 py-0.5 rounded-full border ${activeAccent.badge}`}
+                  >
+                    {profile.title_badge}
+                  </span>
+                )}
+                {profile?.affiliation && (
+                  <span className="inline-flex items-center gap-1 text-[11px] text-foreground/55">
+                    <Building2 size={11} />
+                    {profile.affiliation}
+                  </span>
+                )}
+                {profile?.website_url && (
+                  <a
+                    href={profile.website_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-[11px] text-quantum hover:underline"
+                  >
+                    <Globe size={11} />
+                    Website
+                    <ExternalLink size={10} />
+                  </a>
+                )}
+              </div>
             </div>
           </div>
 
@@ -498,7 +742,7 @@ export function AccountClient() {
               await signOut();
               router.push("/");
             }}
-            className="self-start sm:self-auto inline-flex items-center gap-2 px-4 py-2 rounded-xl glass border border-foreground/15 dark:border-white/15 hover:border-crimson/40 text-xs font-mono text-foreground/75 hover:text-crimson transition-colors cursor-pointer"
+            className="self-start sm:self-center inline-flex items-center gap-2 px-4 py-2 rounded-xl glass border border-foreground/15 dark:border-white/15 hover:border-crimson/40 text-xs font-mono text-foreground/75 hover:text-crimson transition-colors cursor-pointer flex-shrink-0"
           >
             <LogOut size={14} />
             Sign Out
@@ -554,16 +798,46 @@ export function AccountClient() {
           })}
         </div>
 
-        {/* Tab Content */}
+        {/* 1. PROFILE TAB */}
         {activeTab === "profile" && (
           <div className="glass-card border border-foreground/10 dark:border-white/12 p-6 sm:p-8 space-y-6">
             <div>
               <h2 className="text-xl font-serif font-bold text-foreground">
-                Public Handle &amp; Private Profile
+                Identity &amp; Profile Details
               </h2>
               <p className="text-xs text-foreground/55 mt-1">
-                Customise your unique username. Your profile row and email are strictly private to your own authenticated session.
+                Customise your unique <code className="font-mono">@username</code>, display name, role badge, affiliation, and bio. Your email remains strictly private.
               </p>
+            </div>
+
+            {/* Live Card Preview */}
+            <div className={`rounded-2xl border ${activeAccent.ring} bg-foreground/[0.02] dark:bg-white/[0.02] p-4 flex items-center gap-3.5`}>
+              <UserAvatar
+                username={username || profile?.username}
+                email={user.email}
+                preset={avatarPreset}
+                emoji={avatarEmoji}
+                tier={effectivePlan}
+                size="md"
+              />
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-semibold text-foreground truncate">
+                    {displayName.trim() || `@${username.trim() || "explorer"}`}
+                  </span>
+                  <span className={`text-xs font-mono ${activeAccent.text}`}>
+                    @{username.trim() || "explorer"}
+                  </span>
+                  {titleBadge.trim() && (
+                    <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full border ${activeAccent.badge}`}>
+                      {titleBadge.trim()}
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-foreground/55 line-clamp-1">
+                  {bio.trim() || "Add a short bio to introduce your research or interests."}
+                </p>
+              </div>
             </div>
 
             {profileFeedback && (
@@ -648,15 +922,74 @@ export function AccountClient() {
                     className="w-full px-4 py-2.5 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-sm text-foreground focus:outline-none focus:border-quantum/60"
                   />
                 </div>
+
+                <div>
+                  <label
+                    htmlFor="acc-title-badge"
+                    className="block text-xs font-mono text-foreground/50 uppercase tracking-wider mb-1.5"
+                  >
+                    Title Badge <span className="text-foreground/35">(Max 40)</span>
+                  </label>
+                  <input
+                    id="acc-title-badge"
+                    type="text"
+                    maxLength={40}
+                    value={titleBadge}
+                    onChange={(e) => setTitleBadge(e.target.value)}
+                    placeholder="e.g. Theoretical Physicist, Builder"
+                    className="w-full px-4 py-2.5 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-sm text-foreground focus:outline-none focus:border-quantum/60"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="acc-affiliation"
+                    className="block text-xs font-mono text-foreground/50 uppercase tracking-wider mb-1.5"
+                  >
+                    Affiliation <span className="text-foreground/35">(Optional)</span>
+                  </label>
+                  <input
+                    id="acc-affiliation"
+                    type="text"
+                    maxLength={80}
+                    value={affiliation}
+                    onChange={(e) => setAffiliation(e.target.value)}
+                    placeholder="University, lab, or organisation"
+                    className="w-full px-4 py-2.5 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-sm text-foreground focus:outline-none focus:border-quantum/60"
+                  />
+                </div>
               </div>
 
               <div>
                 <label
-                  htmlFor="acc-bio"
+                  htmlFor="acc-website"
                   className="block text-xs font-mono text-foreground/50 uppercase tracking-wider mb-1.5"
                 >
-                  Short Bio <span className="text-foreground/35">(Max 240 chars)</span>
+                  Website / ORCID URL <span className="text-foreground/35">(Optional)</span>
                 </label>
+                <input
+                  id="acc-website"
+                  type="url"
+                  maxLength={200}
+                  value={websiteUrl}
+                  onChange={(e) => setWebsiteUrl(e.target.value)}
+                  placeholder="https://..."
+                  className="w-full px-4 py-2.5 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-sm font-mono text-foreground focus:outline-none focus:border-quantum/60"
+                />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label
+                    htmlFor="acc-bio"
+                    className="block text-xs font-mono text-foreground/50 uppercase tracking-wider"
+                  >
+                    Short Bio
+                  </label>
+                  <span className="text-[11px] font-mono text-foreground/40">
+                    {bio.length}/240
+                  </span>
+                </div>
                 <textarea
                   id="acc-bio"
                   rows={3}
@@ -685,13 +1018,298 @@ export function AccountClient() {
                   ) : (
                     <Save size={14} />
                   )}
-                  Save Changes
+                  Save Profile
                 </button>
               </div>
             </form>
           </div>
         )}
 
+        {/* 2. CUSTOMISE TAB */}
+        {activeTab === "customise" && (
+          <div className="space-y-6">
+            <form
+              onSubmit={handleCustomiseSave}
+              className="glass-card border border-foreground/10 dark:border-white/12 p-6 sm:p-8 space-y-6"
+            >
+              <div>
+                <h2 className="text-xl font-serif font-bold text-foreground">
+                  Cosmic Avatar &amp; Workspace Customisation
+                </h2>
+                <p className="text-xs text-foreground/55 mt-1">
+                  Personalise your avatar style, emblem, accent aura, and default `/apps` workspace layout.
+                </p>
+              </div>
+
+              {customiseFeedback && (
+                <div
+                  role="status"
+                  className={`rounded-xl px-4 py-3 text-xs border flex items-center gap-2 ${
+                    customiseFeedback.type === "ok"
+                      ? "border-olive/40 bg-olive/10 text-olive-300"
+                      : "border-crimson/40 bg-crimson/10 text-crimson"
+                  }`}
+                >
+                  {customiseFeedback.type === "ok" && <CheckCircle2 size={14} />}
+                  <span>{customiseFeedback.text}</span>
+                </div>
+              )}
+
+              {/* Avatar Presets + Emblem */}
+              <div className="space-y-4">
+                <div className="flex items-center gap-4">
+                  <UserAvatar
+                    username={profile?.username}
+                    email={user.email}
+                    preset={avatarPreset}
+                    emoji={avatarEmoji}
+                    tier={effectivePlan}
+                    size="lg"
+                  />
+                  <div>
+                    <div className="text-sm font-semibold text-foreground">
+                      Avatar Preview
+                    </div>
+                    <div className="text-xs font-mono text-foreground/55">
+                      Preset: {AVATAR_PRESETS[avatarPreset].label}
+                      {avatarEmoji ? ` · Emblem: ${avatarEmoji}` : " · Initial monogram"}
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <span className="block text-xs font-mono text-foreground/50 uppercase tracking-wider mb-2">
+                    Avatar Gradient Preset
+                  </span>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    {(Object.keys(AVATAR_PRESETS) as AvatarPreset[]).map((key) => {
+                      const item = AVATAR_PRESETS[key];
+                      const active = avatarPreset === key;
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() => setAvatarPreset(key)}
+                          className={`flex items-center gap-2.5 px-3 py-2 rounded-xl border text-xs font-mono transition-all cursor-pointer ${
+                            active
+                              ? "border-quantum bg-quantum/12 text-quantum"
+                              : "border-foreground/10 dark:border-white/10 text-foreground/70 hover:border-foreground/25"
+                          }`}
+                        >
+                          <span
+                            className={`w-5 h-5 rounded-lg bg-gradient-to-br ${item.gradient} border ${item.border} flex-shrink-0`}
+                          />
+                          <span>{item.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <span className="block text-xs font-mono text-foreground/50 uppercase tracking-wider mb-2">
+                    Cosmic Emblem (Optional)
+                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setAvatarEmoji("")}
+                      className={`px-3 py-1.5 rounded-lg border text-xs font-mono cursor-pointer ${
+                        !avatarEmoji
+                          ? "border-quantum bg-quantum/15 text-quantum"
+                          : "border-foreground/15 dark:border-white/15 text-foreground/60"
+                      }`}
+                    >
+                      Monogram
+                    </button>
+                    {COSMIC_EMOJIS.map((em) => (
+                      <button
+                        key={em}
+                        type="button"
+                        onClick={() => setAvatarEmoji(em)}
+                        className={`w-9 h-9 rounded-lg border text-base flex items-center justify-center transition-all cursor-pointer ${
+                          avatarEmoji === em
+                            ? "border-quantum bg-quantum/15 scale-105"
+                            : "border-foreground/10 dark:border-white/10 hover:border-foreground/30"
+                        }`}
+                      >
+                        {em}
+                      </button>
+                    ))}
+                    <input
+                      type="text"
+                      maxLength={8}
+                      value={avatarEmoji}
+                      onChange={(e) => setAvatarEmoji(e.target.value)}
+                      placeholder="Custom"
+                      aria-label="Custom avatar emoji"
+                      className="w-20 px-2.5 py-1.5 rounded-lg bg-transparent border border-foreground/15 dark:border-white/15 text-xs text-center focus:outline-none focus:border-quantum/60"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Personal Accent Color */}
+              <div>
+                <span className="block text-xs font-mono text-foreground/50 uppercase tracking-wider mb-2">
+                  Personal Accent Aura
+                </span>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                  {(Object.keys(ACCENT_COLOR_OPTIONS) as AccentColor[]).map((key) => {
+                    const opt = ACCENT_COLOR_OPTIONS[key];
+                    const active = accentColor === key;
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => setAccentColor(key)}
+                        className={`flex items-center gap-2.5 px-3 py-2 rounded-xl border text-xs font-mono transition-all cursor-pointer ${
+                          active
+                            ? `${opt.ring} bg-foreground/[0.05] dark:bg-white/[0.06] text-foreground`
+                            : "border-foreground/10 dark:border-white/10 text-foreground/65 hover:border-foreground/25"
+                        }`}
+                      >
+                        <span className={`w-3.5 h-3.5 rounded-full ${opt.swatch}`} />
+                        <span>{opt.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Workspace Preferences */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+                <div className="rounded-xl border border-foreground/10 dark:border-white/10 p-3.5 space-y-2">
+                  <div className="text-[11px] font-mono uppercase text-foreground/50">
+                    Default Apps Layout
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {(["grid", "list"] as const).map((mode) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        onClick={() => setDefaultAppsView(mode)}
+                        className={`inline-flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-mono border cursor-pointer ${
+                          defaultAppsView === mode
+                            ? "border-quantum bg-quantum/15 text-quantum"
+                            : "border-foreground/10 dark:border-white/10 text-foreground/60"
+                        }`}
+                      >
+                        {mode === "grid" ? <LayoutGrid size={12} /> : <LayoutList size={12} />}
+                        {mode}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-foreground/10 dark:border-white/10 p-3.5 space-y-2">
+                  <div className="text-[11px] font-mono uppercase text-foreground/50">
+                    Preferred Theme
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {(["dark", "light"] as const).map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => setPreferredTheme(t)}
+                        className={`inline-flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-mono border cursor-pointer ${
+                          preferredTheme === t
+                            ? "border-quantum bg-quantum/15 text-quantum"
+                            : "border-foreground/10 dark:border-white/10 text-foreground/60"
+                        }`}
+                      >
+                        {t === "dark" ? <Moon size={12} /> : <Sun size={12} />}
+                        {t}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-foreground/10 dark:border-white/10 p-3.5 space-y-2">
+                  <div className="text-[11px] font-mono uppercase text-foreground/50">
+                    Compact App Cards
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setCompactCards((v) => !v)}
+                    className={`w-full py-1.5 rounded-lg text-xs font-mono border cursor-pointer ${
+                      compactCards
+                        ? "border-quantum bg-quantum/15 text-quantum"
+                        : "border-foreground/10 dark:border-white/10 text-foreground/60"
+                    }`}
+                  >
+                    {compactCards ? "Compact Enabled" : "Standard Cards"}
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  disabled={customiseSaving}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-quantum/20 hover:bg-quantum/30 border border-quantum/40 text-sm font-medium text-quantum transition-colors cursor-pointer"
+                >
+                  {customiseSaving ? (
+                    <Loader2 size={14} className="animate-spin" />
+                  ) : (
+                    <Save size={14} />
+                  )}
+                  Save Appearance &amp; Preferences
+                </button>
+              </div>
+            </form>
+
+            {/* Pinned Apps */}
+            <div className="glass-card border border-foreground/10 dark:border-white/12 p-6 space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-lg font-serif font-bold text-foreground flex items-center gap-2">
+                    <Pin size={16} className="text-quantum" />
+                    Pinned Apps ({pinnedApps.length})
+                  </h3>
+                  <p className="text-xs text-foreground/55 mt-0.5">
+                    Star any application on the <Link href="/apps" className="text-quantum underline">/apps</Link> page to pin it here.
+                  </p>
+                </div>
+              </div>
+
+              {pinnedApps.length === 0 ? (
+                <p className="text-xs font-mono text-foreground/45">
+                  No pinned apps yet. Visit the Apps showcase and click the pin icon on your favourite tools.
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {pinnedApps.map((app) => (
+                    <div
+                      key={app.slug}
+                      className="inline-flex items-center gap-2 pl-3 pr-2 py-1.5 rounded-xl glass border border-quantum/25 text-xs"
+                    >
+                      <Link
+                        href={`/apps/${app.slug}`}
+                        className="font-medium text-foreground hover:text-quantum transition-colors"
+                      >
+                        {app.title}
+                      </Link>
+                      <TierBadge tier={app.requiredPlan} />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void toggleFavoriteApp(app.slug);
+                        }}
+                        aria-label={`Unpin ${app.title}`}
+                        className="p-1 text-foreground/45 hover:text-crimson cursor-pointer"
+                      >
+                        <X size={12} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* 3. PLAN & ACCESS TAB */}
         {activeTab === "plan" && (
           <div className="glass-card border border-foreground/10 dark:border-white/12 p-6 sm:p-8 space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -714,14 +1332,18 @@ export function AccountClient() {
                 <div className="text-lg font-bold text-foreground capitalize">
                   {isPro ? "Pro Member" : "Free Tier"}
                 </div>
+                <div className="text-[11px] font-mono text-foreground/55">
+                  Source: {PLAN_SOURCE_LABELS[planSourceKey]}
+                </div>
                 {isPro && !profile?.plan_expires_at && (
-                  <div className="text-[11px] font-mono text-solar-300/80">
+                  <div className="text-[11px] font-mono text-solar-300/85">
                     Lifetime access
                   </div>
                 )}
                 {profile?.plan_expires_at && (
-                  <div className="text-[11px] font-mono text-foreground/50">
+                  <div className="text-[11px] font-mono text-foreground/55">
                     Valid until {new Date(profile.plan_expires_at).toLocaleDateString()}
+                    {daysRemaining !== null ? ` (${daysRemaining}d left)` : ""}
                   </div>
                 )}
               </div>
@@ -755,13 +1377,15 @@ export function AccountClient() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+            <div className="flex flex-wrap items-center gap-3 pt-1">
               <button
                 type="button"
                 disabled={refreshingPlan}
                 onClick={async () => {
                   setRefreshingPlan(true);
                   await Promise.all([refreshProfile(), refreshEntitlements()]);
+                  const rows = await getMyRedemptions();
+                  setRedemptions(rows);
                   setRefreshingPlan(false);
                 }}
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl glass border border-foreground/15 dark:border-white/15 hover:border-quantum/40 text-xs font-mono text-foreground/80 transition-colors cursor-pointer"
@@ -782,10 +1406,56 @@ export function AccountClient() {
               </Link>
             </div>
 
-            <PromoCodeRedeemCard returnPath="/account" />
+            <PromoCodeRedeemCard
+              returnPath="/account"
+              onSuccess={() => {
+                void getMyRedemptions().then(setRedemptions);
+              }}
+            />
+
+            {/* Redemption History */}
+            <div className="pt-2 space-y-3">
+              <h3 className="text-sm font-semibold text-foreground flex items-center gap-2 font-sans">
+                <History size={14} className="text-solar-300" />
+                Promotion Redemption History
+              </h3>
+              {redemptionsLoading ? (
+                <div className="text-xs font-mono text-foreground/45">
+                  Loading redemptions…
+                </div>
+              ) : redemptions.length === 0 ? (
+                <p className="text-xs font-mono text-foreground/45">
+                  No promotion codes redeemed yet.
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {redemptions.map((item) => (
+                    <div
+                      key={item.id}
+                      className="rounded-xl border border-foreground/10 dark:border-white/10 px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                    >
+                      <div>
+                        <div className="font-medium text-foreground">
+                          {item.description || "Observatory Pro Promotion"}
+                        </div>
+                        <div className="text-[11px] font-mono text-foreground/50">
+                          Redeemed {new Date(item.redeemed_at).toLocaleString()}
+                        </div>
+                      </div>
+                      <span className="text-[11px] font-mono text-solar-300">
+                        {item.granted_expires_at
+                          ? `Expires ${new Date(item.granted_expires_at).toLocaleDateString()}`
+                          : "Lifetime Pro"}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         )}
 
+        {/* 4. SECURITY & ACTIVITY TAB */}
         {activeTab === "security" && (
           <div className="space-y-6">
             {/* Security summary */}
@@ -796,8 +1466,50 @@ export function AccountClient() {
                   Privacy &amp; Data Protection Active
                 </div>
                 <p>
-                  Your email, password hash, and profile row are protected by PostgreSQL Row-Level Security (RLS) and PKCE session tokens. Account tier fields (<code className="font-mono">plan</code>, <code className="font-mono">role</code>) are locked at the database trigger layer so no browser request can tamper with them.
+                  Your email, password hash, and profile row are protected by PostgreSQL Row-Level Security (RLS) and PKCE session tokens. Account tier fields (<code className="font-mono">plan</code>, <code className="font-mono">plan_source</code>, <code className="font-mono">role</code>) are locked by a <code className="font-mono">SECURITY INVOKER</code> database trigger.
                 </p>
+              </div>
+            </div>
+
+            {/* Session Controls & Data Export */}
+            <div className="glass-card border border-foreground/10 dark:border-white/12 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <h2 className="text-lg font-serif font-bold text-foreground">
+                  Sessions &amp; Personal Data
+                </h2>
+                <p className="text-xs text-foreground/55">
+                  Revoke sessions across every browser/device or download a JSON copy of your profile &amp; activity.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    void handleExportAccountData();
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl glass border border-foreground/15 dark:border-white/15 hover:border-quantum/45 text-xs font-mono text-foreground/85 cursor-pointer"
+                >
+                  <Download size={13} />
+                  Export JSON
+                </button>
+                <button
+                  type="button"
+                  disabled={signingOutAll}
+                  onClick={async () => {
+                    setSigningOutAll(true);
+                    const res = await signOutAllDevices();
+                    setSigningOutAll(false);
+                    if (res.ok) router.push("/login");
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-crimson/35 bg-crimson/10 hover:bg-crimson/20 text-xs font-mono text-crimson cursor-pointer"
+                >
+                  {signingOutAll ? (
+                    <Loader2 size={13} className="animate-spin" />
+                  ) : (
+                    <LogOut size={13} />
+                  )}
+                  Sign Out All Devices
+                </button>
               </div>
             </div>
 
@@ -836,7 +1548,10 @@ export function AccountClient() {
                 </div>
                 <button
                   type="submit"
-                  disabled={emailSaving || newEmail.trim().toLowerCase() === (user.email ?? "").toLowerCase()}
+                  disabled={
+                    emailSaving ||
+                    newEmail.trim().toLowerCase() === (user.email ?? "").toLowerCase()
+                  }
                   className="px-5 py-2.5 rounded-xl bg-quantum/18 hover:bg-quantum/28 disabled:opacity-50 border border-quantum/40 text-xs font-mono text-quantum transition-colors cursor-pointer disabled:cursor-not-allowed"
                 >
                   {emailSaving ? "Sending…" : "Update Email"}
@@ -936,9 +1651,62 @@ export function AccountClient() {
                 </button>
               </form>
             </div>
+
+            {/* Recent Account Activity */}
+            <div className="glass-card border border-foreground/10 dark:border-white/12 p-6 space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-lg font-serif font-bold text-foreground flex items-center gap-2">
+                  <Activity size={16} className="text-quantum" />
+                  Recent Account Activity
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActivityLoading(true);
+                    void getMyActivity(20).then((rows) => {
+                      setActivityLogs(rows);
+                      setActivityLoading(false);
+                    });
+                  }}
+                  className="text-xs font-mono text-quantum hover:underline cursor-pointer"
+                >
+                  Refresh
+                </button>
+              </div>
+
+              {activityLoading ? (
+                <div className="text-xs font-mono text-foreground/45">
+                  Loading activity…
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <p className="text-xs font-mono text-foreground/45">
+                  No activity events recorded yet (activity logging begins after applying the latest schema.sql).
+                </p>
+              ) : (
+                <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                  {activityLogs.map((evt) => (
+                    <div
+                      key={evt.id}
+                      className="rounded-xl border border-foreground/10 dark:border-white/10 px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-foreground/90 truncate">{evt.summary}</div>
+                        <div className="text-[10px] font-mono text-foreground/45 uppercase">
+                          {evt.event_type}
+                        </div>
+                      </div>
+                      <span className="text-[11px] font-mono text-foreground/45 flex-shrink-0">
+                        {new Date(evt.created_at).toLocaleString()}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         )}
 
+        {/* 5. DANGER ZONE TAB */}
         {activeTab === "danger" && (
           <div className="glass-card border border-crimson/35 bg-crimson/[0.04] p-6 sm:p-8 space-y-5">
             <div className="flex items-start gap-3">
@@ -950,7 +1718,7 @@ export function AccountClient() {
                   Delete Account Permanently
                 </h2>
                 <p className="text-xs text-foreground/65 mt-1 leading-relaxed">
-                  This permanently deletes your authentication record, email, customisable username, and profile from the database. This action cannot be undone.
+                  This permanently deletes your authentication record, email, customisable username, activity history, and profile from the database. This action cannot be undone.
                 </p>
               </div>
             </div>

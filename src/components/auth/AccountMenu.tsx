@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "./AuthProvider";
 import { TierBadge } from "./TierBadge";
+import { UserAvatar } from "./UserAvatar";
 
 export function AccountMenu() {
   const { user, profile, effectivePlan, loading, signOut } = useAuth();
@@ -61,7 +62,6 @@ export function AccountMenu() {
   const handleLabel = profile?.username
     ? `@${profile.username}`
     : (user.email?.split("@")[0] ?? "Account");
-  const initial = (profile?.username?.[0] ?? user.email?.[0] ?? "U").toUpperCase();
 
   return (
     <div ref={containerRef} className="relative hidden sm:block">
@@ -72,15 +72,14 @@ export function AccountMenu() {
         aria-expanded={open}
         className="h-10 pl-1.5 pr-2.5 rounded-full glass border border-foreground/10 dark:border-white/15 hover:border-quantum/45 flex items-center gap-2 transition-all cursor-pointer"
       >
-        <span
-          className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-mono font-bold ${
-            effectivePlan === "pro"
-              ? "bg-solar-400/20 text-solar-300 border border-solar-300/40"
-              : "bg-quantum/15 text-quantum border border-quantum/30"
-          }`}
-        >
-          {initial}
-        </span>
+        <UserAvatar
+          username={profile?.username}
+          email={user.email}
+          preset={profile?.avatar_preset}
+          emoji={profile?.avatar_emoji}
+          tier={effectivePlan}
+          size="xs"
+        />
         <span className="max-w-[110px] truncate text-xs font-mono text-foreground/85">
           {handleLabel}
         </span>
@@ -110,16 +109,33 @@ export function AccountMenu() {
             className="absolute right-0 top-full pt-2 w-64 z-50"
           >
             <div className="relative overflow-hidden glass-card border border-quantum/25 dark:border-nebula/30 p-3 shadow-[0_18px_50px_rgba(2,4,18,0.45)] space-y-2.5">
-              <div className="px-1.5 py-1 space-y-1">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-semibold text-foreground truncate">
-                    {profile?.display_name || handleLabel}
-                  </span>
-                  <TierBadge tier={effectivePlan} />
+              <div className="px-1.5 py-1 space-y-1.5">
+                <div className="flex items-center gap-2.5">
+                  <UserAvatar
+                    username={profile?.username}
+                    email={user.email}
+                    preset={profile?.avatar_preset}
+                    emoji={profile?.avatar_emoji}
+                    tier={effectivePlan}
+                    size="sm"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-semibold text-foreground truncate">
+                        {profile?.display_name || handleLabel}
+                      </span>
+                      <TierBadge tier={effectivePlan} />
+                    </div>
+                    <div className="text-[11px] font-mono text-quantum truncate">
+                      {handleLabel}
+                    </div>
+                  </div>
                 </div>
-                <div className="text-[11px] font-mono text-quantum truncate">
-                  {handleLabel}
-                </div>
+                {profile?.title_badge && (
+                  <div className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-foreground/[0.04] dark:bg-white/[0.04] border border-foreground/10 dark:border-white/10 text-foreground/65 w-fit max-w-full truncate">
+                    {profile.title_badge}
+                  </div>
+                )}
                 <div className="flex items-center gap-1.5 text-[11px] text-foreground/50 truncate">
                   <ShieldCheck size={11} className="text-olive-400 flex-shrink-0" />
                   <span className="truncate">{user.email}</span>
@@ -201,12 +217,22 @@ export function MobileAccountSection({ onNavigate }: { onNavigate: () => void })
 
   return (
     <div className="mt-2 pt-3 border-t border-foreground/10 dark:border-white/10 px-1 space-y-2">
-      <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-foreground/[0.03] dark:bg-white/[0.03] border border-foreground/10 dark:border-white/10">
-        <div className="min-w-0">
-          <div className="text-xs font-mono text-quantum truncate">
-            @{profile?.username ?? "explorer"}
+      <div className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl bg-foreground/[0.03] dark:bg-white/[0.03] border border-foreground/10 dark:border-white/10">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <UserAvatar
+            username={profile?.username}
+            email={user.email}
+            preset={profile?.avatar_preset}
+            emoji={profile?.avatar_emoji}
+            tier={effectivePlan}
+            size="sm"
+          />
+          <div className="min-w-0">
+            <div className="text-xs font-mono text-quantum truncate">
+              @{profile?.username ?? "explorer"}
+            </div>
+            <div className="text-[11px] text-foreground/50 truncate">{user.email}</div>
           </div>
-          <div className="text-[11px] text-foreground/50 truncate">{user.email}</div>
         </div>
         <TierBadge tier={effectivePlan} />
       </div>

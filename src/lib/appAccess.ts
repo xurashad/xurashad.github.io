@@ -1,16 +1,72 @@
 export type AccountTier = "free" | "pro";
 export type AccountRole = "user" | "admin";
 
+export type AvatarPreset =
+  | "nebula"
+  | "quantum"
+  | "solar"
+  | "lunar"
+  | "aurora"
+  | "emerald"
+  | "crimson"
+  | "obsidian";
+
+export type AccentColor =
+  | "quantum"
+  | "nebula"
+  | "solar"
+  | "olive"
+  | "crimson"
+  | "aurora";
+
+export type PlanSource =
+  | "default"
+  | "promo_code"
+  | "owner_grant"
+  | "subscription";
+
+export interface UserPreferences {
+  defaultAppsView?: "grid" | "list";
+  compactCards?: boolean;
+  preferredTheme?: "dark" | "light";
+}
+
+export interface PromoRedemptionRecord {
+  id: string;
+  redeemed_at: string;
+  granted_expires_at: string | null;
+  duration_days: number | null;
+  description: string | null;
+}
+
+export interface AccountActivityItem {
+  id: number;
+  event_type: string;
+  summary: string;
+  metadata?: Record<string, unknown>;
+  created_at: string;
+}
+
 export interface UserProfile {
   id: string;
   username: string;
   display_name: string | null;
   bio: string | null;
+  avatar_preset?: AvatarPreset | null;
+  avatar_emoji?: string | null;
+  accent_color?: AccentColor | null;
+  title_badge?: string | null;
+  affiliation?: string | null;
+  website_url?: string | null;
+  preferences?: UserPreferences | null;
+  favorite_apps?: string[] | null;
   plan: AccountTier;
   plan_expires_at: string | null;
+  plan_source?: PlanSource | null;
   role: AccountRole;
   created_at: string;
   updated_at: string;
+  last_seen_at?: string | null;
   effective_plan?: AccountTier;
 }
 
@@ -19,7 +75,145 @@ export interface AppEntitlement {
   title: string;
   requiredPlan: AccountTier;
   proPitch?: string | null;
+  minAccountRequired?: boolean;
 }
+
+export const AVATAR_PRESETS: Record<
+  AvatarPreset,
+  { label: string; gradient: string; border: string; text: string }
+> = {
+  nebula: {
+    label: "Nebula",
+    gradient: "from-nebula-500/35 via-aurora-500/30 to-fluor-orchid/25",
+    border: "border-nebula-400/50",
+    text: "text-nebula-200",
+  },
+  quantum: {
+    label: "Quantum",
+    gradient: "from-quantum/35 via-sky-500/25 to-aurora-500/25",
+    border: "border-quantum/50",
+    text: "text-quantum",
+  },
+  solar: {
+    label: "Solar",
+    gradient: "from-solar-400/35 via-amber-500/25 to-orange-500/20",
+    border: "border-solar-300/55",
+    text: "text-solar-300",
+  },
+  lunar: {
+    label: "Lunar",
+    gradient: "from-lunar-200/30 via-slate-400/20 to-indigo-400/25",
+    border: "border-lunar-300/50",
+    text: "text-lunar-200",
+  },
+  aurora: {
+    label: "Aurora",
+    gradient: "from-aurora-500/35 via-cyan-400/25 to-emerald-400/20",
+    border: "border-aurora-400/50",
+    text: "text-aurora-200",
+  },
+  emerald: {
+    label: "Olive",
+    gradient: "from-olive-500/35 via-emerald-500/25 to-teal-400/20",
+    border: "border-olive-400/50",
+    text: "text-olive-300",
+  },
+  crimson: {
+    label: "Crimson",
+    gradient: "from-crimson/35 via-rose-500/25 to-nebula-500/20",
+    border: "border-crimson/50",
+    text: "text-rose-200",
+  },
+  obsidian: {
+    label: "Obsidian",
+    gradient: "from-slate-700/60 via-zinc-800/55 to-indigo-950/60",
+    border: "border-white/25",
+    text: "text-foreground",
+  },
+};
+
+export const ACCENT_COLOR_OPTIONS: Record<
+  AccentColor,
+  {
+    label: string;
+    swatch: string;
+    ring: string;
+    text: string;
+    badge: string;
+    glow: string;
+  }
+> = {
+  quantum: {
+    label: "Quantum Cyan",
+    swatch: "bg-quantum",
+    ring: "border-quantum/45",
+    text: "text-quantum",
+    badge: "bg-quantum/12 text-quantum border-quantum/30",
+    glow: "shadow-[0_0_32px_rgba(0,195,245,0.14)]",
+  },
+  nebula: {
+    label: "Nebula Violet",
+    swatch: "bg-nebula-400",
+    ring: "border-nebula-400/45",
+    text: "text-nebula-300",
+    badge: "bg-nebula-400/12 text-nebula-300 border-nebula-400/30",
+    glow: "shadow-[0_0_32px_rgba(147,51,234,0.16)]",
+  },
+  solar: {
+    label: "Solar Gold",
+    swatch: "bg-solar-400",
+    ring: "border-solar-300/45",
+    text: "text-solar-300",
+    badge: "bg-solar-400/12 text-solar-300 border-solar-300/30",
+    glow: "shadow-[0_0_32px_rgba(251,191,36,0.16)]",
+  },
+  olive: {
+    label: "Olive Emerald",
+    swatch: "bg-olive-400",
+    ring: "border-olive-400/45",
+    text: "text-olive-400",
+    badge: "bg-olive-400/12 text-olive-400 border-olive-400/30",
+    glow: "shadow-[0_0_32px_rgba(107,143,39,0.16)]",
+  },
+  crimson: {
+    label: "Crimson Rose",
+    swatch: "bg-crimson",
+    ring: "border-crimson/45",
+    text: "text-crimson",
+    badge: "bg-crimson/12 text-crimson border-crimson/30",
+    glow: "shadow-[0_0_32px_rgba(220,20,60,0.16)]",
+  },
+  aurora: {
+    label: "Aurora Indigo",
+    swatch: "bg-aurora-400",
+    ring: "border-aurora-400/45",
+    text: "text-aurora-300",
+    badge: "bg-aurora-400/12 text-aurora-300 border-aurora-400/30",
+    glow: "shadow-[0_0_32px_rgba(99,102,241,0.16)]",
+  },
+};
+
+export const COSMIC_EMOJIS: string[] = [
+  "⚛️",
+  "🌌",
+  "🔭",
+  "🦊",
+  "✨",
+  "🪐",
+  "⚡",
+  "🧬",
+  "📐",
+  "🌙",
+  "☀️",
+  "💎",
+];
+
+export const PLAN_SOURCE_LABELS: Record<PlanSource, string> = {
+  default: "Standard Free",
+  promo_code: "Promotion Code",
+  owner_grant: "Owner Grant",
+  subscription: "Subscription",
+};
 
 /**
  * Default client-side app entitlements matching all 24 app routes under `src/app/apps/*`.

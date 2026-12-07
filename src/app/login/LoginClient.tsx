@@ -14,12 +14,15 @@ import {
   Lock,
   LogIn,
   Mail,
+  RefreshCw,
   ShieldCheck,
+  Sparkles,
   UserPlus,
 } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { SupabaseSetupNotice } from "@/components/auth/SupabaseSetupNotice";
 import { TierBadge } from "@/components/auth/TierBadge";
+import { UserAvatar } from "@/components/auth/UserAvatar";
 import { sanitizeNextPath } from "@/lib/authValidation";
 
 export function LoginClient() {
@@ -34,15 +37,20 @@ export function LoginClient() {
     loading: authLoading,
     isConfigured,
     signIn,
+    signInWithMagicLink,
+    resendVerificationEmail,
     signOut,
     requestPasswordReset,
   } = useAuth();
 
+  const [authMode, setAuthMode] = useState<"password" | "magic">("password");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [statusNotice, setStatusNotice] = useState<string | null>(null);
+  const [showResendVerification, setShowResendVerification] = useState(false);
 
   const [forgotMode, setForgotMode] = useState(false);
   const [resetEmail, setResetEmail] = useState("");
@@ -51,14 +59,49 @@ export function LoginClient() {
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    setStatusNotice(null);
+    setShowResendVerification(false);
     setSubmitting(true);
     try {
+      if (authMode === "magic") {
+        const res = await signInWithMagicLink(email, nextPath);
+        if (!res.ok) {
+          setError(res.error ?? "Unable to send magic link.");
+          return;
+        }
+        setStatusNotice(
+          "Magic sign-in link sent! Check your inbox and open the link on this device.",
+        );
+        return;
+      }
+
       const res = await signIn({ email, password });
       if (!res.ok) {
-        setError(res.error ?? "Unable to sign in.");
+        const msg = res.error ?? "Unable to sign in.";
+        setError(msg);
+        if (msg.toLowerCase().includes("verify your email")) {
+          setShowResendVerification(true);
+        }
         return;
       }
       router.push(nextPath);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    setError(null);
+    setStatusNotice(null);
+    setSubmitting(true);
+    try {
+      const res = await resendVerificationEmail(email);
+      if (!res.ok) {
+        setError(res.error ?? "Could not resend confirmation email.");
+        return;
+      }
+      setShowResendVerification(false);
+      setStatusNotice("Verification email re-sent. Please check your inbox.");
     } finally {
       setSubmitting(false);
     }
@@ -111,8 +154,15 @@ export function LoginClient() {
 
         {!authLoading && user ? (
           <div className="glass-card border border-quantum/25 p-6 space-y-5 text-center">
-            <div className="mx-auto w-12 h-12 rounded-2xl bg-quantum/15 border border-quantum/35 flex items-center justify-center text-quantum">
-              <ShieldCheck size={22} />
+            <div className="flex justify-center">
+              <UserAvatar
+                username={profile?.username}
+                email={user.email}
+                preset={profile?.avatar_preset}
+                emoji={profile?.avatar_emoji}
+                tier={effectivePlan}
+                size="md"
+              />
             </div>
             <div className="space-y-1.5">
               <div className="flex items-center justify-center gap-2">
@@ -147,19 +197,30 @@ export function LoginClient() {
             {error && (
               <div
                 role="alert"
-                className="rounded-xl border border-crimson/40 bg-crimson/10 px-4 py-3 text-xs text-crimson leading-relaxed"
+                className="rounded-xl border border-crimson/40 bg-crimson/10 px-4 py-3 text-xs text-crimson leading-relaxed space-y-2"
               >
-                {error}
+                <p>{error}</p>
+                {showResendVerification && email && (
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={handleResendVerification}
+                    className="inline-flex items-center gap-1.5 font-mono text-quantum hover:underline cursor-pointer"
+                  >
+                    <RefreshCw size={12} />
+                    Resend verification email
+                  </button>
+                )}
               </div>
             )}
 
-            {resetSent && (
+            {(resetSent || statusNotice) && (
               <div
                 role="status"
                 className="rounded-xl border border-olive/40 bg-olive/10 px-4 py-3 text-xs text-olive-300 flex items-start gap-2.5 leading-relaxed"
               >
                 <CheckCircle2 size={15} className="mt-0.5 flex-shrink-0" />
-                <span>{resetSent}</span>
+                <span>{resetSent || statusNotice}</span>
               </div>
             )}
 
@@ -217,6 +278,42 @@ export function LoginClient() {
               </form>
             ) : (
               <form onSubmit={handleLogin} className="space-y-4">
+                {/* Mode toggle: Password vs Passwordless Magic Link */}
+                <div className="grid grid-cols-2 gap-1 p-1 rounded-xl glass border border-foreground/10 dark:border-white/10">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthMode("password");
+                      setError(null);
+                      setStatusNotice(null);
+                    }}
+                    className={`flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-mono transition-colors cursor-pointer ${
+                      authMode === "password"
+                        ? "bg-quantum/18 text-quantum"
+                        : "text-foreground/55 hover:text-foreground"
+                    }`}
+                  >
+                    <Lock size={12} />
+                    Password
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthMode("magic");
+                      setError(null);
+                      setStatusNotice(null);
+                    }}
+                    className={`flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-mono transition-colors cursor-pointer ${
+                      authMode === "magic"
+                        ? "bg-quantum/18 text-quantum"
+                        : "text-foreground/55 hover:text-foreground"
+                    }`}
+                  >
+                    <Sparkles size={12} />
+                    Magic Link
+                  </button>
+                </div>
+
                 <div>
                   <label
                     htmlFor="login-email"
@@ -242,51 +339,58 @@ export function LoginClient() {
                   </div>
                 </div>
 
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <label
-                      htmlFor="login-password"
-                      className="block text-xs font-mono text-foreground/50 uppercase tracking-wider"
-                    >
-                      Password
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setForgotMode(true);
-                        setResetEmail(email);
-                        setError(null);
-                      }}
-                      className="text-[11px] font-mono text-quantum/80 hover:text-quantum transition-colors cursor-pointer"
-                    >
-                      Forgot password?
-                    </button>
+                {authMode === "password" ? (
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <label
+                        htmlFor="login-password"
+                        className="block text-xs font-mono text-foreground/50 uppercase tracking-wider"
+                      >
+                        Password
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setForgotMode(true);
+                          setResetEmail(email);
+                          setError(null);
+                          setStatusNotice(null);
+                        }}
+                        className="text-[11px] font-mono text-quantum/80 hover:text-quantum transition-colors cursor-pointer"
+                      >
+                        Forgot password?
+                      </button>
+                    </div>
+                    <div className="relative">
+                      <Lock
+                        size={15}
+                        className="absolute left-3.5 top-1/2 -translate-y-1/2 text-foreground/35"
+                      />
+                      <input
+                        id="login-password"
+                        type={showPassword ? "text" : "password"}
+                        autoComplete="current-password"
+                        required
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="••••••••••••"
+                        className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-quantum/60 transition-colors"
+                      />
+                      <button
+                        type="button"
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        onClick={() => setShowPassword((v) => !v)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-foreground/40 hover:text-foreground cursor-pointer"
+                      >
+                        {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                      </button>
+                    </div>
                   </div>
-                  <div className="relative">
-                    <Lock
-                      size={15}
-                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-foreground/35"
-                    />
-                    <input
-                      id="login-password"
-                      type={showPassword ? "text" : "password"}
-                      autoComplete="current-password"
-                      required
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="••••••••••••"
-                      className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-quantum/60 transition-colors"
-                    />
-                    <button
-                      type="button"
-                      aria-label={showPassword ? "Hide password" : "Show password"}
-                      onClick={() => setShowPassword((v) => !v)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-foreground/40 hover:text-foreground cursor-pointer"
-                    >
-                      {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-                    </button>
-                  </div>
-                </div>
+                ) : (
+                  <p className="text-xs text-foreground/60 leading-relaxed">
+                    We will email you a one-click sign-in link — no password typing required.
+                  </p>
+                )}
 
                 <button
                   type="submit"
@@ -295,10 +399,12 @@ export function LoginClient() {
                 >
                   {submitting ? (
                     <Loader2 size={15} className="animate-spin" />
+                  ) : authMode === "magic" ? (
+                    <Sparkles size={15} />
                   ) : (
                     <LogIn size={15} />
                   )}
-                  Sign In
+                  {authMode === "magic" ? "Send Magic Sign-In Link" : "Sign In"}
                 </button>
               </form>
             )}

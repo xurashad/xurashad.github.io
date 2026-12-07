@@ -54,6 +54,63 @@ create table if not exists public.profiles (
 create unique index if not exists profiles_username_lower_uidx
   on public.profiles (lower(username));
 
+-- Idempotent profile enhancements (safe for existing Supabase deployments)
+alter table public.profiles add column if not exists avatar_preset text not null default 'nebula';
+alter table public.profiles add column if not exists avatar_emoji text;
+alter table public.profiles add column if not exists accent_color text not null default 'quantum';
+alter table public.profiles add column if not exists title_badge text;
+alter table public.profiles add column if not exists affiliation text;
+alter table public.profiles add column if not exists website_url text;
+alter table public.profiles add column if not exists preferences jsonb not null default '{}'::jsonb;
+alter table public.profiles add column if not exists favorite_apps text[] not null default '{}';
+alter table public.profiles add column if not exists plan_source text not null default 'default';
+alter table public.profiles add column if not exists plan_notes text;
+alter table public.profiles add column if not exists last_seen_at timestamptz;
+
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'profiles_avatar_preset_chk') then
+    alter table public.profiles add constraint profiles_avatar_preset_chk
+      check (avatar_preset in ('nebula', 'quantum', 'solar', 'lunar', 'aurora', 'emerald', 'crimson', 'obsidian'));
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'profiles_avatar_emoji_len_chk') then
+    alter table public.profiles add constraint profiles_avatar_emoji_len_chk
+      check (avatar_emoji is null or char_length(avatar_emoji) <= 8);
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'profiles_accent_color_chk') then
+    alter table public.profiles add constraint profiles_accent_color_chk
+      check (accent_color in ('quantum', 'nebula', 'solar', 'olive', 'crimson', 'aurora'));
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'profiles_title_badge_len_chk') then
+    alter table public.profiles add constraint profiles_title_badge_len_chk
+      check (title_badge is null or char_length(title_badge) <= 40);
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'profiles_affiliation_len_chk') then
+    alter table public.profiles add constraint profiles_affiliation_len_chk
+      check (affiliation is null or char_length(affiliation) <= 80);
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'profiles_website_url_chk') then
+    alter table public.profiles add constraint profiles_website_url_chk
+      check (website_url is null or (char_length(website_url) <= 200 and website_url ~* '^https?://'));
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'profiles_preferences_obj_chk') then
+    alter table public.profiles add constraint profiles_preferences_obj_chk
+      check (jsonb_typeof(preferences) = 'object');
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'profiles_favorite_apps_len_chk') then
+    alter table public.profiles add constraint profiles_favorite_apps_len_chk
+      check (coalesce(array_length(favorite_apps, 1), 0) <= 24);
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'profiles_plan_source_chk') then
+    alter table public.profiles add constraint profiles_plan_source_chk
+      check (plan_source in ('default', 'promo_code', 'owner_grant', 'subscription'));
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'profiles_plan_notes_len_chk') then
+    alter table public.profiles add constraint profiles_plan_notes_len_chk
+      check (plan_notes is null or char_length(plan_notes) <= 200);
+  end if;
+end $$;
+
 -- Strict Row-Level Security (users can only read & update their own profile)
 alter table public.profiles enable row level security;
 alter table public.profiles force row level security;
@@ -90,8 +147,11 @@ begin
     if new.id is distinct from old.id
        or new.plan is distinct from old.plan
        or new.plan_expires_at is distinct from old.plan_expires_at
+       or new.plan_source is distinct from old.plan_source
+       or new.plan_notes is distinct from old.plan_notes
        or new.role is distinct from old.role
-       or new.created_at is distinct from old.created_at then
+       or new.created_at is distinct from old.created_at
+       or new.last_seen_at is distinct from old.last_seen_at then
       raise exception 'Insufficient privileges to modify protected account fields';
     end if;
   end if;
@@ -102,6 +162,18 @@ begin
   end if;
   if new.bio is not null then
     new.bio := nullif(trim(new.bio), '');
+  end if;
+  if new.title_badge is not null then
+    new.title_badge := nullif(trim(new.title_badge), '');
+  end if;
+  if new.affiliation is not null then
+    new.affiliation := nullif(trim(new.affiliation), '');
+  end if;
+  if new.website_url is not null then
+    new.website_url := nullif(trim(new.website_url), '');
+  end if;
+  if new.avatar_emoji is not null then
+    new.avatar_emoji := nullif(trim(new.avatar_emoji), '');
   end if;
   new.updated_at := now();
   return new;
@@ -114,7 +186,82 @@ create trigger trg_guard_profile_sensitive_columns
   for each row
   execute function public.guard_profile_sensitive_columns();
 
--- 4. Auto-Create Profile When New Auth User Signs Up -------------------------
+-- 4. Auto-Create Profile & Activity Audit When New Auth User Signs Up -------
+create table if not exists public.account_activity_logs (
+  id bigserial primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  event_type text not null,
+  summary text not null,
+  metadata jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists account_activity_user_time_idx
+  on public.account_activity_logs (user_id, created_at desc);
+
+alter table public.account_activity_logs enable row level security;
+alter table public.account_activity_logs force row level security;
+
+drop policy if exists "activity_select_own" on public.account_activity_logs;
+create policy "activity_select_own"
+  on public.account_activity_logs
+  for select
+  to authenticated
+  using (auth.uid() = user_id);
+
+create or replace function public.log_profile_audit_changes()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new.username is distinct from old.username then
+    insert into public.account_activity_logs (user_id, event_type, summary, metadata)
+    values (
+      new.id,
+      'username_changed',
+      'Updated username to @' || new.username,
+      jsonb_build_object('previous', old.username, 'current', new.username)
+    );
+  end if;
+
+  if new.plan is distinct from old.plan or new.plan_expires_at is distinct from old.plan_expires_at then
+    insert into public.account_activity_logs (user_id, event_type, summary, metadata)
+    values (
+      new.id,
+      'plan_changed',
+      case when new.plan = 'pro' then 'Account upgraded to Observatory Pro' else 'Account changed to Free tier' end,
+      jsonb_build_object(
+        'plan', new.plan,
+        'plan_source', new.plan_source,
+        'plan_expires_at', new.plan_expires_at
+      )
+    );
+  end if;
+
+  if new.avatar_preset is distinct from old.avatar_preset
+     or new.accent_color is distinct from old.accent_color
+     or new.avatar_emoji is distinct from old.avatar_emoji then
+    insert into public.account_activity_logs (user_id, event_type, summary, metadata)
+    values (
+      new.id,
+      'appearance_updated',
+      'Customised avatar or accent appearance',
+      jsonb_build_object('avatar_preset', new.avatar_preset, 'accent_color', new.accent_color)
+    );
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_log_profile_audit_changes on public.profiles;
+create trigger trg_log_profile_audit_changes
+  after update on public.profiles
+  for each row
+  execute function public.log_profile_audit_changes();
+
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
@@ -124,11 +271,17 @@ as $$
 declare
   v_candidate text;
   v_display text;
+  v_preset text;
   v_fallback text;
   v_valid boolean := false;
+  v_final_username text;
 begin
   v_candidate := trim(coalesce(new.raw_user_meta_data->>'username', ''));
   v_display := nullif(left(trim(coalesce(new.raw_user_meta_data->>'display_name', '')), 60), '');
+  v_preset := lower(trim(coalesce(new.raw_user_meta_data->>'avatar_preset', 'nebula')));
+  if v_preset not in ('nebula', 'quantum', 'solar', 'lunar', 'aurora', 'emerald', 'crimson', 'obsidian') then
+    v_preset := 'nebula';
+  end if;
   v_fallback := 'explorer_' || substr(replace(new.id::text, '-', ''), 1, 10);
 
   if v_candidate ~ '^[a-zA-Z0-9][a-zA-Z0-9_.-]{1,22}[a-zA-Z0-9]$'
@@ -146,13 +299,24 @@ begin
     end if;
   end if;
 
-  insert into public.profiles (id, username, display_name)
+  v_final_username := case when v_valid then v_candidate else v_fallback end;
+
+  insert into public.profiles (id, username, display_name, avatar_preset)
   values (
     new.id,
-    case when v_valid then v_candidate else v_fallback end,
-    v_display
+    v_final_username,
+    v_display,
+    v_preset
   )
   on conflict (id) do nothing;
+
+  insert into public.account_activity_logs (user_id, event_type, summary, metadata)
+  values (
+    new.id,
+    'account_created',
+    'Account registered as @' || v_final_username,
+    jsonb_build_object('plan', 'free')
+  );
 
   return new;
 end;
@@ -230,8 +394,15 @@ create table if not exists public.app_entitlements (
   title text not null,
   required_plan public.account_tier not null default 'free',
   pro_pitch text,
+  category text,
+  is_featured boolean not null default false,
+  min_account_required boolean not null default false,
   updated_at timestamptz not null default now()
 );
+
+alter table public.app_entitlements add column if not exists category text;
+alter table public.app_entitlements add column if not exists is_featured boolean not null default false;
+alter table public.app_entitlements add column if not exists min_account_required boolean not null default false;
 
 alter table public.app_entitlements enable row level security;
 alter table public.app_entitlements force row level security;
@@ -290,6 +461,39 @@ insert into public.app_entitlements (slug, title, required_plan, pro_pitch) valu
   ('website-builder', 'Website Builder Pro', 'free', 'Visual web studio with responsive previews & ZIP export.'),
   ('wetex', 'WeTeX — Online LaTeX Studio', 'free', 'Real TeX Live PDF compiler, BibTeX, TikZ & SyncTeX.')
 on conflict (slug) do nothing;
+
+-- Backfill metadata on existing app_entitlements rows without touching required_plan
+update public.app_entitlements as e
+set category = v.category,
+    is_featured = v.is_featured
+from (values
+  ('2048', 'Games', true),
+  ('ai-chatbot', 'AI', true),
+  ('base64', 'Utilities', false),
+  ('celestia', 'External', false),
+  ('chess', 'Games', true),
+  ('earth-explorer', 'Scientific', true),
+  ('feynman-diagram', 'Scientific', true),
+  ('font-generator', 'Utilities', false),
+  ('fractal-explorer', 'Scientific', true),
+  ('graphing-calculator', 'Utilities', false),
+  ('hisab-jummal', 'Utilities', false),
+  ('image-editor', 'Professional', true),
+  ('imgen', 'AI', true),
+  ('markdown-studio', 'Professional', true),
+  ('particle-physics', 'Scientific', true),
+  ('pdf-tools', 'Utilities', false),
+  ('periodic-table', 'Scientific', true),
+  ('plagiarism', 'Utilities', false),
+  ('qr-generator', 'Utilities', false),
+  ('sequences', 'Generators', true),
+  ('stellarium', 'External', false),
+  ('unicode', 'Utilities', false),
+  ('website-builder', 'Professional', true),
+  ('wetex', 'Professional', true)
+) as v(slug, category, is_featured)
+where e.slug = v.slug
+  and e.category is null;
 
 -- 8. Promotion Codes & Redemptions (Private, Atomic & Rate-Limited) ---------
 create table if not exists public.promo_codes (
@@ -466,9 +670,25 @@ begin
 
   update public.profiles
   set plan = 'pro',
-      plan_expires_at = v_new_expires_at
+      plan_expires_at = v_new_expires_at,
+      plan_source = 'promo_code'
   where id = v_uid
   returning * into v_profile;
+
+  insert into public.account_activity_logs (user_id, event_type, summary, metadata)
+  values (
+    v_uid,
+    'promo_redeemed',
+    case
+      when v_new_expires_at is null then 'Redeemed promotion code for Lifetime Pro'
+      else 'Redeemed promotion code for +' || v_promo.duration_days || ' days of Pro'
+    end,
+    jsonb_build_object(
+      'duration_days', v_promo.duration_days,
+      'granted_expires_at', v_new_expires_at,
+      'description', v_promo.description
+    )
+  );
 
   return jsonb_build_object(
     'plan', 'pro',
@@ -481,11 +701,21 @@ begin
       'username', v_profile.username,
       'display_name', v_profile.display_name,
       'bio', v_profile.bio,
+      'avatar_preset', v_profile.avatar_preset,
+      'avatar_emoji', v_profile.avatar_emoji,
+      'accent_color', v_profile.accent_color,
+      'title_badge', v_profile.title_badge,
+      'affiliation', v_profile.affiliation,
+      'website_url', v_profile.website_url,
+      'preferences', v_profile.preferences,
+      'favorite_apps', v_profile.favorite_apps,
       'plan', v_profile.plan,
       'plan_expires_at', v_profile.plan_expires_at,
+      'plan_source', v_profile.plan_source,
       'role', v_profile.role,
       'created_at', v_profile.created_at,
       'updated_at', v_profile.updated_at,
+      'last_seen_at', v_profile.last_seen_at,
       'effective_plan', 'pro'
     )
   );
@@ -495,17 +725,18 @@ $$;
 revoke all on function public.redeem_promo_code(text) from public;
 grant execute on function public.redeem_promo_code(text) to authenticated;
 
--- 9. Self-Service Profile Fetch RPC (with Server-Side Effective Plan) --------
+-- 9. Self-Service Profile, Redemptions & Activity RPCs -----------------------
 create or replace function public.get_my_profile()
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, auth
 as $$
 declare
   v_uid uuid := auth.uid();
   v_profile public.profiles%rowtype;
   v_effective_plan public.account_tier;
+  v_fallback_username text;
 begin
   if v_uid is null then
     return null;
@@ -517,7 +748,29 @@ begin
   where id = v_uid;
 
   if not found then
-    return null;
+    -- Auto-heal if auth.users exists without a profiles row
+    v_fallback_username := 'explorer_' || substr(replace(v_uid::text, '-', ''), 1, 10);
+    insert into public.profiles (id, username)
+    select u.id, v_fallback_username
+    from auth.users u
+    where u.id = v_uid
+    on conflict (id) do nothing;
+
+    select *
+    into v_profile
+    from public.profiles
+    where id = v_uid;
+
+    if not found then
+      return null;
+    end if;
+  end if;
+
+  if v_profile.last_seen_at is null or v_profile.last_seen_at < now() - interval '15 minutes' then
+    update public.profiles
+    set last_seen_at = now()
+    where id = v_uid
+    returning * into v_profile;
   end if;
 
   v_effective_plan := case
@@ -532,11 +785,21 @@ begin
     'username', v_profile.username,
     'display_name', v_profile.display_name,
     'bio', v_profile.bio,
+    'avatar_preset', v_profile.avatar_preset,
+    'avatar_emoji', v_profile.avatar_emoji,
+    'accent_color', v_profile.accent_color,
+    'title_badge', v_profile.title_badge,
+    'affiliation', v_profile.affiliation,
+    'website_url', v_profile.website_url,
+    'preferences', v_profile.preferences,
+    'favorite_apps', v_profile.favorite_apps,
     'plan', v_profile.plan,
     'plan_expires_at', v_profile.plan_expires_at,
+    'plan_source', v_profile.plan_source,
     'role', v_profile.role,
     'created_at', v_profile.created_at,
     'updated_at', v_profile.updated_at,
+    'last_seen_at', v_profile.last_seen_at,
     'effective_plan', v_effective_plan,
     'server_now', now()
   );
@@ -546,11 +809,163 @@ $$;
 revoke all on function public.get_my_profile() from public;
 grant execute on function public.get_my_profile() to authenticated;
 
--- 10. Explicit Schema & Table Grants -----------------------------------------
+create or replace function public.get_my_redemptions()
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_rows jsonb;
+begin
+  if v_uid is null then
+    return '[]'::jsonb;
+  end if;
+
+  select coalesce(
+    jsonb_agg(
+      jsonb_build_object(
+        'id', r.id,
+        'redeemed_at', r.redeemed_at,
+        'granted_expires_at', r.granted_expires_at,
+        'duration_days', c.duration_days,
+        'description', c.description
+      )
+      order by r.redeemed_at desc
+    ),
+    '[]'::jsonb
+  )
+  into v_rows
+  from public.promo_code_redemptions r
+  join public.promo_codes c on c.id = r.promo_code_id
+  where r.user_id = v_uid;
+
+  return v_rows;
+end;
+$$;
+
+revoke all on function public.get_my_redemptions() from public;
+grant execute on function public.get_my_redemptions() to authenticated;
+
+create or replace function public.get_my_activity(max_rows integer default 20)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_limit integer := least(greatest(coalesce(max_rows, 20), 1), 50);
+  v_rows jsonb;
+begin
+  if v_uid is null then
+    return '[]'::jsonb;
+  end if;
+
+  select coalesce(
+    jsonb_agg(item order by (item->>'created_at') desc),
+    '[]'::jsonb
+  )
+  into v_rows
+  from (
+    select jsonb_build_object(
+      'id', a.id,
+      'event_type', a.event_type,
+      'summary', a.summary,
+      'metadata', a.metadata,
+      'created_at', a.created_at
+    ) as item
+    from public.account_activity_logs a
+    where a.user_id = v_uid
+    order by a.created_at desc
+    limit v_limit
+  ) sub;
+
+  return v_rows;
+end;
+$$;
+
+revoke all on function public.get_my_activity(integer) from public;
+grant execute on function public.get_my_activity(integer) to authenticated;
+
+-- 10. Private Owner Analytics Schema (Never Exposed via PostgREST) ----------
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+
+create or replace view private.user_directory as
+select
+  p.id,
+  p.username,
+  p.display_name,
+  u.email,
+  (u.email_confirmed_at is not null) as email_confirmed,
+  p.plan,
+  case
+    when p.plan = 'pro' and (p.plan_expires_at is null or p.plan_expires_at > now())
+      then 'pro'::public.account_tier
+    else 'free'::public.account_tier
+  end as effective_plan,
+  p.plan_source,
+  p.plan_expires_at,
+  p.role,
+  p.avatar_preset,
+  p.accent_color,
+  coalesce(array_length(p.favorite_apps, 1), 0) as pinned_apps_count,
+  (select count(*) from public.promo_code_redemptions r where r.user_id = p.id) as redemptions_count,
+  p.last_seen_at,
+  p.created_at
+from public.profiles p
+join auth.users u on u.id = p.id;
+
+create or replace view private.tier_summary as
+select
+  count(*) as total_users,
+  count(*) filter (where u.email_confirmed_at is not null) as verified_users,
+  count(*) filter (
+    where p.plan = 'pro' and (p.plan_expires_at is null or p.plan_expires_at > now())
+  ) as active_pro_users,
+  count(*) filter (
+    where p.plan = 'free' or (p.plan_expires_at is not null and p.plan_expires_at <= now())
+  ) as free_users,
+  (select count(*) from public.promo_codes where is_active = true and (expires_at is null or expires_at > now())) as active_promo_codes,
+  (select count(*) from public.promo_code_redemptions) as total_redemptions
+from public.profiles p
+join auth.users u on u.id = p.id;
+
+create or replace view private.promo_overview as
+select
+  c.id,
+  c.code,
+  c.description,
+  c.duration_days,
+  c.redemption_count,
+  c.max_redemptions,
+  case
+    when c.max_redemptions is null then null
+    else greatest(c.max_redemptions - c.redemption_count, 0)
+  end as remaining_redemptions,
+  c.is_active,
+  c.expires_at,
+  (
+    c.is_active
+    and (c.expires_at is null or c.expires_at > now())
+    and (c.max_redemptions is null or c.redemption_count < c.max_redemptions)
+  ) as currently_redeemable,
+  c.created_at,
+  c.updated_at
+from public.promo_codes c;
+
+revoke all on private.user_directory from public, anon, authenticated;
+revoke all on private.tier_summary from public, anon, authenticated;
+revoke all on private.promo_overview from public, anon, authenticated;
+
+-- 11. Explicit Schema & Table Grants -----------------------------------------
 grant usage on schema public to anon, authenticated;
 grant select, update on public.profiles to authenticated;
 grant select on public.app_entitlements to anon, authenticated;
 grant select on public.promo_code_redemptions to authenticated;
+grant select on public.account_activity_logs to authenticated;
 
 notify pgrst, 'reload schema';
 
@@ -560,13 +975,13 @@ notify pgrst, 'reload schema';
 --
 -- 1) Upgrade a user to PRO by email:
 -- update public.profiles p
--- set plan = 'pro', plan_expires_at = null
+-- set plan = 'pro', plan_expires_at = null, plan_source = 'owner_grant'
 -- from auth.users u
 -- where p.id = u.id and lower(u.email) = lower('user@example.com');
 --
 -- 2) Downgrade a user back to FREE by email:
 -- update public.profiles p
--- set plan = 'free', plan_expires_at = null
+-- set plan = 'free', plan_expires_at = null, plan_source = 'default'
 -- from auth.users u
 -- where p.id = u.id and lower(u.email) = lower('user@example.com');
 --
@@ -617,10 +1032,15 @@ notify pgrst, 'reload schema';
 -- where upper(code) = upper('YOUR-CODE');
 --
 -- Or upsert (insert new or update max_redemptions if code already exists):
--- insert into public.promo_codes (code, description, duration_days, max_redemptions)
--- values ('YOUR-CODE', 'Lifetime Observatory Pro invitation', null, 7)
--- on conflict (upper(code)) do update
--- set max_redemptions = excluded.max_redemptions,
---     description = excluded.description,
---     duration_days = excluded.duration_days,
---     updated_at = now();
+insert into public.promo_codes (code, description, duration_days, max_redemptions)
+values ('Filoi', 'Lifetime Observatory Pro invitation', null, 7)
+on conflict (upper(code)) do update
+set max_redemptions = excluded.max_redemptions,
+    description = excluded.description,
+    duration_days = excluded.duration_days,
+    updated_at = now();
+--
+-- 11) Private Owner Analytics Dashboard Views (SQL Editor only):
+-- select * from private.tier_summary;
+-- select * from private.user_directory order by created_at desc;
+-- select * from private.promo_overview order by created_at desc;

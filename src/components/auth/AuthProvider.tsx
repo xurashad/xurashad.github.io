@@ -19,15 +19,23 @@ import {
 import {
   DEFAULT_APP_ENTITLEMENTS,
   getEffectivePlan,
+  type AccentColor,
+  type AccountActivityItem,
   type AccountTier,
   type AppEntitlement,
+  type AvatarPreset,
+  type PromoRedemptionRecord,
+  type UserPreferences,
   type UserProfile,
 } from "@/lib/appAccess";
 import {
   mapAuthError,
+  sanitizeNextPath,
   validateEmail,
+  validateOptionalText,
   validatePromoCode,
   validateUsername,
+  validateWebsiteUrl,
 } from "@/lib/authValidation";
 
 export interface ActionResult {
@@ -42,6 +50,20 @@ export interface PromoRedemptionResult {
   planExpiresAt?: string | null;
   durationDays?: number | null;
   description?: string | null;
+}
+
+export interface UpdateProfileParams {
+  username?: string;
+  displayName?: string | null;
+  bio?: string | null;
+  titleBadge?: string | null;
+  affiliation?: string | null;
+  websiteUrl?: string | null;
+  avatarPreset?: AvatarPreset;
+  avatarEmoji?: string | null;
+  accentColor?: AccentColor;
+  preferences?: UserPreferences;
+  favoriteApps?: string[];
 }
 
 interface AuthContextValue {
@@ -59,16 +81,17 @@ interface AuthContextValue {
     password: string;
     username: string;
     displayName?: string;
+    avatarPreset?: AvatarPreset;
   }) => Promise<ActionResult>;
   signIn: (params: { email: string; password: string }) => Promise<ActionResult>;
+  signInWithMagicLink: (email: string, nextPath?: string) => Promise<ActionResult>;
+  resendVerificationEmail: (email: string) => Promise<ActionResult>;
   signOut: () => Promise<void>;
+  signOutAllDevices: () => Promise<ActionResult>;
   requestPasswordReset: (email: string) => Promise<ActionResult>;
   updatePassword: (newPassword: string) => Promise<ActionResult>;
-  updateProfile: (params: {
-    username: string;
-    displayName?: string;
-    bio?: string;
-  }) => Promise<ActionResult>;
+  updateProfile: (params: UpdateProfileParams) => Promise<ActionResult>;
+  toggleFavoriteApp: (slug: string) => Promise<ActionResult>;
   updateEmail: (newEmail: string) => Promise<ActionResult>;
   checkUsernameAvailable: (candidate: string) => Promise<{
     available: boolean;
@@ -76,6 +99,8 @@ interface AuthContextValue {
   }>;
   deleteAccount: (currentPassword: string) => Promise<ActionResult>;
   redeemPromoCode: (rawCode: string) => Promise<PromoRedemptionResult>;
+  getMyRedemptions: () => Promise<PromoRedemptionRecord[]>;
+  getMyActivity: (maxRows?: number) => Promise<AccountActivityItem[]>;
   refreshProfile: () => Promise<void>;
   refreshEntitlements: () => Promise<void>;
   clearRecoveryMode: () => void;
@@ -102,10 +127,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!supabase) return;
 
     try {
-      const { data, error } = await supabase
+      let queryResult = await supabase
         .from("app_entitlements")
-        .select("slug, title, required_plan, pro_pitch");
+        .select("slug, title, required_plan, pro_pitch, min_account_required");
 
+      if (queryResult.error) {
+        queryResult = (await supabase
+          .from("app_entitlements")
+          .select("slug, title, required_plan, pro_pitch")) as typeof queryResult;
+      }
+
+      const { data, error } = queryResult;
       if (error || !data || !mountedRef.current) return;
 
       const merged: Record<string, AppEntitlement> = { ...DEFAULT_APP_ENTITLEMENTS };
@@ -114,12 +146,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         title: string;
         required_plan: AccountTier;
         pro_pitch: string | null;
+        min_account_required?: boolean | null;
       }>) {
         merged[row.slug] = {
           slug: row.slug,
           title: row.title || merged[row.slug]?.title || row.slug,
           requiredPlan: row.required_plan === "pro" ? "pro" : "free",
           proPitch: row.pro_pitch ?? merged[row.slug]?.proPitch ?? null,
+          minAccountRequired: Boolean(row.min_account_required),
         };
       }
       setEntitlements(merged);
@@ -293,11 +327,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       password,
       username,
       displayName,
+      avatarPreset = "nebula",
     }: {
       email: string;
       password: string;
       username: string;
       displayName?: string;
+      avatarPreset?: AvatarPreset;
     }): Promise<ActionResult> => {
       const supabase = getSupabaseBrowserClient();
       if (!supabase) {
@@ -327,6 +363,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           data: {
             username: userCheck.normalized,
             display_name: cleanDisplay || userCheck.normalized,
+            avatar_preset: avatarPreset,
           },
         },
       });
@@ -391,6 +428,58 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [fetchProfileForUser],
   );
 
+  const signInWithMagicLink = useCallback(
+    async (email: string, nextPath = "/account"): Promise<ActionResult> => {
+      const supabase = getSupabaseBrowserClient();
+      if (!supabase) {
+        return { ok: false, error: "Authentication service is not configured yet." };
+      }
+
+      const emailCheck = validateEmail(email);
+      if (!emailCheck.valid) return { ok: false, error: emailCheck.error };
+
+      const safeNext = sanitizeNextPath(nextPath, "/account");
+      const { error } = await supabase.auth.signInWithOtp({
+        email: emailCheck.normalized,
+        options: {
+          emailRedirectTo: `${getSiteOrigin()}${safeNext}`,
+          shouldCreateUser: false,
+        },
+      });
+
+      if (error) {
+        return { ok: false, error: mapAuthError(error) };
+      }
+
+      return { ok: true };
+    },
+    [],
+  );
+
+  const resendVerificationEmail = useCallback(async (email: string): Promise<ActionResult> => {
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) {
+      return { ok: false, error: "Authentication service is not configured yet." };
+    }
+
+    const emailCheck = validateEmail(email);
+    if (!emailCheck.valid) return { ok: false, error: emailCheck.error };
+
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email: emailCheck.normalized,
+      options: {
+        emailRedirectTo: `${getSiteOrigin()}/login`,
+      },
+    });
+
+    if (error) {
+      return { ok: false, error: mapAuthError(error) };
+    }
+
+    return { ok: true };
+  }, []);
+
   const signOut = useCallback(async () => {
     const supabase = getSupabaseBrowserClient();
     if (!supabase) return;
@@ -398,8 +487,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (mountedRef.current) {
       setUser(null);
       setProfile(null);
+      setProfileError(null);
       setIsRecoveryMode(false);
     }
+  }, []);
+
+  const signOutAllDevices = useCallback(async (): Promise<ActionResult> => {
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) {
+      return { ok: false, error: "Authentication service is not configured yet." };
+    }
+
+    const { error } = await supabase.auth.signOut({ scope: "global" });
+    if (error) {
+      return { ok: false, error: mapAuthError(error) };
+    }
+
+    if (mountedRef.current) {
+      setUser(null);
+      setProfile(null);
+      setProfileError(null);
+      setIsRecoveryMode(false);
+    }
+
+    return { ok: true };
   }, []);
 
   const requestPasswordReset = useCallback(async (email: string): Promise<ActionResult> => {
@@ -440,48 +551,139 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const updateProfile = useCallback(
-    async ({
-      username,
-      displayName,
-      bio,
-    }: {
-      username: string;
-      displayName?: string;
-      bio?: string;
-    }): Promise<ActionResult> => {
+    async (params: UpdateProfileParams): Promise<ActionResult> => {
       const supabase = getSupabaseBrowserClient();
       if (!supabase || !user) {
         return { ok: false, error: "Please sign in to update your profile." };
       }
 
-      const userCheck = validateUsername(username);
-      if (!userCheck.valid) return { ok: false, error: userCheck.error };
+      const payload: Record<string, unknown> = {};
 
-      const cleanDisplay = (displayName ?? "").trim().slice(0, 60) || null;
-      const cleanBio = (bio ?? "").trim().slice(0, 240) || null;
+      if (params.username !== undefined) {
+        const userCheck = validateUsername(params.username);
+        if (!userCheck.valid) return { ok: false, error: userCheck.error };
+        payload.username = userCheck.normalized;
+      }
+
+      if (params.displayName !== undefined) {
+        const check = validateOptionalText(params.displayName ?? "", 60, "Display name");
+        if (!check.valid) return { ok: false, error: check.error };
+        payload.display_name = check.normalized || null;
+      }
+
+      if (params.bio !== undefined) {
+        const check = validateOptionalText(params.bio ?? "", 240, "Bio");
+        if (!check.valid) return { ok: false, error: check.error };
+        payload.bio = check.normalized || null;
+      }
+
+      if (params.titleBadge !== undefined) {
+        const check = validateOptionalText(params.titleBadge ?? "", 40, "Title badge");
+        if (!check.valid) return { ok: false, error: check.error };
+        payload.title_badge = check.normalized || null;
+      }
+
+      if (params.affiliation !== undefined) {
+        const check = validateOptionalText(params.affiliation ?? "", 80, "Affiliation");
+        if (!check.valid) return { ok: false, error: check.error };
+        payload.affiliation = check.normalized || null;
+      }
+
+      if (params.websiteUrl !== undefined) {
+        const check = validateWebsiteUrl(params.websiteUrl ?? "");
+        if (!check.valid) return { ok: false, error: check.error };
+        payload.website_url = check.normalized || null;
+      }
+
+      if (params.avatarPreset !== undefined) {
+        payload.avatar_preset = params.avatarPreset;
+      }
+
+      if (params.avatarEmoji !== undefined) {
+        const cleanEmoji = (params.avatarEmoji ?? "").trim().slice(0, 8);
+        payload.avatar_emoji = cleanEmoji || null;
+      }
+
+      if (params.accentColor !== undefined) {
+        payload.accent_color = params.accentColor;
+      }
+
+      if (params.preferences !== undefined) {
+        payload.preferences = params.preferences;
+      }
+
+      if (params.favoriteApps !== undefined) {
+        payload.favorite_apps = params.favoriteApps.slice(0, 24);
+      }
+
+      if (Object.keys(payload).length === 0) {
+        return { ok: true };
+      }
 
       const { data, error } = await supabase
         .from("profiles")
-        .update({
-          username: userCheck.normalized,
-          display_name: cleanDisplay,
-          bio: cleanBio,
-        })
+        .update(payload)
         .eq("id", user.id)
-        .select("id, username, display_name, bio, plan, plan_expires_at, role, created_at, updated_at")
+        .select("*")
         .single();
 
       if (error) {
+        const errCode = String((error as { code?: unknown }).code ?? "");
+        const errMsg = String(error.message ?? "").toLowerCase();
+        if (errCode === "42703" || errCode === "PGRST204" || errMsg.includes("column")) {
+          const corePayload: Record<string, unknown> = {};
+          if ("username" in payload) corePayload.username = payload.username;
+          if ("display_name" in payload) corePayload.display_name = payload.display_name;
+          if ("bio" in payload) corePayload.bio = payload.bio;
+          if (Object.keys(corePayload).length > 0) {
+            await supabase.from("profiles").update(corePayload).eq("id", user.id);
+            await fetchProfileForUser(user);
+          }
+          return {
+            ok: false,
+            error:
+              "Re-run supabase/schema.sql in your Supabase SQL Editor to enable extended profile customisation columns.",
+          };
+        }
         return { ok: false, error: mapAuthError(error) };
       }
 
       if (mountedRef.current && data) {
-        setProfile(data as UserProfile);
+        setProfile((prev) => ({
+          ...(data as UserProfile),
+          effective_plan: prev?.effective_plan,
+        }));
       }
 
+      await fetchProfileForUser(user);
       return { ok: true };
     },
-    [user],
+    [user, fetchProfileForUser],
+  );
+
+  const toggleFavoriteApp = useCallback(
+    async (slug: string): Promise<ActionResult> => {
+      if (!user || !profile) {
+        return { ok: false, error: "Sign in to pin favourite apps." };
+      }
+
+      const current = Array.isArray(profile.favorite_apps) ? profile.favorite_apps : [];
+      const exists = current.includes(slug);
+      const nextFavorites = exists
+        ? current.filter((item) => item !== slug)
+        : [slug, ...current].slice(0, 24);
+
+      if (mountedRef.current) {
+        setProfile((prev) => (prev ? { ...prev, favorite_apps: nextFavorites } : prev));
+      }
+
+      const res = await updateProfile({ favoriteApps: nextFavorites });
+      if (!res.ok && mountedRef.current) {
+        setProfile((prev) => (prev ? { ...prev, favorite_apps: current } : prev));
+      }
+      return res;
+    },
+    [user, profile, updateProfile],
   );
 
   const updateEmail = useCallback(async (newEmail: string): Promise<ActionResult> => {
@@ -634,6 +836,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [fetchProfileForUser, user],
   );
 
+  const getMyRedemptions = useCallback(async (): Promise<PromoRedemptionRecord[]> => {
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase || !user) return [];
+    const { data, error } = await supabase.rpc("get_my_redemptions");
+    if (error || !Array.isArray(data)) return [];
+    return data as PromoRedemptionRecord[];
+  }, [user]);
+
+  const getMyActivity = useCallback(
+    async (maxRows = 20): Promise<AccountActivityItem[]> => {
+      const supabase = getSupabaseBrowserClient();
+      if (!supabase || !user) return [];
+      const { data, error } = await supabase.rpc("get_my_activity", {
+        max_rows: maxRows,
+      });
+      if (error || !Array.isArray(data)) return [];
+      return data as AccountActivityItem[];
+    },
+    [user],
+  );
+
   const refreshProfile = useCallback(async () => {
     await fetchProfileForUser(user);
   }, [fetchProfileForUser, user]);
@@ -682,14 +905,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       entitlements,
       signUp,
       signIn,
+      signInWithMagicLink,
+      resendVerificationEmail,
       signOut,
+      signOutAllDevices,
       requestPasswordReset,
       updatePassword,
       updateProfile,
+      toggleFavoriteApp,
       updateEmail,
       checkUsernameAvailable,
       deleteAccount,
       redeemPromoCode,
+      getMyRedemptions,
+      getMyActivity,
       refreshProfile,
       refreshEntitlements: fetchEntitlements,
       clearRecoveryMode,
@@ -705,14 +934,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       entitlements,
       signUp,
       signIn,
+      signInWithMagicLink,
+      resendVerificationEmail,
       signOut,
+      signOutAllDevices,
       requestPasswordReset,
       updatePassword,
       updateProfile,
+      toggleFavoriteApp,
       updateEmail,
       checkUsernameAvailable,
       deleteAccount,
       redeemPromoCode,
+      getMyRedemptions,
+      getMyActivity,
       refreshProfile,
       fetchEntitlements,
       clearRecoveryMode,

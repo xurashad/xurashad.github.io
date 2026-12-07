@@ -13,6 +13,7 @@ import {
   Loader2,
   Lock,
   Mail,
+  RefreshCw,
   ShieldCheck,
   Sparkles,
   User,
@@ -22,6 +23,7 @@ import {
 import { useAuth } from "@/components/auth/AuthProvider";
 import { SupabaseSetupNotice } from "@/components/auth/SupabaseSetupNotice";
 import { TierBadge } from "@/components/auth/TierBadge";
+import { AVATAR_PRESETS, type AvatarPreset } from "@/lib/appAccess";
 import {
   evaluatePasswordStrength,
   sanitizeNextPath,
@@ -33,11 +35,12 @@ export function SignupClient() {
   const searchParams = useSearchParams();
   const nextPath = sanitizeNextPath(searchParams.get("next"), "/account");
 
-  const { isConfigured, signUp, checkUsernameAvailable } = useAuth();
+  const { isConfigured, signUp, resendVerificationEmail, checkUsernameAvailable } = useAuth();
 
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
   const [displayName, setDisplayName] = useState("");
+  const [avatarPreset, setAvatarPreset] = useState<AvatarPreset>("nebula");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -50,6 +53,14 @@ export function SignupClient() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmationEmail, setConfirmationEmail] = useState<string | null>(null);
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [resendStatus, setResendStatus] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const id = setTimeout(() => setResendCooldown((c) => Math.max(0, c - 1)), 1000);
+    return () => clearTimeout(id);
+  }, [resendCooldown]);
 
   const passwordStrength = useMemo(
     () => evaluatePasswordStrength(password),
@@ -123,6 +134,7 @@ export function SignupClient() {
         password,
         username,
         displayName,
+        avatarPreset,
       });
 
       if (!res.ok) {
@@ -193,6 +205,30 @@ export function SignupClient() {
               >
                 Explore Free Apps
               </Link>
+            </div>
+            <div className="pt-2 border-t border-foreground/10 dark:border-white/10 space-y-2">
+              {resendStatus && (
+                <p className="text-xs font-mono text-olive-400">{resendStatus}</p>
+              )}
+              <button
+                type="button"
+                disabled={resendCooldown > 0}
+                onClick={async () => {
+                  const res = await resendVerificationEmail(confirmationEmail);
+                  if (res.ok) {
+                    setResendStatus("Verification link sent again.");
+                    setResendCooldown(60);
+                  } else {
+                    setResendStatus(res.error ?? "Please wait before resending.");
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 text-xs font-mono text-quantum/80 hover:text-quantum disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+              >
+                <RefreshCw size={12} />
+                {resendCooldown > 0
+                  ? `Resend email available in ${resendCooldown}s`
+                  : "Didn't receive it? Resend confirmation email"}
+              </button>
             </div>
           </div>
         ) : (
@@ -316,6 +352,34 @@ export function SignupClient() {
                     placeholder="How you appear inside your dashboard"
                     className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-quantum/60 transition-colors"
                   />
+                </div>
+              </div>
+
+              {/* Choose Avatar Style */}
+              <div>
+                <span className="block text-xs font-mono text-foreground/50 uppercase tracking-wider mb-2">
+                  Cosmic Avatar Style
+                </span>
+                <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
+                  {(Object.keys(AVATAR_PRESETS) as AvatarPreset[]).map((key) => {
+                    const preset = AVATAR_PRESETS[key];
+                    const selected = avatarPreset === key;
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        title={preset.label}
+                        onClick={() => setAvatarPreset(key)}
+                        className={`h-9 rounded-xl bg-gradient-to-br ${preset.gradient} border flex items-center justify-center text-xs font-mono font-bold ${preset.text} transition-all cursor-pointer ${
+                          selected
+                            ? "ring-2 ring-quantum border-quantum scale-105"
+                            : `${preset.border} opacity-75 hover:opacity-100`
+                        }`}
+                      >
+                        {(username.trim()[0] ?? "E").toUpperCase()}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 

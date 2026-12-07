@@ -20,15 +20,15 @@ Your site (`next.config.ts`) uses `output: "export"`, which compiles Next.js int
 1. Sign in at [supabase.com](https://supabase.com/) and create a new project (choose a region close to you and save the database password somewhere safe).
 2. Open **SQL Editor** in the Supabase sidebar, click **New query**, paste the full contents of [`supabase/schema.sql`](../supabase/schema.sql), and click **Run**.
 
-This creates:
-- `public.profiles` (linked to `auth.users` with `ON DELETE CASCADE`)
-- `public.app_entitlements` (pre-seeded with all 24 existing apps set to `'free'`)
+This creates & upgrades:
+- `public.profiles` (linked to `auth.users` with `ON DELETE CASCADE`, plus customisation columns: `avatar_preset`, `avatar_emoji`, `accent_color`, `title_badge`, `affiliation`, `website_url`, `preferences`, `favorite_apps`, `plan_source`, `last_seen_at`)
+- `public.app_entitlements` (pre-seeded with all 24 existing apps set to `'free'`, with `category`, `is_featured`, and `min_account_required`)
+- `public.account_activity_logs` (private per-user audit history populated automatically by triggers and promo redemptions)
 - `public.promo_codes`, `public.promo_code_redemptions`, and `public.promo_redemption_attempts` (for private, rate-limited Pro promotion codes)
-- `public.handle_new_user()` trigger (automatically creates a profile row when a user signs up)
-- `public.guard_profile_sensitive_columns()` trigger (`SECURITY INVOKER` — blocks browser clients from self-upgrading `plan` or `role`)
-- `public.is_username_available(candidate)` RPC (checks username uniqueness without exposing user rows)
-- `public.redeem_promo_code(raw_code)` RPC (atomically validates, rate-limits, and applies Pro promotion codes)
-- `public.delete_own_account()` RPC (lets authenticated users permanently delete their own account)
+- `private.user_directory`, `private.tier_summary`, and `private.promo_overview` (owner-only analytics views inside the non-exposed `private` schema)
+- `public.handle_new_user()` & `public.log_profile_audit_changes()` triggers
+- `public.guard_profile_sensitive_columns()` trigger (`SECURITY INVOKER` — blocks browser clients from self-upgrading `plan`, `plan_source`, or `role`)
+- `public.get_my_profile()`, `public.get_my_redemptions()`, `public.get_my_activity()`, `public.is_username_available()`, `public.redeem_promo_code()`, and `public.delete_own_account()` RPCs
 
 ### Step B: Configure Site URL & Redirect URLs
 In Supabase Dashboard -> **Authentication** -> **URL Configuration**:
@@ -67,12 +67,11 @@ In Supabase Dashboard -> **Authentication** -> **URL Configuration**:
 In the Supabase Dashboard:
 - **Authentication -> Users**: see every registered email, sign-up timestamp, last sign-in, and verification status.
 - **Table Editor -> `profiles`**: see every `@username`, `display_name`, `plan` (`free` or `pro`), and `plan_expires_at`.
-- **SQL Editor** (joined view):
+- **SQL Editor** (owner-only private analytics views):
   ```sql
-  select p.username, u.email, p.plan, p.plan_expires_at, p.role, p.created_at
-  from public.profiles p
-  join auth.users u on u.id = p.id
-  order by p.created_at desc;
+  select * from private.tier_summary;
+  select * from private.user_directory order by created_at desc;
+  select * from private.promo_overview order by created_at desc;
   ```
 
 ### B. Get Notified Automatically on Signups or Deletions
@@ -87,13 +86,13 @@ Users **cannot** upgrade themselves because the `guard_profile_sensitive_columns
 ```sql
 -- Upgrade a user to Pro by email:
 update public.profiles p
-set plan = 'pro', plan_expires_at = null
+set plan = 'pro', plan_expires_at = null, plan_source = 'owner_grant'
 from auth.users u
 where p.id = u.id and lower(u.email) = lower('user@example.com');
 
 -- Downgrade a user back to Free:
 update public.profiles p
-set plan = 'free', plan_expires_at = null
+set plan = 'free', plan_expires_at = null, plan_source = 'default'
 from auth.users u
 where p.id = u.id and lower(u.email) = lower('user@example.com');
 ```
@@ -205,10 +204,10 @@ If you already ran an earlier version of `supabase/schema.sql`, re-run the updat
 | `src/components/auth/AuthProvider.tsx` | React context syncing session, private profile, live entitlements, and auth actions |
 | `src/components/auth/AccountMenu.tsx` | Desktop navbar account pill/dropdown & mobile drawer auth controls |
 | `src/components/auth/AppAccessGate.tsx` | Route-level `AppAccessGate` (in `/apps/layout.tsx`) and inline `ProFeatureGate` |
-| `src/components/auth/TierBadge.tsx` & `SupabaseSetupNotice.tsx` | Free/Pro badges and unconfigured database setup notice |
+| `src/components/auth/TierBadge.tsx`, `UserAvatar.tsx` & `SupabaseSetupNotice.tsx` | Free/Pro badges, cosmic avatar renderer, and unconfigured database notice |
 | `src/components/auth/PromoCodeRedeemCard.tsx` | Reusable promo code redemption widget used on `/account`, `/pricing`, and `<AppAccessGate />` |
-| `src/app/login/` | Email + password login and inline password reset flow |
-| `src/app/signup/` | Registration with live `@username` availability check and password strength meter |
-| `src/app/account/` | Tabbed Account Portal (Profile, Plan & Access, Security, Danger Zone deletion, and Recovery mode) |
+| `src/app/login/` | Email + password login, Magic Link passwordless sign-in, verification resend, and password reset |
+| `src/app/signup/` | Registration with live `@username` availability check, cosmic avatar picker, and password strength meter |
+| `src/app/account/` | 5-tab Account Portal (Profile, Customise, Plan & Access + Redemption History, Security & Activity + JSON Export, Danger Zone) |
 | `src/app/pricing/` | Free vs Pro comparison page and live app tier directory |
-| `src/app/apps/page.tsx`, `src/components/Navbar.tsx`, `Footer.tsx`, `CommandPalette.tsx` | Integrated tier badges, Free/Pro filtering, navigation links, and keyboard shortcuts |
+| `src/app/apps/page.tsx`, `src/components/Navbar.tsx`, `Footer.tsx`, `CommandPalette.tsx` | Integrated tier badges, pinned apps, Free/Pro filtering, navigation links, and keyboard shortcuts |

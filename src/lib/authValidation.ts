@@ -238,3 +238,53 @@ export function validatePromoCode(raw: string): ValidationResult {
 
   return { valid: true, normalized };
 }
+
+export function validateWebsiteUrl(raw: string): ValidationResult {
+  const normalized = raw.trim();
+
+  if (!normalized) {
+    return { valid: true, normalized: "" };
+  }
+
+  if (normalized.length > 200) {
+    return {
+      valid: false,
+      normalized,
+      error: "Website URL must be 200 characters or fewer.",
+    };
+  }
+
+  try {
+    const parsed = new URL(normalized);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return {
+        valid: false,
+        normalized,
+        error: "Website URL must start with https:// or http://.",
+      };
+    }
+    return { valid: true, normalized };
+  } catch {
+    return {
+      valid: false,
+      normalized,
+      error: "Please enter a valid URL starting with https:// or http://.",
+    };
+  }
+}
+
+export function validateOptionalText(
+  raw: string,
+  maxLen: number,
+  label: string,
+): ValidationResult {
+  const normalized = raw.trim();
+  if (normalized.length > maxLen) {
+    return {
+      valid: false,
+      normalized,
+      error: `${label} must be ${maxLen} characters or fewer.`,
+    };
+  }
+  return { valid: true, normalized };
+}

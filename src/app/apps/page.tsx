@@ -5,11 +5,11 @@ import { useState } from "react";
 import Link from "next/link";
 import {
   Atom, LayoutGrid, Zap, GitFork, TrendingUp,
-  Hash, Binary, Globe, Star, FileText, Bot,
+  Hash, Globe, Star, FileText, Bot,
   Search, BookOpen, Download, Shuffle, Type,
   QrCode, Gamepad2, Crown, ExternalLink,
   LayoutList, Filter, Sparkles, Braces, Infinity,
-  ImagePlus, Paintbrush, Sigma,
+  ImagePlus, Paintbrush, Sigma, Pin,
 } from "lucide-react";
 import { WaveDivider } from "@/components/ui";
 import { CelestialCard3D } from "@/components/celestial/CelestialCard3D";
@@ -420,11 +420,19 @@ function AppCard({
   index,
   requiredPlan,
   locked,
+  compact,
+  canPin,
+  pinned,
+  onTogglePin,
 }: {
   app: App;
   index: number;
   requiredPlan: AccountTier;
   locked: boolean;
+  compact: boolean;
+  canPin: boolean;
+  pinned: boolean;
+  onTogglePin?: () => void;
 }) {
   const Icon = app.icon;
   const ac = ACCENT[app.accent];
@@ -436,7 +444,7 @@ function AppCard({
       fluxBorder
       delay={Math.min(index * 0.04, 0.32)}
       wrapperClassName="h-full"
-      className="p-4 sm:p-5 flex flex-col h-full relative overflow-hidden group"
+      className={`${compact ? "p-3.5" : "p-4 sm:p-5"} flex flex-col h-full relative overflow-hidden group`}
     >
       {/* Preview Image */}
       {app.image && (
@@ -451,8 +459,23 @@ function AppCard({
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
 
           {/* Badges on top of image */}
-          <div className="absolute top-2.5 left-2.5 z-10">
+          <div className="absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5">
             <TierBadge tier={requiredPlan} locked={locked} />
+            {canPin && onTogglePin && (
+              <button
+                type="button"
+                onClick={onTogglePin}
+                title={pinned ? "Unpin app" : "Pin to account"}
+                aria-label={pinned ? `Unpin ${app.title}` : `Pin ${app.title}`}
+                className={`w-6 h-6 rounded-full backdrop-blur-md border flex items-center justify-center transition-colors cursor-pointer ${
+                  pinned
+                    ? "bg-quantum/25 border-quantum/55 text-quantum"
+                    : "bg-black/55 border-white/15 text-foreground/60 hover:text-quantum"
+                }`}
+              >
+                <Pin size={11} />
+              </button>
+            )}
           </div>
           <div className="absolute top-2.5 right-2.5 flex flex-col items-end gap-1 z-10">
             {app.featured && (
@@ -533,11 +556,17 @@ function AppRow({
   index,
   requiredPlan,
   locked,
+  canPin,
+  pinned,
+  onTogglePin,
 }: {
   app: App;
   index: number;
   requiredPlan: AccountTier;
   locked: boolean;
+  canPin: boolean;
+  pinned: boolean;
+  onTogglePin?: () => void;
 }) {
   const Icon = app.icon;
   const ac = ACCENT[app.accent];
@@ -587,7 +616,22 @@ function AppRow({
             ))}
           </div>
         </div>
-        <div className="flex-shrink-0 self-end sm:self-center">
+        <div className="flex items-center gap-2 flex-shrink-0 self-end sm:self-center">
+          {canPin && onTogglePin && (
+            <button
+              type="button"
+              onClick={onTogglePin}
+              title={pinned ? "Unpin app" : "Pin to account"}
+              aria-label={pinned ? `Unpin ${app.title}` : `Pin ${app.title}`}
+              className={`p-2 rounded-lg border transition-colors cursor-pointer ${
+                pinned
+                  ? "bg-quantum/18 border-quantum/45 text-quantum"
+                  : "border-white/10 text-foreground/45 hover:text-quantum"
+              }`}
+            >
+              <Pin size={12} />
+            </button>
+          )}
           {app.links[0].href.startsWith("http") || Boolean(app.links[0].newTab) ? (
             <a
               href={app.links[0].href}
@@ -613,21 +657,33 @@ function AppRow({
 
 /* ─── Page ────────────────────────────────────────────────────────────────── */
 export default function AppsPage() {
-  const { entitlements, isPro } = useAuth();
-  const [view, setView] = useState<"grid" | "list">("grid");
+  const { user, profile, entitlements, isPro, toggleFavoriteApp } = useAuth();
+  const [viewOverride, setViewOverride] = useState<"grid" | "list" | null>(null);
   const [category, setCategory] = useState<Category>("All");
-  const [tierFilter, setTierFilter] = useState<"all" | "free" | "pro">("all");
+  const [tierFilter, setTierFilter] = useState<"all" | "free" | "pro" | "pinned">("all");
   const [search, setSearch] = useState("");
 
+  const view = viewOverride ?? profile?.preferences?.defaultAppsView ?? "grid";
+  const compact = Boolean(profile?.preferences?.compactCards);
+  const pinnedSlugs = profile?.favorite_apps ?? [];
+
+  const getAppSlug = (app: App): string | null =>
+    getAppSlugFromPathname(app.links[0]?.href);
+
   const getAppTier = (app: App): AccountTier => {
-    const slug = getAppSlugFromPathname(app.links[0]?.href);
+    const slug = getAppSlug(app);
     return (slug ? entitlements[slug]?.requiredPlan : undefined) ?? "free";
   };
 
   const filtered = APPS.filter((a) => {
     const matchCat = category === "All" || a.category === category;
+    const slug = getAppSlug(a);
     const tier = getAppTier(a);
-    const matchTier = tierFilter === "all" || tier === tierFilter;
+    const matchTier =
+      tierFilter === "all" ||
+      (tierFilter === "pinned"
+        ? Boolean(slug && pinnedSlugs.includes(slug))
+        : tier === tierFilter);
     const matchSearch = !search ||
       a.title.toLowerCase().includes(search.toLowerCase()) ||
       a.desc.toLowerCase().includes(search.toLowerCase()) ||
@@ -735,7 +791,7 @@ export default function AppsPage() {
             />
           </div>
           <div className="flex items-center gap-1 glass rounded-xl p-1 border border-white/8 self-start">
-            {(["all", "free", "pro"] as const).map((tier) => (
+            {(["all", "free", "pro", ...(user ? ["pinned" as const] : [])] as const).map((tier) => (
               <button
                 key={tier}
                 type="button"
@@ -748,7 +804,7 @@ export default function AppsPage() {
                     : "text-foreground/45 hover:text-foreground/75"
                 }`}
               >
-                {tier}
+                {tier === "pinned" ? `pinned (${pinnedSlugs.length})` : tier}
               </button>
             ))}
           </div>
@@ -756,7 +812,7 @@ export default function AppsPage() {
             {(["grid", "list"] as const).map((v) => (
               <button
                 key={v}
-                onClick={() => setView(v)}
+                onClick={() => setViewOverride(v)}
                 className={`p-2 rounded-lg transition-all duration-200 ${view === v ? "bg-quantum/20 text-quantum" : "text-foreground/40 hover:text-foreground/70"}`}
                 aria-label={v === "grid" ? "Grid view" : "List view"}
               >
@@ -797,6 +853,7 @@ export default function AppsPage() {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
                 {featured.map((app, i) => {
+                  const slug = getAppSlug(app);
                   const tier = getAppTier(app);
                   return (
                     <AppCard
@@ -805,6 +862,10 @@ export default function AppsPage() {
                       index={i}
                       requiredPlan={tier}
                       locked={tier === "pro" && !isPro}
+                      compact={compact}
+                      canPin={Boolean(user && slug)}
+                      pinned={Boolean(slug && pinnedSlugs.includes(slug))}
+                      onTogglePin={slug ? () => void toggleFavoriteApp(slug) : undefined}
                     />
                   );
                 })}
@@ -841,8 +902,12 @@ export default function AppsPage() {
               className={view === "grid" ? "grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5" : "flex flex-col gap-3"}
             >
               {filtered.map((app, i) => {
+                const slug = getAppSlug(app);
                 const tier = getAppTier(app);
                 const locked = tier === "pro" && !isPro;
+                const canPin = Boolean(user && slug);
+                const pinned = Boolean(slug && pinnedSlugs.includes(slug));
+                const onTogglePin = slug ? () => void toggleFavoriteApp(slug) : undefined;
                 return view === "grid" ? (
                   <AppCard
                     key={app.id}
@@ -850,6 +915,10 @@ export default function AppsPage() {
                     index={i}
                     requiredPlan={tier}
                     locked={locked}
+                    compact={compact}
+                    canPin={canPin}
+                    pinned={pinned}
+                    onTogglePin={onTogglePin}
                   />
                 ) : (
                   <AppRow
@@ -858,6 +927,9 @@ export default function AppsPage() {
                     index={i}
                     requiredPlan={tier}
                     locked={locked}
+                    canPin={canPin}
+                    pinned={pinned}
+                    onTogglePin={onTogglePin}
                   />
                 );
               })}
