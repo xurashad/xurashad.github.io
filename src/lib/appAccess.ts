@@ -1,6 +1,6 @@
 export type AccountTier = "free" | "pro" | "max";
 export type AccountRole = "user" | "admin";
-export type BillingCycle = "monthly" | "annual" | "lifetime";
+export type BillingCycle = "trial" | "monthly" | "annual" | "lifetime";
 
 export type AvatarPreset =
   | "nebula"
@@ -22,6 +22,7 @@ export type AccentColor =
 
 export type PlanSource =
   | "default"
+  | "free_trial"
   | "promo_code"
   | "gift_code"
   | "owner_grant"
@@ -117,6 +118,8 @@ export interface UserProfile {
   billing_cycle?: BillingCycle | null;
   cancel_at_period_end?: boolean;
   has_stripe_customer?: boolean;
+  pro_trial_used?: boolean;
+  pro_trial_started_at?: string | null;
   role: AccountRole;
   created_at: string;
   updated_at: string;
@@ -299,6 +302,7 @@ export const COSMIC_EMOJIS: string[] = [
 
 export const PLAN_SOURCE_LABELS: Record<PlanSource, string> = {
   default: "Standard Free",
+  free_trial: "3-Day Free Trial",
   promo_code: "Promotion Code",
   gift_code: "Gift Code",
   owner_grant: "Owner Grant",

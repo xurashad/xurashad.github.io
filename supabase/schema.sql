@@ -79,6 +79,8 @@ alter table public.profiles add column if not exists stripe_customer_id text;
 alter table public.profiles add column if not exists stripe_subscription_id text;
 alter table public.profiles add column if not exists billing_cycle text;
 alter table public.profiles add column if not exists cancel_at_period_end boolean not null default false;
+alter table public.profiles add column if not exists pro_trial_used boolean not null default false;
+alter table public.profiles add column if not exists pro_trial_started_at timestamptz;
 
 create index if not exists profiles_email_lower_idx
   on public.profiles (lower(email));
@@ -135,11 +137,10 @@ begin
   end if;
   alter table public.profiles drop constraint if exists profiles_plan_source_chk;
   alter table public.profiles add constraint profiles_plan_source_chk
-    check (plan_source in ('default', 'promo_code', 'gift_code', 'owner_grant', 'subscription', 'stripe_checkout'));
-  if not exists (select 1 from pg_constraint where conname = 'profiles_billing_cycle_chk') then
-    alter table public.profiles add constraint profiles_billing_cycle_chk
-      check (billing_cycle is null or billing_cycle in ('monthly', 'annual', 'lifetime'));
-  end if;
+    check (plan_source in ('default', 'free_trial', 'promo_code', 'gift_code', 'owner_grant', 'subscription', 'stripe_checkout'));
+  alter table public.profiles drop constraint if exists profiles_billing_cycle_chk;
+  alter table public.profiles add constraint profiles_billing_cycle_chk
+    check (billing_cycle is null or billing_cycle in ('trial', 'monthly', 'annual', 'lifetime'));
   if not exists (select 1 from pg_constraint where conname = 'profiles_plan_notes_len_chk') then
     alter table public.profiles add constraint profiles_plan_notes_len_chk
       check (plan_notes is null or char_length(plan_notes) <= 200);
@@ -195,6 +196,8 @@ begin
        or new.stripe_subscription_id is distinct from old.stripe_subscription_id
        or new.billing_cycle is distinct from old.billing_cycle
        or new.cancel_at_period_end is distinct from old.cancel_at_period_end
+       or new.pro_trial_used is distinct from old.pro_trial_used
+       or new.pro_trial_started_at is distinct from old.pro_trial_started_at
        or new.role is distinct from old.role
        or new.created_at is distinct from old.created_at
        or new.last_seen_at is distinct from old.last_seen_at then
@@ -300,6 +303,7 @@ begin
       'plan_changed',
       case
         when new.plan::text = 'max' then 'Account upgraded to Observatory Max'
+        when new.plan::text = 'pro' and new.plan_source = 'free_trial' then 'Started 3-day Observatory Pro free trial'
         when new.plan::text = 'pro' then 'Account upgraded to Observatory Pro'
         else 'Account changed to Free tier'
       end,
@@ -1154,6 +1158,8 @@ begin
       'billing_cycle', v_profile.billing_cycle,
       'cancel_at_period_end', v_profile.cancel_at_period_end,
       'has_stripe_customer', (v_profile.stripe_customer_id is not null),
+      'pro_trial_used', v_profile.pro_trial_used,
+      'pro_trial_started_at', v_profile.pro_trial_started_at,
       'role', v_profile.role,
       'created_at', v_profile.created_at,
       'updated_at', v_profile.updated_at,
@@ -1267,6 +1273,8 @@ begin
     'billing_cycle', v_profile.billing_cycle,
     'cancel_at_period_end', v_profile.cancel_at_period_end,
     'has_stripe_customer', (v_profile.stripe_customer_id is not null),
+    'pro_trial_used', v_profile.pro_trial_used,
+    'pro_trial_started_at', v_profile.pro_trial_started_at,
     'role', v_profile.role,
     'created_at', v_profile.created_at,
     'updated_at', v_profile.updated_at,
@@ -1980,6 +1988,156 @@ $$;
 revoke all on function public.admin_generate_gift_code(public.account_tier, integer, text, integer) from public;
 grant execute on function public.admin_generate_gift_code(public.account_tier, integer, text, integer) to authenticated;
 
+-- 9a-2. 3-Day Free Pro Trial Anti-Abuse Ledger & Activation RPC -------------
+create table if not exists public.pro_trial_claims (
+  email_hash text primary key,
+  first_user_id uuid,
+  claimed_at timestamptz not null default now()
+);
+
+alter table public.pro_trial_claims enable row level security;
+alter table public.pro_trial_claims force row level security;
+
+create or replace function public.start_pro_trial()
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_profile public.profiles%rowtype;
+  v_email text;
+  v_email_hash text;
+  v_expires_at timestamptz;
+begin
+  if v_uid is null then
+    raise exception 'Not authenticated';
+  end if;
+
+  select *
+  into v_profile
+  from public.profiles
+  where id = v_uid
+  for update;
+
+  if not found then
+    return jsonb_build_object(
+      'ok', false,
+      'error', 'Account profile not found.'
+    );
+  end if;
+
+  select coalesce(nullif(trim(v_profile.email), ''), u.email)
+  into v_email
+  from auth.users u
+  where u.id = v_uid;
+
+  v_email_hash := md5('observatory-pro-trial:' || lower(trim(coalesce(v_email, v_uid::text))));
+
+  if v_profile.pro_trial_used or v_profile.pro_trial_started_at is not null then
+    return jsonb_build_object(
+      'ok', false,
+      'error', 'Your account has already used its 3-day Pro trial.'
+    );
+  end if;
+
+  if exists (
+    select 1
+    from public.pro_trial_claims
+    where email_hash = v_email_hash
+  ) then
+    return jsonb_build_object(
+      'ok', false,
+      'error', 'This email address has already used a 3-day Pro trial.'
+    );
+  end if;
+
+  if v_profile.plan::text in ('pro', 'max')
+     and (v_profile.plan_expires_at is null or v_profile.plan_expires_at > now()) then
+    return jsonb_build_object(
+      'ok', false,
+      'error', 'Your account already has active Pro or Max access.'
+    );
+  end if;
+
+  v_expires_at := now() + interval '3 days';
+
+  insert into public.pro_trial_claims (email_hash, first_user_id)
+  values (v_email_hash, v_uid)
+  on conflict (email_hash) do nothing;
+
+  update public.profiles
+  set plan = 'pro'::public.account_tier,
+      plan_expires_at = v_expires_at,
+      plan_source = 'free_trial',
+      billing_cycle = 'trial',
+      cancel_at_period_end = false,
+      pro_trial_used = true,
+      pro_trial_started_at = now()
+  where id = v_uid
+  returning * into v_profile;
+
+  insert into public.account_activity_logs (user_id, username, user_email, event_type, summary, metadata)
+  values (
+    v_uid,
+    v_profile.username,
+    coalesce(v_profile.email, v_email),
+    'pro_trial_started',
+    'Activated 3-day Observatory Pro free trial',
+    jsonb_build_object(
+      'trial_days', 3,
+      'plan_expires_at', v_profile.plan_expires_at
+    )
+  );
+
+  return jsonb_build_object(
+    'ok', true,
+    'plan', 'pro',
+    'trial_days', 3,
+    'plan_expires_at', v_profile.plan_expires_at,
+    'server_now', now(),
+    'profile', jsonb_build_object(
+      'id', v_profile.id,
+      'username', v_profile.username,
+      'display_name', v_profile.display_name,
+      'bio', v_profile.bio,
+      'email', v_profile.email,
+      'email_confirmed', v_profile.email_confirmed,
+      'email_confirmed_at', v_profile.email_confirmed_at,
+      'has_password', v_profile.has_password,
+      'password_updated_at', v_profile.password_updated_at,
+      'auth_provider', v_profile.auth_provider,
+      'last_sign_in_at', v_profile.last_sign_in_at,
+      'avatar_preset', v_profile.avatar_preset,
+      'avatar_emoji', v_profile.avatar_emoji,
+      'accent_color', v_profile.accent_color,
+      'title_badge', v_profile.title_badge,
+      'affiliation', v_profile.affiliation,
+      'website_url', v_profile.website_url,
+      'preferences', v_profile.preferences,
+      'favorite_apps', v_profile.favorite_apps,
+      'plan', v_profile.plan,
+      'plan_expires_at', v_profile.plan_expires_at,
+      'plan_source', v_profile.plan_source,
+      'billing_cycle', v_profile.billing_cycle,
+      'cancel_at_period_end', v_profile.cancel_at_period_end,
+      'has_stripe_customer', (v_profile.stripe_customer_id is not null),
+      'pro_trial_used', v_profile.pro_trial_used,
+      'pro_trial_started_at', v_profile.pro_trial_started_at,
+      'role', v_profile.role,
+      'created_at', v_profile.created_at,
+      'updated_at', v_profile.updated_at,
+      'last_seen_at', v_profile.last_seen_at,
+      'effective_plan', 'pro'
+    )
+  );
+end;
+$$;
+
+revoke all on function public.start_pro_trial() from public;
+grant execute on function public.start_pro_trial() to authenticated;
+
 -- 9b. Idempotent Backfills for Existing Rows --------------------------------
 update public.profiles p
 set
@@ -2081,6 +2239,8 @@ select
   p.billing_cycle,
   p.plan_expires_at,
   p.cancel_at_period_end,
+  p.pro_trial_used,
+  p.pro_trial_started_at,
   p.stripe_customer_id,
   p.plan_notes,
   p.role,
@@ -2110,6 +2270,10 @@ select
   count(*) filter (
     where p.plan::text = 'pro' and (p.plan_expires_at is null or p.plan_expires_at > now())
   ) as active_pro_users,
+  count(*) filter (
+    where p.plan::text = 'pro' and p.plan_source = 'free_trial' and (p.plan_expires_at is null or p.plan_expires_at > now())
+  ) as active_pro_trials,
+  count(*) filter (where p.pro_trial_used) as total_pro_trials_claimed,
   count(*) filter (
     where p.plan::text = 'free' or (p.plan_expires_at is not null and p.plan_expires_at <= now())
   ) as free_users,

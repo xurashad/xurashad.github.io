@@ -1,9 +1,9 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, Crown, Lock, LogIn, Sparkles, Zap } from "lucide-react";
+import { ArrowLeft, Clock, Crown, Loader2, Lock, LogIn, Sparkles, Zap } from "lucide-react";
 import { useAuth } from "./AuthProvider";
 import { getAppSlugFromPathname, hasTierAccess } from "@/lib/appAccess";
 import { QuantumLoader } from "@/components/ui";
@@ -12,7 +12,10 @@ import { PromoCodeRedeemCard } from "./PromoCodeRedeemCard";
 
 export function AppAccessGate({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const { user, effectivePlan, loading, entitlements } = useAuth();
+  const { user, effectivePlan, loading, entitlements, canStartProTrial, startProTrial } =
+    useAuth();
+  const [startingTrial, setStartingTrial] = useState(false);
+  const [trialError, setTrialError] = useState<string | null>(null);
 
   const slug = getAppSlugFromPathname(pathname);
   const entitlement = slug ? entitlements[slug] : undefined;
@@ -99,6 +102,19 @@ export function AppAccessGate({ children }: { children: ReactNode }) {
 
   const isMaxGate = requiredPlan === "max";
 
+  const handleStartTrial = async () => {
+    setTrialError(null);
+    setStartingTrial(true);
+    try {
+      const res = await startProTrial();
+      if (!res.ok) {
+        setTrialError(res.error ?? "Unable to activate 3-day Pro trial.");
+      }
+    } finally {
+      setStartingTrial(false);
+    }
+  };
+
   return (
     <div className="min-h-[75vh] celestial-bg flex items-center justify-center px-4 py-16">
       <div
@@ -127,18 +143,42 @@ export function AppAccessGate({ children }: { children: ReactNode }) {
             {entitlement?.proPitch ||
               (isMaxGate
                 ? "This application is reserved for Observatory Max members. Upgrade to Max (£20/mo or £120/yr) or redeem a Max code."
-                : "This application is reserved for Observatory Pro and Max members. Upgrade directly via Stripe or redeem a promotion code.")}
+                : "This application is reserved for Observatory Pro and Max members. Start a free 3-day Pro trial, upgrade via Stripe, or redeem a promotion code.")}
           </p>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-3 justify-center pt-1">
+        {trialError && (
+          <div
+            role="alert"
+            className="rounded-xl border border-crimson/40 bg-crimson/10 px-3.5 py-2 text-xs text-crimson"
+          >
+            {trialError}
+          </div>
+        )}
+
+        <div className="flex flex-col sm:flex-row flex-wrap gap-3 justify-center pt-1">
+          {!isMaxGate && user && canStartProTrial && (
+            <button
+              type="button"
+              disabled={startingTrial}
+              onClick={handleStartTrial}
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-solar-400/24 hover:bg-solar-400/34 disabled:opacity-50 border border-solar-300/55 text-sm font-medium text-solar-200 transition-all cursor-pointer disabled:cursor-not-allowed"
+            >
+              {startingTrial ? (
+                <Loader2 size={15} className="animate-spin" />
+              ) : (
+                <Clock size={15} />
+              )}
+              Start 3-Day Free Pro Trial
+            </button>
+          )}
           {!user ? (
             <Link
               href={`/login?next=${nextUrl}`}
               className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-quantum/18 hover:bg-quantum/28 border border-quantum/40 text-sm font-medium text-quantum transition-all"
             >
               <LogIn size={15} />
-              Sign In to Unlock
+              Sign In{!isMaxGate ? " (Includes 3-Day Trial)" : " to Unlock"}
             </Link>
           ) : (
             <Link
@@ -146,7 +186,9 @@ export function AppAccessGate({ children }: { children: ReactNode }) {
               className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium transition-all ${
                 isMaxGate
                   ? "bg-nebula-500/20 hover:bg-nebula-500/30 border border-nebula-400/45 text-nebula-200"
-                  : "bg-solar-400/20 hover:bg-solar-400/30 border border-solar-300/45 text-solar-300"
+                  : canStartProTrial
+                    ? "glass border border-solar-300/40 hover:bg-solar-400/15 text-solar-300"
+                    : "bg-solar-400/20 hover:bg-solar-400/30 border border-solar-300/45 text-solar-300"
               }`}
             >
               {isMaxGate ? <Zap size={15} /> : <Crown size={15} />}

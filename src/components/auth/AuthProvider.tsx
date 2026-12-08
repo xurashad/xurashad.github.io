@@ -80,6 +80,13 @@ export interface AdminGiftCodeResult {
   description?: string | null;
 }
 
+export interface ProTrialResult {
+  ok: boolean;
+  error?: string;
+  planExpiresAt?: string | null;
+  trialDays?: number;
+}
+
 export interface UpdateProfileParams {
   username?: string;
   displayName?: string | null;
@@ -103,6 +110,8 @@ interface AuthContextValue {
   setPreviewAccentColor: (color: AccentColor | null) => void;
   isPro: boolean;
   isMax: boolean;
+  isOnProTrial: boolean;
+  canStartProTrial: boolean;
   loading: boolean;
   isConfigured: boolean;
   isRecoveryMode: boolean;
@@ -130,6 +139,7 @@ interface AuthContextValue {
   }>;
   deleteAccount: (currentPassword: string) => Promise<ActionResult>;
   redeemPromoCode: (rawCode: string) => Promise<PromoRedemptionResult>;
+  startProTrial: () => Promise<ProTrialResult>;
   getMyRedemptions: () => Promise<PromoRedemptionRecord[]>;
   getMyGiftCodes: () => Promise<GiftPromoOrder[]>;
   getMyOrders: () => Promise<StripeOrderRecord[]>;
@@ -1040,6 +1050,57 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await fetchProfileForUser(user);
   }, [fetchProfileForUser, user]);
 
+  const startProTrial = useCallback(async (): Promise<ProTrialResult> => {
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase || !user) {
+      return {
+        ok: false,
+        error: "Please sign in first to start your 3-day Pro trial.",
+      };
+    }
+
+    const { data, error } = await supabase.rpc("start_pro_trial");
+    if (error) {
+      return { ok: false, error: mapAuthError(error) };
+    }
+
+    const payload = (data ?? {}) as {
+      ok?: boolean;
+      error?: string;
+      plan_expires_at?: string | null;
+      trial_days?: number;
+      server_now?: string | null;
+      profile?: UserProfile | null;
+    };
+
+    if (payload.ok === false) {
+      return {
+        ok: false,
+        error: payload.error || "Unable to activate 3-day Pro trial.",
+      };
+    }
+
+    if (payload.server_now) {
+      const parsedServerNow = Date.parse(payload.server_now);
+      if (Number.isFinite(parsedServerNow)) {
+        setServerNowDelta(parsedServerNow - Date.now());
+      }
+    }
+
+    if (mountedRef.current && payload.profile && payload.profile.id) {
+      setProfileError(null);
+      setProfile(payload.profile);
+    }
+
+    await fetchProfileForUser(user);
+
+    return {
+      ok: true,
+      planExpiresAt: payload.plan_expires_at ?? null,
+      trialDays: payload.trial_days ?? 3,
+    };
+  }, [fetchProfileForUser, user]);
+
   // Refresh profile & entitlements when tab regains focus (throttled >= 10s)
   useEffect(() => {
     if (!user) return;
@@ -1071,6 +1132,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
   const isPro = hasTierAccess(effectivePlan, "pro");
   const isMax = effectivePlan === "max";
+  const isOnProTrial = Boolean(
+    effectivePlan === "pro" && profile?.plan_source === "free_trial",
+  );
+  const canStartProTrial = Boolean(
+    user &&
+      profile &&
+      effectivePlan === "free" &&
+      !profile.pro_trial_used &&
+      !profile.pro_trial_started_at,
+  );
 
   const activeAccentColor: AccentColor = useMemo(() => {
     const candidate = previewAccentColor ?? profile?.accent_color;
@@ -1101,6 +1172,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setPreviewAccentColor,
       isPro,
       isMax,
+      isOnProTrial,
+      canStartProTrial,
       loading,
       isConfigured: isSupabaseConfigured,
       isRecoveryMode,
@@ -1119,6 +1192,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       checkUsernameAvailable,
       deleteAccount,
       redeemPromoCode,
+      startProTrial,
       getMyRedemptions,
       getMyGiftCodes,
       getMyOrders,
@@ -1137,6 +1211,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       activeAccentColor,
       isPro,
       isMax,
+      isOnProTrial,
+      canStartProTrial,
       loading,
       isRecoveryMode,
       entitlements,
@@ -1154,6 +1230,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       checkUsernameAvailable,
       deleteAccount,
       redeemPromoCode,
+      startProTrial,
       getMyRedemptions,
       getMyGiftCodes,
       getMyOrders,

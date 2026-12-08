@@ -221,6 +221,15 @@ export function mapAuthError(err: unknown): string {
   if (msg.includes("already has an active max plan")) {
     return "Your account already has an active Max plan, which includes all Pro benefits.";
   }
+  if (msg.includes("already used its 3-day pro trial")) {
+    return "Your account has already used its 3-day Pro trial.";
+  }
+  if (msg.includes("already used a 3-day pro trial")) {
+    return "This email address has already used a 3-day Pro trial.";
+  }
+  if (msg.includes("already has active pro or max access")) {
+    return "Your account already has active Pro or Max access.";
+  }
 
   return raw;
 }

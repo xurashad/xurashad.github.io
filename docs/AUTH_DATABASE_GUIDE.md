@@ -210,11 +210,11 @@ Your site supports three tiers (`free`, `pro`, `max`), direct Stripe Payment Lin
 ### Step 1: Re-run `supabase/schema.sql`
 Run the updated [`supabase/schema.sql`](../supabase/schema.sql) in the Supabase **SQL Editor** (it is idempotent). It adds:
 - `'max'` to `public.account_tier`
-- Stripe tracking columns on `public.profiles` (`stripe_customer_id`, `stripe_subscription_id`, `billing_cycle`, `cancel_at_period_end`)
+- Stripe tracking & trial columns on `public.profiles` (`stripe_customer_id`, `stripe_subscription_id`, `billing_cycle`, `cancel_at_period_end`, `pro_trial_used`, `pro_trial_started_at`)
 - Gift metadata on `public.promo_codes` (`target_plan`, `is_gift`, `purchased_by_user_id`, `purchased_by_email`, `stripe_session_id`, `amount_gbp_pence`)
-- `public.stripe_orders` table (strict RLS)
-- RPCs: `fulfill_stripe_checkout`, `sync_stripe_subscription`, `get_my_gift_codes`, `get_my_orders`, `claim_gift_code`, and `admin_generate_gift_code`
-- Analytics views: `private.stripe_revenue_overview` and updated `private.tier_summary`, `private.user_directory`, `private.promo_overview`
+- `public.stripe_orders` table (strict RLS) and `public.pro_trial_claims` table (private anti-abuse ledger for the 3-day free Pro trial)
+- RPCs: `start_pro_trial`, `fulfill_stripe_checkout`, `sync_stripe_subscription`, `get_my_gift_codes`, `get_my_orders`, `claim_gift_code`, and `admin_generate_gift_code`
+- Analytics views: `private.stripe_revenue_overview` and updated `private.tier_summary` (includes `active_pro_trials` and `total_pro_trials_claimed`), `private.user_directory`, `private.promo_overview`
 
 ### Step 2: Deploy the `stripe-webhook` Edge Function
 Using the [Supabase CLI](https://supabase.com/docs/guides/cli):
@@ -264,6 +264,10 @@ where slug = 'wetex';
 
 -- Inspect Stripe orders & revenue:
 select * from private.stripe_revenue_overview order by created_at desc;
+
+-- Inspect 3-day Pro trials & tier breakdown:
+select total_users, active_pro_users, active_pro_trials, total_pro_trials_claimed, active_max_users
+from private.tier_summary;
 ```
 
 ---
@@ -283,7 +287,7 @@ select * from private.stripe_revenue_overview order by created_at desc;
 | `src/components/auth/AccountMenu.tsx` | Desktop navbar account pill/dropdown & mobile drawer auth controls |
 | `src/components/auth/AppAccessGate.tsx` | Route-level `AppAccessGate` (in `/apps/layout.tsx`) and inline `ProFeatureGate` |
 | `src/components/auth/TierBadge.tsx`, `UserAvatar.tsx` & `SupabaseSetupNotice.tsx` | Free/Pro/Max badges, cosmic avatar renderer, and unconfigured database notice |
-| `src/components/auth/PromoCodeRedeemCard.tsx` & `GiftPromoSection.tsx` | Promo/gift code redemption and Stripe gift code checkout/claim widgets |
+| `src/components/auth/PromoCodeRedeemCard.tsx`, `GiftPromoSection.tsx` & `ProTrialCard.tsx` | Promo/gift code redemption, Stripe gift checkout/claim, and 3-day Pro trial activation widgets |
 | `src/app/login/` | Email + password login, Magic Link passwordless sign-in, verification resend, and password reset |
 | `src/app/signup/` | Registration with live `@username` availability check, cosmic avatar picker, and password strength meter |
 | `src/app/account/` | 5-tab Account Portal (Profile, Customise, Plan & Access + Stripe Upgrades + Gift Codes + Admin Generator, Security & Activity, Danger Zone) |

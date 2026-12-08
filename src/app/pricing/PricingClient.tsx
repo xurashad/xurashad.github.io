@@ -8,9 +8,11 @@ import {
   ArrowRight,
   Check,
   CheckCircle2,
+  Clock,
   CreditCard,
   Crown,
   ExternalLink,
+  Loader2,
   Lock,
   LogIn,
   RefreshCw,
@@ -42,11 +44,24 @@ export function PricingClient() {
   const checkoutParam = searchParams.get("checkout");
   const sessionIdParam = searchParams.get("session_id");
 
-  const { user, effectivePlan, isPro, isMax, entitlements, refreshProfile } =
-    useAuth();
+  const {
+    user,
+    profile,
+    effectivePlan,
+    isPro,
+    isMax,
+    isOnProTrial,
+    canStartProTrial,
+    entitlements,
+    refreshProfile,
+    startProTrial,
+  } = useAuth();
 
   const [interval, setInterval] = useState<BillingInterval>("monthly");
   const [refreshing, setRefreshing] = useState(false);
+  const [startingTrial, setStartingTrial] = useState(false);
+  const [trialError, setTrialError] = useState<string | null>(null);
+  const [trialSuccess, setTrialSuccess] = useState<string | null>(null);
 
   useEffect(() => {
     if (checkoutParam !== "success" || !user) return;
@@ -79,6 +94,25 @@ export function PricingClient() {
       email: user?.email ?? null,
     });
     window.open(url, "_blank", "noopener,noreferrer");
+  };
+
+  const handleStartTrial = async () => {
+    setTrialError(null);
+    setTrialSuccess(null);
+    setStartingTrial(true);
+    try {
+      const res = await startProTrial();
+      if (!res.ok) {
+        setTrialError(res.error ?? "Unable to start 3-day Pro trial.");
+        return;
+      }
+      const untilText = res.planExpiresAt
+        ? new Date(res.planExpiresAt).toLocaleString()
+        : "3 days";
+      setTrialSuccess(`3-day Pro trial active until ${untilText}.`);
+    } finally {
+      setStartingTrial(false);
+    }
   };
 
   return (
@@ -285,14 +319,62 @@ export function PricingClient() {
             </div>
 
             <div className="space-y-2.5 pt-2">
-              {!user ? (
-                <Link
-                  href="/login?next=/pricing"
-                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-solar-400/20 hover:bg-solar-400/30 border border-solar-300/45 text-sm font-medium text-solar-300 transition-colors"
+              {trialError && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-crimson/40 bg-crimson/10 px-3 py-2 text-xs text-crimson"
                 >
-                  <LogIn size={15} />
-                  Sign In to Upgrade — {proSpec.shortPriceLabel}
-                </Link>
+                  {trialError}
+                </div>
+              )}
+              {trialSuccess && (
+                <div
+                  role="status"
+                  className="rounded-xl border border-olive/40 bg-olive/10 px-3 py-2 text-xs text-olive-300 flex items-center gap-1.5"
+                >
+                  <CheckCircle2 size={13} className="shrink-0" />
+                  <span>{trialSuccess}</span>
+                </div>
+              )}
+
+              {!user ? (
+                <div className="space-y-2">
+                  <Link
+                    href="/signup?next=/pricing"
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-solar-400/22 hover:bg-solar-400/32 border border-solar-300/50 text-sm font-medium text-solar-300 transition-colors"
+                  >
+                    <Clock size={15} />
+                    Start 3-Day Free Trial (No Card)
+                  </Link>
+                  <Link
+                    href="/login?next=/pricing"
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl glass border border-foreground/15 dark:border-white/15 hover:border-solar-300/45 text-xs font-mono text-foreground/85 transition-colors"
+                  >
+                    <LogIn size={14} />
+                    Sign In to Upgrade — {proSpec.shortPriceLabel}
+                  </Link>
+                </div>
+              ) : isOnProTrial ? (
+                <div className="space-y-2">
+                  <div className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-solar-300/45 bg-solar-400/14 text-xs font-mono text-solar-300">
+                    <Clock size={14} />
+                    <span>
+                      3-Day Pro Trial Active
+                      {profile?.plan_expires_at
+                        ? ` (ends ${new Date(profile.plan_expires_at).toLocaleDateString()})`
+                        : ""}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleDirectUpgrade("pro")}
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-solar-400/22 hover:bg-solar-400/32 border border-solar-300/50 text-sm font-medium text-solar-300 transition-colors cursor-pointer"
+                  >
+                    <CreditCard size={15} />
+                    Upgrade to Keep Pro — {proSpec.shortPriceLabel}
+                    <ExternalLink size={13} />
+                  </button>
+                </div>
               ) : effectivePlan === "pro" ? (
                 <div className="space-y-2">
                   <div className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-solar-300/35 bg-solar-400/12 text-xs font-mono text-solar-300">
@@ -315,18 +397,41 @@ export function PricingClient() {
                   Included in your Max Plan
                 </div>
               ) : (
-                <button
-                  type="button"
-                  onClick={() => handleDirectUpgrade("pro")}
-                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-solar-400/22 hover:bg-solar-400/32 border border-solar-300/50 text-sm font-medium text-solar-300 transition-colors cursor-pointer"
-                >
-                  <CreditCard size={15} />
-                  Upgrade to Pro — {proSpec.shortPriceLabel}
-                  <ExternalLink size={13} />
-                </button>
+                <div className="space-y-2">
+                  {canStartProTrial && (
+                    <button
+                      type="button"
+                      disabled={startingTrial}
+                      onClick={handleStartTrial}
+                      className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-solar-400/25 hover:bg-solar-400/35 disabled:opacity-50 border border-solar-300/55 text-sm font-medium text-solar-200 transition-colors cursor-pointer disabled:cursor-not-allowed"
+                    >
+                      {startingTrial ? (
+                        <Loader2 size={15} className="animate-spin" />
+                      ) : (
+                        <Clock size={15} />
+                      )}
+                      Start 3-Day Free Pro Trial
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => handleDirectUpgrade("pro")}
+                    className={`w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors cursor-pointer ${
+                      canStartProTrial
+                        ? "glass border border-solar-300/40 hover:bg-solar-400/15 text-solar-300"
+                        : "bg-solar-400/22 hover:bg-solar-400/32 border border-solar-300/50 text-solar-300"
+                    }`}
+                  >
+                    <CreditCard size={15} />
+                    Upgrade to Pro — {proSpec.shortPriceLabel}
+                    <ExternalLink size={13} />
+                  </button>
+                </div>
               )}
               <p className="text-[11px] font-mono text-foreground/45 text-center">
-                Or redeem a promo code below
+                {canStartProTrial
+                  ? "72h free trial (no card) · or redeem a promo code"
+                  : "Or redeem a promo code below"}
               </p>
             </div>
           </div>

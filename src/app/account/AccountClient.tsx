@@ -50,6 +50,7 @@ import { SupabaseSetupNotice } from "@/components/auth/SupabaseSetupNotice";
 import { TierBadge } from "@/components/auth/TierBadge";
 import { PromoCodeRedeemCard } from "@/components/auth/PromoCodeRedeemCard";
 import { GiftPromoSection } from "@/components/auth/GiftPromoSection";
+import { ProTrialCard } from "@/components/auth/ProTrialCard";
 import { UserAvatar } from "@/components/auth/UserAvatar";
 import { QuantumLoader } from "@/components/ui";
 import {
@@ -93,6 +94,7 @@ export function AccountClient() {
     effectivePlan,
     isPro,
     isMax,
+    isOnProTrial,
     loading,
     isConfigured,
     isRecoveryMode,
@@ -378,11 +380,14 @@ export function AccountClient() {
     }));
   }, [profile?.favorite_apps, entitlements]);
 
-  const daysRemaining = useMemo(() => {
+  const timeRemainingLabel = useMemo(() => {
     if (!profile?.plan_expires_at || clockMs === null) return null;
     const diff = Date.parse(profile.plan_expires_at) - clockMs;
-    if (!Number.isFinite(diff) || diff <= 0) return 0;
-    return Math.ceil(diff / 86_400_000);
+    if (!Number.isFinite(diff) || diff <= 0) return "Expired";
+    if (diff < 86_400_000) {
+      return `${Math.max(1, Math.ceil(diff / 3_600_000))}h left`;
+    }
+    return `${Math.ceil(diff / 86_400_000)}d left`;
   }, [profile?.plan_expires_at, clockMs]);
 
   const handleProfileSave = async (e: FormEvent) => {
@@ -1441,7 +1446,13 @@ export function AccountClient() {
                     Current Plan
                   </div>
                   <div className="text-lg font-bold text-foreground capitalize">
-                    {isMax ? "Max Member" : isPro ? "Pro Member" : "Free Tier"}
+                    {isMax
+                      ? "Max Member"
+                      : isOnProTrial
+                        ? "Pro Trial (3 Days)"
+                        : isPro
+                          ? "Pro Member"
+                          : "Free Tier"}
                   </div>
                   <div className="text-[11px] font-mono text-foreground/55">
                     Source: {PLAN_SOURCE_LABELS[planSourceKey]}
@@ -1456,7 +1467,7 @@ export function AccountClient() {
                     <div className="text-[11px] font-mono text-foreground/55">
                       {profile.cancel_at_period_end ? "Ends " : "Valid until "}
                       {new Date(profile.plan_expires_at).toLocaleDateString()}
-                      {daysRemaining !== null ? ` (${daysRemaining}d left)` : ""}
+                      {timeRemainingLabel ? ` (${timeRemainingLabel})` : ""}
                     </div>
                   )}
                   {profile?.cancel_at_period_end && (
@@ -1496,6 +1507,9 @@ export function AccountClient() {
                   </div>
                 </div>
               </div>
+
+              {/* 3-Day Free Pro Trial (visible when eligible or active on trial) */}
+              <ProTrialCard returnPath="/account" />
 
               {/* Direct Stripe Upgrade Panel */}
               <div className="rounded-2xl border border-foreground/12 dark:border-white/12 bg-foreground/[0.02] dark:bg-white/[0.02] p-4 sm:p-5 space-y-4">
@@ -1561,11 +1575,13 @@ export function AccountClient() {
                       className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-solar-400/20 hover:bg-solar-400/30 border border-solar-300/45 text-xs font-mono font-medium text-solar-300 transition-colors"
                     >
                       <Crown size={13} />
-                      {effectivePlan === "pro"
-                        ? `Renew Pro (${PLAN_PRICING.pro[upgradeInterval].shortPriceLabel})`
-                        : isMax
-                          ? `Pro (${PLAN_PRICING.pro[upgradeInterval].shortPriceLabel})`
-                          : `Upgrade to Pro (${PLAN_PRICING.pro[upgradeInterval].shortPriceLabel})`}
+                      {isOnProTrial
+                        ? `Keep Pro (${PLAN_PRICING.pro[upgradeInterval].shortPriceLabel})`
+                        : effectivePlan === "pro"
+                          ? `Renew Pro (${PLAN_PRICING.pro[upgradeInterval].shortPriceLabel})`
+                          : isMax
+                            ? `Pro (${PLAN_PRICING.pro[upgradeInterval].shortPriceLabel})`
+                            : `Upgrade to Pro (${PLAN_PRICING.pro[upgradeInterval].shortPriceLabel})`}
                       <ExternalLink size={11} />
                     </a>
                   </div>
