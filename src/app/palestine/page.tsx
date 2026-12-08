@@ -1,6 +1,6 @@
-﻿"use client";
+"use client";
 
-import { motion, useScroll, useTransform } from "framer-motion";
+import { motion } from "framer-motion";
 import { useRef } from "react";
 import Link from "next/link";
 import localFont from "next/font/local";
@@ -35,7 +35,7 @@ const POEMS = [
 ];
 
 /* ─── Historical moments ─────────────────────────────────────────────────── */
-export const HISTORY = [
+const HISTORY = [
   {
     id: "stone-age",
     sortIndex: -15000,
@@ -279,8 +279,8 @@ function KeffiyehHero() {
 
           {/* Palestinian flag colour strip */}
           <div className="flex h-2 w-48 rounded-full overflow-hidden gap-0.5">
-            <div className="flex-1 bg-black/80" />
-            <div className="flex-1 bg-white/60" />
+            <div className="flex-1 bg-black/85" />
+            <div className="flex-1 bg-white/95 dark:bg-white/65 border border-foreground/15 dark:border-transparent" />
             <div className="flex-1 bg-olive-500" />
             <div className="flex-1 bg-crimson" />
           </div>
@@ -310,14 +310,14 @@ function PhysicsBridge() {
           className="mb-10"
         >
           <div className="text-xs font-mono text-quantum/50 tracking-widest uppercase mb-2">
-            // Physics × Palestine
+            {"// Physics × Palestine"}
           </div>
           <h2 className="text-3xl sm:text-4xl font-serif font-bold">
             The <span className="gradient-text-quantum">Mathematics</span> of Resilience
           </h2>
         </motion.div>
 
-        <div className="glass-card border border-white/6 p-6 overflow-x-auto">
+        <div className="glass-card border border-foreground/10 dark:border-white/6 p-6 overflow-x-auto">
           <div className="space-y-4">
             {equations.map((item, i) => (
               <motion.div
@@ -326,7 +326,7 @@ function PhysicsBridge() {
                 whileInView={{ opacity: 1, x: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.1, duration: 0.5 }}
-                className="flex flex-col sm:flex-row sm:items-center gap-3 p-3 rounded-xl hover:bg-white/2 transition-colors group"
+                className="flex flex-col sm:flex-row sm:items-center gap-3 p-3 rounded-xl hover:bg-foreground/[0.03] dark:hover:bg-white/2 transition-colors group"
               >
                 <code className="font-mono text-sm sm:text-base text-quantum whitespace-nowrap group-hover:text-quantum/90 min-w-[280px]">
                   {item.eq}
@@ -378,7 +378,7 @@ export default function PalestinePage() {
             viewport={{ once: true }}
             className="mb-12"
           >
-            <div className="text-xs font-mono text-quantum/50 tracking-widest uppercase mb-2">// History</div>
+            <div className="text-xs font-mono text-quantum/50 tracking-widest uppercase mb-2">{"// History"}</div>
             <h2 className="text-3xl sm:text-4xl font-serif font-bold">
               A Brief <span className="gradient-text-olive">History</span>
             </h2>
@@ -393,7 +393,7 @@ export default function PalestinePage() {
                 const Icon = item.icon;
                 const accentColor = item.accent === "olive" ? "text-olive-400" : item.accent === "crimson" ? "text-crimson" : "text-quantum";
                 const accentBg = item.accent === "olive" ? "bg-olive/12" : item.accent === "crimson" ? "bg-crimson/12" : "bg-quantum/12";
-                const accentBorder = item.accent === "olive" ? "border-olive/25" : item.accent === "crimson" ? "border-crimson/25" : "border-quantum/25";
+                const accentBorder = item.accent === "olive" ? "border-olive/25 group-hover:border-olive/40" : item.accent === "crimson" ? "border-crimson/25 group-hover:border-crimson/40" : "border-quantum/25 group-hover:border-quantum/40";
 
                 return (
                   <motion.div
@@ -412,7 +412,7 @@ export default function PalestinePage() {
                     </div>
 
                     {/* Content */}
-                    <div className={`flex-1 glass-card border ${accentBorder} p-5 transition-all duration-300 group-hover:${accentBorder.replace("/25", "/40")}`}>
+                    <div className={`flex-1 glass-card border ${accentBorder} p-5 transition-all duration-300`}>
                       <div className="flex flex-wrap items-center gap-2 mb-2">
                         <span className={`text-xs font-mono font-bold ${accentColor} tracking-widest`}>{item.year}</span>
                       </div>
@@ -439,7 +439,7 @@ export default function PalestinePage() {
             viewport={{ once: true }}
             className="mb-10"
           >
-            <div className="text-xs font-mono text-olive/50 tracking-widest uppercase mb-2">// Poetry</div>
+            <div className="text-xs font-mono text-olive/50 tracking-widest uppercase mb-2">{"// Poetry"}</div>
             <h2 className="text-3xl sm:text-4xl font-serif font-bold">
               Words That <span className="gradient-text-olive">Survive</span>
             </h2>
@@ -465,7 +465,7 @@ export default function PalestinePage() {
                   <blockquote className="flex-1 text-sm text-foreground/70 leading-relaxed italic mb-5 whitespace-pre-line">
                     {poem.text}
                   </blockquote>
-                  <div className="border-t border-white/5 pt-4">
+                  <div className="border-t border-foreground/10 dark:border-white/5 pt-4">
                     <p className={`text-xs font-semibold ${accentText}`}>{poem.author}</p>
                     <p className="text-[11px] text-foreground/30 font-mono mt-0.5">{poem.source}</p>
                   </div>
@@ -487,7 +487,7 @@ export default function PalestinePage() {
             viewport={{ once: true }}
             className="mb-10"
           >
-            <div className="text-xs font-mono text-olive/50 tracking-widest uppercase mb-2">// Culture</div>
+            <div className="text-xs font-mono text-olive/50 tracking-widest uppercase mb-2">{"// Culture"}</div>
             <h2 className="text-3xl sm:text-4xl font-serif font-bold">
               What We <span className="gradient-text-olive">Carry</span>
             </h2>
@@ -527,7 +527,7 @@ export default function PalestinePage() {
               viewport={{ once: true }}
               transition={{ duration: 0.7 }}
             >
-              <div className="text-xs font-mono text-quantum/50 tracking-widest uppercase mb-3">// Initiatives</div>
+              <div className="text-xs font-mono text-quantum/50 tracking-widest uppercase mb-3">{"// Initiatives"}</div>
               <h2 className="text-3xl sm:text-4xl font-serif font-bold mb-5">
                 Science for <span className="gradient-text-olive">Palestine</span>
               </h2>
@@ -601,7 +601,7 @@ export default function PalestinePage() {
             viewport={{ once: true }}
             className="mb-10"
           >
-            <div className="text-xs font-mono text-quantum/50 tracking-widest uppercase mb-2">// Resources</div>
+            <div className="text-xs font-mono text-quantum/50 tracking-widest uppercase mb-2">{"// Resources"}</div>
             <h2 className="text-3xl sm:text-4xl font-serif font-bold">
               Learn & <span className="gradient-text-quantum">Act</span>
             </h2>
@@ -622,7 +622,7 @@ export default function PalestinePage() {
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.06 }}
                 whileHover={{ y: -4 }}
-                className="glass-card border border-white/6 p-4 hover:border-olive/35 hover:shadow-[0_0_20px_rgba(107,143,39,0.1)] transition-all duration-300 group cursor-pointer block"
+                className="glass-card border border-foreground/10 dark:border-white/6 p-4 hover:border-olive/35 hover:shadow-[0_0_20px_rgba(107,143,39,0.1)] transition-all duration-300 group cursor-pointer block"
               >
                 <div className="flex items-start justify-between gap-2 mb-2">
                   <h3 className="font-semibold text-sm text-foreground/85 group-hover:text-olive-400 transition-colors leading-snug">{r.label}</h3>

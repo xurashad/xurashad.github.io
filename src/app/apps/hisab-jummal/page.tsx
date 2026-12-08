@@ -6,11 +6,8 @@ import {
   Sparkles,
   Layers,
   ArrowRightLeft,
-  Flame,
-  Globe,
   HelpCircle,
   History,
-  FileText,
 } from "lucide-react";
 
 export const metadata: Metadata = {
@@ -208,7 +205,7 @@ export default function HisabJummalPage() {
                 </div>
                 <div>
                   <strong className="text-foreground/80">4. الجُمَّل اللفظي (البسط):</strong> حساب
-                  القيمة بعد كتابة اسم الحرف ملفوظاً (فـ أ تُحسب "ألف" = 1+30+80 = 111).
+                  القيمة بعد كتابة اسم الحرف ملفوظاً (فـ أ تُحسب &ldquo;ألف&rdquo; = 1+30+80 = 111).
                 </div>
               </div>
             </div>
@@ -260,7 +257,7 @@ export default function HisabJummalPage() {
 
           {/* Footer Note */}
           <div className="text-center text-xs font-mono text-foreground/30 pt-6">
-            // تم برمجة هذا المحرك الحسابي المتقدم بعناية لتوثيق التراث العلمي واللغوي العربي.
+            {"// تم برمجة هذا المحرك الحسابي المتقدم بعناية لتوثيق التراث العلمي واللغوي العربي."}
           </div>
         </div>
       </div>

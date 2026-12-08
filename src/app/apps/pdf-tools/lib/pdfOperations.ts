@@ -2,11 +2,11 @@
  * PDF manipulation operations using pdf-lib (npm package).
  */
 
-import { PDFDocument, PageSizes } from "pdf-lib";
 import type { ImageFileItem, PageSize, Orientation, MarginSize } from "./types";
 
 /** Extracts a subset of pages from a PDF, returns a downloadable Blob. */
 export async function extractPages(file: File, pageIndices: number[]): Promise<Blob> {
+  const { PDFDocument } = await import("pdf-lib");
   const sorted = [...pageIndices].sort((a, b) => a - b);
   const pdfDoc = await PDFDocument.load(await file.arrayBuffer());
   const newDoc = await PDFDocument.create();
@@ -21,6 +21,7 @@ export async function mergePdfs(
   files: File[],
   onProgress: (pct: number) => void
 ): Promise<Blob> {
+  const { PDFDocument } = await import("pdf-lib");
   const merged = await PDFDocument.create();
   for (let i = 0; i < files.length; i++) {
     const bytes = await files[i].arrayBuffer();
@@ -48,6 +49,7 @@ export async function imagesToPdf(
   margin: MarginSize,
   onProgress: (pct: number) => void
 ): Promise<Blob> {
+  const { PDFDocument, PageSizes } = await import("pdf-lib");
   const pdfDoc = await PDFDocument.create();
   const selectedMargin = pageSize === "fit" ? 0 : MARGIN_MAP[margin];
 
@@ -107,7 +109,7 @@ export function downloadBlob(blob: Blob, filename: string): void {
   a.href = url;
   a.download = filename;
   a.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────

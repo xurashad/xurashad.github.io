@@ -118,30 +118,30 @@ export function CropPanel({
               type="number"
               value={customW}
               onChange={(e) => handleCustomDimension("w", e.target.value)}
-              className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-foreground/80
-                placeholder:text-foreground/25 focus:outline-none focus:border-quantum/40 transition-all font-mono"
+              className="w-full bg-foreground/[0.04] dark:bg-black/30 border border-foreground/12 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-foreground/85
+                placeholder:text-foreground/35 focus:outline-none focus:border-quantum/40 transition-all font-mono"
               placeholder="Width"
             />
           </div>
           <div className="flex flex-col items-center gap-1 pt-4">
             <button
               onClick={swapDimensions}
-              className="p-1.5 rounded-lg border border-white/8 text-foreground/30 hover:text-foreground/60
-                hover:border-white/15 transition-all"
+              className="p-1.5 rounded-lg border border-foreground/10 dark:border-white/8 text-foreground/45 hover:text-foreground/75
+                hover:border-foreground/20 dark:hover:border-white/15 transition-all"
               title="Swap dimensions"
             >
               <ArrowLeftRight size={12} />
             </button>
           </div>
           <div className="flex-1">
-            <label className="text-[9px] text-foreground/25 uppercase mb-1 block">Height</label>
+            <label className="text-[9px] text-foreground/40 uppercase mb-1 block">Height</label>
             <input
               id="crop-h"
               type="number"
               value={customH}
               onChange={(e) => handleCustomDimension("h", e.target.value)}
-              className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-foreground/80
-                placeholder:text-foreground/25 focus:outline-none focus:border-quantum/40 transition-all font-mono"
+              className="w-full bg-foreground/[0.04] dark:bg-black/30 border border-foreground/12 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-foreground/85
+                placeholder:text-foreground/35 focus:outline-none focus:border-quantum/40 transition-all font-mono"
               placeholder="Height"
             />
           </div>
@@ -151,7 +151,7 @@ export function CropPanel({
           className={`mt-2 flex items-center gap-1.5 text-[11px] px-2.5 py-1.5 rounded-lg border transition-all ${
             lockRatio
               ? "border-quantum/30 bg-quantum/10 text-quantum"
-              : "border-white/8 text-foreground/30 hover:border-white/15"
+              : "border-foreground/10 dark:border-white/8 text-foreground/50 dark:text-foreground/30 hover:border-foreground/20 dark:hover:border-white/15"
           }`}
         >
           {lockRatio ? <Lock size={11} /> : <Unlock size={11} />}

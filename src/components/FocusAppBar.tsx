@@ -54,7 +54,7 @@ export function FocusAppBar() {
   const slug = getAppSlugFromPathname(pathname);
   const appTitle =
     (slug ? DEFAULT_APP_ENTITLEMENTS[slug]?.title : undefined) ?? "App";
-  const isDark = resolvedTheme === "dark";
+  const isDark = resolvedTheme !== "light";
 
   const toggleFullscreen = () => {
     try {

@@ -1,4 +1,3 @@
-import JSZip from "jszip";
 import { htmlToMarkdown } from "./formatter";
 import type {
   DocumentAnalytics,
@@ -156,7 +155,7 @@ export function exportStandaloneHtml(
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${escapeHtml(docTitle)}</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" />
   <style>
     :root {
       --bg: ${vars.bg};
@@ -395,6 +394,7 @@ export function exportPrintPdf(
 }
 
 export async function exportWorkspaceZip(project: MarkdownProject): Promise<void> {
+  const JSZip = (await import("jszip")).default;
   const zip = new JSZip();
   for (const file of project.files) {
     if (file.kind === "image" && file.content.startsWith("data:")) {

@@ -112,6 +112,9 @@ export function KitsuneCompanion() {
   const lastUserActivityAtRef = useRef(0);
   const hiddenAtRef = useRef<number | null>(null);
   const envCleanupRef = useRef<(() => void) | null>(null);
+  const resumeLoopRef = useRef<(() => void) | null>(null);
+  const hasSelectionRef = useRef(false);
+  const [pageVisible, setPageVisible] = useState(true);
 
   const runtimeRef = useRef<SharedRuntimeRef>({
     pointerX: 0,
@@ -426,10 +429,19 @@ export function KitsuneCompanion() {
       dragRef.current.pauseRoamingUntil = Math.max(dragRef.current.pauseRoamingUntil, now + 18000);
     };
 
+    const onSelectionChange = () => {
+      hasSelectionRef.current = (window.getSelection()?.toString().trim() ?? "") !== "";
+    };
+
     const onVisibilityChange = () => {
-      if (document.hidden) {
+      const visible = !document.hidden;
+      setPageVisible(visible);
+      if (!visible) {
         hiddenAtRef.current = performance.now();
-      } else if (hiddenAtRef.current !== null) {
+        return;
+      }
+      resumeLoopRef.current?.();
+      if (hiddenAtRef.current !== null) {
         const awayMs = performance.now() - hiddenAtRef.current;
         hiddenAtRef.current = null;
         if (awayMs > 15000) {
@@ -494,13 +506,13 @@ export function KitsuneCompanion() {
     window.addEventListener("resize", onResize, { passive: true });
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("keydown", onKeyDown, { passive: true });
+    document.addEventListener("selectionchange", onSelectionChange);
     document.addEventListener("visibilitychange", onVisibilityChange);
     window.addEventListener("dblclick", onDoubleClickWindow);
 
     const tick = (now: number) => {
       if (document.hidden) {
-        lastTime = now;
-        animId = requestAnimationFrame(tick);
+        animId = 0;
         return;
       }
       const dt = Math.min((now - lastTime) / 1000, 0.05);
@@ -663,7 +675,7 @@ export function KitsuneCompanion() {
             }
           }
 
-          const hasSelection = (window.getSelection()?.toString().trim() ?? "") !== "";
+          const hasSelection = hasSelectionRef.current;
           const readerIdleLong = now - lastUserActivityAtRef.current > 25000;
 
           if (
@@ -717,13 +729,27 @@ export function KitsuneCompanion() {
       rt.lateralVelX = velRef.current.x;
       rt.lateralVelY = velRef.current.y;
 
-      animId = requestAnimationFrame(tick);
+      if (!document.hidden) {
+        animId = requestAnimationFrame(tick);
+      } else {
+        animId = 0;
+      }
     };
 
-    animId = requestAnimationFrame(tick);
+    resumeLoopRef.current = () => {
+      if (!document.hidden && animId === 0) {
+        lastTime = performance.now();
+        animId = requestAnimationFrame(tick);
+      }
+    };
+
+    if (!document.hidden) {
+      animId = requestAnimationFrame(tick);
+    }
 
     return () => {
-      cancelAnimationFrame(animId);
+      if (animId !== 0) cancelAnimationFrame(animId);
+      resumeLoopRef.current = null;
       reducedMotionMq.removeEventListener("change", onReduceChange);
       window.removeEventListener("mousemove", onMouseMove);
       window.removeEventListener("touchmove", onTouchMove);
@@ -731,6 +757,7 @@ export function KitsuneCompanion() {
       window.removeEventListener("resize", onResize);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("selectionchange", onSelectionChange);
       document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("dblclick", onDoubleClickWindow);
       if (exprResetTimerRef.current) clearTimeout(exprResetTimerRef.current);
@@ -974,6 +1001,7 @@ export function KitsuneCompanion() {
         {/* 3D WebGL Canvas */}
         <CanvasErrorBoundary>
           <Canvas
+            frameloop={pageVisible ? "always" : "never"}
             dpr={[1, 2]}
             camera={{ position: [0, 0.55, 5.65], fov: 35 }}
             gl={{

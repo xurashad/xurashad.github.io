@@ -57,6 +57,7 @@ uniform vec2 uResolution;
 uniform float uDarkMix;
 uniform float uScrollOffset;
 uniform float uScrollVel;
+uniform float uHasRipples;
 uniform vec4 uRipples[12];
 
 float hash21(vec2 p) {
@@ -129,33 +130,35 @@ void main() {
   float waveAgeMix = 0.0;
   float waveWeightSum = 0.0;
 
-  for (int i = 0; i < 12; i++) {
-    vec4 rp = uRipples[i];
-    float maxLife = rp.w;
-    if (maxLife <= 0.0) continue;
+  if (uHasRipples > 0.5) {
+    for (int i = 0; i < 12; i++) {
+      vec4 rp = uRipples[i];
+      float maxLife = rp.w;
+      if (maxLife <= 0.0) continue;
 
-    float age = rp.z;
-    if (age >= maxLife) continue;
+      float age = rp.z;
+      if (age >= maxLife) continue;
 
-    float p = clamp(age / maxLife, 0.0, 1.0);
-    float fade = (1.0 - p) * (1.0 - p) * smoothstep(0.0, 0.05, p);
+      float p = clamp(age / maxLife, 0.0, 1.0);
+      float fade = (1.0 - p) * (1.0 - p) * smoothstep(0.0, 0.05, p);
 
-    vec2 delta = (vUv - rp.xy) * aspectVec;
-    float d = length(delta);
+      vec2 delta = (vUv - rp.xy) * aspectVec;
+      float d = length(delta);
 
-    float ringR = p * 0.65;
-    float bandW = 0.058 + p * 0.088;
-    float packet = exp(-pow((d - ringR) / bandW, 2.0)) * fade;
+      float ringR = p * 0.65;
+      float bandW = 0.058 + p * 0.088;
+      float packet = exp(-pow((d - ringR) / bandW, 2.0)) * fade;
 
-    if (packet > 0.002) {
-      vec2 rDir = d > 0.0001 ? delta / d : vec2(0.0);
-      float wave = sin((d - ringR) * (58.0 - p * 18.0)) * packet;
-      uvWarp += rDir * wave * 0.052;
+      if (packet > 0.002) {
+        vec2 rDir = d > 0.0001 ? delta / d : vec2(0.0);
+        float wave = sin((d - ringR) * (58.0 - p * 18.0)) * packet;
+        uvWarp += rDir * wave * 0.052;
 
-      float crest = max(0.0, wave) * 1.05 + packet * 0.40;
-      waveGlow += crest;
-      waveAgeMix += crest * p;
-      waveWeightSum += crest;
+        float crest = max(0.0, wave) * 1.05 + packet * 0.40;
+        waveGlow += crest;
+        waveAgeMix += crest * p;
+        waveWeightSum += crest;
+      }
     }
   }
 
@@ -230,9 +233,9 @@ void main() {
 
   col = mix(col, waveCol, clamp(waveCrest * 0.65, 0.0, 0.85));
 
-  float baseAlphaScale = mix(0.115, 0.19, uDarkMix);
+  float baseAlphaScale = mix(0.13, 0.19, uDarkMix);
   float waveAlphaBoost = waveCrest * mix(0.095, 0.145, uDarkMix);
-  float maxAlpha = mix(0.21, 0.31, uDarkMix);
+  float maxAlpha = mix(0.24, 0.31, uDarkMix);
   float alpha = clamp(baseDensity * baseAlphaScale + waveAlphaBoost, 0.0, maxAlpha);
 
   gl_FragColor = vec4(col * alpha, alpha);
@@ -414,11 +417,13 @@ export function CosmicBackdrop() {
   const starsRef = useRef<HTMLCanvasElement>(null);
   const targetDarkMixRef = useRef(resolvedTheme !== "light" ? 1 : 0);
   const qualityRef = useRef(quality);
+  const redrawOnThemeRef = useRef<(() => void) | null>(null);
 
   const isExcluded = isBackdropExcluded(pathname);
 
   useEffect(() => {
     targetDarkMixRef.current = resolvedTheme !== "light" ? 1 : 0;
+    redrawOnThemeRef.current?.();
   }, [resolvedTheme]);
 
   useEffect(() => {
@@ -462,9 +467,17 @@ export function CosmicBackdrop() {
     if (!canvas) return;
 
     if (quality === "lite") {
-      paintFallbackNebula2D(canvas, targetDarkMixRef.current > 0.5);
+      const paintLite = () => {
+        paintFallbackNebula2D(canvas, targetDarkMixRef.current > 0.5);
+      };
+      redrawOnThemeRef.current = paintLite;
+      paintLite();
       canvas.style.opacity = "1";
-      return;
+      return () => {
+        if (redrawOnThemeRef.current === paintLite) {
+          redrawOnThemeRef.current = null;
+        }
+      };
     }
 
     const gl = canvas.getContext("webgl", {
@@ -477,9 +490,17 @@ export function CosmicBackdrop() {
     });
 
     if (!gl) {
-      paintFallbackNebula2D(canvas, targetDarkMixRef.current > 0.5);
+      const paintFallback = () => {
+        paintFallbackNebula2D(canvas, targetDarkMixRef.current > 0.5);
+      };
+      redrawOnThemeRef.current = paintFallback;
+      paintFallback();
       canvas.style.opacity = "1";
-      return;
+      return () => {
+        if (redrawOnThemeRef.current === paintFallback) {
+          redrawOnThemeRef.current = null;
+        }
+      };
     }
 
     const reducedMotionMq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -492,6 +513,7 @@ export function CosmicBackdrop() {
     let uDarkLoc: WebGLUniformLocation | null = null;
     let uScrollOffsetLoc: WebGLUniformLocation | null = null;
     let uScrollVelLoc: WebGLUniformLocation | null = null;
+    let uHasRipplesLoc: WebGLUniformLocation | null = null;
     let uRipplesLoc: WebGLUniformLocation | null = null;
 
     const initGL = (): boolean => {
@@ -543,6 +565,7 @@ export function CosmicBackdrop() {
       uDarkLoc = gl.getUniformLocation(prog, "uDarkMix");
       uScrollOffsetLoc = gl.getUniformLocation(prog, "uScrollOffset");
       uScrollVelLoc = gl.getUniformLocation(prog, "uScrollVel");
+      uHasRipplesLoc = gl.getUniformLocation(prog, "uHasRipples");
       uRipplesLoc = gl.getUniformLocation(prog, "uRipples");
 
       gl.useProgram(prog);
@@ -552,9 +575,17 @@ export function CosmicBackdrop() {
     };
 
     if (!initGL()) {
-      paintFallbackNebula2D(canvas, targetDarkMixRef.current > 0.5);
+      const paintFallback = () => {
+        paintFallbackNebula2D(canvas, targetDarkMixRef.current > 0.5);
+      };
+      redrawOnThemeRef.current = paintFallback;
+      paintFallback();
       canvas.style.opacity = "1";
-      return;
+      return () => {
+        if (redrawOnThemeRef.current === paintFallback) {
+          redrawOnThemeRef.current = null;
+        }
+      };
     }
 
     const syncSize = () => {
@@ -604,6 +635,7 @@ export function CosmicBackdrop() {
     let lastFrameAt = performance.now();
     let lastDrawnAt = 0;
     let contextLost = false;
+    let hasActiveRipples = false;
 
     const renderFrame = (dt: number) => {
       if (contextLost || !program) return;
@@ -613,12 +645,15 @@ export function CosmicBackdrop() {
       scrollOffset += (targetScrollOffset - scrollOffset) * Math.min(1, dt * 4.5);
       scrollVel *= Math.exp(-dt * 3.8);
 
+      let activeRipples = false;
       for (let i = 0; i < MAX_RIPPLES; i++) {
         const rp = ripples[i];
         if (rp.maxLife > 0) {
           rp.age += dt;
           if (rp.age >= rp.maxLife) {
             rp.maxLife = 0;
+          } else {
+            activeRipples = true;
           }
         }
         const o = i * 4;
@@ -627,6 +662,7 @@ export function CosmicBackdrop() {
         rippleArr[o + 2] = rp.age;
         rippleArr[o + 3] = rp.maxLife;
       }
+      hasActiveRipples = activeRipples;
 
       gl.useProgram(program);
       gl.uniform1f(uTimeLoc, simTime);
@@ -634,6 +670,7 @@ export function CosmicBackdrop() {
       gl.uniform1f(uDarkLoc, darkMix);
       gl.uniform1f(uScrollOffsetLoc, scrollOffset);
       gl.uniform1f(uScrollVelLoc, scrollVel);
+      gl.uniform1f(uHasRipplesLoc, activeRipples ? 1 : 0);
       gl.uniform4fv(uRipplesLoc, rippleArr);
 
       gl.clearColor(0, 0, 0, 0);
@@ -646,7 +683,12 @@ export function CosmicBackdrop() {
         rafId = 0;
         return;
       }
-      if (qualityRef.current === "balanced" && now - lastDrawnAt < 33) {
+      const isThemeTransitioning = Math.abs(targetDarkMixRef.current - darkMix) > 0.002;
+      const isIdle = !hasActiveRipples && !isThemeTransitioning && scrollVel < 0.015;
+      const minInterval = isIdle
+        ? (qualityRef.current === "balanced" ? 42 : 33)
+        : (qualityRef.current === "balanced" ? 28 : 0);
+      if (minInterval > 0 && now - lastDrawnAt < minInterval) {
         rafId = requestAnimationFrame(tick);
         return;
       }
@@ -731,6 +773,14 @@ export function CosmicBackdrop() {
     canvas.addEventListener("webglcontextlost", onContextLost);
     canvas.addEventListener("webglcontextrestored", onContextRestored);
 
+    const redrawOnTheme = () => {
+      if (prefersReducedMotion) {
+        darkMix = targetDarkMixRef.current;
+        renderFrame(0);
+      }
+    };
+    redrawOnThemeRef.current = redrawOnTheme;
+
     if (prefersReducedMotion) {
       renderFrame(0);
     } else {
@@ -738,6 +788,9 @@ export function CosmicBackdrop() {
     }
 
     return () => {
+      if (redrawOnThemeRef.current === redrawOnTheme) {
+        redrawOnThemeRef.current = null;
+      }
       if (rafId !== 0) cancelAnimationFrame(rafId);
       window.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("scroll", onScroll);
@@ -763,6 +816,7 @@ export function CosmicBackdrop() {
 
       {/* Layer 2: Autonomous real-time WebGL blue-to-violet fluid nebula with click waves */}
       <canvas
+        key={quality === "lite" ? "fluid-2d" : "fluid-webgl"}
         ref={fluidRef}
         className="cosmic-fluid-canvas absolute inset-0 w-full h-full opacity-0 transition-opacity duration-700"
       />

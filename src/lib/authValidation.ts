@@ -131,6 +131,8 @@ export function evaluatePasswordStrength(password: string): PasswordStrength {
     score = 4;
   } else if (checks.minLength && classCount >= 3) {
     score = classCount === 4 || password.length >= 12 ? 4 : 3;
+  } else {
+    score = 3;
   }
 
   const labels: Record<PasswordStrength["score"], PasswordStrength["label"]> = {
@@ -159,10 +161,26 @@ export function sanitizeNextPath(
 ): string {
   if (!next) return fallback;
   const trimmed = next.trim();
-  if (!trimmed.startsWith("/")) return fallback;
-  if (trimmed.startsWith("//") || trimmed.startsWith("/\\")) return fallback;
-  if (/^\/[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)) return fallback;
-  return trimmed;
+  if (!trimmed.startsWith("/") || /[\u0000-\u001f\u007f\\]/.test(trimmed)) {
+    return fallback;
+  }
+  if (trimmed.startsWith("//") || /^\/[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)) {
+    return fallback;
+  }
+  try {
+    const base = "https://xurashad.github.io";
+    const parsed = new URL(trimmed, base);
+    if (
+      parsed.origin !== base ||
+      !parsed.pathname.startsWith("/") ||
+      parsed.pathname.startsWith("//")
+    ) {
+      return fallback;
+    }
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch {
+    return fallback;
+  }
 }
 
 /**
@@ -188,7 +206,10 @@ export function mapAuthError(err: unknown): string {
   if (msg.includes("user already registered") || msg.includes("already exists")) {
     return "Unable to complete registration with that email. Try signing in or resetting your password.";
   }
-  if (msg.includes("profiles_username_lower_uidx") || msg.includes("duplicate key")) {
+  if (
+    msg.includes("profiles_username_lower_uidx") ||
+    (msg.includes("duplicate key") && msg.includes("username"))
+  ) {
     return "That username is already taken. Please choose another.";
   }
   if (msg.includes("rate limit") || msg.includes("too many requests")) {
@@ -231,7 +252,17 @@ export function mapAuthError(err: unknown): string {
     return "Your account already has active Pro or Max access.";
   }
 
-  return raw;
+  if (msg.includes("recent sign-in required")) {
+    return "For your security, please sign out and sign back in before deleting your account.";
+  }
+  if (msg.includes("verify your email address before starting")) {
+    return "Please verify your email address before starting the 3-day Pro trial.";
+  }
+  if (msg.includes("lifetime pro")) {
+    return raw;
+  }
+
+  return "Unable to complete that request. Please try again.";
 }
 
 const PROMO_CODE_REGEX = /^[A-Z0-9_-]{3,64}$/;

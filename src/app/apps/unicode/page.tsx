@@ -49,7 +49,7 @@ export default function UnicodePage() {
         {/* ── Header ───────────────────────────────────────────────────── */}
         <div className="mb-12">
           <div className="text-xs font-mono text-quantum/55 tracking-widest uppercase mb-3">
-            // Utilities
+            {"// Utilities"}
           </div>
           <h1 className="text-5xl sm:text-6xl font-serif font-bold mb-4">
             <span className="gradient-text-quantum">Unicode Explorer</span>

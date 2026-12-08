@@ -317,9 +317,10 @@ export function renderBibliographyHtml(
           `<a href="https://arxiv.org/abs/${escapeHtml(ax)}" target="_blank" rel="noopener noreferrer" class="wt-link">arXiv:${escapeHtml(ax)}</a>`,
         );
       }
-      if (f.url && !f.doi) {
+      if (f.url && !f.doi && /^https?:\/\//i.test(f.url.trim())) {
+        const safeUrl = f.url.trim();
         links.push(
-          `<a href="${escapeHtml(f.url)}" target="_blank" rel="noopener noreferrer" class="wt-link">${escapeHtml(f.url)}</a>`,
+          `<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" class="wt-link">${escapeHtml(safeUrl)}</a>`,
         );
       }
 

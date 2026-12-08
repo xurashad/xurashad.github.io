@@ -10,17 +10,43 @@ import {
   type ChatMessage,
   type ImageSettings,
 } from "./lib/models";
-import { fetchAIResponse } from "./lib/api";
+import {
+  fetchAIResponse,
+  getStoredApiKeys,
+  saveStoredApiKeys,
+} from "./lib/api";
 import "./chatbot.css";
+
+function escapeHtmlAttr(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function isSafeImageSrc(src: string): boolean {
+  const trimmed = src.trim();
+  return (
+    /^https?:\/\//i.test(trimmed) ||
+    /^data:image\/(?:png|jpeg|jpg|gif|webp);base64,/i.test(trimmed)
+  );
+}
 
 /* ── Markdown formatter ─── */
 function formatMessage(text: string): string {
   if (!text) return "";
-  let s = text.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  let s = text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+  const tokenPrefix = `__CB_${Math.random().toString(36).slice(2, 8)}_`;
   const codeBlocks: string[] = [];
   s = s.replace(/```([\s\S]*?)```/g, (_, code: string) => {
+    const idx = codeBlocks.length;
     codeBlocks.push(`<pre><code>${code.trim()}</code></pre>`);
-    return `__CB_${codeBlocks.length - 1}__`;
+    return `${tokenPrefix}${idx}__`;
   });
   s = s.replace(/`([^`]+)`/g, '<code class="cb-inline">$1</code>');
   s = s.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
@@ -31,7 +57,8 @@ function formatMessage(text: string): string {
   s = s.replace(/^> (.*$)/gim, "<blockquote>$1</blockquote>");
   s = s.replace(/^\s*[-*]\s+(.*$)/gim, "<li>$1</li>");
   s = s.replace(/(<li>.*<\/li>(\n<li>.*<\/li>)*)/gim, "<ul>$1</ul>");
-  s = s.replace(/__CB_(\d+)__/g, (_, i) => codeBlocks[Number(i)]);
+  const tokenRegex = new RegExp(`${tokenPrefix}(\\d+)__`, "g");
+  s = s.replace(tokenRegex, (_, i) => codeBlocks[Number(i)] ?? "");
   return s;
 }
 
@@ -72,13 +99,15 @@ export default function ChatbotApp() {
     return loaded;
   });
   const [currentChatId, setCurrentChatId] = useState<string>(() => {
-    const loaded = loadChats();
-    return loaded.length > 0 ? loaded[0].id : Date.now().toString();
+    return chats[0]?.id ?? "";
   });
   const [selectedModel, setSelectedModel] = useState("gemma-4-31b");
   const [isWaiting, setIsWaiting] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [keysModalOpen, setKeysModalOpen] = useState(false);
+  const [openrouterKeyInput, setOpenrouterKeyInput] = useState(() => getStoredApiKeys().openrouterKey);
+  const [pixazoKeyInput, setPixazoKeyInput] = useState(() => getStoredApiKeys().pixazoKey);
   const [imageSettings, setImageSettings] = useState<ImageSettings>(DEFAULT_SETTINGS);
   const [attachedImage, setAttachedImage] = useState<string | null>(null);
   const [inputText, setInputText] = useState("");
@@ -114,6 +143,19 @@ export default function ChatbotApp() {
       document.documentElement.classList.remove("focus-viewport-lock");
     };
   }, []);
+
+  /* ── Close modals on Escape ── */
+  useEffect(() => {
+    if (!settingsOpen && !keysModalOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setSettingsOpen(false);
+        setKeysModalOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [settingsOpen, keysModalOpen]);
 
   /* ── Textarea auto-resize ── */
   useEffect(() => {
@@ -241,13 +283,21 @@ export default function ChatbotApp() {
       alert("Nothing to export!");
       return;
     }
-    let html = `<!DOCTYPE html><html lang="en" data-theme="dark"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Chat: ${currentChat.title}</title><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono&display=swap" rel="stylesheet"><style>:root[data-theme="dark"]{--bg:#0f1115;--surface:#202228;--text:#f8fafc;--muted:#94a3b8;--border:#2b2e36;--accent:#3b82f6;--code:#1e1e1e;--user-bg:#2d313a}:root[data-theme="light"]{--bg:#f8fafc;--surface:#fff;--text:#0f172a;--muted:#64748b;--border:#e2e8f0;--accent:#2563eb;--code:#f1f5f9;--user-bg:#e2e8f0}body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);padding:20px;margin:0;transition:.3s}.header{display:flex;justify-content:space-between;align-items:center;max-width:800px;margin:0 auto 20px;padding-bottom:15px;border-bottom:1px solid var(--border)}h1{font-size:1.5rem;margin:0}.btn{background:var(--surface);color:var(--text);border:1px solid var(--border);padding:8px 16px;border-radius:8px;cursor:pointer;font-family:inherit}.btn:hover{border-color:var(--accent)}.chat{max-width:800px;margin:0 auto;display:flex;flex-direction:column;gap:24px}.msg{display:flex;flex-direction:column;max-width:85%}.msg.user{align-self:flex-end;align-items:flex-end}.msg.assistant{align-self:flex-start}.role{font-size:.8rem;font-weight:600;color:var(--muted);margin-bottom:4px;text-transform:uppercase}.content{padding:12px 18px;border-radius:20px;white-space:pre-wrap;word-wrap:break-word}.user .content{background:var(--user-bg);border-bottom-right-radius:4px}.assistant .content{background:transparent;padding:0}pre{background:var(--code);padding:14px;border-radius:8px;overflow-x:auto;font-family:'JetBrains Mono',monospace;border:1px solid var(--border)}code.cb-inline{background:var(--surface);padding:2px 6px;border-radius:4px;font-family:'JetBrains Mono',monospace;border:1px solid var(--border);color:var(--accent)}.reasoning{background:var(--surface);border-left:3px solid var(--muted);padding:12px;margin-bottom:16px;font-size:.9em;border-radius:8px;color:var(--muted)}img{max-width:100%;border-radius:12px;margin-top:10px;border:1px solid var(--border)}</style></head><body><div class="header"><h1>${currentChat.title}</h1><button class="btn" onclick="var h=document.documentElement;h.setAttribute('data-theme',h.getAttribute('data-theme')==='dark'?'light':'dark')">Toggle Theme</button></div><div class="chat">`;
+    const safeTitle = escapeHtmlAttr(currentChat.title);
+    let html = `<!DOCTYPE html><html lang="en" data-theme="dark"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Chat: ${safeTitle}</title><style>:root[data-theme="dark"]{--bg:#0f1115;--surface:#202228;--text:#f8fafc;--muted:#94a3b8;--border:#2b2e36;--accent:#3b82f6;--code:#1e1e1e;--user-bg:#2d313a}:root[data-theme="light"]{--bg:#f8fafc;--surface:#fff;--text:#0f172a;--muted:#64748b;--border:#e2e8f0;--accent:#2563eb;--code:#f1f5f9;--user-bg:#e2e8f0}body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);padding:20px;margin:0;transition:.3s}.header{display:flex;justify-content:space-between;align-items:center;max-width:800px;margin:0 auto 20px;padding-bottom:15px;border-bottom:1px solid var(--border)}h1{font-size:1.5rem;margin:0}.btn{background:var(--surface);color:var(--text);border:1px solid var(--border);padding:8px 16px;border-radius:8px;cursor:pointer;font-family:inherit}.btn:hover{border-color:var(--accent)}.chat{max-width:800px;margin:0 auto;display:flex;flex-direction:column;gap:24px}.msg{display:flex;flex-direction:column;max-width:85%}.msg.user{align-self:flex-end;align-items:flex-end}.msg.assistant{align-self:flex-start}.role{font-size:.8rem;font-weight:600;color:var(--muted);margin-bottom:4px;text-transform:uppercase}.content{padding:12px 18px;border-radius:20px;white-space:pre-wrap;word-wrap:break-word}.user .content{background:var(--user-bg);border-bottom-right-radius:4px}.assistant .content{background:transparent;padding:0}pre{background:var(--code);padding:14px;border-radius:8px;overflow-x:auto;font-family:monospace;border:1px solid var(--border)}code.cb-inline{background:var(--surface);padding:2px 6px;border-radius:4px;font-family:monospace;border:1px solid var(--border);color:var(--accent)}.reasoning{background:var(--surface);border-left:3px solid var(--muted);padding:12px;margin-bottom:16px;font-size:.9em;border-radius:8px;color:var(--muted)}img{max-width:100%;border-radius:12px;margin-top:10px;border:1px solid var(--border)}</style></head><body><div class="header"><h1>${safeTitle}</h1><button class="btn" onclick="var h=document.documentElement;h.setAttribute('data-theme',h.getAttribute('data-theme')==='dark'?'light':'dark')">Toggle Theme</button></div><div class="chat">`;
     currentChat.messages.forEach((m) => {
-      html += `<div class="msg ${m.role}"><div class="role">${m.role}</div><div class="content">`;
-      if (m.image) html += `<img src="${m.image}" alt="Uploaded"/>`;
+      const safeRole = m.role === "user" ? "user" : "assistant";
+      html += `<div class="msg ${safeRole}"><div class="role">${safeRole}</div><div class="content">`;
+      if (m.image && isSafeImageSrc(m.image)) {
+        html += `<img src="${escapeHtmlAttr(m.image)}" alt="Uploaded"/>`;
+      }
       if (m.reasoning) html += `<div class="reasoning"><strong>Thought Process:</strong><br/>${formatMessage(m.reasoning)}</div>`;
       if (m.content) html += `<div>${formatMessage(m.content)}</div>`;
-      m.generatedImages?.forEach((url) => (html += `<img src="${url}" alt="Generated"/>`));
+      m.generatedImages?.forEach((url) => {
+        if (isSafeImageSrc(url)) {
+          html += `<img src="${escapeHtmlAttr(url)}" alt="Generated"/>`;
+        }
+      });
       html += "</div></div>";
     });
     html += "</div></body></html>";
@@ -259,7 +309,7 @@ export default function ChatbotApp() {
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   /* ── Keyboard ── */
@@ -278,12 +328,6 @@ export default function ChatbotApp() {
   /* ═══════════════════════════════════════════════════════════════════════ */
   return (
     <div className="cb">
-      {/* Fonts */}
-      <link
-        rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
-      />
-
       {/* Mobile overlay */}
       {sidebarOpen && (
         <div className="cb-overlay" onClick={() => setSidebarOpen(false)} />
@@ -302,13 +346,15 @@ export default function ChatbotApp() {
         </div>
         <div className="cb-chat-list">
           {chats.map((c) => (
-            <div
+            <button
               key={c.id}
+              type="button"
               className={`cb-chat-item ${c.id === currentChatId ? "active" : ""}`}
+              style={{ textAlign: "left", border: "none", background: c.id === currentChatId ? "var(--cb-surface)" : "transparent" }}
               onClick={() => switchChat(c.id)}
             >
               {c.title}
-            </div>
+            </button>
           ))}
         </div>
         <div className="cb-sidebar-footer">
@@ -335,9 +381,11 @@ export default function ChatbotApp() {
               </svg>
             </Link>
             <button
+              type="button"
               className="cb-icon-btn cb-mobile-only"
               onClick={() => setSidebarOpen(true)}
               title="Open Menu"
+              aria-label="Open chat sidebar"
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <line x1="3" y1="12" x2="21" y2="12" />
@@ -366,16 +414,35 @@ export default function ChatbotApp() {
           </div>
           <div className="cb-header-right">
             <button
+              type="button"
+              className="cb-icon-btn"
+              onClick={() => setKeysModalOpen(true)}
+              title="Session API Keys (BYOK)"
+              aria-label="Configure Session API Keys"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" />
+              </svg>
+            </button>
+            <button
+              type="button"
               className="cb-icon-btn"
               onClick={() => setSettingsOpen(true)}
               title="Image Settings"
+              aria-label="Image generation settings"
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="12" cy="12" r="3" />
                 <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06A1.65 1.65 0 0 0 15 19.4a1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
               </svg>
             </button>
-            <button className="cb-icon-btn" onClick={exportChat} title="Export Chat">
+            <button
+              type="button"
+              className="cb-icon-btn"
+              onClick={exportChat}
+              title="Export Chat"
+              aria-label="Export chat transcript"
+            >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                 <polyline points="7 10 12 15 17 10" />
@@ -383,9 +450,11 @@ export default function ChatbotApp() {
               </svg>
             </button>
             <button
+              type="button"
               className="cb-icon-btn cb-danger-hover"
               onClick={deleteCurrentChat}
               title="Delete Chat"
+              aria-label="Delete current chat"
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <polyline points="3 6 5 6 21 6" />
@@ -491,9 +560,11 @@ export default function ChatbotApp() {
                 onChange={handleFileSelect}
               />
               <button
+                type="button"
                 className="cb-icon-btn cb-upload-btn"
                 onClick={() => fileInputRef.current?.click()}
                 title="Attach Image"
+                aria-label="Attach image"
               >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
@@ -505,13 +576,16 @@ export default function ChatbotApp() {
                 onChange={(e) => setInputText(e.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder="Message AI..."
+                aria-label="Message prompt"
                 rows={1}
               />
               <button
+                type="button"
                 className="cb-send-btn"
                 disabled={sendDisabled}
                 onClick={sendMessage}
                 title="Send message"
+                aria-label="Send message"
               >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <line x1="22" y1="2" x2="11" y2="13" />
@@ -523,13 +597,89 @@ export default function ChatbotApp() {
         </div>
       </div>
 
-      {/* ── Settings Modal ── */}
-      {settingsOpen && (
-        <div className="cb-modal" onClick={(e) => e.target === e.currentTarget && setSettingsOpen(false)}>
+      {/* ── Session API Keys Modal (BYOK) ── */}
+      {keysModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="cb-keys-title"
+          className="cb-modal"
+          onClick={(e) => e.target === e.currentTarget && setKeysModalOpen(false)}
+        >
           <div className="cb-modal-content">
             <div className="cb-modal-header">
-              <h3>Pixazo Image Settings</h3>
-              <button className="cb-close-btn" onClick={() => setSettingsOpen(false)}>
+              <h3 id="cb-keys-title">Session API Keys (BYOK)</h3>
+              <button
+                type="button"
+                aria-label="Close API keys dialog"
+                className="cb-close-btn"
+                onClick={() => setKeysModalOpen(false)}
+              >
+                ×
+              </button>
+            </div>
+            <div className="cb-modal-body">
+              <p style={{ fontSize: "0.8rem", color: "var(--cb-muted)", marginBottom: "12px", lineHeight: 1.5 }}>
+                Keys are stored strictly in browser <code>sessionStorage</code> for this tab session and are never embedded in site code or committed to git.
+              </p>
+              <div className="cb-form-group">
+                <label htmlFor="cb-openrouter-key">OpenRouter API Key</label>
+                <input
+                  id="cb-openrouter-key"
+                  type="password"
+                  autoComplete="off"
+                  value={openrouterKeyInput}
+                  placeholder="sk-or-v1-..."
+                  onChange={(e) => setOpenrouterKeyInput(e.target.value)}
+                />
+              </div>
+              <div className="cb-form-group">
+                <label htmlFor="cb-pixazo-key">Pixazo Subscription Key (Image Models)</label>
+                <input
+                  id="cb-pixazo-key"
+                  type="password"
+                  autoComplete="off"
+                  value={pixazoKeyInput}
+                  placeholder="Optional Pixazo key..."
+                  onChange={(e) => setPixazoKeyInput(e.target.value)}
+                />
+              </div>
+              <div className="cb-flex-row" style={{ justifyContent: "flex-end", gap: "8px", marginTop: "8px" }}>
+                <button
+                  type="button"
+                  className="cb-new-btn"
+                  style={{ width: "auto", padding: "8px 14px" }}
+                  onClick={() => {
+                    saveStoredApiKeys({ openrouterKey: openrouterKeyInput, pixazoKey: pixazoKeyInput });
+                    setKeysModalOpen(false);
+                  }}
+                >
+                  Save for Session
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Settings Modal ── */}
+      {settingsOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="cb-settings-title"
+          className="cb-modal"
+          onClick={(e) => e.target === e.currentTarget && setSettingsOpen(false)}
+        >
+          <div className="cb-modal-content">
+            <div className="cb-modal-header">
+              <h3 id="cb-settings-title">Pixazo Image Settings</h3>
+              <button
+                type="button"
+                aria-label="Close settings dialog"
+                className="cb-close-btn"
+                onClick={() => setSettingsOpen(false)}
+              >
                 ×
               </button>
             </div>

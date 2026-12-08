@@ -32,6 +32,43 @@ import {
   type PortalRealm,
 } from "./observatoryShaders";
 
+type ColorShaderUniforms = {
+  uColor: THREE.IUniform<THREE.Color>;
+  uIntensity: THREE.IUniform<number>;
+};
+
+function applyBlendMode(mat: THREE.Material, blend: THREE.Blending): void {
+  if (mat.blending !== blend) {
+    mat.blending = blend;
+    mat.needsUpdate = true;
+  }
+}
+
+function applyShaderGlowTheme(
+  mat: THREE.ShaderMaterial,
+  blend: THREE.Blending,
+  color: string,
+  intensity: number
+): void {
+  applyBlendMode(mat, blend);
+  const uniforms = mat.uniforms as ColorShaderUniforms;
+  uniforms.uColor.value.set(color);
+  uniforms.uIntensity.value = intensity;
+}
+
+function applyBasicMatTheme(
+  mat: THREE.LineBasicMaterial | THREE.MeshBasicMaterial,
+  blend: THREE.Blending,
+  color: string,
+  opacity?: number
+): void {
+  applyBlendMode(mat, blend);
+  mat.color.set(color);
+  if (opacity !== undefined) {
+    mat.setValues({ opacity });
+  }
+}
+
 function computePortalPos(realm: PortalRealm, t: number, out: THREE.Vector3): THREE.Vector3 {
   const a = realm.phase + t * realm.speed;
   const lx = Math.cos(a) * realm.orbitRadius;
@@ -440,6 +477,69 @@ function ObservatoryScene({
   }, []);
 
   useEffect(() => {
+    const blend = isDark ? THREE.AdditiveBlending : THREE.NormalBlending;
+
+    const lightOrbitColors: Record<string, string> = {
+      apps: "#0284c7",
+      resources: "#7c3aed",
+      personal: "#4f46e5",
+      cv: "#d97706",
+      contact: "#c026d3",
+    };
+
+    applyShaderGlowTheme(
+      starCoronaMat,
+      blend,
+      isDark ? "#38bdf8" : "#0284c7",
+      isDark ? 0.78 : 0.55
+    );
+
+    applyBlendMode(accretionMat, blend);
+    applyBasicMatTheme(jetMat, blend, isDark ? "#38bdf8" : "#0284c7", isDark ? 0.34 : 0.24);
+
+    for (const r of PORTAL_REALMS) {
+      const om = orbitMats[r.id];
+      if (om) {
+        applyBasicMatTheme(om, blend, isDark ? r.color : (lightOrbitColors[r.id] ?? r.color));
+      }
+      const am = atmoMats[r.id];
+      if (am) {
+        applyShaderGlowTheme(
+          am,
+          blend,
+          isDark ? r.color : (lightOrbitColors[r.id] ?? r.color),
+          isDark ? 0.68 : 0.45
+        );
+      }
+    }
+
+    applyBlendMode(appsCloudMat, blend);
+    applyBlendMode(personalCloudMat, blend);
+    applyBlendMode(auroraMat, blend);
+    applyBlendMode(saturnRingMat, blend);
+    applyBlendMode(astrolabeRingMat, blend);
+
+    applyBasicMatTheme(moonOrbitMat, blend, isDark ? "#a5b4fc" : "#4f46e5", isDark ? 0.32 : 0.45);
+    applyBasicMatTheme(tetherMat, blend, isDark ? "#e879f9" : "#c026d3", isDark ? 0.52 : 0.58);
+    applyBasicMatTheme(reticleMat, blend, isDark ? "#00e5ff" : "#0284c7", isDark ? 0.7 : 0.78);
+  }, [
+    isDark,
+    starCoronaMat,
+    accretionMat,
+    jetMat,
+    orbitMats,
+    atmoMats,
+    appsCloudMat,
+    personalCloudMat,
+    auroraMat,
+    saturnRingMat,
+    astrolabeRingMat,
+    moonOrbitMat,
+    tetherMat,
+    reticleMat,
+  ]);
+
+  useEffect(() => {
     return () => {
       starGeo.dispose();
       starMat.dispose();
@@ -539,7 +639,7 @@ function ObservatoryScene({
       const oMesh = orbitRingRefs.current[realm.id];
       const oMat = oMesh?.material as THREE.MeshBasicMaterial | undefined;
       if (oMat) {
-        const targetOp = isActive ? 0.68 : isDark ? 0.22 : 0.34;
+        const targetOp = isActive ? (isDark ? 0.68 : 0.78) : isDark ? 0.22 : 0.42;
         oMat.opacity += (targetOp - oMat.opacity) * Math.min(1, dt * 7);
       }
 
@@ -898,6 +998,7 @@ export function HomepageObservatory3D({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [localPaused, setLocalPaused] = useState(false);
+  const [pageVisible, setPageVisible] = useState(true);
   const isPaused = paused ?? localPaused;
   const cameraControlRef = useRef({ yaw: 0.42, pitch: 0.44, dist: 37 });
   const dragRef = useRef({ active: false, lastX: 0, lastY: 0 });
@@ -920,12 +1021,26 @@ export function HomepageObservatory3D({
   }, [onFocusChange]);
 
   useEffect(() => {
+    const onVisibility = () => setPageVisible(!document.hidden);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.code === "Space" && document.activeElement?.tagName !== "BUTTON") {
-        e.preventDefault();
-        if (onTogglePause) onTogglePause();
-        else setLocalPaused((p) => !p);
+      if (e.code !== "Space") return;
+      const activeEl = document.activeElement as HTMLElement | null;
+      if (
+        activeEl &&
+        (["BUTTON", "INPUT", "TEXTAREA", "SELECT"].includes(activeEl.tagName) ||
+          activeEl.isContentEditable)
+      ) {
+        return;
       }
+      if (document.querySelector('[role="dialog"]')) return;
+      e.preventDefault();
+      if (onTogglePause) onTogglePause();
+      else setLocalPaused((p) => !p);
     };
     window.addEventListener("keydown", onKey);
     return () => {
@@ -1068,6 +1183,7 @@ export function HomepageObservatory3D({
       >
         <ObsErrorBoundary>
           <Canvas
+            frameloop={pageVisible ? "always" : "never"}
             dpr={[1, 1.5]}
             camera={{ position: [0, 16.0, 33.8], fov: 44 }}
             gl={{ alpha: true, antialias: true, powerPreference: "high-performance" }}
@@ -1103,10 +1219,10 @@ export function HomepageObservatory3D({
                 onMouseEnter={() => setHoveredId(realm.id)}
                 onMouseLeave={() => setHoveredId(null)}
                 style={{ opacity: 0, top: 0, left: 0 }}
-                className={`absolute px-2.5 py-1 rounded-full text-[11px] font-mono backdrop-blur-md border transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+                className={`absolute px-2.5 py-1 rounded-full text-[11px] font-mono border transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
                   isSelected
-                    ? "bg-cosmos-950/85 text-white border-quantum shadow-[0_0_16px_rgba(0,229,255,0.35)]"
-                    : "bg-background/75 dark:bg-black/60 text-foreground/85 border-foreground/15 dark:border-white/15 hover:border-quantum/60"
+                    ? "bg-quantum text-white dark:bg-cosmos-950/92 dark:text-white border-quantum shadow-[0_4px_16px_rgba(0,126,168,0.28)] dark:shadow-[0_0_16px_rgba(0,229,255,0.35)]"
+                    : "bg-background/90 dark:bg-black/82 text-foreground/85 border-foreground/15 dark:border-white/15 hover:border-quantum/60"
                 }`}
               >
                 <span
@@ -1127,7 +1243,7 @@ export function HomepageObservatory3D({
               type="button"
               onClick={() => handleEnterHref(m.href)}
               style={{ opacity: 0, top: 0, left: 0 }}
-              className="absolute px-2 py-0.5 rounded-full text-[10px] font-mono backdrop-blur-md bg-cosmos-950/80 text-white/90 border border-white/20 hover:border-quantum transition-colors cursor-pointer flex items-center gap-1 whitespace-nowrap"
+              className="absolute px-2 py-0.5 rounded-full text-[10px] font-mono bg-background/95 dark:bg-cosmos-950/90 text-foreground dark:text-white/90 border border-foreground/15 dark:border-white/20 hover:border-quantum transition-colors cursor-pointer flex items-center gap-1 whitespace-nowrap shadow-sm"
             >
               <span
                 className="w-1.5 h-1.5 rounded-full flex-shrink-0"

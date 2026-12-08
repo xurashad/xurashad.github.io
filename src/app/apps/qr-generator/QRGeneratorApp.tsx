@@ -2,9 +2,9 @@
 
 import { useState, useCallback, useRef, useEffect } from "react";
 import {
-  QrCode, Download, Share2, Sparkles, Loader2, Check,
+  Download, Share2, Sparkles, Loader2, Check,
   Wand2, Link, AlignLeft, Wifi, Mail, User, Upload, X,
-  Image as ImageIcon, Sliders, Palette, Grid, RefreshCw,
+  RefreshCw,
 } from "lucide-react";
 import { QRCodeRenderer } from "./QRCodeRenderer";
 import { LOGO_SVGS } from "./lib/logoPresets";
@@ -14,14 +14,14 @@ import {
 } from "./lib/types";
 
 // ── Small shared UI helpers ──────────────────────────────────────────────────
-const inputCls = "w-full bg-black/30 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-foreground/80 placeholder:text-foreground/25 focus:outline-none focus:border-quantum/40 transition-all";
+const inputCls = "w-full bg-foreground/[0.04] dark:bg-black/30 border border-foreground/12 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm text-foreground/85 placeholder:text-foreground/35 focus:outline-none focus:border-quantum/40 transition-all";
 const labelCls = "block text-[10px] font-mono text-foreground/35 uppercase tracking-widest mb-1.5";
 
 function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
   return (
     <label className="relative inline-flex items-center cursor-pointer">
       <input type="checkbox" className="sr-only peer" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      <div className="w-10 h-5 bg-white/10 rounded-full peer-checked:bg-quantum/40 peer-checked:border-quantum/60 border border-white/10 transition-all" />
+      <div className="w-10 h-5 bg-foreground/15 dark:bg-white/10 rounded-full peer-checked:bg-quantum/40 peer-checked:border-quantum/60 border border-foreground/15 dark:border-white/10 transition-all" />
       <div className="absolute left-1 top-0.5 w-4 h-4 bg-white rounded-full transition-all peer-checked:translate-x-5" />
     </label>
   );
@@ -31,7 +31,7 @@ function ColorSwatch({ value, onChange, label }: { value: string; onChange: (v: 
   return (
     <label className="flex flex-col gap-1">
       {label && <span className={labelCls}>{label}</span>}
-      <div className="h-9 w-full rounded-xl border border-white/10 overflow-hidden relative cursor-pointer">
+      <div className="h-9 w-full rounded-xl border border-foreground/15 dark:border-white/10 overflow-hidden relative cursor-pointer">
         <input type="color" value={value} onChange={(e) => onChange(e.target.value)}
           className="absolute -top-2 -left-2 w-[200%] h-[200%] cursor-pointer" />
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-xs font-mono text-white/70 mix-blend-difference">
@@ -46,7 +46,7 @@ function Pills<T extends string>({ options, value, onChange, className = "" }: {
   options: T[]; value: T; onChange: (v: T) => void; className?: string;
 }) {
   return (
-    <div className={`flex bg-black/20 p-1 rounded-xl border border-white/8 ${className}`}>
+    <div className={`flex bg-foreground/[0.04] dark:bg-black/20 p-1 rounded-xl border border-foreground/10 dark:border-white/8 ${className}`}>
       {options.map((o) => (
         <button key={o} onClick={() => onChange(o)}
           className={`flex-1 py-1.5 text-xs rounded-lg capitalize transition-all ${value === o ? "bg-quantum/25 text-quantum font-semibold" : "text-foreground/40 hover:text-foreground/70"}`}>
@@ -164,7 +164,6 @@ export function QRGeneratorApp() {
   const [config, setConfig] = useState<QRConfig>(DEFAULT_CONFIG);
   const [magicInput, setMagicInput] = useState("");
   const [magicLoading, setMagicLoading] = useState(false);
-  const [downloaded, setDownloaded] = useState(false);
   const [shared, setShared] = useState(false);
   const previewRef = useRef<HTMLDivElement>(null);
 
@@ -181,7 +180,9 @@ export function QRGeneratorApp() {
     if (!magicInput.trim()) return;
     setMagicLoading(true);
     await new Promise((r) => setTimeout(r, 400));
-    const { summary: _, ...patch } = parseIntent(magicInput);
+    const parsed = parseIntent(magicInput);
+    const patch: Partial<QRConfig> = { ...parsed };
+    delete (patch as { summary?: string }).summary;
     update(patch);
     setMagicInput("");
     setMagicLoading(false);
@@ -208,10 +209,11 @@ export function QRGeneratorApp() {
 
     if (format === "svg") {
       const blob = new Blob([svgStr], { type: "image/svg+xml" });
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const url = URL.createObjectURL(blob);
+      a.href = url;
       a.download = `qrcode-${config.type.toLowerCase()}.svg`; a.click();
-      URL.revokeObjectURL(a.href);
-      setDownloaded(true); setTimeout(() => setDownloaded(false), 2000);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
       return;
     }
 
@@ -231,7 +233,6 @@ export function QRGeneratorApp() {
       a.download = `qrcode-${config.type.toLowerCase()}.${format === "jpeg" ? "jpg" : format}`;
       a.href = canvas.toDataURL(`image/${format}`);
       a.click();
-      setDownloaded(true); setTimeout(() => setDownloaded(false), 2000);
     };
     img.src = b64;
   };

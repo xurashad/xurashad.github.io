@@ -68,11 +68,11 @@ export function CharacterDetailModal({ character, blockName, onClose }: Props) {
     >
       <div className="glass-card w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl animate-[fadeIn_0.2s_ease-out]">
         {/* Header */}
-        <div className="sticky top-0 glass flex items-center justify-between p-5 border-b border-white/8 z-10">
-          <h2 className="font-semibold text-foreground/80 truncate pr-4">{character.name}</h2>
+        <div className="sticky top-0 glass flex items-center justify-between p-5 border-b border-foreground/10 dark:border-white/8 z-10">
+          <h2 className="font-semibold text-foreground/85 truncate pr-4">{character.name}</h2>
           <button
             onClick={onClose}
-            className="shrink-0 p-2 rounded-lg text-foreground/40 hover:text-foreground/70 hover:bg-white/8 transition-colors"
+            className="shrink-0 p-2 rounded-lg text-foreground/45 hover:text-foreground hover:bg-foreground/[0.06] dark:hover:bg-white/8 transition-colors"
             aria-label="Close"
           >
             <X size={16} />
@@ -82,7 +82,7 @@ export function CharacterDetailModal({ character, blockName, onClose }: Props) {
         <div className="p-6 space-y-6">
           {/* Character display */}
           <div className="flex flex-col sm:flex-row items-center gap-6">
-            <div className="w-28 h-28 rounded-2xl bg-black/30 border border-white/10 flex items-center justify-center text-7xl select-none shrink-0">
+            <div className="w-28 h-28 rounded-2xl bg-foreground/[0.04] dark:bg-black/30 border border-foreground/12 dark:border-white/10 flex items-center justify-center text-7xl select-none shrink-0">
               {character.character}
             </div>
             <div className="flex-1 space-y-3 text-center sm:text-left">
@@ -109,7 +109,7 @@ export function CharacterDetailModal({ character, blockName, onClose }: Props) {
                 </button>
                 <button
                   onClick={handleCopyCodePoint}
-                  className="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border border-white/10 bg-white/5 text-foreground/50 hover:bg-white/8 transition-all"
+                  className="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border border-foreground/12 dark:border-white/10 bg-foreground/[0.05] dark:bg-white/5 text-foreground/65 dark:text-foreground/50 hover:bg-foreground/10 dark:hover:bg-white/8 transition-all"
                 >
                   <Copy size={12} />
                   Copy U+code
@@ -118,7 +118,7 @@ export function CharacterDetailModal({ character, blockName, onClose }: Props) {
                   href={wikiUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border border-white/10 bg-white/5 text-foreground/50 hover:bg-white/8 transition-all"
+                  className="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border border-foreground/12 dark:border-white/10 bg-foreground/[0.05] dark:bg-white/5 text-foreground/65 dark:text-foreground/50 hover:bg-foreground/10 dark:hover:bg-white/8 transition-all"
                 >
                   <ExternalLink size={12} />
                   compart.com
@@ -154,7 +154,7 @@ export function CharacterDetailModal({ character, blockName, onClose }: Props) {
           </div>
 
           {/* HTML entities */}
-          <div className="p-3 rounded-xl bg-black/20 border border-white/8 space-y-1">
+          <div className="p-3 rounded-xl bg-foreground/[0.04] dark:bg-black/20 border border-foreground/10 dark:border-white/8 space-y-1">
             <p className="text-xs font-mono text-foreground/40 uppercase tracking-widest mb-2">
               HTML Encodings
             </p>

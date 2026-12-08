@@ -203,8 +203,16 @@ float craterHeight(vec3 p) {
   return bowl1 + rim1 + bowl2 + rim2;
 }
 
-vec3 perturbNormal(vec3 wn, vec3 T, vec3 B, float h0, float hx, float hy, float strength) {
-  return normalize(wn - (hx - h0) * strength * T - (hy - h0) * strength * B);
+vec3 perturbNormalDeriv(vec3 wn, vec3 surfPos, float h, float strength) {
+  vec3 dPosX = dFdx(surfPos);
+  vec3 dPosY = dFdy(surfPos);
+  float dhX = dFdx(h);
+  float dhY = dFdy(h);
+  vec3 r1 = cross(dPosY, wn);
+  vec3 r2 = cross(wn, dPosX);
+  float det = dot(dPosX, r1);
+  vec3 grad = sign(det) * (dhX * r1 + dhY * r2);
+  return normalize(abs(det) * wn - strength * grad);
 }
 `;
 
@@ -369,12 +377,6 @@ void main() {
   float ndv = clamp(dot(vn, v), 0.0, 1.0);
   float fresnel = pow(1.0 - ndv, 3.0);
 
-  vec3 upRef = abs(dir.y) > 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
-  vec3 T = normalize(cross(upRef, wn));
-  vec3 B = normalize(cross(wn, T));
-  vec3 lT = normalize(cross(upRef, dir));
-  vec3 lB = normalize(cross(dir, lT));
-
   float continent = fbm5(dir * 2.55 + vec3(1.3, -0.4, 2.1));
   float ridge = ridgedFbm(dir * 5.6 + vec3(0.4, 2.2, -1.1));
   float moisture = fbm3(dir * 4.2 + vec3(4.2, 1.3, 0.7));
@@ -383,11 +385,7 @@ void main() {
   float landElev = max(0.0, continent - seaLevel) * 2.0 + max(0.0, ridge - 0.38) * 0.45 * smoothstep(seaLevel - 0.03, seaLevel + 0.08, continent);
   float isLand = smoothstep(seaLevel - 0.014, seaLevel + 0.018, continent);
 
-  // Tangent bump slopes over continents & mountain chains
-  float eps = 0.025;
-  float rX = ridgedFbm((dir + lT * eps) * 5.6 + vec3(0.4, 2.2, -1.1));
-  float rY = ridgedFbm((dir + lB * eps) * 5.6 + vec3(0.4, 2.2, -1.1));
-  vec3 bumpedN = perturbNormal(wn, T, B, ridge * isLand, rX * isLand, rY * isLand, 2.4);
+  vec3 bumpedN = perturbNormalDeriv(wn, vWorldPos, ridge * isLand, 0.16);
 
   vec3 lightDir = normalize(-vWorldPos);
   float ndlRaw = dot(wn, lightDir);
@@ -456,25 +454,15 @@ void main() {
   float ndv = clamp(dot(vn, v), 0.0, 1.0);
   float fresnel = pow(1.0 - ndv, 2.6);
 
-  vec3 upRef = abs(dir.y) > 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
-  vec3 T = normalize(cross(upRef, wn));
-  vec3 B = normalize(cross(wn, T));
-  vec3 lT = normalize(cross(upRef, dir));
-  vec3 lB = normalize(cross(dir, lT));
-
   // Domain-warped counter-flowing zonal belts
   vec3 flow = vec3(uTime * 0.035, 0.0, -uTime * 0.028);
   float turb = fbm5(dir * 3.8 + flow);
   float eddy = fbm3(dir * 8.4 - vec3(turb * 1.45, uTime * 0.04, 0.0));
-  float eps = 0.025;
-  float turbY = fbm3((dir + lB * eps) * 4.4 + flow);
 
   float lat = dir.y * 15.0 + (turb - 0.5) * 3.8 + (eddy - 0.5) * 1.1;
-  float latY = (dir.y + lB.y * eps) * 15.0 + (turbY - 0.5) * 3.8;
   float zone = 0.5 + 0.5 * sin(lat);
   float belt = 0.5 + 0.5 * cos(lat * 2.1 + eddy * 2.6);
   float cloudHeight = zone * 0.65 + belt * 0.35;
-  float cloudHeightY = (0.5 + 0.5 * sin(latY)) * 0.65 + eddy * 0.35;
 
   // Great Amethyst Anticyclone with spiral eyewall
   vec3 stormCenter = normalize(vec3(0.66, -0.22, 0.72));
@@ -485,7 +473,7 @@ void main() {
   float eyeCore = exp(-stormDist * stormDist * 30.0);
   float eyeWall = exp(-pow((stormDist - 0.21) / 0.075, 2.0));
 
-  vec3 bumpedN = perturbNormal(wn, T, B, cloudHeight, cloudHeight, cloudHeightY, 1.35);
+  vec3 bumpedN = perturbNormalDeriv(wn, vWorldPos, cloudHeight, 0.09);
   vec3 lightDir = normalize(-vWorldPos);
   float ndl = dot(bumpedN, lightDir);
   float ndlRaw = dot(wn, lightDir);
@@ -531,24 +519,15 @@ void main() {
   float ndv = clamp(dot(vn, v), 0.0, 1.0);
   float fresnel = pow(1.0 - ndv, 2.7);
 
-  vec3 upRef = abs(dir.y) > 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
-  vec3 T = normalize(cross(upRef, wn));
-  vec3 B = normalize(cross(wn, T));
-  vec3 lT = normalize(cross(upRef, dir));
-  vec3 lB = normalize(cross(dir, lT));
-
   float maria = fbm5(dir * 2.4 + vec3(2.4, -1.1, 0.8));
   float regolith = fbm3(dir * 12.0);
   float h0 = craterHeight(dir);
-  float eps = 0.018;
-  float hx = craterHeight(dir + lT * eps);
-  float hy = craterHeight(dir + lB * eps);
 
   // Tectonic ice fissures across lunar plains
   float ridgeNoise = abs(fbm3(dir * 6.5 + vec3(3.1)) - 0.5);
   float rift = 1.0 - smoothstep(0.0, 0.035, ridgeNoise);
 
-  vec3 bumpedN = perturbNormal(wn, T, B, h0, hx, hy, 2.2);
+  vec3 bumpedN = perturbNormalDeriv(wn, vWorldPos, h0, 0.14);
   vec3 lightDir = normalize(-vWorldPos);
   float ndl = dot(bumpedN, lightDir);
   float ndlRaw = dot(wn, lightDir);
@@ -594,20 +573,11 @@ void main() {
   float ndv = clamp(dot(vn, v), 0.0, 1.0);
   float fresnel = pow(1.0 - ndv, 2.7);
 
-  vec3 upRef = abs(dir.y) > 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
-  vec3 T = normalize(cross(upRef, wn));
-  vec3 B = normalize(cross(wn, T));
-  vec3 lT = normalize(cross(upRef, dir));
-  vec3 lB = normalize(cross(dir, lT));
-
   float terrain = fbm5(dir * 3.0 + vec3(-1.4, 0.8, 2.2));
   float canyon = ridgedFbm(dir * 5.2 + vec3(2.1, -0.7, 1.5));
   float h0 = terrain * 0.6 + canyon * 0.4;
-  float eps = 0.022;
-  float hx = ridgedFbm((dir + lT * eps) * 5.2 + vec3(2.1, -0.7, 1.5)) * 0.7;
-  float hy = ridgedFbm((dir + lB * eps) * 5.2 + vec3(2.1, -0.7, 1.5)) * 0.7;
 
-  vec3 bumpedN = perturbNormal(wn, T, B, canyon * 0.7, hx, hy, 2.6);
+  vec3 bumpedN = perturbNormalDeriv(wn, vWorldPos, canyon * 0.7, 0.16);
   vec3 lightDir = normalize(-vWorldPos);
   float ndl = dot(bumpedN, lightDir);
   float ndlRaw = dot(wn, lightDir);
@@ -665,19 +635,10 @@ void main() {
   float ndv = clamp(dot(vn, v), 0.0, 1.0);
   float fresnel = pow(1.0 - ndv, 2.5);
 
-  vec3 upRef = abs(dir.y) > 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
-  vec3 T = normalize(cross(upRef, wn));
-  vec3 B = normalize(cross(wn, T));
-  vec3 lT = normalize(cross(upRef, dir));
-  vec3 lB = normalize(cross(dir, lT));
-
   float crust = fbm5(dir * 3.8 + vec3(1.8, -0.5, 3.3));
   float fault = ridgedFbm(dir * 6.4 - vec3(0.0, uTime * 0.015, 0.0));
-  float eps = 0.022;
-  float cX = fbm3((dir + lT * eps) * 3.8 + vec3(1.8, -0.5, 3.3));
-  float cY = fbm3((dir + lB * eps) * 3.8 + vec3(1.8, -0.5, 3.3));
 
-  vec3 bumpedN = perturbNormal(wn, T, B, fbm3(dir * 3.8 + vec3(1.8, -0.5, 3.3)), cX, cY, 2.8);
+  vec3 bumpedN = perturbNormalDeriv(wn, vWorldPos, crust, 0.18);
   vec3 lightDir = normalize(-vWorldPos);
   float ndl = dot(bumpedN, lightDir);
   float ndlRaw = dot(wn, lightDir);
@@ -716,19 +677,11 @@ ${GLSL_NOISE_3D}
 void main() {
   vec3 dir = normalize(vLocalPos);
   vec3 wn = normalize(vWorldNormal);
-  vec3 upRef = abs(dir.y) > 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
-  vec3 T = normalize(cross(upRef, wn));
-  vec3 B = normalize(cross(wn, T));
-  vec3 lT = normalize(cross(upRef, dir));
-  vec3 lB = normalize(cross(dir, lT));
 
   float regolith = fbm3(dir * 3.8 + vec3(uTime * 0.0));
   float h0 = craterHeight(dir * 0.9);
-  float eps = 0.025;
-  float hx = craterHeight((dir + lT * eps) * 0.9);
-  float hy = craterHeight((dir + lB * eps) * 0.9);
 
-  vec3 bumpedN = perturbNormal(wn, T, B, h0, hx, hy, 2.0);
+  vec3 bumpedN = perturbNormalDeriv(wn, vWorldPos, h0, 0.12);
   vec3 lightDir = normalize(-vWorldPos);
   float ndl = dot(bumpedN, lightDir);
   float diffuse = smoothstep(-0.15, 0.45, ndl);

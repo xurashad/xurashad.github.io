@@ -12,6 +12,54 @@ import type {
 import { createElement } from '../lib/defaults';
 import { stylesToReact, mergeResponsiveStyles, normalizeVideoEmbedUrl } from '../lib/css-engine';
 
+const UNSAFE_HTML_TAGS = new Set(['SCRIPT', 'IFRAME', 'FRAME', 'FRAMESET', 'OBJECT', 'EMBED', 'APPLET', 'BASE', 'META', 'LINK', 'STYLE', 'SVG', 'MATH']);
+const URL_ATTRS = new Set(['href', 'src', 'action', 'formaction', 'poster', 'xlink:href']);
+
+function sanitizeBuilderHtml(html: string): string {
+  if (!html) return '';
+  if (typeof window === 'undefined' || typeof DOMParser === 'undefined') {
+    return html
+      .replace(/<script[\s\S]*?<\/script>/gi, '')
+      .replace(/\son\w+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+  }
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const walk = (root: ParentNode) => {
+    const children = Array.from(root.childNodes);
+    for (const child of children) {
+      if (child.nodeType !== Node.ELEMENT_NODE) continue;
+      const el = child as Element;
+      if (UNSAFE_HTML_TAGS.has(el.tagName.toUpperCase())) {
+        el.remove();
+        continue;
+      }
+      for (const attr of Array.from(el.attributes)) {
+        const name = attr.name.toLowerCase();
+        const val = attr.value.trim();
+        if (name.startsWith('on') || name === 'srcdoc') {
+          el.removeAttribute(attr.name);
+        } else if (URL_ATTRS.has(name) && (/^(?:javascript|vbscript):/i.test(val) || /^data:text\/html/i.test(val))) {
+          el.removeAttribute(attr.name);
+        }
+      }
+      walk(el);
+    }
+  };
+  walk(doc.body);
+  return doc.body.innerHTML;
+}
+
+function getSafeIframeUrl(rawUrl: string | undefined): string | null {
+  if (!rawUrl) return null;
+  const trimmed = rawUrl.trim();
+  if (!/^https?:\/\//i.test(trimmed)) return null;
+  try {
+    const u = new URL(trimmed);
+    return u.protocol === 'https:' || u.protocol === 'http:' ? u.href : null;
+  } catch {
+    return null;
+  }
+}
+
 interface EditableTagProps {
   as: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' | 'p' | 'span' | 'ul' | 'ol' | 'blockquote' | 'code' | 'div';
   className?: string;
@@ -33,26 +81,28 @@ function EditableTag({
 }: EditableTagProps) {
   const nodeRef = useRef<HTMLElement | null>(null);
 
+  const sanitizedContent = isPlainText ? content : sanitizeBuilderHtml(content);
+
   const attachRef = useCallback((node: HTMLElement | null) => {
     nodeRef.current = node;
     if (node && !editable) {
       if (isPlainText) {
-        if (node.textContent !== content) node.textContent = content;
-      } else if (node.innerHTML !== content) {
-        node.innerHTML = content;
+        if (node.textContent !== sanitizedContent) node.textContent = sanitizedContent;
+      } else if (node.innerHTML !== sanitizedContent) {
+        node.innerHTML = sanitizedContent;
       }
     }
-  }, [content, editable, isPlainText]);
+  }, [sanitizedContent, editable, isPlainText]);
 
   useEffect(() => {
     const node = nodeRef.current;
     if (!node || editable) return;
     if (isPlainText) {
-      if (node.textContent !== content) node.textContent = content;
-    } else if (node.innerHTML !== content) {
-      node.innerHTML = content;
+      if (node.textContent !== sanitizedContent) node.textContent = sanitizedContent;
+    } else if (node.innerHTML !== sanitizedContent) {
+      node.innerHTML = sanitizedContent;
     }
-  }, [content, editable, isPlainText]);
+  }, [sanitizedContent, editable, isPlainText]);
 
   useEffect(() => {
     const node = nodeRef.current;
@@ -372,18 +422,28 @@ export default function CanvasElement({
           />
         );
 
-      case 'video':
+      case 'video': {
+        const videoSrc = getSafeIframeUrl(normalizeVideoEmbedUrl(element.content));
         return (
           <div style={{ ...styles, position: 'relative' }}>
-            <iframe
-              src={normalizeVideoEmbedUrl(element.content)}
-              style={{ width: '100%', height: '100%', border: 'none', minHeight: '240px' }}
-              allowFullScreen
-              title="Video embed"
-            />
+            {videoSrc ? (
+              <iframe
+                src={videoSrc}
+                sandbox="allow-scripts allow-same-origin allow-presentation"
+                referrerPolicy="no-referrer"
+                style={{ width: '100%', height: '100%', border: 'none', minHeight: '240px' }}
+                allowFullScreen
+                title="Video embed"
+              />
+            ) : (
+              <div style={{ padding: '2rem', border: '1px dashed var(--site-border)', borderRadius: '10px', textAlign: 'center', opacity: 0.6 }}>
+                Enter an HTTP(S) video embed URL
+              </div>
+            )}
             {!isEditing && <div style={{ position: 'absolute', inset: 0, cursor: 'pointer' }} />}
           </div>
         );
+      }
 
       case 'icon':
         return <i className={element.content} style={styles} />;
@@ -540,37 +600,51 @@ export default function CanvasElement({
         );
       }
 
-      case 'map':
+      case 'map': {
+        const mapSrc = getSafeIframeUrl(element.content);
         return (
           <div style={{ ...styles, position: 'relative' }}>
-            <iframe
-              src={element.content}
-              style={{ width: '100%', height: '100%', border: 'none', minHeight: '280px' }}
-              loading="lazy"
-              title="Map"
-            />
+            {mapSrc ? (
+              <iframe
+                src={mapSrc}
+                sandbox="allow-scripts allow-same-origin"
+                referrerPolicy="no-referrer"
+                style={{ width: '100%', height: '100%', border: 'none', minHeight: '280px' }}
+                loading="lazy"
+                title="Map"
+              />
+            ) : (
+              <div style={{ padding: '2rem', border: '1px dashed var(--site-border)', borderRadius: '10px', textAlign: 'center', opacity: 0.6 }}>
+                Enter an HTTP(S) map embed URL
+              </div>
+            )}
             {!isEditing && <div style={{ position: 'absolute', inset: 0, cursor: 'pointer' }} />}
           </div>
         );
+      }
 
-      case 'embed':
+      case 'embed': {
+        const embedSrc = getSafeIframeUrl(element.content);
         return (
           <div style={{ ...styles, position: 'relative' }}>
-            {element.content ? (
+            {embedSrc ? (
               <iframe
-                src={element.content}
+                src={embedSrc}
+                sandbox="allow-scripts allow-same-origin allow-presentation"
+                referrerPolicy="no-referrer"
                 style={{ width: '100%', height: '100%', border: 'none', minHeight: '220px' }}
                 loading="lazy"
                 title={element.attributes.title || 'Embed'}
               />
             ) : (
               <div style={{ padding: '2.5rem', border: '1px dashed var(--site-border)', borderRadius: '10px', textAlign: 'center', opacity: 0.6 }}>
-                Embed URL not configured — set in Settings tab
+                Embed URL not configured (HTTP/HTTPS) — set in Settings tab
               </div>
             )}
             {!isEditing && <div style={{ position: 'absolute', inset: 0, cursor: 'pointer' }} />}
           </div>
         );
+      }
 
       case 'social-links': {
         let links: SocialLinkItem[] = [];
@@ -835,7 +909,7 @@ export default function CanvasElement({
             />
           );
         }
-        return <div style={styles} dangerouslySetInnerHTML={{ __html: element.content }} />;
+        return <div style={styles} dangerouslySetInnerHTML={{ __html: sanitizeBuilderHtml(element.content) }} />;
       }
 
       default:

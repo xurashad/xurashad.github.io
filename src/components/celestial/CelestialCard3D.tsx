@@ -32,21 +32,21 @@ export interface CelestialCard3DProps {
 
 const VARIANT_CLASSES: Record<CelestialCardVariant, string> = {
   stellar:
-    "border-aurora/20 dark:border-aurora/20 hover:border-fluor-cyan/45 hover:shadow-[0_14px_38px_rgba(2,6,23,0.28),0_0_30px_rgba(0,229,255,0.14),0_0_46px_rgba(147,51,234,0.12)]",
+    "border-aurora/25 dark:border-aurora/20 hover:border-aurora/55 dark:hover:border-fluor-cyan/45 hover:shadow-[0_12px_30px_rgba(79,70,229,0.14),0_0_24px_rgba(14,165,233,0.12)] dark:hover:shadow-[0_14px_38px_rgba(2,6,23,0.28),0_0_30px_rgba(0,229,255,0.14),0_0_46px_rgba(147,51,234,0.12)]",
   solar:
-    "border-solar-400/25 dark:border-solar-300/22 hover:border-solar-300/55 hover:shadow-[0_14px_38px_rgba(2,6,23,0.26),0_0_28px_rgba(252,211,77,0.16),0_0_44px_rgba(56,189,248,0.12)]",
+    "border-amber-500/30 dark:border-solar-300/22 hover:border-amber-500/60 dark:hover:border-solar-300/55 hover:shadow-[0_12px_30px_rgba(217,119,6,0.14),0_0_24px_rgba(56,189,248,0.10)] dark:hover:shadow-[0_14px_38px_rgba(2,6,23,0.26),0_0_28px_rgba(252,211,77,0.16),0_0_44px_rgba(56,189,248,0.12)]",
   lunar:
-    "border-lunar-400/25 dark:border-lunar-300/20 hover:border-lunar-200/50 hover:shadow-[0_14px_38px_rgba(2,6,23,0.28),0_0_28px_rgba(165,180,252,0.18),0_0_44px_rgba(192,132,252,0.14)]",
+    "border-indigo-400/30 dark:border-lunar-300/20 hover:border-indigo-500/55 dark:hover:border-lunar-200/50 hover:shadow-[0_12px_30px_rgba(79,70,229,0.14),0_0_24px_rgba(147,51,234,0.12)] dark:hover:shadow-[0_14px_38px_rgba(2,6,23,0.28),0_0_28px_rgba(165,180,252,0.18),0_0_44px_rgba(192,132,252,0.14)]",
   quantum:
-    "border-quantum/20 dark:border-quantum/20 hover:border-quantum/45 hover:shadow-[0_14px_36px_rgba(2,6,23,0.26),0_0_28px_rgba(0,195,245,0.16),0_0_40px_rgba(139,92,246,0.10)]",
+    "border-quantum/25 dark:border-quantum/20 hover:border-quantum/55 dark:hover:border-quantum/45 hover:shadow-[0_12px_30px_rgba(0,126,168,0.14),0_0_24px_rgba(99,102,241,0.10)] dark:hover:shadow-[0_14px_36px_rgba(2,6,23,0.26),0_0_28px_rgba(0,195,245,0.16),0_0_40px_rgba(139,92,246,0.10)]",
   nebula:
-    "border-nebula/25 dark:border-nebula/22 hover:border-nebula-400/50 hover:shadow-[0_14px_36px_rgba(2,6,23,0.28),0_0_28px_rgba(147,51,234,0.18),0_0_42px_rgba(99,102,241,0.12)]",
+    "border-nebula/25 dark:border-nebula/22 hover:border-nebula/55 dark:hover:border-nebula-400/50 hover:shadow-[0_12px_30px_rgba(147,51,234,0.14),0_0_24px_rgba(99,102,241,0.10)] dark:hover:shadow-[0_14px_36px_rgba(2,6,23,0.28),0_0_28px_rgba(147,51,234,0.18),0_0_42px_rgba(99,102,241,0.12)]",
   aurora:
-    "border-aurora/25 dark:border-aurora/20 hover:border-aurora-400/50 hover:shadow-[0_14px_36px_rgba(2,6,23,0.26),0_0_28px_rgba(99,102,241,0.18),0_0_42px_rgba(56,189,248,0.10)]",
+    "border-aurora/25 dark:border-aurora/20 hover:border-aurora/55 dark:hover:border-aurora-400/50 hover:shadow-[0_12px_30px_rgba(99,102,241,0.14),0_0_24px_rgba(14,165,233,0.10)] dark:hover:shadow-[0_14px_36px_rgba(2,6,23,0.26),0_0_28px_rgba(99,102,241,0.18),0_0_42px_rgba(56,189,248,0.10)]",
   olive:
-    "border-olive/25 dark:border-olive/20 hover:border-olive/45 hover:shadow-[0_12px_32px_rgba(107,143,39,0.14)]",
+    "border-olive/25 dark:border-olive/20 hover:border-olive/50 hover:shadow-[0_12px_32px_rgba(107,143,39,0.14)]",
   crimson:
-    "border-crimson/25 dark:border-crimson/20 hover:border-crimson/45 hover:shadow-[0_12px_32px_rgba(220,20,60,0.14)]",
+    "border-crimson/25 dark:border-crimson/20 hover:border-crimson/50 hover:shadow-[0_12px_32px_rgba(220,20,60,0.14)]",
   none: "",
 };
 

@@ -200,7 +200,9 @@ export function AccountMenu() {
                     </div>
                   )}
                   <div className="flex items-center gap-1.5 text-[11px] text-foreground/50 truncate">
-                    <ShieldCheck size={11} className="text-olive-400 flex-shrink-0" />
+                    {(profile?.email_confirmed ?? Boolean(user.email_confirmed_at)) && (
+                      <ShieldCheck size={11} className="text-olive-400 flex-shrink-0" />
+                    )}
                     <span className="truncate">{user.email}</span>
                   </div>
                 </div>

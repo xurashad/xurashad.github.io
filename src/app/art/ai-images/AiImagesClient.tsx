@@ -33,11 +33,11 @@ function ImageCard({
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ delay: index * 0.03, duration: 0.4 }}
       whileHover={{ y: -4 }}
-      className="group cursor-pointer relative overflow-hidden rounded-2xl border border-white/8 hover:border-quantum/30 transition-all duration-300 hover:shadow-[0_0_30px_rgba(0,195,245,0.12)]"
+      className="group cursor-pointer relative overflow-hidden rounded-2xl border border-foreground/10 dark:border-white/8 hover:border-quantum/35 transition-all duration-300 hover:shadow-[0_0_30px_rgba(0,195,245,0.12)]"
       onClick={onClick}
     >
       {/* Thumbnail */}
-      <div className="relative aspect-square overflow-hidden bg-void/30">
+      <div className="relative aspect-square overflow-hidden bg-foreground/[0.04] dark:bg-void/30">
         <Image
           src={post.images[0]}
           alt={post.title}
@@ -138,13 +138,13 @@ function DetailModal({
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.9, opacity: 0 }}
         transition={{ type: "spring", stiffness: 300, damping: 30 }}
-        className="relative z-10 w-full max-w-6xl max-h-[90vh] overflow-y-auto glass-card border border-white/10 rounded-2xl"
+        className="relative z-10 w-full max-w-6xl max-h-[90vh] overflow-y-auto glass-card border border-foreground/10 dark:border-white/10 rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close button */}
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 z-20 w-10 h-10 rounded-xl bg-black/40 backdrop-blur-sm border border-white/10 flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 transition-all"
+          className="absolute top-4 right-4 z-20 w-10 h-10 rounded-xl bg-foreground/10 dark:bg-black/40 backdrop-blur-sm border border-foreground/15 dark:border-white/10 flex items-center justify-center text-foreground/70 dark:text-white/70 hover:text-foreground dark:hover:text-white hover:bg-foreground/15 dark:hover:bg-white/10 transition-all"
         >
           <X size={18} />
         </button>
@@ -170,7 +170,7 @@ function DetailModal({
                 <button
                   onClick={() => setCurrentImg((i) => Math.max(0, i - 1))}
                   disabled={currentImg === 0}
-                  className="w-8 h-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-white/50 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+                  className="w-8 h-8 rounded-lg bg-foreground/[0.06] dark:bg-white/5 border border-foreground/12 dark:border-white/10 flex items-center justify-center text-foreground/60 dark:text-white/50 hover:text-foreground dark:hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all"
                 >
                   <ChevronLeft size={16} />
                 </button>
@@ -184,7 +184,7 @@ function DetailModal({
                       className={`relative w-12 h-12 rounded-lg overflow-hidden border-2 transition-all ${
                         i === currentImg
                           ? "border-quantum shadow-[0_0_10px_rgba(0,195,245,0.3)]"
-                          : "border-white/10 opacity-60 hover:opacity-100"
+                          : "border-foreground/15 dark:border-white/10 opacity-60 hover:opacity-100"
                       }`}
                     >
                       <Image
@@ -203,7 +203,7 @@ function DetailModal({
                     setCurrentImg((i) => Math.min(post.images.length - 1, i + 1))
                   }
                   disabled={currentImg === post.images.length - 1}
-                  className="w-8 h-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-white/50 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+                  className="w-8 h-8 rounded-lg bg-foreground/[0.06] dark:bg-white/5 border border-foreground/12 dark:border-white/10 flex items-center justify-center text-foreground/60 dark:text-white/50 hover:text-foreground dark:hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all"
                 >
                   <ChevronRight size={16} />
                 </button>
@@ -216,7 +216,7 @@ function DetailModal({
           </div>
 
           {/* Metadata panel */}
-          <div className="w-full lg:w-[380px] border-t lg:border-t-0 lg:border-l border-white/8 p-6 space-y-5 bg-black/20">
+          <div className="w-full lg:w-[380px] border-t lg:border-t-0 lg:border-l border-foreground/10 dark:border-white/8 p-6 space-y-5 bg-foreground/[0.03] dark:bg-black/20">
             {/* Title */}
             <div>
               <h2 className="text-xl font-serif font-bold mb-1">{post.title}</h2>
@@ -289,8 +289,8 @@ function DetailModal({
                     {copied ? "Copied" : "Copy"}
                   </button>
                 </div>
-                <div className="p-3 rounded-xl bg-black/30 border border-white/6">
-                  <p className="text-xs font-mono text-foreground/50 leading-relaxed break-words whitespace-pre-wrap">
+                <div className="p-3 rounded-xl bg-foreground/[0.04] dark:bg-black/30 border border-foreground/10 dark:border-white/6">
+                  <p className="text-xs font-mono text-foreground/65 dark:text-foreground/50 leading-relaxed break-words whitespace-pre-wrap">
                     {post.prompt}
                   </p>
                 </div>
@@ -303,7 +303,7 @@ function DetailModal({
                 <div className="text-[10px] font-mono text-foreground/30 uppercase tracking-widest mb-1">
                   Negative Prompt
                 </div>
-                <div className="p-3 rounded-xl bg-black/30 border border-white/6">
+                <div className="p-3 rounded-xl bg-foreground/[0.04] dark:bg-black/30 border border-foreground/10 dark:border-white/6">
                   <p className="text-xs font-mono text-crimson/50 leading-relaxed break-words whitespace-pre-wrap">
                     {post.negativePrompt}
                   </p>
@@ -321,7 +321,7 @@ function DetailModal({
                   {metaFields.map(({ label, value }) => (
                     <div
                       key={label}
-                      className="p-2 rounded-lg bg-black/20 border border-white/5"
+                      className="p-2 rounded-lg bg-foreground/[0.04] dark:bg-black/20 border border-foreground/8 dark:border-white/5"
                     >
                       <div className="text-[9px] font-mono text-foreground/25 uppercase">
                         {label}
@@ -416,7 +416,7 @@ export default function AiImagesClient() {
           className="mb-10"
         >
           <div className="text-xs font-mono text-quantum/55 tracking-widest uppercase mb-3">
-            // Art / AI Image Generations
+            {"// Art / AI Image Generations"}
           </div>
           <h1 className="text-5xl sm:text-6xl font-serif font-bold mb-4">
             <span className="gradient-text-quantum">AI Images</span>
@@ -464,7 +464,7 @@ export default function AiImagesClient() {
                 placeholder="Search images, tags, prompts…"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-9 pr-4 py-2.5 rounded-xl glass border border-white/8 bg-transparent text-sm text-foreground/80 placeholder:text-foreground/25 focus:outline-none focus:border-quantum/40 transition-all"
+                className="w-full pl-9 pr-4 py-2.5 rounded-xl glass border border-foreground/10 dark:border-white/8 bg-transparent text-sm text-foreground/80 placeholder:text-foreground/35 focus:outline-none focus:border-quantum/40 transition-all"
               />
             </div>
 
@@ -473,7 +473,7 @@ export default function AiImagesClient() {
               onClick={() =>
                 setSort((s) => (s === "newest" ? "oldest" : "newest"))
               }
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl glass border border-white/8 text-sm text-foreground/60 hover:text-foreground hover:border-quantum/30 transition-all"
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl glass border border-foreground/10 dark:border-white/8 text-sm text-foreground/60 hover:text-foreground hover:border-quantum/30 transition-all"
             >
               <ArrowUpDown size={14} />
               {sort === "newest" ? "Newest First" : "Oldest First"}
@@ -485,7 +485,7 @@ export default function AiImagesClient() {
               className={`flex items-center gap-2 px-4 py-2.5 rounded-xl glass border text-sm transition-all ${
                 showFilters || hasFilters
                   ? "border-quantum/30 text-quantum bg-quantum/5"
-                  : "border-white/8 text-foreground/60 hover:text-foreground"
+                  : "border-foreground/10 dark:border-white/8 text-foreground/60 hover:text-foreground"
               }`}
             >
               <SlidersHorizontal size={14} />
@@ -506,10 +506,10 @@ export default function AiImagesClient() {
                 transition={{ duration: 0.3 }}
                 className="overflow-hidden"
               >
-                <div className="glass-card border border-white/8 p-5 space-y-4">
+                <div className="glass-card border border-foreground/10 dark:border-white/8 p-5 space-y-4">
                   {/* Tags */}
                   <div>
-                    <div className="text-[10px] font-mono text-foreground/30 uppercase tracking-widest mb-2 flex items-center gap-1">
+                    <div className="text-[10px] font-mono text-foreground/40 uppercase tracking-widest mb-2 flex items-center gap-1">
                       <Tag size={10} />
                       Tags
                     </div>
@@ -521,7 +521,7 @@ export default function AiImagesClient() {
                           className={`text-[11px] font-mono px-2.5 py-1 rounded-full border transition-all ${
                             selectedTags.has(tag)
                               ? "bg-quantum/15 text-quantum border-quantum/30"
-                              : "border-white/8 text-foreground/35 hover:border-white/20"
+                              : "border-foreground/10 dark:border-white/8 text-foreground/55 dark:text-foreground/35 hover:border-foreground/25 dark:hover:border-white/20"
                           }`}
                         >
                           {tag}
@@ -532,7 +532,7 @@ export default function AiImagesClient() {
 
                   {/* Models */}
                   <div>
-                    <div className="text-[10px] font-mono text-foreground/30 uppercase tracking-widest mb-2 flex items-center gap-1">
+                    <div className="text-[10px] font-mono text-foreground/40 uppercase tracking-widest mb-2 flex items-center gap-1">
                       <Cpu size={10} />
                       Model
                     </div>
@@ -542,7 +542,7 @@ export default function AiImagesClient() {
                         className={`text-[11px] font-mono px-2.5 py-1 rounded-full border transition-all ${
                           !selectedModel
                             ? "bg-quantum/15 text-quantum border-quantum/30"
-                            : "border-white/8 text-foreground/35 hover:border-white/20"
+                            : "border-foreground/10 dark:border-white/8 text-foreground/55 dark:text-foreground/35 hover:border-foreground/25 dark:hover:border-white/20"
                         }`}
                       >
                         All
@@ -558,7 +558,7 @@ export default function AiImagesClient() {
                           className={`text-[11px] font-mono px-2.5 py-1 rounded-full border transition-all ${
                             selectedModel === model
                               ? "bg-quantum/15 text-quantum border-quantum/30"
-                              : "border-white/8 text-foreground/35 hover:border-white/20"
+                              : "border-foreground/10 dark:border-white/8 text-foreground/55 dark:text-foreground/35 hover:border-foreground/25 dark:hover:border-white/20"
                           }`}
                         >
                           {model}

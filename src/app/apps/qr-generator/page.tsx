@@ -16,7 +16,7 @@ export default function QRGeneratorPage() {
     <div className="min-h-screen celestial-bg">
       <div className="section-container py-8 sm:py-10 pb-20">
         <div className="mb-12">
-          <div className="text-xs font-mono text-quantum/55 tracking-widest uppercase mb-3">// Utilities</div>
+          <div className="text-xs font-mono text-quantum/55 tracking-widest uppercase mb-3">{"// Utilities"}</div>
           <h1 className="text-5xl sm:text-6xl font-serif font-bold mb-4">
             <span className="gradient-text-quantum">OmniQR</span>
           </h1>

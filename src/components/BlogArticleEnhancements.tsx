@@ -104,7 +104,7 @@ export function BlogArticleEnhancements({
   return (
     <>
       {/* Article Outline & Share Controls Bar */}
-      <div className="my-6 glass-card border border-white/10 rounded-2xl p-4 sm:p-5">
+      <div className="my-6 glass-card border border-foreground/10 dark:border-white/10 rounded-2xl p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
@@ -124,8 +124,8 @@ export function BlogArticleEnhancements({
             onClick={copyArticleLink}
             className={`inline-flex items-center gap-1.5 text-xs font-mono px-3 py-1.5 rounded-lg border transition-all cursor-pointer ${
               copied
-                ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/35"
-                : "bg-white/5 text-foreground/70 border-white/10 hover:border-quantum/35 hover:text-quantum"
+                ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/35"
+                : "bg-foreground/[0.05] dark:bg-white/5 text-foreground/75 border-foreground/10 dark:border-white/10 hover:border-quantum/35 hover:text-quantum"
             }`}
           >
             {copied ? <Check size={12} /> : <Link2 size={12} />}
@@ -134,7 +134,7 @@ export function BlogArticleEnhancements({
         </div>
 
         {expanded && sections.length > 0 && (
-          <div className="mt-3 pt-3 border-t border-white/8 flex flex-wrap gap-2">
+          <div className="mt-3 pt-3 border-t border-foreground/10 dark:border-white/8 flex flex-wrap gap-2">
             {sections.map((sec, i) => {
               const isActive = activeId === sec.id;
               return (
@@ -145,7 +145,7 @@ export function BlogArticleEnhancements({
                   className={`text-left text-xs font-mono px-3 py-1.5 rounded-lg border transition-all cursor-pointer flex items-center gap-1.5 ${
                     isActive
                       ? `${accentPill} font-semibold`
-                      : "bg-white/[0.03] border-white/8 text-foreground/55 hover:text-foreground hover:border-white/20"
+                      : "bg-foreground/[0.03] dark:bg-white/[0.03] border-foreground/10 dark:border-white/8 text-foreground/60 hover:text-foreground hover:border-foreground/20 dark:hover:border-white/20"
                   }`}
                 >
                   <span className="opacity-50">{String(i + 1).padStart(2, "0")}.</span>
@@ -167,7 +167,7 @@ export function BlogArticleEnhancements({
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 16 }}
-            className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full glass border border-emerald-500/40 bg-black/80 text-emerald-400 text-xs font-mono flex items-center gap-2 shadow-lg pointer-events-none"
+            className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full glass border border-emerald-500/40 bg-background/95 dark:bg-black/80 text-emerald-600 dark:text-emerald-400 text-xs font-mono flex items-center gap-2 shadow-lg pointer-events-none"
           >
             <Check size={13} />
             Link Copied to Clipboard

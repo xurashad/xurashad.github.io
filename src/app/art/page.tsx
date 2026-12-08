@@ -153,7 +153,7 @@ export default function ArtPage() {
                       {section.preview.map((src, j) => (
                         <div
                           key={j}
-                          className="w-16 h-16 rounded-xl overflow-hidden border border-white/15 relative transition-transform duration-300 group-hover:-translate-y-1 group-hover:shadow-[0_8px_20px_rgba(0,229,255,0.22)]"
+                          className="w-16 h-16 rounded-xl overflow-hidden border border-foreground/15 dark:border-white/15 relative transition-transform duration-300 group-hover:-translate-y-1 group-hover:shadow-[0_8px_20px_rgba(0,229,255,0.22)]"
                           style={{ transitionDelay: `${j * 35}ms` }}
                         >
                           <Image
@@ -166,7 +166,7 @@ export default function ArtPage() {
                         </div>
                       ))}
                       {section.count > 4 && (
-                        <div className="w-16 h-16 rounded-xl border border-white/10 flex items-center justify-center bg-white/5">
+                        <div className="w-16 h-16 rounded-xl border border-foreground/12 dark:border-white/10 flex items-center justify-center bg-foreground/[0.05] dark:bg-white/5">
                           <span className="text-xs font-mono text-foreground/40">
                             +{section.count - 4}
                           </span>

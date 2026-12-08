@@ -224,11 +224,16 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
   }, [items, query]);
 
   useEffect(() => {
+    const prevActive = document.activeElement as HTMLElement | null;
+    const prevOverflow = document.body.style.overflow;
     const id = requestAnimationFrame(() => inputRef.current?.focus());
     document.body.style.overflow = "hidden";
     return () => {
       cancelAnimationFrame(id);
-      document.body.style.overflow = "";
+      document.body.style.overflow = prevOverflow;
+      if (prevActive && typeof prevActive.focus === "function") {
+        prevActive.focus();
+      }
     };
   }, []);
 
@@ -266,6 +271,24 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
         onClose();
         return;
       }
+      if (e.key === "Tab") {
+        const dialog = e.currentTarget as HTMLElement;
+        const focusables = dialog.querySelectorAll<HTMLElement>(
+          'input, button, a[href], [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusables.length > 0) {
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
+        return;
+      }
       if (filtered.length === 0) return;
 
       if (e.key === "ArrowDown") {
@@ -293,7 +316,7 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
       onClick={onClose}
     >
       {/* Backdrop */}
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-md" />
+      <div className="absolute inset-0 bg-slate-950/45 dark:bg-black/70 backdrop-blur-md" />
 
       {/* Modal */}
       <motion.div
@@ -383,13 +406,13 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
                   onClick={() => executeItem(item)}
                   className={`w-full text-left flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-colors cursor-pointer ${active
                     ? "bg-quantum/15 border border-quantum/35"
-                    : "border border-transparent hover:bg-white/5"
+                    : "border border-transparent hover:bg-foreground/[0.05] dark:hover:bg-white/5"
                     }`}
                 >
                   <div
                     className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${active
                       ? "bg-quantum/20 text-quantum"
-                      : "bg-white/5 text-foreground/50"
+                      : "bg-foreground/[0.06] dark:bg-white/5 text-foreground/55"
                       }`}
                   >
                     <GroupIcon size={15} />
@@ -402,7 +425,7 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
                       {item.subtitle}
                     </div>
                   </div>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/5 border border-white/8 text-foreground/45 flex-shrink-0">
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-foreground/[0.06] dark:bg-white/5 border border-foreground/10 dark:border-white/8 text-foreground/55 flex-shrink-0">
                     {item.group}
                   </span>
                   {active && (

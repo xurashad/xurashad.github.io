@@ -535,6 +535,50 @@ function OrreryScene({
   }, [pointCount]);
 
   useEffect(() => {
+    const blend = isDark ? THREE.AdditiveBlending : THREE.NormalBlending;
+    const mats: THREE.Material[] = [
+      coronaMat,
+      jetMat,
+      ring1Mat,
+      ring2Mat,
+      ring3Mat,
+      ribbon1Mat,
+      ribbon2Mat,
+      planetRingMat,
+      shockMat,
+      pointsMat,
+    ];
+    for (const m of mats) {
+      if (m.blending !== blend) {
+        m.blending = blend;
+        m.needsUpdate = true;
+      }
+    }
+
+    ring1Mat.uniforms.uColorA.value.set(isDark ? "#00e5ff" : "#0284c7");
+    ring1Mat.uniforms.uColorB.value.set(isDark ? "#6366f1" : "#4f46e5");
+    ring2Mat.uniforms.uColorA.value.set(isDark ? "#818cf8" : "#4f46e5");
+    ring2Mat.uniforms.uColorB.value.set(isDark ? "#c084fc" : "#7c3aed");
+    ring3Mat.uniforms.uColorA.value.set(isDark ? "#38bdf8" : "#0284c7");
+    ring3Mat.uniforms.uColorB.value.set(isDark ? "#e879f9" : "#c026d3");
+    planetRingMat.color.set(isDark ? "#c084fc" : "#7c3aed");
+    planetRingMat.setValues({ opacity: isDark ? 0.55 : 0.7 });
+    shockMat.color.set(isDark ? "#00e5ff" : "#0284c7");
+  }, [
+    isDark,
+    coronaMat,
+    jetMat,
+    ring1Mat,
+    ring2Mat,
+    ring3Mat,
+    ribbon1Mat,
+    ribbon2Mat,
+    planetRingMat,
+    shockMat,
+    pointsMat,
+  ]);
+
+  useEffect(() => {
     return () => {
       coreGeo.dispose();
       coronaGeo.dispose();

@@ -105,9 +105,9 @@ export function InputPanel({
 
         {/* Parsing overlay */}
         {isParsing && (
-          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center rounded-xl bg-black/50 backdrop-blur-sm">
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center rounded-xl bg-background/85 dark:bg-black/60 backdrop-blur-sm">
             <Loader2 size={28} className="text-quantum animate-spin mb-2" />
-            <p className="text-sm text-foreground/60">Extracting text from document…</p>
+            <p className="text-sm text-foreground/75 dark:text-foreground/60">Extracting text from document…</p>
           </div>
         )}
 
@@ -117,7 +117,7 @@ export function InputPanel({
           onChange={(e) => onTextChange(e.target.value)}
           disabled={isScanning || isParsing}
           placeholder="Paste your document here, or drag & drop a PDF, DOCX, or TXT file…"
-          className="w-full h-72 p-4 font-mono text-sm bg-black/20 border border-white/10 rounded-xl focus:ring-2 focus:ring-quantum/40 focus:border-quantum/40 transition-colors resize-none text-foreground/80 placeholder:text-foreground/25 disabled:opacity-50"
+          className="w-full h-72 p-4 font-mono text-sm bg-foreground/[0.04] dark:bg-black/20 border border-foreground/12 dark:border-white/10 rounded-xl focus:ring-2 focus:ring-quantum/40 focus:border-quantum/40 transition-colors resize-none text-foreground/85 placeholder:text-foreground/35 disabled:opacity-50"
         />
 
         {/* Clear button */}
@@ -147,7 +147,7 @@ export function InputPanel({
           onChange={(e) => onExcludeChange(e.target.value)}
           placeholder="e.g., wikipedia.org, mywebsite.com"
           disabled={isScanning}
-          className="px-3 py-2 text-sm bg-black/20 border border-white/10 rounded-xl focus:ring-2 focus:ring-quantum/40 transition-colors text-foreground/70 placeholder:text-foreground/25 disabled:opacity-50"
+          className="px-3 py-2 text-sm bg-foreground/[0.04] dark:bg-black/20 border border-foreground/12 dark:border-white/10 rounded-xl focus:ring-2 focus:ring-quantum/40 transition-colors text-foreground/85 placeholder:text-foreground/35 disabled:opacity-50"
         />
       </div>
 

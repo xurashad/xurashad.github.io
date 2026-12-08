@@ -394,21 +394,24 @@ const CATEGORIES: { label: Category; emoji: string; desc: string }[] = [
 const ACCENT = {
   quantum: {
     border: "hover:border-quantum/40 hover:shadow-[0_0_28px_rgba(0,195,245,0.13)]",
-    icon: "bg-quantum/12  text-quantum",
+    icon: "bg-quantum/12 text-quantum",
+    text: "text-quantum",
     link: "bg-quantum/12 text-quantum hover:bg-quantum/22 border-quantum/20",
     glow: "bg-quantum/20",
     tag: "bg-quantum/10 text-quantum border-quantum/20",
   },
   olive: {
     border: "hover:border-olive/40 hover:shadow-[0_0_28px_rgba(107,143,39,0.11)]",
-    icon: "bg-olive/12    text-olive-400",
+    icon: "bg-olive/12 text-olive-400",
+    text: "text-olive-400",
     link: "bg-olive/12 text-olive-400 hover:bg-olive/22 border-olive/20",
     glow: "bg-olive/15",
     tag: "bg-olive/10 text-olive-400 border-olive/20",
   },
   crimson: {
     border: "hover:border-crimson/40 hover:shadow-[0_0_28px_rgba(220,20,60,0.11)]",
-    icon: "bg-crimson/12  text-crimson",
+    icon: "bg-crimson/12 text-crimson",
+    text: "text-crimson",
     link: "bg-crimson/12 text-crimson hover:bg-crimson/22 border-crimson/20",
     glow: "bg-crimson/15",
     tag: "bg-crimson/10 text-crimson border-crimson/20",
@@ -448,7 +451,7 @@ function AppCard({
     >
       {/* Preview Image */}
       {app.image && (
-        <div className="relative w-full aspect-[16/10] rounded-xl overflow-hidden mb-4 border border-white/10 bg-black/40 shadow-inner celestial-z-1">
+        <div className="relative w-full aspect-[16/10] rounded-xl overflow-hidden mb-4 border border-foreground/10 dark:border-white/10 bg-foreground/[0.06] dark:bg-black/40 shadow-inner celestial-z-1">
           <img
             src={`/images/apps_backgrounds/${app.image}`}
             alt={`${app.title} preview`}
@@ -467,11 +470,10 @@ function AppCard({
                 onClick={onTogglePin}
                 title={pinned ? "Unpin app" : "Pin to account"}
                 aria-label={pinned ? `Unpin ${app.title}` : `Pin ${app.title}`}
-                className={`w-6 h-6 rounded-full backdrop-blur-md border flex items-center justify-center transition-colors cursor-pointer ${
-                  pinned
+                className={`w-6 h-6 rounded-full backdrop-blur-md border flex items-center justify-center transition-colors cursor-pointer ${pinned
                     ? "bg-quantum/25 border-quantum/55 text-quantum"
-                    : "bg-black/55 border-white/15 text-foreground/60 hover:text-quantum"
-                }`}
+                    : "bg-black/60 border-white/20 text-white/85 hover:text-quantum"
+                  }`}
               >
                 <Pin size={11} />
               </button>
@@ -479,12 +481,12 @@ function AppCard({
           </div>
           <div className="absolute top-2.5 right-2.5 flex flex-col items-end gap-1 z-10">
             {app.featured && (
-              <span className="text-[9px] font-mono px-2 py-0.5 rounded-full bg-solar-400/20 backdrop-blur-md text-solar-300 border border-solar-300/40 uppercase tracking-widest font-semibold shadow-sm">
+              <span className="text-[9px] font-mono px-2 py-0.5 rounded-full bg-black/65 backdrop-blur-md text-solar-300 border border-solar-300/45 uppercase tracking-widest font-semibold shadow-sm">
                 Featured
               </span>
             )}
             {!app.mine && (
-              <span className="text-[9px] font-mono px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-md text-foreground/50 border border-white/10 uppercase tracking-widest">
+              <span className="text-[9px] font-mono px-2 py-0.5 rounded-full bg-black/65 backdrop-blur-md text-white/85 border border-white/15 uppercase tracking-widest">
                 External
               </span>
             )}
@@ -498,7 +500,7 @@ function AppCard({
           <Icon size={18} />
         </div>
         <div className="min-w-0 flex-1">
-          <div className={`text-[9px] font-mono uppercase tracking-widest ${ac.icon.split(" ")[1]}`}>
+          <div className={`text-[9px] font-mono uppercase tracking-widest ${ac.text}`}>
             {app.category}
           </div>
           <h3 className="font-semibold text-sm leading-snug truncate text-foreground/90">{app.title}</h3>
@@ -523,7 +525,7 @@ function AppCard({
           const isExternal = l.href.startsWith("http") || Boolean(l.newTab);
           const cls = `flex items-center gap-1.5 text-[11px] font-medium px-3 py-1.5 rounded-lg border transition-all duration-200 ${l.label === "Open App" || l.label === "Play" || l.label === "Launch" || l.label === "Focus Studio"
             ? ac.link
-            : "bg-white/5 text-foreground/55 hover:text-foreground/85 hover:bg-white/10 border-white/10"
+            : "bg-foreground/[0.05] dark:bg-white/5 text-foreground/65 hover:text-foreground hover:bg-foreground/10 dark:hover:bg-white/10 border-foreground/10 dark:border-white/10"
             }`;
           return isExternal ? (
             <a
@@ -576,12 +578,12 @@ function AppRow({
       initial={{ opacity: 0, x: -18 }}
       animate={{ opacity: 1, x: 0 }}
       transition={{ delay: index * 0.04, duration: 0.35 }}
-      className={`glass-card border border-white/6 p-3 sm:p-4 transition-all duration-300 ${ac.border} group`}
+      className={`glass-card border border-foreground/10 dark:border-white/6 p-3 sm:p-4 transition-all duration-300 ${ac.border} group`}
     >
       <div className="flex flex-col sm:flex-row sm:items-center gap-4">
         {/* Preview Thumbnail in List View */}
         {app.image && (
-          <div className="relative w-full sm:w-36 aspect-[16/10] sm:aspect-auto sm:h-22 rounded-lg overflow-hidden flex-shrink-0 border border-white/8 bg-black/40">
+          <div className="relative w-full sm:w-36 aspect-[16/10] sm:aspect-auto sm:h-22 rounded-lg overflow-hidden flex-shrink-0 border border-foreground/10 dark:border-white/8 bg-foreground/[0.06] dark:bg-black/40">
             <img
               src={`/images/apps_backgrounds/${app.image}`}
               alt={`${app.title} preview`}
@@ -604,15 +606,15 @@ function AppRow({
                 <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full bg-quantum/12 text-quantum border border-quantum/20">Featured</span>
               )}
               {!app.mine && (
-                <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full bg-white/5 text-foreground/30 border border-white/8">External</span>
+                <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full bg-foreground/[0.05] dark:bg-white/5 text-foreground/45 dark:text-foreground/35 border border-foreground/10 dark:border-white/8">External</span>
               )}
             </div>
             <span className={`text-[10px] font-mono uppercase tracking-widest ${ac.icon.split(" ")[1]}`}>{app.category}</span>
           </div>
-          <p className="text-xs text-foreground/45 mb-2 line-clamp-1">{app.desc}</p>
+          <p className="text-xs text-foreground/55 dark:text-foreground/45 mb-2 line-clamp-1">{app.desc}</p>
           <div className="flex flex-wrap gap-1">
             {app.tags.slice(0, 3).map((t) => (
-              <span key={t} className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-white/5 text-foreground/30 border border-white/8">{t}</span>
+              <span key={t} className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-foreground/[0.05] dark:bg-white/5 text-foreground/50 dark:text-foreground/35 border border-foreground/10 dark:border-white/8">{t}</span>
             ))}
           </div>
         </div>
@@ -623,11 +625,10 @@ function AppRow({
               onClick={onTogglePin}
               title={pinned ? "Unpin app" : "Pin to account"}
               aria-label={pinned ? `Unpin ${app.title}` : `Pin ${app.title}`}
-              className={`p-2 rounded-lg border transition-colors cursor-pointer ${
-                pinned
+              className={`p-2 rounded-lg border transition-colors cursor-pointer ${pinned
                   ? "bg-quantum/18 border-quantum/45 text-quantum"
-                  : "border-white/10 text-foreground/45 hover:text-quantum"
-              }`}
+                  : "border-foreground/12 dark:border-white/10 text-foreground/55 hover:text-quantum"
+                }`}
             >
               <Pin size={12} />
             </button>
@@ -755,7 +756,7 @@ export default function AppsPage() {
                 onClick={() => setCategory(cat.label)}
                 className={`shrink-0 relative flex items-center gap-2 text-xs font-mono px-3 py-2 rounded-xl border transition-all duration-200 cursor-pointer ${active
                   ? "text-quantum border-quantum/40 shadow-[0_0_18px_rgba(0,229,255,0.16)]"
-                  : "border-white/8 text-foreground/45 hover:border-white/18 hover:text-foreground/75"
+                  : "border-foreground/10 dark:border-white/8 text-foreground/55 hover:border-foreground/25 dark:hover:border-white/18 hover:text-foreground/85"
                   }`}
               >
                 {active && (
@@ -787,31 +788,30 @@ export default function AppsPage() {
               placeholder="Search apps, tags…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-4 py-2.5 rounded-xl glass border border-white/8 bg-transparent text-base sm:text-sm text-foreground/80 placeholder:text-foreground/25 focus:outline-none focus:border-quantum/40 transition-all"
+              className="w-full pl-9 pr-4 py-2.5 rounded-xl glass border border-foreground/10 dark:border-white/8 bg-transparent text-base sm:text-sm text-foreground/85 placeholder:text-foreground/35 focus:outline-none focus:border-quantum/40 transition-all"
             />
           </div>
           <div className="flex items-center justify-between sm:justify-start gap-2.5">
-            <div className="flex items-center gap-1 glass rounded-xl p-1 border border-white/8 max-w-full overflow-x-auto no-scrollbar">
+            <div className="flex items-center gap-1 glass rounded-xl p-1 border border-foreground/10 dark:border-white/8 max-w-full overflow-x-auto no-scrollbar">
               {(["all", "free", "pro", "max", ...(user ? ["pinned" as const] : [])] as const).map((tier) => (
                 <button
                   key={tier}
                   type="button"
                   onClick={() => setTierFilter(tier)}
-                  className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-mono uppercase transition-all cursor-pointer ${
-                    tierFilter === tier
+                  className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-mono uppercase transition-all cursor-pointer ${tierFilter === tier
                       ? tier === "max"
-                        ? "bg-nebula-500/22 text-nebula-200"
+                        ? "bg-nebula-500/20 text-nebula-600 dark:text-nebula-200"
                         : tier === "pro"
-                          ? "bg-solar-400/20 text-solar-300"
+                          ? "bg-amber-500/20 text-amber-700 dark:bg-solar-400/20 dark:text-solar-300"
                           : "bg-quantum/20 text-quantum"
-                      : "text-foreground/45 hover:text-foreground/75"
-                  }`}
+                      : "text-foreground/55 hover:text-foreground/85"
+                    }`}
                 >
                   {tier === "pinned" ? `pinned (${pinnedSlugs.length})` : tier}
                 </button>
               ))}
             </div>
-            <div className="flex items-center gap-1 glass rounded-xl p-1 border border-white/8 shrink-0">
+            <div className="flex items-center gap-1 glass rounded-xl p-1 border border-foreground/10 dark:border-white/8 shrink-0">
               {(["grid", "list"] as const).map((v) => (
                 <button
                   key={v}

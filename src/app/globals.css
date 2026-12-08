@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:where(.dark, .dark *));
 
 /* ── Custom Arabic font ──────────────────────────────────────────────────────── */
 @font-face {
@@ -108,7 +108,6 @@
   --color-quantum-700: #004d69;
   --color-quantum-800: #003144;
   --color-quantum-900: #001522;
-  --color-quantum: #00c3f5;
 
   /* Solar eclipse-corona accent */
   --color-solar-200: #fde68a;
@@ -332,19 +331,21 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-quantum: var(--quantum);
 }
 
 /* ── Design Tokens (CSS vars) ────────────────────────────────────────────────── */
 :root {
-  --background: #f8f9fa;
-  --foreground: #0a0a0f;
-  --surface: rgba(255, 255, 255, 0.74);
-  --surface-elevated: rgba(255, 255, 255, 0.90);
-  --surface-border: rgba(0, 0, 0, 0.08);
-  --surface-border-hover: rgba(99, 102, 241, 0.28);
-  --surface-highlight: rgba(255, 255, 255, 0.90);
-  --nav-bg: rgba(248, 249, 250, 0.86);
-  --quantum: #00c3f5;
+  color-scheme: light;
+  --background: #f4f7fc;
+  --foreground: #0f172a;
+  --surface: rgba(255, 255, 255, 0.80);
+  --surface-elevated: rgba(255, 255, 255, 0.94);
+  --surface-border: rgba(15, 23, 42, 0.10);
+  --surface-border-hover: rgba(79, 70, 229, 0.34);
+  --surface-highlight: rgba(255, 255, 255, 0.96);
+  --nav-bg: rgba(244, 247, 252, 0.88);
+  --quantum: #007ea8;
   --olive: #6b8f27;
   --crimson: #dc143c;
   --nebula: #9333ea;
@@ -367,6 +368,7 @@
   color-scheme: dark;
   --background: #020309;
   --foreground: #f8f9fa;
+  --quantum: #00c3f5;
   --surface: rgba(8, 7, 22, 0.72);
   --surface-elevated: rgba(12, 11, 30, 0.85);
   --surface-border: rgba(123, 47, 247, 0.14);
@@ -382,45 +384,48 @@
 }
 
 /* ── Base ─────────────────────────────────────────────────────────────────────── */
-* {
-  box-sizing: border-box;
-}
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
 
-html {
-  background-color: var(--background);
-  scroll-behavior: smooth;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
+  html {
+    background-color: var(--background);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    transition: background-color 0.25s ease;
+  }
 
-body {
-  background-color: transparent;
-  color: var(--foreground);
-  font-family: var(--font-sans);
-  min-height: 100vh;
-  overflow-x: hidden;
-  transition: color 0.3s ease;
-}
+  body {
+    background-color: transparent;
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+    transition: color 0.3s ease;
+  }
 
-h1,
-h2,
-h3 {
-  font-family: var(--font-serif);
-  font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-}
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-serif);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
 
-h4,
-h5,
-h6 {
-  font-family: var(--font-sans);
-  font-weight: 600;
-}
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-sans);
+    font-weight: 600;
+  }
 
-code,
-pre {
-  font-family: var(--font-mono);
+  code,
+  pre {
+    font-family: var(--font-mono);
+  }
 }
 
 /* ── Scrollbar ──────────────────────────────────────────────────────────────── */
@@ -446,94 +451,7 @@ pre {
   color: inherit;
 }
 
-/* ── Glassmorphism ──────────────────────────────────────────────────────────── */
-.glass {
-  background: var(--surface);
-  backdrop-filter: blur(12px) saturate(145%);
-  -webkit-backdrop-filter: blur(12px) saturate(145%);
-  border: 1px solid var(--surface-border);
-  box-shadow: inset 0 1px 0 var(--surface-highlight), 0 8px 30px rgba(4, 6, 17, 0.12);
-  border-radius: 1rem;
-}
-
-.glass-nav {
-  background: var(--nav-bg);
-  backdrop-filter: blur(16px) saturate(155%);
-  -webkit-backdrop-filter: blur(16px) saturate(155%);
-  border-bottom: 1px solid var(--surface-border);
-  box-shadow: 0 8px 32px rgba(4, 6, 17, 0.16), inset 0 -1px 0 rgba(129, 140, 248, 0.10);
-}
-
-.glass-card {
-  background: var(--surface);
-  backdrop-filter: blur(10px) saturate(140%);
-  -webkit-backdrop-filter: blur(10px) saturate(140%);
-  border: 1px solid var(--surface-border);
-  box-shadow: inset 0 1px 0 var(--surface-highlight), 0 10px 30px rgba(4, 6, 17, 0.08);
-  border-radius: 1.25rem;
-  transition:
-    transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
-    box-shadow 0.3s ease,
-    border-color 0.3s ease;
-}
-
-.dark .glass-card {
-  box-shadow: inset 0 1px 0 var(--surface-highlight), 0 10px 30px rgba(2, 4, 14, 0.36);
-}
-
-.glass-card:hover {
-  transform: translateY(-4px);
-  border-color: var(--surface-border-hover);
-  box-shadow:
-    inset 0 1px 0 var(--surface-highlight),
-    0 12px 32px rgba(79, 70, 229, 0.10),
-    0 0 24px rgba(139, 92, 246, 0.08);
-}
-
-.dark .glass-card:hover {
-  border-color: var(--surface-border-hover);
-  box-shadow:
-    inset 0 1px 0 rgba(196, 181, 253, 0.16),
-    0 0 28px rgba(56, 189, 248, 0.10),
-    0 0 42px rgba(139, 92, 246, 0.16),
-    0 0 60px rgba(99, 102, 241, 0.08);
-}
-
-/* ── Keffiyeh Grid Background ───────────────────────────────────────────────── */
-.keffiyeh-bg {
-  background-image:
-    linear-gradient(rgba(0, 195, 245, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0, 195, 245, 0.06) 1px, transparent 1px),
-    linear-gradient(rgba(107, 143, 39, 0.04) 2px, transparent 2px),
-    linear-gradient(90deg, rgba(107, 143, 39, 0.04) 2px, transparent 2px);
-  background-size: 40px 40px, 40px 40px, 10px 10px, 10px 10px;
-}
-
-/* ── Global Cosmic Nebula Backdrop ─────────────────────────────────────────── */
-.cosmic-backdrop-base {
-  background-color: var(--background);
-  background-image:
-    radial-gradient(ellipse 68% 55% at 14% 18%, rgba(56, 189, 248, 0.06) 0%, transparent 62%),
-    radial-gradient(ellipse 66% 54% at 86% 22%, rgba(99, 102, 241, 0.05) 0%, transparent 60%),
-    radial-gradient(ellipse 68% 56% at 80% 82%, rgba(147, 51, 234, 0.05) 0%, transparent 62%);
-}
-
-.dark .cosmic-backdrop-base {
-  background-color: var(--background);
-  background-image:
-    radial-gradient(ellipse 72% 58% at 14% 16%, rgba(29, 78, 216, 0.055) 0%, transparent 64%),
-    radial-gradient(ellipse 68% 56% at 84% 20%, rgba(79, 70, 229, 0.05) 0%, transparent 66%),
-    radial-gradient(ellipse 72% 58% at 80% 82%, rgba(109, 40, 217, 0.055) 0%, transparent 66%);
-}
-
-.cosmic-backdrop-vignette {
-  background: radial-gradient(ellipse 84% 80% at 50% 50%, transparent 58%, rgba(79, 70, 229, 0.04) 100%);
-}
-
-.dark .cosmic-backdrop-vignette {
-  background: radial-gradient(ellipse 80% 76% at 50% 50%, transparent 45%, rgba(1, 2, 7, 0.72) 100%);
-}
-
+/* ── Keyframes & Properties for Celestial Components ───────────────────────── */
 @keyframes cosmicNebulaDriftA {
   0% {
     transform: translate3d(-1.5%, -1%, 0) scale(1);
@@ -558,116 +476,6 @@ pre {
   }
 }
 
-.cosmic-nebula-layer-a {
-  will-change: transform;
-  animation: cosmicNebulaDriftA 42s ease-in-out infinite alternate;
-}
-
-.cosmic-nebula-layer-b {
-  will-change: transform;
-  animation: cosmicNebulaDriftB 58s ease-in-out infinite alternate;
-}
-
-.cosmic-parallax-layer {
-  will-change: transform;
-}
-
-.cosmic-fluid-canvas {
-  will-change: opacity;
-}
-
-/* ── Celestial Background — MIRAGE THEME ─────────────────────────────────── */
-.celestial-bg {
-  background-image:
-    linear-gradient(rgba(147, 51, 234, 0.032) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(147, 51, 234, 0.032) 1px, transparent 1px),
-    linear-gradient(rgba(0, 195, 245, 0.024) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0, 195, 245, 0.024) 1px, transparent 1px),
-    radial-gradient(ellipse at 20% 50%, rgba(147, 51, 234, 0.045) 0%, transparent 50%),
-    radial-gradient(ellipse at 80% 20%, rgba(99, 102, 241, 0.04) 0%, transparent 45%),
-    radial-gradient(ellipse at 60% 80%, rgba(0, 195, 245, 0.035) 0%, transparent 48%);
-  background-size:
-    60px 60px, 60px 60px,
-    40px 40px, 40px 40px,
-    100% 100%, 100% 100%, 100% 100%;
-}
-
-.dark .celestial-bg {
-  background-image:
-    linear-gradient(rgba(147, 51, 234, 0.028) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(147, 51, 234, 0.028) 1px, transparent 1px),
-    linear-gradient(rgba(0, 195, 245, 0.02) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0, 195, 245, 0.02) 1px, transparent 1px),
-    radial-gradient(ellipse at 20% 50%, rgba(147, 51, 234, 0.03) 0%, transparent 50%),
-    radial-gradient(ellipse at 80% 20%, rgba(99, 102, 241, 0.025) 0%, transparent 40%),
-    radial-gradient(ellipse at 60% 80%, rgba(0, 195, 245, 0.02) 0%, transparent 45%);
-  background-size:
-    60px 60px, 60px 60px,
-    40px 40px, 40px 40px,
-    100% 100%, 100% 100%, 100% 100%;
-}
-
-/* ── Gradient Text ──────────────────────────────────────────────────────────── */
-.gradient-text-quantum {
-  background: linear-gradient(135deg, #38bdf8 0%, #60a5fa 26%, #818cf8 52%, #a855f7 78%, #00c3f5 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  background-size: 240% auto;
-  animation: gradientShift 7s ease infinite;
-}
-
-.gradient-text-olive {
-  background: linear-gradient(135deg, #a8c261 0%, #6b8f27 50%, #3e541a 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-.gradient-text-cosmos {
-  background: linear-gradient(135deg, #00c3f5 0%, #7f8dcc 50%, #f8f9fa 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-.gradient-text-celestial {
-  background: linear-gradient(135deg, #67e8f9 0%, #818cf8 35%, #c084fc 70%, #a855f7 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  background-size: 240% auto;
-  animation: gradientShift 8s ease infinite;
-}
-
-.gradient-text-fluor {
-  background: linear-gradient(125deg, #00e5ff 0%, #38bdf8 24%, #6366f1 52%, #c084fc 78%, #e879f9 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  background-size: 260% auto;
-  animation: gradientShift 7s ease infinite;
-}
-
-.gradient-text-solar {
-  background: linear-gradient(135deg, #fde68a 0%, #fcd34d 32%, #38bdf8 72%, #818cf8 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  background-size: 220% auto;
-  animation: gradientShift 9s ease infinite;
-}
-
-.gradient-text-lunar {
-  background: linear-gradient(135deg, #eef2ff 0%, #c7d2fe 34%, #818cf8 68%, #c084fc 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  background-size: 220% auto;
-  animation: gradientShift 9s ease infinite;
-}
-
-/* ── GPU-Composited 3D Celestial Card & Flux System ────────────────────────── */
 @property --flux-angle {
   syntax: "<angle>";
   initial-value: 0deg;
@@ -718,273 +526,6 @@ pre {
   }
 }
 
-.celestial-card-3d {
-  position: relative;
-  transform-style: preserve-3d;
-  transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translate3d(0, var(--ty, 0px), 0);
-  transition:
-    box-shadow 0.35s ease,
-    border-color 0.35s ease;
-  will-change: transform;
-}
-
-.celestial-card-foil {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.32s ease;
-  background: radial-gradient(
-    420px circle at var(--gx, 50%) var(--gy, 50%),
-    rgba(0, 229, 255, 0.14) 0%,
-    rgba(99, 102, 241, 0.09) 34%,
-    rgba(192, 132, 252, 0.06) 58%,
-    transparent 76%
-  );
-  mix-blend-mode: screen;
-  z-index: 2;
-}
-
-:root:not(.dark) .celestial-card-foil {
-  background: radial-gradient(
-    420px circle at var(--gx, 50%) var(--gy, 50%),
-    rgba(56, 189, 248, 0.13) 0%,
-    rgba(99, 102, 241, 0.08) 38%,
-    rgba(245, 158, 11, 0.05) 60%,
-    transparent 76%
-  );
-  mix-blend-mode: normal;
-}
-
-.celestial-card-3d:hover .celestial-card-foil,
-.celestial-card-3d[data-tilting="true"] .celestial-card-foil {
-  opacity: 1;
-}
-
-.celestial-flux-border::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  padding: 1px;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.35s ease;
-  background: conic-gradient(
-    from var(--flux-angle),
-    transparent 0%,
-    rgba(0, 229, 255, 0.72) 16%,
-    rgba(99, 102, 241, 0.78) 36%,
-    rgba(192, 132, 252, 0.76) 54%,
-    rgba(252, 211, 77, 0.65) 64%,
-    transparent 78%
-  );
-  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  animation: fluxBorderSpin 7s linear infinite;
-  z-index: 3;
-}
-
-.celestial-flux-border:hover::after,
-.celestial-flux-border[data-tilting="true"]::after {
-  opacity: 0.92;
-}
-
-.celestial-z-1 {
-  transform: translateZ(14px);
-}
-
-.celestial-z-2 {
-  transform: translateZ(26px);
-}
-
-.celestial-z-3 {
-  transform: translateZ(38px);
-}
-
-.celestial-relic-float {
-  transform-style: preserve-3d;
-  animation: celestialFloat3D 7s ease-in-out infinite;
-}
-
-.celestial-flux-dash {
-  stroke-dasharray: 28 132;
-  animation: fluxDashTravel 4.8s linear infinite;
-}
-
-.celestial-eclipse-burst {
-  animation: eclipsePulse 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-/* ── Aurora gradient ─────────────────────────────────────────────────────────── */
-.aurora-gradient {
-  background: linear-gradient(135deg,
-      rgba(56, 189, 248, 0.09) 0%,
-      rgba(99, 102, 241, 0.08) 35%,
-      rgba(147, 51, 234, 0.10) 70%,
-      rgba(192, 132, 252, 0.08) 100%);
-}
-
-/* ── Glow helpers ───────────────────────────────────────────────────────────── */
-.quantum-glow {
-  box-shadow: 0 0 20px rgba(0, 195, 245, 0.4), 0 0 60px rgba(0, 195, 245, 0.15);
-}
-
-.olive-glow {
-  box-shadow: 0 0 20px rgba(107, 143, 39, 0.4), 0 0 60px rgba(107, 143, 39, 0.15);
-}
-
-.crimson-glow {
-  box-shadow: 0 0 20px rgba(220, 20, 60, 0.4), 0 0 60px rgba(220, 20, 60, 0.15);
-}
-
-.nebula-glow {
-  box-shadow: 0 0 20px rgba(147, 51, 234, 0.4), 0 0 60px rgba(147, 51, 234, 0.15);
-}
-
-.aurora-glow {
-  box-shadow: 0 0 20px rgba(99, 102, 241, 0.4), 0 0 60px rgba(99, 102, 241, 0.15);
-}
-
-.celestial-glow {
-  box-shadow:
-    0 0 15px rgba(0, 195, 245, 0.3),
-    0 0 30px rgba(147, 51, 234, 0.2),
-    0 0 50px rgba(99, 102, 241, 0.1);
-}
-
-/* ── Nav link underline ─────────────────────────────────────────────────────── */
-.nav-link {
-  position: relative;
-}
-
-.nav-link::after {
-  content: "";
-  position: absolute;
-  bottom: -2px;
-  left: 0;
-  width: 0;
-  height: 2px;
-  background: linear-gradient(90deg, var(--user-accent), var(--user-accent-secondary));
-  border-radius: 2px;
-  transition: width 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.nav-link:hover::after,
-.nav-link.active::after {
-  width: 100%;
-}
-
-/* ── Palestinian flag helpers ───────────────────────────────────────────────── */
-.bg-flag-black {
-  background-color: #000000;
-}
-
-.bg-flag-white {
-  background-color: #ffffff;
-}
-
-.bg-flag-green {
-  background-color: var(--olive);
-}
-
-.bg-flag-red {
-  background-color: var(--crimson);
-}
-
-/* ── Section container ──────────────────────────────────────────────────────── */
-.section-container {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding-left: 1rem;
-  padding-right: 1rem;
-}
-
-@media (min-width: 640px) {
-  .section-container {
-    padding-left: 1.5rem;
-    padding-right: 1.5rem;
-  }
-}
-
-@media (min-width: 768px) {
-  .section-container {
-    padding-left: 2.5rem;
-    padding-right: 2.5rem;
-  }
-}
-
-@media (min-width: 1280px) {
-  .section-container {
-    padding-left: 4rem;
-    padding-right: 4rem;
-  }
-}
-
-.no-scrollbar {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-
-.animate-float {
-  animation: float 6s ease-in-out infinite;
-}
-
-.animate-float-slow {
-  animation: float 10s ease-in-out infinite;
-}
-
-.animate-orbit {
-  animation: orbit 12s linear infinite;
-}
-
-.animate-orbit-slow {
-  animation: orbit 20s linear infinite;
-}
-
-.animate-shimmer {
-  animation: shimmer 2.5s linear infinite;
-}
-
-.animate-pulse-ring {
-  animation: pulseRing 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
-}
-
-.animate-drift {
-  animation: drift 8s ease-in infinite;
-}
-
-.animate-glow-pulse {
-  animation: glowPulse 3s ease-in-out infinite;
-}
-
-.animate-blink {
-  animation: blink 1s step-start infinite;
-}
-
-.animate-twinkle {
-  animation: twinkle 3s ease-in-out infinite;
-}
-
-.animate-nebula-pulse {
-  animation: nebulaPulse 8s ease-in-out infinite;
-}
-
-.animate-aurora-shift {
-  animation: auroraShift 12s ease infinite;
-}
-
-.animate-cosmic-drift {
-  animation: cosmicDrift 20s ease-in-out infinite;
-}
-
-/* ── Blink cursor keyframe ────────────────────────────────────────────────── */
 @keyframes blink {
 
   0%,
@@ -997,7 +538,6 @@ pre {
   }
 }
 
-/* ── Ping animation (for orbit dots) ─────────────────────────────────────── */
 @keyframes ping {
 
   75%,
@@ -1007,34 +547,537 @@ pre {
   }
 }
 
-.animate-ping {
-  animation: ping 1s cubic-bezier(0, 0, 0.2, 1) infinite;
+@layer components {
+  /* ── Glassmorphism ──────────────────────────────────────────────────────────── */
+  .glass {
+    background: var(--surface);
+    backdrop-filter: blur(12px) saturate(145%);
+    -webkit-backdrop-filter: blur(12px) saturate(145%);
+    border: 1px solid var(--surface-border);
+    box-shadow: inset 0 1px 0 var(--surface-highlight), 0 8px 30px rgba(4, 6, 17, 0.10);
+    border-radius: 1rem;
+  }
+
+  .glass-nav {
+    background: var(--nav-bg);
+    backdrop-filter: blur(16px) saturate(155%);
+    -webkit-backdrop-filter: blur(16px) saturate(155%);
+    border-bottom: 1px solid var(--surface-border);
+    box-shadow: 0 8px 32px rgba(4, 6, 17, 0.12), inset 0 -1px 0 rgba(129, 140, 248, 0.10);
+  }
+
+  .glass-card {
+    background: var(--surface);
+    backdrop-filter: blur(10px) saturate(140%);
+    -webkit-backdrop-filter: blur(10px) saturate(140%);
+    border: 1px solid var(--surface-border);
+    box-shadow: inset 0 1px 0 var(--surface-highlight), 0 10px 30px rgba(4, 6, 17, 0.08);
+    border-radius: 1.25rem;
+    transition:
+      transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+      box-shadow 0.3s ease,
+      border-color 0.3s ease;
+  }
+
+  .dark .glass-card {
+    box-shadow: inset 0 1px 0 var(--surface-highlight), 0 10px 30px rgba(2, 4, 14, 0.36);
+  }
+
+  .glass-card:not(.celestial-card-3d):hover {
+    transform: translateY(-4px);
+    border-color: var(--surface-border-hover);
+    box-shadow:
+      inset 0 1px 0 var(--surface-highlight),
+      0 12px 32px rgba(79, 70, 229, 0.10),
+      0 0 24px rgba(139, 92, 246, 0.08);
+  }
+
+  .dark .glass-card:not(.celestial-card-3d):hover {
+    border-color: var(--surface-border-hover);
+    box-shadow:
+      inset 0 1px 0 rgba(196, 181, 253, 0.16),
+      0 0 28px rgba(56, 189, 248, 0.10),
+      0 0 42px rgba(139, 92, 246, 0.16),
+      0 0 60px rgba(99, 102, 241, 0.08);
+  }
+
+  /* ── Keffiyeh Grid Background ───────────────────────────────────────────────── */
+  .keffiyeh-bg {
+    background-image:
+      linear-gradient(rgba(0, 126, 168, 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 126, 168, 0.06) 1px, transparent 1px),
+      linear-gradient(rgba(107, 143, 39, 0.04) 2px, transparent 2px),
+      linear-gradient(90deg, rgba(107, 143, 39, 0.04) 2px, transparent 2px);
+    background-size: 40px 40px, 40px 40px, 10px 10px, 10px 10px;
+  }
+
+  /* ── Global Cosmic Nebula Backdrop ─────────────────────────────────────────── */
+  .cosmic-backdrop-base {
+    background-color: var(--background);
+    background-image:
+      radial-gradient(ellipse 68% 55% at 14% 18%, rgba(14, 165, 233, 0.08) 0%, transparent 62%),
+      radial-gradient(ellipse 66% 54% at 86% 22%, rgba(99, 102, 241, 0.07) 0%, transparent 60%),
+      radial-gradient(ellipse 68% 56% at 80% 82%, rgba(147, 51, 234, 0.06) 0%, transparent 62%);
+  }
+
+  .dark .cosmic-backdrop-base {
+    background-color: var(--background);
+    background-image:
+      radial-gradient(ellipse 72% 58% at 14% 16%, rgba(29, 78, 216, 0.055) 0%, transparent 64%),
+      radial-gradient(ellipse 68% 56% at 84% 20%, rgba(79, 70, 229, 0.05) 0%, transparent 66%),
+      radial-gradient(ellipse 72% 58% at 80% 82%, rgba(109, 40, 217, 0.055) 0%, transparent 66%);
+  }
+
+  .cosmic-backdrop-vignette {
+    background: radial-gradient(ellipse 84% 80% at 50% 50%, transparent 58%, rgba(79, 70, 229, 0.045) 100%);
+  }
+
+  .dark .cosmic-backdrop-vignette {
+    background: radial-gradient(ellipse 80% 76% at 50% 50%, transparent 45%, rgba(1, 2, 7, 0.72) 100%);
+  }
+
+  .cosmic-nebula-layer-a {
+    will-change: transform;
+    animation: cosmicNebulaDriftA 42s ease-in-out infinite alternate;
+  }
+
+  .cosmic-nebula-layer-b {
+    will-change: transform;
+    animation: cosmicNebulaDriftB 58s ease-in-out infinite alternate;
+  }
+
+  .cosmic-parallax-layer {
+    will-change: transform;
+  }
+
+  .cosmic-fluid-canvas {
+    will-change: opacity;
+  }
+
+  /* ── Celestial Background — MIRAGE THEME ─────────────────────────────────── */
+  .celestial-bg {
+    background-image:
+      linear-gradient(rgba(147, 51, 234, 0.032) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(147, 51, 234, 0.032) 1px, transparent 1px),
+      linear-gradient(rgba(0, 126, 168, 0.024) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 126, 168, 0.024) 1px, transparent 1px),
+      radial-gradient(ellipse at 20% 50%, rgba(147, 51, 234, 0.045) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 20%, rgba(99, 102, 241, 0.04) 0%, transparent 45%),
+      radial-gradient(ellipse at 60% 80%, rgba(0, 126, 168, 0.035) 0%, transparent 48%);
+    background-size:
+      60px 60px, 60px 60px,
+      40px 40px, 40px 40px,
+      100% 100%, 100% 100%, 100% 100%;
+  }
+
+  .dark .celestial-bg {
+    background-image:
+      linear-gradient(rgba(147, 51, 234, 0.028) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(147, 51, 234, 0.028) 1px, transparent 1px),
+      linear-gradient(rgba(0, 195, 245, 0.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 195, 245, 0.02) 1px, transparent 1px),
+      radial-gradient(ellipse at 20% 50%, rgba(147, 51, 234, 0.03) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 20%, rgba(99, 102, 241, 0.025) 0%, transparent 40%),
+      radial-gradient(ellipse at 60% 80%, rgba(0, 195, 245, 0.02) 0%, transparent 45%);
+    background-size:
+      60px 60px, 60px 60px,
+      40px 40px, 40px 40px,
+      100% 100%, 100% 100%, 100% 100%;
+  }
+
+  /* ── Gradient Text ──────────────────────────────────────────────────────────── */
+  .gradient-text-quantum {
+    background-image: linear-gradient(135deg, #38bdf8 0%, #60a5fa 26%, #818cf8 52%, #a855f7 78%, #00c3f5 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    background-size: 240% auto;
+    animation: gradientShift 7s ease infinite;
+  }
+
+  :root:not(.dark) .gradient-text-quantum {
+    background-image: linear-gradient(135deg, #0284c7 0%, #2563eb 28%, #4f46e5 56%, #7c3aed 82%, #007ea8 100%);
+  }
+
+  .gradient-text-olive {
+    background-image: linear-gradient(135deg, #a8c261 0%, #6b8f27 50%, #3e541a 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  :root:not(.dark) .gradient-text-olive {
+    background-image: linear-gradient(135deg, #537120 0%, #3e541a 55%, #293714 100%);
+  }
+
+  .gradient-text-cosmos {
+    background-image: linear-gradient(135deg, #00c3f5 0%, #7f8dcc 50%, #f8f9fa 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  :root:not(.dark) .gradient-text-cosmos {
+    background-image: linear-gradient(135deg, #0284c7 0%, #4338ca 52%, #1e1b4b 100%);
+  }
+
+  .gradient-text-celestial {
+    background-image: linear-gradient(135deg, #67e8f9 0%, #818cf8 35%, #c084fc 70%, #a855f7 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    background-size: 240% auto;
+    animation: gradientShift 8s ease infinite;
+  }
+
+  :root:not(.dark) .gradient-text-celestial {
+    background-image: linear-gradient(135deg, #0284c7 0%, #4f46e5 38%, #7c3aed 72%, #9333ea 100%);
+  }
+
+  .gradient-text-fluor {
+    background-image: linear-gradient(125deg, #00e5ff 0%, #38bdf8 24%, #6366f1 52%, #c084fc 78%, #e879f9 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    background-size: 260% auto;
+    animation: gradientShift 7s ease infinite;
+  }
+
+  :root:not(.dark) .gradient-text-fluor {
+    background-image: linear-gradient(125deg, #0369a1 0%, #0284c7 24%, #4f46e5 54%, #7c3aed 80%, #a21caf 100%);
+  }
+
+  .gradient-text-solar {
+    background-image: linear-gradient(135deg, #fde68a 0%, #fcd34d 32%, #38bdf8 72%, #818cf8 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    background-size: 220% auto;
+    animation: gradientShift 9s ease infinite;
+  }
+
+  :root:not(.dark) .gradient-text-solar {
+    background-image: linear-gradient(135deg, #b45309 0%, #d97706 34%, #0284c7 72%, #4f46e5 100%);
+  }
+
+  .gradient-text-lunar {
+    background-image: linear-gradient(135deg, #eef2ff 0%, #c7d2fe 34%, #818cf8 68%, #c084fc 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    background-size: 220% auto;
+    animation: gradientShift 9s ease infinite;
+  }
+
+  :root:not(.dark) .gradient-text-lunar {
+    background-image: linear-gradient(135deg, #1e293b 0%, #3730a3 36%, #4f46e5 70%, #7c3aed 100%);
+  }
+
+  /* ── GPU-Composited 3D Celestial Card & Flux System ────────────────────────── */
+  .celestial-card-3d {
+    position: relative;
+    transform-style: preserve-3d;
+    transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translate3d(0, var(--ty, 0px), 0);
+    transition:
+      box-shadow 0.35s ease,
+      border-color 0.35s ease;
+    will-change: transform;
+  }
+
+  .celestial-card-foil {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.32s ease;
+    background: radial-gradient(
+      420px circle at var(--gx, 50%) var(--gy, 50%),
+      rgba(0, 229, 255, 0.14) 0%,
+      rgba(99, 102, 241, 0.09) 34%,
+      rgba(192, 132, 252, 0.06) 58%,
+      transparent 76%
+    );
+    mix-blend-mode: screen;
+    z-index: 2;
+  }
+
+  :root:not(.dark) .celestial-card-foil {
+    background: radial-gradient(
+      420px circle at var(--gx, 50%) var(--gy, 50%),
+      rgba(56, 189, 248, 0.13) 0%,
+      rgba(99, 102, 241, 0.08) 38%,
+      rgba(245, 158, 11, 0.05) 60%,
+      transparent 76%
+    );
+    mix-blend-mode: normal;
+  }
+
+  .celestial-card-3d:hover .celestial-card-foil,
+  .celestial-card-3d[data-tilting="true"] .celestial-card-foil {
+    opacity: 1;
+  }
+
+  .celestial-flux-border::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 1px;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+    background: conic-gradient(
+      from var(--flux-angle),
+      transparent 0%,
+      rgba(0, 229, 255, 0.72) 16%,
+      rgba(99, 102, 241, 0.78) 36%,
+      rgba(192, 132, 252, 0.76) 54%,
+      rgba(252, 211, 77, 0.65) 64%,
+      transparent 78%
+    );
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    animation: fluxBorderSpin 7s linear infinite;
+    animation-play-state: paused;
+    z-index: 3;
+  }
+
+  .celestial-flux-border:hover::after,
+  .celestial-flux-border:focus-within::after,
+  .celestial-flux-border[data-tilting="true"]::after {
+    opacity: 0.92;
+    animation-play-state: running;
+  }
+
+  .celestial-z-1 {
+    transform: translateZ(14px);
+  }
+
+  .celestial-z-2 {
+    transform: translateZ(26px);
+  }
+
+  .celestial-z-3 {
+    transform: translateZ(38px);
+  }
+
+  .celestial-relic-float {
+    transform-style: preserve-3d;
+    animation: celestialFloat3D 7s ease-in-out infinite;
+  }
+
+  .celestial-flux-dash {
+    stroke-dasharray: 28 132;
+    animation: fluxDashTravel 4.8s linear infinite;
+  }
+
+  .celestial-eclipse-burst {
+    animation: eclipsePulse 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  /* ── Aurora gradient ─────────────────────────────────────────────────────────── */
+  .aurora-gradient {
+    background: linear-gradient(135deg,
+        rgba(56, 189, 248, 0.09) 0%,
+        rgba(99, 102, 241, 0.08) 35%,
+        rgba(147, 51, 234, 0.10) 70%,
+        rgba(192, 132, 252, 0.08) 100%);
+  }
+
+  /* ── Glow helpers ───────────────────────────────────────────────────────────── */
+  .quantum-glow {
+    box-shadow: 0 0 20px rgba(0, 195, 245, 0.4), 0 0 60px rgba(0, 195, 245, 0.15);
+  }
+
+  .olive-glow {
+    box-shadow: 0 0 20px rgba(107, 143, 39, 0.4), 0 0 60px rgba(107, 143, 39, 0.15);
+  }
+
+  .crimson-glow {
+    box-shadow: 0 0 20px rgba(220, 20, 60, 0.4), 0 0 60px rgba(220, 20, 60, 0.15);
+  }
+
+  .nebula-glow {
+    box-shadow: 0 0 20px rgba(147, 51, 234, 0.4), 0 0 60px rgba(147, 51, 234, 0.15);
+  }
+
+  .aurora-glow {
+    box-shadow: 0 0 20px rgba(99, 102, 241, 0.4), 0 0 60px rgba(99, 102, 241, 0.15);
+  }
+
+  .celestial-glow {
+    box-shadow:
+      0 0 15px rgba(0, 195, 245, 0.3),
+      0 0 30px rgba(147, 51, 234, 0.2),
+      0 0 50px rgba(99, 102, 241, 0.1);
+  }
+
+  /* ── Nav link underline ─────────────────────────────────────────────────────── */
+  .nav-link {
+    position: relative;
+  }
+
+  .nav-link::after {
+    content: "";
+    position: absolute;
+    bottom: -2px;
+    left: 0;
+    width: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--user-accent), var(--user-accent-secondary));
+    border-radius: 2px;
+    transition: width 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .nav-link:hover::after,
+  .nav-link.active::after {
+    width: 100%;
+  }
+
+  /* ── Palestinian flag helpers ───────────────────────────────────────────────── */
+  .bg-flag-black {
+    background-color: #000000;
+  }
+
+  .bg-flag-white {
+    background-color: #ffffff;
+  }
+
+  .bg-flag-green {
+    background-color: var(--olive);
+  }
+
+  .bg-flag-red {
+    background-color: var(--crimson);
+  }
+
+  /* ── Section container ──────────────────────────────────────────────────────── */
+  .section-container {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  @media (min-width: 640px) {
+    .section-container {
+      padding-left: 1.5rem;
+      padding-right: 1.5rem;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .section-container {
+      padding-left: 2.5rem;
+      padding-right: 2.5rem;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .section-container {
+      padding-left: 4rem;
+      padding-right: 4rem;
+    }
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* ── Timeline gradient line shimmer ─────────────────────────────────────── */
+  .timeline-line {
+    background: linear-gradient(to bottom,
+        transparent,
+        rgba(147, 51, 234, 0.3) 5%,
+        rgba(0, 195, 245, 0.4) 20%,
+        rgba(107, 143, 39, 0.3) 50%,
+        rgba(220, 20, 60, 0.2) 80%,
+        rgba(99, 102, 241, 0.3) 95%,
+        transparent);
+  }
+
+  /* ── CV page hover helpers ────────────────────────────────────────────────── */
+  .skill-bar {
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.08);
+    overflow: hidden;
+  }
+
+  .dark .skill-bar {
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  .skill-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.8s ease-out;
+  }
 }
 
-/* ── Timeline gradient line shimmer ─────────────────────────────────────── */
-.timeline-line {
-  background: linear-gradient(to bottom,
-      transparent,
-      rgba(147, 51, 234, 0.3) 5%,
-      rgba(0, 195, 245, 0.4) 20%,
-      rgba(107, 143, 39, 0.3) 50%,
-      rgba(220, 20, 60, 0.2) 80%,
-      rgba(99, 102, 241, 0.3) 95%,
-      transparent);
-}
+@layer utilities {
+  .animate-float {
+    animation: float 6s ease-in-out infinite;
+  }
 
-/* ── CV page hover helpers ────────────────────────────────────────────────── */
-.skill-bar {
-  height: 6px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.05);
-  overflow: hidden;
-}
+  .animate-float-slow {
+    animation: float 10s ease-in-out infinite;
+  }
 
-.skill-bar-fill {
-  height: 100%;
-  border-radius: 999px;
-  transition: width 0.8s ease-out;
+  .animate-orbit {
+    animation: orbit 12s linear infinite;
+  }
+
+  .animate-orbit-slow {
+    animation: orbit 20s linear infinite;
+  }
+
+  .animate-shimmer {
+    animation: shimmer 2.5s linear infinite;
+  }
+
+  .animate-pulse-ring {
+    animation: pulseRing 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+  }
+
+  .animate-drift {
+    animation: drift 8s ease-in infinite;
+  }
+
+  .animate-glow-pulse {
+    animation: glowPulse 3s ease-in-out infinite;
+  }
+
+  .animate-blink {
+    animation: blink 1s step-start infinite;
+  }
+
+  .animate-twinkle {
+    animation: twinkle 3s ease-in-out infinite;
+  }
+
+  .animate-nebula-pulse {
+    animation: nebulaPulse 8s ease-in-out infinite;
+  }
+
+  .animate-aurora-shift {
+    animation: auroraShift 12s ease infinite;
+  }
+
+  .animate-cosmic-drift {
+    animation: cosmicDrift 20s ease-in-out infinite;
+  }
+
+  .animate-ping {
+    animation: ping 1s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
 }
 
 /* ── 2048 tile animations ─────────────────────────────────────────────────── */

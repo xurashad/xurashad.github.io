@@ -440,6 +440,8 @@ export function PreviewPane(props: PreviewPaneProps) {
           <iframe
             name={TEXLIVE_IFRAME_NAME}
             title="Compiled LaTeX PDF Preview (TeX Live 2026)"
+            sandbox="allow-scripts allow-same-origin allow-downloads allow-popups"
+            referrerPolicy="no-referrer"
             onLoad={props.onCloudFrameLoad}
             className="wt-pdf-frame"
           />

@@ -46,7 +46,7 @@ function FeaturedPost({ post }: { post: PostSummary }) {
       <Link href={`/blog/${post.id}`} className="flex flex-col justify-between h-full p-5 sm:p-6 group focus:outline-none cursor-pointer">
         <div>
           {post.coverImage && (
-            <div className="relative w-full h-48 sm:h-52 mb-4 rounded-xl overflow-hidden border border-white/10 group-hover:border-quantum/40 transition-colors shadow-lg celestial-z-1">
+            <div className="relative w-full h-48 sm:h-52 mb-4 rounded-xl overflow-hidden border border-foreground/10 dark:border-white/10 group-hover:border-quantum/40 transition-colors shadow-lg celestial-z-1">
               <Image
                 src={post.coverImage.src}
                 alt={post.coverImage.alt}
@@ -56,7 +56,7 @@ function FeaturedPost({ post }: { post: PostSummary }) {
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent pointer-events-none" />
               <div className="absolute top-3 left-3">
-                <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-foreground/85 uppercase tracking-widest font-medium">
+                <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-black/65 backdrop-blur-md border border-white/15 text-white/90 uppercase tracking-widest font-medium">
                   {post.category}
                 </span>
               </div>
@@ -98,7 +98,7 @@ function FeaturedPost({ post }: { post: PostSummary }) {
           </div>
         </div>
 
-        <div className="flex items-center justify-between pt-4 border-t border-white/8 mt-auto">
+        <div className="flex items-center justify-between pt-4 border-t border-foreground/10 dark:border-white/8 mt-auto">
           <div className="flex items-center gap-3 text-xs text-foreground/40 font-mono">
             <span className="flex items-center gap-1">
               <Calendar size={11} /> {post.date}
@@ -117,10 +117,10 @@ function FeaturedPost({ post }: { post: PostSummary }) {
         {/* Ambient glow with pointer-events-none so it never blocks clicks */}
         <div
           className={`pointer-events-none absolute -bottom-10 -right-10 w-36 h-36 rounded-full blur-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-500 ${post.accent === "quantum"
-              ? "bg-quantum/25"
-              : post.accent === "olive"
-                ? "bg-olive/20"
-                : "bg-crimson/20"
+            ? "bg-quantum/25"
+            : post.accent === "olive"
+              ? "bg-olive/20"
+              : "bg-crimson/20"
             }`}
         />
       </Link>
@@ -149,7 +149,7 @@ function PostCard({ post, index }: { post: PostSummary; index: number }) {
       <Link href={`/blog/${post.id}`} className="flex flex-col justify-between h-full p-5 sm:p-6 group focus:outline-none cursor-pointer">
         <div>
           {post.coverImage && (
-            <div className="relative w-full h-40 sm:h-44 mb-4 rounded-lg overflow-hidden border border-white/10 group-hover:border-quantum/30 transition-colors shadow-md celestial-z-1">
+            <div className="relative w-full h-40 sm:h-44 mb-4 rounded-lg overflow-hidden border border-foreground/10 dark:border-white/10 group-hover:border-quantum/30 transition-colors shadow-md celestial-z-1">
               <Image
                 src={post.coverImage.src}
                 alt={post.coverImage.alt}
@@ -159,13 +159,13 @@ function PostCard({ post, index }: { post: PostSummary; index: number }) {
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent pointer-events-none" />
               <div className="absolute top-2.5 left-2.5">
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-black/60 backdrop-blur-md border border-white/10 text-foreground/80 uppercase tracking-widest">
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-black/65 backdrop-blur-md border border-white/15 text-white/90 uppercase tracking-widest">
                   {post.category}
                 </span>
               </div>
               {post.featured && (
                 <div className="absolute top-2.5 right-2.5">
-                  <span className="text-[9px] font-mono px-2 py-0.5 rounded border border-quantum/40 text-quantum bg-black/60 backdrop-blur-md">
+                  <span className="text-[9px] font-mono px-2 py-0.5 rounded border border-quantum/40 text-quantum-300 bg-black/65 backdrop-blur-md">
                     Featured
                   </span>
                 </div>
@@ -199,7 +199,7 @@ function PostCard({ post, index }: { post: PostSummary; index: number }) {
           </div>
         </div>
 
-        <div className="flex items-center justify-between text-[10px] font-mono text-foreground/35 pt-3 border-t border-white/6 mt-auto">
+        <div className="flex items-center justify-between text-[10px] font-mono text-foreground/45 dark:text-foreground/35 pt-3 border-t border-foreground/10 dark:border-white/6 mt-auto">
           <div className="flex items-center gap-3">
             <span className="flex items-center gap-1">
               <Calendar size={10} /> {post.date}
@@ -288,7 +288,7 @@ export function BlogClient({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search articles by title, tag, or topic..."
-              className="w-full pl-9 pr-9 py-2 rounded-xl bg-white/4 border border-white/10 text-xs sm:text-sm text-foreground placeholder:text-foreground/35 focus:outline-none focus:border-quantum/50 transition-colors"
+              className="w-full pl-9 pr-9 py-2 rounded-xl bg-foreground/[0.04] dark:bg-white/4 border border-foreground/12 dark:border-white/10 text-xs sm:text-sm text-foreground placeholder:text-foreground/40 focus:outline-none focus:border-quantum/50 transition-colors"
             />
             {searchQuery && (
               <button
@@ -306,8 +306,8 @@ export function BlogClient({
             <button
               onClick={() => setActiveCategory(null)}
               className={`flex items-center gap-1.5 text-xs font-mono px-3 py-1.5 rounded-full border transition-all cursor-pointer ${!activeCategory
-                  ? "bg-quantum/15 text-quantum border-quantum/30 font-medium"
-                  : "border-white/8 text-foreground/40 hover:border-white/20 hover:text-foreground/70"
+                ? "bg-quantum/15 text-quantum border-quantum/30 font-medium"
+                : "border-foreground/10 dark:border-white/8 text-foreground/55 dark:text-foreground/40 hover:border-foreground/25 dark:hover:border-white/20 hover:text-foreground/85"
                 }`}
             >
               <BookOpen size={11} /> All ({posts.length})
@@ -320,8 +320,8 @@ export function BlogClient({
                   key={c}
                   onClick={() => setActiveCategory(isActive ? null : c)}
                   className={`flex items-center gap-1.5 text-xs font-mono px-3 py-1.5 rounded-full border transition-all cursor-pointer ${isActive
-                      ? "bg-quantum/15 text-quantum border-quantum/30 font-medium"
-                      : "border-white/8 text-foreground/40 hover:border-white/20 hover:text-foreground/70"
+                    ? "bg-quantum/15 text-quantum border-quantum/30 font-medium"
+                    : "border-foreground/10 dark:border-white/8 text-foreground/55 dark:text-foreground/40 hover:border-foreground/25 dark:hover:border-white/20 hover:text-foreground/85"
                     }`}
                 >
                   <Tag size={10} /> {c} ({count})
@@ -334,7 +334,7 @@ export function BlogClient({
         {/* ─── CASE A: Active Filter or Search ─── */}
         {isFiltering ? (
           <div>
-            <div className="flex items-center justify-between mb-6 pb-2 border-b border-white/8">
+            <div className="flex items-center justify-between mb-6 pb-2 border-b border-foreground/10 dark:border-white/8">
               <div className="text-xs font-mono text-foreground/40 uppercase tracking-widest">
                 {"// "}{activeCategory ? `Category: ${activeCategory}` : "Search Results"} ({filteredPosts.length})
               </div>
@@ -356,7 +356,7 @@ export function BlogClient({
                 ))}
               </div>
             ) : (
-              <div className="glass-card border border-white/8 rounded-2xl p-12 text-center my-8">
+              <div className="glass-card border border-foreground/10 dark:border-white/8 rounded-2xl p-12 text-center my-8">
                 <p className="text-sm font-mono text-foreground/50 mb-3">
                   No articles matched your criteria.
                 </p>
@@ -394,7 +394,7 @@ export function BlogClient({
 
             {/* Complete Post Library — All articles displayed */}
             <div className="my-10">
-              <div className="flex items-center justify-between mb-6 pb-2 border-b border-white/8">
+              <div className="flex items-center justify-between mb-6 pb-2 border-b border-foreground/10 dark:border-white/8">
                 <div className="text-xs font-mono text-foreground/45 uppercase tracking-widest">
                   {"// Complete Archive ("}{posts.length}{" Articles)"}
                 </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { Loader2, GripVertical, Trash2, ChevronRight, Plus } from "lucide-react";
 import { DropZone, ToolbarBtn, SelectField, ErrorBox, ProgressBar } from "./SharedUI";
 import { imagesToPdf, downloadBlob } from "../lib/pdfOperations";
@@ -21,20 +21,41 @@ export function ImagesToPdfTool({ onBack }: Props) {
   const dragIdx = useRef<number | null>(null);
   const overIdx = useRef<number | null>(null);
 
+  const previewUrlsRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    const urls = previewUrlsRef.current;
+    return () => {
+      urls.forEach((u) => URL.revokeObjectURL(u));
+      urls.clear();
+    };
+  }, []);
+
   const addFiles = useCallback((files: File[]) => {
     const valid = files.filter((f) => f.type.startsWith("image/"));
     if (!valid.length) { setError("No valid image files found."); setPhase("error"); return; }
-    const items: ImageFileItem[] = valid.map((f) => ({
-      id: crypto.randomUUID(),
-      file: f,
-      previewUrl: URL.createObjectURL(f),
-    }));
+    const items: ImageFileItem[] = valid.map((f) => {
+      const previewUrl = URL.createObjectURL(f);
+      previewUrlsRef.current.add(previewUrl);
+      return {
+        id: crypto.randomUUID(),
+        file: f,
+        previewUrl,
+      };
+    });
     setImages((prev) => [...prev, ...items]);
     setPhase("ready");
   }, []);
 
   const removeImage = (id: string) =>
-    setImages((prev) => prev.filter((img) => img.id !== id));
+    setImages((prev) => {
+      const target = prev.find((img) => img.id === id);
+      if (target) {
+        URL.revokeObjectURL(target.previewUrl);
+        previewUrlsRef.current.delete(target.previewUrl);
+      }
+      return prev.filter((img) => img.id !== id);
+    });
 
   const handleSort = () => {
     if (dragIdx.current === null || overIdx.current === null) return;

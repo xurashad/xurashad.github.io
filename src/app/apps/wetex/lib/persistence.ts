@@ -223,6 +223,8 @@ export async function encodeProjectToHash(project: WeTeXProject): Promise<string
   return `#wt=${bytesToBase64Url(jsonBytes)}`;
 }
 
+const MAX_HASH_DECOMPRESSED_BYTES = 2 * 1024 * 1024;
+
 export async function decodeProjectFromHash(
   hash: string,
 ): Promise<WeTeXProject | null> {
@@ -231,16 +233,36 @@ export async function decodeProjectFromHash(
     let jsonText = "";
     if (hash.startsWith("#wtz=") && typeof DecompressionStream !== "undefined") {
       const bytes = base64UrlToBytes(hash.slice(5));
+      if (bytes.byteLength > MAX_HASH_DECOMPRESSED_BYTES) return null;
       const copy = new Uint8Array(bytes.byteLength);
       copy.set(bytes);
       const ds = new DecompressionStream("gzip");
       const writer = ds.writable.getWriter();
       await writer.write(copy);
       await writer.close();
-      const buf = await new Response(ds.readable).arrayBuffer();
-      jsonText = new TextDecoder().decode(buf);
+      const reader = ds.readable.getReader();
+      const chunks: Uint8Array[] = [];
+      let totalBytes = 0;
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        totalBytes += value.byteLength;
+        if (totalBytes > MAX_HASH_DECOMPRESSED_BYTES) {
+          await reader.cancel();
+          return null;
+        }
+        chunks.push(value);
+      }
+      const combined = new Uint8Array(totalBytes);
+      let offset = 0;
+      for (const chunk of chunks) {
+        combined.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+      jsonText = new TextDecoder().decode(combined);
     } else if (hash.startsWith("#wt=")) {
       const bytes = base64UrlToBytes(hash.slice(4));
+      if (bytes.byteLength > MAX_HASH_DECOMPRESSED_BYTES) return null;
       jsonText = new TextDecoder().decode(bytes);
     } else {
       return null;

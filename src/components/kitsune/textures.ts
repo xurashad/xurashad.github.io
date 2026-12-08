@@ -1,10 +1,20 @@
 import * as THREE from "three";
 
-export function createFurBumpTexture(): THREE.CanvasTexture {
+function createScaledCanvas(
+  virtualWidth: number,
+  virtualHeight: number,
+  scale = 0.5
+): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } {
   const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 256;
+  canvas.width = Math.max(64, Math.round(virtualWidth * scale));
+  canvas.height = Math.max(64, Math.round(virtualHeight * scale));
   const ctx = canvas.getContext("2d")!;
+  ctx.scale(scale, scale);
+  return { canvas, ctx };
+}
+
+export function createFurBumpTexture(): THREE.CanvasTexture {
+  const { canvas, ctx } = createScaledCanvas(256, 256);
 
   ctx.fillStyle = "#808080";
   ctx.fillRect(0, 0, 256, 256);
@@ -38,10 +48,7 @@ export function createFurBumpTexture(): THREE.CanvasTexture {
 }
 
 export function createHeadFurTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 512;
-  const ctx = canvas.getContext("2d")!;
+  const { canvas, ctx } = createScaledCanvas(512, 512);
 
   // With phiStart = -PI/2: u=0.5 (x=256) is front face (+Z), u=0/1 (x=0/512) is back (-Z)
   const vGrad = ctx.createLinearGradient(0, 0, 0, 512);
@@ -102,10 +109,7 @@ export function createHeadFurTexture(): THREE.CanvasTexture {
 }
 
 export function createCheekFurTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = 128;
-  canvas.height = 256;
-  const ctx = canvas.getContext("2d")!;
+  const { canvas, ctx } = createScaledCanvas(128, 256);
 
   const grad = ctx.createLinearGradient(0, 256, 0, 0);
   grad.addColorStop(0.0, "#f7faff");
@@ -133,10 +137,7 @@ export function createCheekFurTexture(): THREE.CanvasTexture {
 }
 
 export function createBodyFurTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 512;
-  const ctx = canvas.getContext("2d")!;
+  const { canvas, ctx } = createScaledCanvas(256, 512);
 
   const grad = ctx.createLinearGradient(0, 0, 0, 512);
   grad.addColorStop(0.0, "#eef7ff");
@@ -171,10 +172,7 @@ export function createBodyFurTexture(): THREE.CanvasTexture {
 }
 
 export function createTailFurTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 1024;
-  const ctx = canvas.getContext("2d")!;
+  const { canvas, ctx } = createScaledCanvas(512, 1024);
 
   const grad = ctx.createLinearGradient(0, 1024, 0, 0);
   grad.addColorStop(0.0, "#bce5ff");
@@ -227,10 +225,7 @@ export function createTailFurTexture(): THREE.CanvasTexture {
 }
 
 export function createLegFurTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 512;
-  const ctx = canvas.getContext("2d")!;
+  const { canvas, ctx } = createScaledCanvas(512, 512);
 
   const grad = ctx.createLinearGradient(0, 0, 0, 512);
   grad.addColorStop(0.0, "#eef7ff");
@@ -274,10 +269,7 @@ export function createLegFurTexture(): THREE.CanvasTexture {
 }
 
 export function createEarFurTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 512;
-  const ctx = canvas.getContext("2d")!;
+  const { canvas, ctx } = createScaledCanvas(512, 512);
 
   const grad = ctx.createLinearGradient(0, 512, 0, 0);
   grad.addColorStop(0.0, "#e6f4ff");
@@ -321,10 +313,7 @@ export function createEarFurTexture(): THREE.CanvasTexture {
 }
 
 export function createChestLockTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 512;
-  const ctx = canvas.getContext("2d")!;
+  const { canvas, ctx } = createScaledCanvas(256, 512);
 
   const grad = ctx.createLinearGradient(0, 512, 0, 0);
   grad.addColorStop(0.0, "#f2f8ff");
@@ -358,10 +347,7 @@ export function createChestLockTexture(): THREE.CanvasTexture {
 }
 
 export function createStarryCrystalTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 512;
-  const ctx = canvas.getContext("2d")!;
+  const { canvas, ctx } = createScaledCanvas(512, 512);
 
   const grad = ctx.createLinearGradient(0, 512, 0, 0);
   grad.addColorStop(0.0, "#3b2ea6");
@@ -406,10 +392,7 @@ export function createStarryCrystalTexture(): THREE.CanvasTexture {
 }
 
 export function createIrisTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 512;
-  const ctx = canvas.getContext("2d")!;
+  const { canvas, ctx } = createScaledCanvas(512, 512);
 
   ctx.fillStyle = "#160b2b";
   ctx.fillRect(0, 0, 512, 512);
@@ -478,10 +461,7 @@ export function createIrisTexture(): THREE.CanvasTexture {
 }
 
 export function createWingWebTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 512;
-  const ctx = canvas.getContext("2d")!;
+  const { canvas, ctx } = createScaledCanvas(512, 512);
 
   const grad = ctx.createLinearGradient(0, 512, 512, 0);
   grad.addColorStop(0.0, "#b9b4f7");
@@ -516,10 +496,7 @@ export function createWingWebTexture(): THREE.CanvasTexture {
 }
 
 export function createAuraRuneTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 512;
-  const ctx = canvas.getContext("2d")!;
+  const { canvas, ctx } = createScaledCanvas(512, 512);
 
   const radGrad = ctx.createRadialGradient(256, 256, 18, 256, 256, 250);
   radGrad.addColorStop(0.0, "rgba(186, 230, 253, 0.44)");
@@ -559,10 +536,7 @@ export function createAuraRuneTexture(): THREE.CanvasTexture {
 }
 
 export function createContactShadowTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 256;
-  const ctx = canvas.getContext("2d")!;
+  const { canvas, ctx } = createScaledCanvas(256, 256);
 
   const grad = ctx.createRadialGradient(128, 128, 12, 128, 128, 122);
   grad.addColorStop(0.0, "rgba(15, 16, 46, 0.44)");

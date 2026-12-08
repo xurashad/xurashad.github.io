@@ -9,6 +9,6 @@ export function MainShell({ children }: { children: ReactNode }) {
   const isFocusMode = isFocusModePath(pathname);
 
   return (
-    <main className={isFocusMode ? "flex-1" : "flex-1 pt-20"}>{children}</main>
+    <main id="main-content" className={isFocusMode ? "flex-1" : "flex-1 pt-20"}>{children}</main>
   );
 }

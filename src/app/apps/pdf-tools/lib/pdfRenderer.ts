@@ -5,11 +5,33 @@
 
 import type { PdfPage } from "./types";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function getPdfjsLib(): any {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const lib = (window as any).pdfjsLib;
+interface PdfViewport {
+  width: number;
+  height: number;
+}
+
+interface PdfPageProxy {
+  getViewport(opts: { scale: number }): PdfViewport;
+  render(opts: { canvasContext: CanvasRenderingContext2D; viewport: PdfViewport }): { promise: Promise<void> };
+}
+
+interface PdfDocumentProxy {
+  numPages: number;
+  getPage(pageNumber: number): Promise<PdfPageProxy>;
+}
+
+interface PdfJsGlobal {
+  GlobalWorkerOptions?: { workerSrc: string };
+  getDocument(opts: { data: ArrayBuffer }): { promise: Promise<PdfDocumentProxy> };
+}
+
+function getPdfjsLib(): PdfJsGlobal {
+  const lib = (window as Window & { pdfjsLib?: PdfJsGlobal }).pdfjsLib;
   if (!lib) throw new Error("PDF.js is not loaded yet.");
+  if (lib.GlobalWorkerOptions && !lib.GlobalWorkerOptions.workerSrc) {
+    lib.GlobalWorkerOptions.workerSrc =
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  }
   return lib;
 }
 
@@ -47,11 +69,7 @@ export async function exportPagesToZip(
   onProgress: ProgressCallback
 ): Promise<Blob> {
   const pdfjsLib = getPdfjsLib();
-  // JSZip is loaded via next/script CDN global
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const JSZip = (window as any).JSZip;
-  if (!JSZip) throw new Error("JSZip is not loaded yet.");
-
+  const JSZip = (await import("jszip")).default;
   const zip = new JSZip();
   const arrayBuffer = await file.arrayBuffer();
   const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;

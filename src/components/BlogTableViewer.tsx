@@ -159,9 +159,9 @@ export function BlogTableViewer({ table, accent = "olive", mathHtmlMap }: BlogTa
       : "bg-crimson/20 text-crimson border-crimson/50 shadow-[0_0_12px_rgba(220,20,60,0.2)]";
 
   return (
-    <div className="my-8 rounded-2xl border border-white/10 glass-card overflow-hidden shadow-2xl transition-all">
+    <div className="my-8 rounded-2xl border border-foreground/10 dark:border-white/10 glass-card overflow-hidden shadow-xl dark:shadow-2xl transition-all">
       {/* Header & Controls Bar */}
-      <div className="p-4 sm:p-6 border-b border-white/8 bg-white/[0.02]">
+      <div className="p-4 sm:p-6 border-b border-foreground/10 dark:border-white/8 bg-foreground/[0.02] dark:bg-white/[0.02]">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
           <div>
             <div className="flex items-center gap-2 text-xs font-mono tracking-widest uppercase text-foreground/50 mb-1">
@@ -189,7 +189,7 @@ export function BlogTableViewer({ table, accent = "olive", mathHtmlMap }: BlogTa
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={isCosmicCalendarTable ? "Search event, date, or year..." : "Search unit or scale..."}
-                className="w-full pl-9 pr-8 py-2 text-xs font-mono rounded-xl bg-black/40 border border-white/10 focus:border-quantum/60 focus:outline-none text-foreground placeholder:text-foreground/35 transition-colors"
+                className="w-full pl-9 pr-8 py-2 text-xs font-mono rounded-xl bg-foreground/[0.04] dark:bg-black/40 border border-foreground/12 dark:border-white/10 focus:border-quantum/60 focus:outline-none text-foreground placeholder:text-foreground/40 transition-colors"
               />
               {searchQuery && (
                 <button
@@ -219,11 +219,11 @@ export function BlogTableViewer({ table, accent = "olive", mathHtmlMap }: BlogTa
                   className={`text-xs font-mono px-3 py-1 rounded-lg border transition-all duration-200 flex items-center gap-1.5 cursor-pointer ${
                     active
                       ? accentActiveBtn
-                      : "border-white/8 bg-white/[0.02] text-foreground/60 hover:text-foreground hover:bg-white/5"
+                      : "border-foreground/10 dark:border-white/8 bg-foreground/[0.03] dark:bg-white/[0.02] text-foreground/65 hover:text-foreground hover:bg-foreground/[0.06] dark:hover:bg-white/5"
                   }`}
                 >
                   <span>{era.label}</span>
-                  <span className="text-[10px] opacity-70 px-1 py-0.2 rounded bg-black/40">
+                  <span className="text-[10px] opacity-75 px-1 py-0.2 rounded bg-foreground/[0.08] dark:bg-black/40">
                     {era.badge}
                   </span>
                 </button>
@@ -233,7 +233,7 @@ export function BlogTableViewer({ table, accent = "olive", mathHtmlMap }: BlogTa
         )}
 
         {/* Stats counter & mobile swipe hint */}
-        <div className="flex items-center justify-between text-[11px] font-mono text-foreground/40 pt-3 border-t border-white/5 mt-3">
+        <div className="flex items-center justify-between text-[11px] font-mono text-foreground/50 dark:text-foreground/40 pt-3 border-t border-foreground/8 dark:border-white/5 mt-3">
           <div>
             Showing <span className="text-foreground font-semibold">{filteredRows.length}</span> of{" "}
             {table.rows.length} {isCosmicCalendarTable ? "milestones" : "entries"}
@@ -250,9 +250,9 @@ export function BlogTableViewer({ table, accent = "olive", mathHtmlMap }: BlogTa
       </div>
 
       {/* Responsive Table Container */}
-      <div className="overflow-x-auto max-h-[620px] overflow-y-auto scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent">
+      <div className="overflow-x-auto max-h-[620px] overflow-y-auto scrollbar-thin scrollbar-thumb-foreground/15 dark:scrollbar-thumb-white/10 scrollbar-track-transparent">
         <table className="w-full text-left border-collapse min-w-[700px]">
-          <thead className="sticky top-0 z-10 bg-black/90 backdrop-blur-md border-b border-white/10">
+          <thead className="sticky top-0 z-10 bg-background/95 dark:bg-black/90 backdrop-blur-md border-b border-foreground/12 dark:border-white/10">
             <tr>
               <th className="py-3 px-4 sm:px-6 text-[11px] font-mono uppercase tracking-widest text-foreground/50 w-12 text-center">
                 #
@@ -275,12 +275,12 @@ export function BlogTableViewer({ table, accent = "olive", mathHtmlMap }: BlogTa
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-white/5 text-sm">
+          <tbody className="divide-y divide-foreground/8 dark:divide-white/5 text-sm">
             {filteredRows.length > 0 ? (
               filteredRows.map((row, rIdx) => {
                 if (!isCosmicCalendarTable) {
                   return (
-                    <tr key={rIdx} className="hover:bg-white/[0.035] transition-colors">
+                    <tr key={rIdx} className="hover:bg-foreground/[0.035] dark:hover:bg-white/[0.035] transition-colors">
                       <td className="py-3.5 px-4 sm:px-6 text-xs font-mono text-foreground/30 text-center">
                         {String(rIdx + 1).padStart(2, "0")}
                       </td>
@@ -330,7 +330,7 @@ export function BlogTableViewer({ table, accent = "olive", mathHtmlMap }: BlogTa
                   (isPresentDay && dateStr.toLowerCase().includes("00:00:00"));
 
                 // Determine subtle row background
-                let rowBg = "hover:bg-white/[0.035] transition-colors";
+                let rowBg = "hover:bg-foreground/[0.035] dark:hover:bg-white/[0.035] transition-colors";
                 if (isBigBang) {
                   rowBg = "bg-quantum/[0.04] hover:bg-quantum/[0.08] transition-colors";
                 } else if (isNewYear || isPresentDay) {
@@ -382,18 +382,18 @@ export function BlogTableViewer({ table, accent = "olive", mathHtmlMap }: BlogTa
                       <div
                         className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-mono text-xs ${
                           isNewYear
-                            ? "bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.15)]"
-                            : "bg-black/40 border border-white/10"
+                            ? "bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.15)]"
+                            : "bg-foreground/[0.05] dark:bg-black/40 border border-foreground/10 dark:border-white/10"
                         }`}
                       >
                         {isNewYear ? (
-                          <span className="text-emerald-400 font-semibold flex items-center gap-1">
-                            <Clock size={11} className="text-emerald-400" />
+                          <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
+                            <Clock size={11} className="text-emerald-600 dark:text-emerald-400" />
                             {dateStr}
                           </span>
                         ) : isDecember31 ? (
-                          <span className="text-amber-300 font-semibold flex items-center gap-1">
-                            <Clock size={11} className="text-amber-400" />
+                          <span className="text-amber-600 dark:text-amber-300 font-semibold flex items-center gap-1">
+                            <Clock size={11} className="text-amber-500 dark:text-amber-400" />
                             {dateStr}
                           </span>
                         ) : (
@@ -428,7 +428,7 @@ export function BlogTableViewer({ table, accent = "olive", mathHtmlMap }: BlogTa
       </div>
 
       {/* Footer / Caption */}
-      <div className="p-3.5 sm:p-4 bg-black/60 border-t border-white/8 text-center text-xs font-mono text-foreground/55">
+      <div className="p-3.5 sm:p-4 bg-foreground/[0.04] dark:bg-black/60 border-t border-foreground/10 dark:border-white/8 text-center text-xs font-mono text-foreground/60 dark:text-foreground/55">
         {table.caption || (
           <span>
             {isCosmicCalendarTable

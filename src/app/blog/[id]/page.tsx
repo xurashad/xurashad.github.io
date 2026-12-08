@@ -240,7 +240,7 @@ export default async function BlogPostPage({ params }: PageProps) {
 
           {/* Cover Image */}
           {post.coverImage && (
-            <div className="mt-8 rounded-2xl overflow-hidden border border-white/10 glass-card relative shadow-2xl group">
+            <div className="mt-8 rounded-2xl overflow-hidden border border-foreground/10 dark:border-white/10 glass-card relative shadow-xl dark:shadow-2xl group">
               <Image
                 src={post.coverImage.src}
                 alt={post.coverImage.alt}
@@ -249,7 +249,7 @@ export default async function BlogPostPage({ params }: PageProps) {
                 className="w-full h-auto object-cover max-h-[460px]"
               />
               {post.coverImage.caption && (
-                <div className="p-3 bg-black/60 backdrop-blur-md text-xs font-mono text-foreground/65 border-t border-white/8 text-center">
+                <div className="p-3 bg-foreground/[0.04] dark:bg-black/60 backdrop-blur-md text-xs font-mono text-foreground/70 dark:text-foreground/65 border-t border-foreground/10 dark:border-white/8 text-center">
                   {post.coverImage.caption}
                 </div>
               )}
@@ -275,7 +275,7 @@ export default async function BlogPostPage({ params }: PageProps) {
           {post.sections && post.sections.length > 0 ? (
             post.sections.map((section, idx) => (
               <section key={idx} id={`section-${idx}`} className="space-y-5 scroll-mt-28">
-                <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 pt-2 border-b border-white/6 pb-2">
+                <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 pt-2 border-b border-foreground/10 dark:border-white/6 pb-2">
                   <h2 className="text-2xl sm:text-3xl font-serif font-semibold text-foreground tracking-tight">
                     {section.heading}
                   </h2>
@@ -287,7 +287,7 @@ export default async function BlogPostPage({ params }: PageProps) {
                 </div>
 
                 {section.image && (
-                  <div className="my-6 rounded-2xl overflow-hidden border border-white/10 glass-card relative shadow-xl">
+                  <div className="my-6 rounded-2xl overflow-hidden border border-foreground/10 dark:border-white/10 glass-card relative shadow-xl">
                     <Image
                       src={section.image.src}
                       alt={section.image.alt}
@@ -296,7 +296,7 @@ export default async function BlogPostPage({ params }: PageProps) {
                       className="w-full h-auto object-cover max-h-[440px]"
                     />
                     {section.image.caption && (
-                      <div className="p-3 bg-black/55 backdrop-blur-md text-xs font-mono text-foreground/65 border-t border-white/8 text-center">
+                      <div className="p-3 bg-foreground/[0.04] dark:bg-black/55 backdrop-blur-md text-xs font-mono text-foreground/70 dark:text-foreground/65 border-t border-foreground/10 dark:border-white/8 text-center">
                         {section.image.caption}
                       </div>
                     )}
@@ -309,7 +309,7 @@ export default async function BlogPostPage({ params }: PageProps) {
                     return (
                       <div
                         key={pIdx}
-                        className="pl-4 pr-3 py-2.5 my-2 border-l-2 border-quantum/40 hover:border-quantum bg-white/[0.02] hover:bg-white/[0.04] rounded-r-xl transition-all duration-200 text-sm sm:text-base leading-relaxed text-foreground/85 font-sans"
+                        className="pl-4 pr-3 py-2.5 my-2 border-l-2 border-quantum/40 hover:border-quantum bg-foreground/[0.03] dark:bg-white/[0.02] hover:bg-foreground/[0.06] dark:hover:bg-white/[0.04] rounded-r-xl transition-all duration-200 text-sm sm:text-base leading-relaxed text-foreground/85 font-sans"
                       >
                         {renderInlineText(para)}
                       </div>
@@ -323,7 +323,7 @@ export default async function BlogPostPage({ params }: PageProps) {
                     return (
                       <div
                         key={pIdx}
-                        className="my-5 py-3 px-4 rounded-xl bg-white/[0.03] border border-white/10 overflow-x-auto text-center"
+                        className="my-5 py-3 px-4 rounded-xl bg-foreground/[0.04] dark:bg-white/[0.03] border border-foreground/10 dark:border-white/10 overflow-x-auto text-center"
                         dangerouslySetInnerHTML={{ __html: html }}
                       />
                     );
@@ -376,7 +376,7 @@ export default async function BlogPostPage({ params }: PageProps) {
           )}
 
           {/* End of article notice */}
-          <div className="mt-12 p-6 rounded-xl border border-white/8 glass text-center space-y-3">
+          <div className="mt-12 p-6 rounded-xl border border-foreground/10 dark:border-white/8 glass text-center space-y-3">
             <div className="text-xs font-mono text-quantum tracking-wider uppercase">
               {"// Theoretical Physics & Longform Reflections"}
             </div>
@@ -397,7 +397,7 @@ export default async function BlogPostPage({ params }: PageProps) {
         <WaveDivider variant="lunar" />
 
         {/* Author Bio Box */}
-        <div className="glass-card border border-white/8 p-6 rounded-2xl my-10 flex flex-col sm:flex-row items-center sm:items-start gap-5">
+        <div className="glass-card border border-foreground/10 dark:border-white/8 p-6 rounded-2xl my-10 flex flex-col sm:flex-row items-center sm:items-start gap-5">
           <div className="w-14 h-14 rounded-full bg-gradient-to-tr from-quantum via-nebula to-olive p-0.5 flex-shrink-0">
             <div className="w-full h-full rounded-full bg-background flex items-center justify-center text-quantum font-serif font-bold text-lg">
               RH
@@ -416,7 +416,7 @@ export default async function BlogPostPage({ params }: PageProps) {
               <Link href="/cv" className="text-quantum hover:underline">
                 View Academic CV →
               </Link>
-              <Link href="/documents" className="text-olive-400 hover:underline">
+              <Link href="/documents" className="text-olive-600 dark:text-olive-400 hover:underline">
                 Research Papers →
               </Link>
             </div>
@@ -424,11 +424,11 @@ export default async function BlogPostPage({ params }: PageProps) {
         </div>
 
         {/* Pagination: Prev / Next */}
-        <nav className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-12 pt-6 border-t border-white/8">
+        <nav className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-12 pt-6 border-t border-foreground/10 dark:border-white/8">
           {prevPost ? (
             <Link
               href={`/blog/${prevPost.id}`}
-              className="glass-card celestial-flux-border p-5 rounded-xl border border-white/10 hover:border-quantum/35 transition-all duration-200 group flex flex-col"
+              className="glass-card celestial-flux-border p-5 rounded-xl border border-foreground/10 dark:border-white/10 hover:border-quantum/35 transition-all duration-200 group flex flex-col"
             >
               <div className="text-[10px] font-mono text-foreground/40 uppercase mb-1 flex items-center gap-1 group-hover:text-quantum transition-colors">
                 <ArrowLeft size={10} /> Previous Article
@@ -444,7 +444,7 @@ export default async function BlogPostPage({ params }: PageProps) {
           {nextPost ? (
             <Link
               href={`/blog/${nextPost.id}`}
-              className="glass-card celestial-flux-border p-5 rounded-xl border border-white/10 hover:border-quantum/35 transition-all duration-200 group flex flex-col items-start sm:items-end text-left sm:text-right"
+              className="glass-card celestial-flux-border p-5 rounded-xl border border-foreground/10 dark:border-white/10 hover:border-quantum/35 transition-all duration-200 group flex flex-col items-start sm:items-end text-left sm:text-right"
             >
               <div className="text-[10px] font-mono text-foreground/40 uppercase mb-1 flex items-center gap-1 group-hover:text-quantum transition-colors">
                 Next Article <ArrowRight size={10} />

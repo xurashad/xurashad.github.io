@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { FileText, Loader2, ChevronRight } from "lucide-react";
+import { Loader2, ChevronRight } from "lucide-react";
 import { DropZone, PageThumbnail, ToolbarBtn, ErrorBox, ProgressBar } from "./SharedUI";
 import { renderPdfThumbnails } from "../lib/pdfRenderer";
 import { extractPages, downloadBlob } from "../lib/pdfOperations";
@@ -43,7 +43,8 @@ export function ExtractTool({ onBack }: Props) {
   const toggle = (id: number) =>
     setSelected((prev) => {
       const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
 

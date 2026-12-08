@@ -29,7 +29,7 @@ async function fetchWithTimeout(
       clearTimeout(timer);
       throw new DOMException("Aborted", "AbortError");
     }
-    externalSignal.addEventListener("abort", () => controller.abort());
+    externalSignal.addEventListener("abort", () => controller.abort(), { once: true });
   }
 
   try {
@@ -47,6 +47,24 @@ async function fetchWithTimeout(
 
 // ─── 1. Wikipedia ─────────────────────────────────────────────────────────────
 
+interface WikipediaSearchItem {
+  title: string;
+  snippet: string;
+}
+
+interface OpenAlexWorkItem {
+  id?: string;
+  title?: string;
+  abstract_inverted_index?: Record<string, number[]>;
+  primary_location?: { landing_page_url?: string };
+}
+
+interface SearxResultItem {
+  title?: string;
+  url?: string;
+  content?: string;
+}
+
 export async function searchWikipedia(
   exactQuery: string,
   signal: AbortSignal
@@ -58,14 +76,13 @@ export async function searchWikipedia(
   try {
     const res = await fetchWithTimeout(url, { externalSignal: signal });
     if (!res.ok) return [];
-    const data = await res.json();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return (data.query.search as any[]).map((item) => ({
-      title: item.title as string,
+    const data = (await res.json()) as { query?: { search?: WikipediaSearchItem[] } };
+    return (data.query?.search ?? []).map((item) => ({
+      title: item.title,
       url: `https://en.wikipedia.org/wiki/${encodeURIComponent(
-        (item.title as string).replace(/ /g, "_")
+        item.title.replace(/ /g, "_")
       )}`,
-      snippet: stripHtml(item.snippet as string),
+      snippet: stripHtml(item.snippet),
       sourceType: "Wikipedia" as const,
     }));
   } catch {
@@ -86,19 +103,18 @@ export async function searchAcademic(
   try {
     const res = await fetchWithTimeout(url, { externalSignal: signal });
     if (!res.ok) return [];
-    const data = await res.json();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return (data.results as any[]).map((item) => {
+    const data = (await res.json()) as { results?: OpenAlexWorkItem[] };
+    return (data.results ?? []).map((item) => {
       const decodedAbstract = item.abstract_inverted_index
         ? decodeOpenAlexAbstract(item.abstract_inverted_index)
         : "";
       return {
-        title: (item.title as string) || "Research Paper",
+        title: item.title || "Research Paper",
         url:
-          (item.id as string) ||
+          item.id ||
           item.primary_location?.landing_page_url ||
           "#",
-        snippet: decodedAbstract || (item.title as string),
+        snippet: decodedAbstract || item.title || "",
         sourceType: "Academic Journal" as const,
       };
     });
@@ -129,15 +145,16 @@ export async function searchWeb(
         externalSignal: signal,
       });
       if (!res.ok) continue;
-      const data = await res.json();
+      const data = (await res.json()) as { results?: SearxResultItem[] };
       if (!data.results?.length) return [];
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      return (data.results as any[]).slice(0, 3).map((item) => ({
-        title: (item.title as string) || "Web Article",
-        url: item.url as string,
-        snippet: stripHtml((item.content as string) || (item.title as string)),
-        sourceType: "Web Article" as const,
-      }));
+      return data.results.slice(0, 3)
+        .filter((item): item is SearxResultItem & { url: string } => typeof item.url === "string" && /^https?:\/\//i.test(item.url))
+        .map((item) => ({
+          title: item.title || "Web Article",
+          url: item.url,
+          snippet: stripHtml(item.content || item.title || ""),
+          sourceType: "Web Article" as const,
+        }));
     } catch (e) {
       if ((e as DOMException).name === "AbortError") throw e;
       console.warn("SearXNG instance failed, trying next…");

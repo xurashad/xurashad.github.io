@@ -47,7 +47,7 @@ export function PropertyInspector({
 
   if (totalSelected === 0) {
     return (
-      <div className={`p-3 bg-black/40 border-t sm:border-t-0 sm:border-l border-white/6 text-xs text-foreground/50 flex items-center justify-between gap-4 font-mono ${className}`}>
+      <div className={`p-3 bg-background/85 dark:bg-black/40 border-t sm:border-t-0 sm:border-l border-foreground/10 dark:border-white/6 text-xs text-foreground/60 dark:text-foreground/50 flex items-center justify-between gap-4 font-mono ${className}`}>
         <div className="flex items-center gap-3">
           <span className="text-quantum/70">Canvas:</span>
           <span>{state.vertices.length} Vertices</span>
@@ -64,7 +64,7 @@ export function PropertyInspector({
   }
 
   return (
-    <div className={`p-3 bg-black/60 border-t sm:border-t-0 sm:border-l border-white/8 backdrop-blur-xl flex flex-wrap items-center justify-between gap-3 text-xs select-none ${className}`}>
+    <div className={`p-3 bg-background/90 dark:bg-black/60 border-t sm:border-t-0 sm:border-l border-foreground/10 dark:border-white/8 backdrop-blur-xl flex flex-wrap items-center justify-between gap-3 text-xs select-none ${className}`}>
       {/* ── Single Particle Selected ── */}
       {selectedParticle && (
         <div className="flex flex-wrap items-center gap-3 flex-1 min-w-0">
@@ -86,16 +86,16 @@ export function PropertyInspector({
                   type: e.target.value as ParticleType,
                 })
               }
-              className="bg-black/60 border border-white/10 rounded-md px-2 py-1 text-xs text-foreground focus:outline-none focus:border-quantum font-mono"
+              className="bg-foreground/[0.05] dark:bg-black/60 border border-foreground/15 dark:border-white/10 rounded-md px-2 py-1 text-xs text-foreground focus:outline-none focus:border-quantum font-mono"
             >
-              <option value={ParticleType.Fermion}>Fermion (Matter)</option>
-              <option value={ParticleType.Photon}>Photon (γ)</option>
-              <option value={ParticleType.Gluon}>Gluon (g)</option>
-              <option value={ParticleType.WBoson}>W Boson (W±)</option>
-              <option value={ParticleType.ZBoson}>Z Boson (Z⁰)</option>
-              <option value={ParticleType.Higgs}>Higgs (H⁰)</option>
-              <option value={ParticleType.Ghost}>Ghost (c)</option>
-              <option value={ParticleType.Scalar}>Scalar (φ)</option>
+              <option value={ParticleType.Fermion} className="bg-background dark:bg-[#0d0d1a] text-foreground">Fermion (Matter)</option>
+              <option value={ParticleType.Photon} className="bg-background dark:bg-[#0d0d1a] text-foreground">Photon (γ)</option>
+              <option value={ParticleType.Gluon} className="bg-background dark:bg-[#0d0d1a] text-foreground">Gluon (g)</option>
+              <option value={ParticleType.WBoson} className="bg-background dark:bg-[#0d0d1a] text-foreground">W Boson (W±)</option>
+              <option value={ParticleType.ZBoson} className="bg-background dark:bg-[#0d0d1a] text-foreground">Z Boson (Z⁰)</option>
+              <option value={ParticleType.Higgs} className="bg-background dark:bg-[#0d0d1a] text-foreground">Higgs (H⁰)</option>
+              <option value={ParticleType.Ghost} className="bg-background dark:bg-[#0d0d1a] text-foreground">Ghost (c)</option>
+              <option value={ParticleType.Scalar} className="bg-background dark:bg-[#0d0d1a] text-foreground">Scalar (φ)</option>
             </select>
           </div>
 
@@ -109,7 +109,7 @@ export function PropertyInspector({
                 onUpdateParticle(selectedParticle.id, { label: e.target.value })
               }
               placeholder="e.g. e⁻, γ"
-              className="w-20 bg-black/60 border border-white/10 rounded-md px-2 py-1 text-xs text-foreground focus:outline-none focus:border-quantum font-mono"
+              className="w-20 bg-foreground/[0.05] dark:bg-black/60 border border-foreground/15 dark:border-white/10 rounded-md px-2 py-1 text-xs text-foreground focus:outline-none focus:border-quantum font-mono"
             />
           </div>
 
@@ -122,7 +122,7 @@ export function PropertyInspector({
                 onClick={() =>
                   onUpdateParticle(selectedParticle.id, { label: sym })
                 }
-                className="px-1.5 py-0.5 rounded bg-white/5 hover:bg-quantum/20 border border-white/5 hover:border-quantum/40 font-mono text-[10px] text-foreground/80 hover:text-quantum transition-colors"
+                className="px-1.5 py-0.5 rounded bg-foreground/[0.05] dark:bg-white/5 hover:bg-quantum/20 border border-foreground/10 dark:border-white/5 hover:border-quantum/40 font-mono text-[10px] text-foreground/80 hover:text-quantum transition-colors"
               >
                 {sym}
               </button>
@@ -155,7 +155,7 @@ export function PropertyInspector({
             <button
               type="button"
               onClick={onFlipSelection}
-              className="flex items-center gap-1 px-2 py-1 rounded bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-mono text-foreground/80 hover:text-foreground transition-all"
+              className="flex items-center gap-1 px-2 py-1 rounded bg-foreground/[0.05] dark:bg-white/5 hover:bg-foreground/10 dark:hover:bg-white/10 border border-foreground/15 dark:border-white/10 text-xs font-mono text-foreground/80 hover:text-foreground transition-all"
               title="Flip arrow direction (R)"
             >
               <RotateCw size={12} />
@@ -175,7 +175,7 @@ export function PropertyInspector({
               type="text"
               value={selectedText.text}
               onChange={(e) => onUpdateTextLabel(selectedText.id, e.target.value)}
-              className="flex-1 bg-black/60 border border-white/10 rounded-md px-2 py-1 text-xs text-foreground focus:outline-none focus:border-quantum font-mono"
+              className="flex-1 bg-foreground/[0.05] dark:bg-black/60 border border-foreground/15 dark:border-white/10 rounded-md px-2 py-1 text-xs text-foreground focus:outline-none focus:border-quantum font-mono"
             />
           </div>
         </div>
@@ -233,7 +233,7 @@ export function PropertyInspector({
         <button
           type="button"
           onClick={onDeleteSelection}
-          className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-400 text-xs font-mono transition-colors"
+          className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-600 dark:text-red-400 text-xs font-mono transition-colors"
           title="Delete selected item(s)"
         >
           <Trash2 size={13} />

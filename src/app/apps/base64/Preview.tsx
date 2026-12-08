@@ -40,7 +40,7 @@ export function Preview({ src, mimeType }: PreviewProps) {
 
     case "text":
       return (
-        <div className="text-left p-4 border border-white/10 rounded-xl bg-black/20 w-full">
+        <div className="text-left p-4 border border-foreground/12 dark:border-white/10 rounded-xl bg-foreground/[0.04] dark:bg-black/20 w-full">
           <p className="text-xs font-mono text-foreground/40 uppercase tracking-widest mb-2">
             Text Content
           </p>

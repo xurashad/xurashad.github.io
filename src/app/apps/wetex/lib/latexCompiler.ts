@@ -1102,7 +1102,9 @@ function renderInline(input: string, ctx: CompileContext, file: string, line: nu
           const arg = extractBalancedArg(input, i);
           if (arg) {
             if (cmd === "vspace") {
-              out += `<div class="wt-vspace" style="height:${escapeHtml(arg.content.trim())}"></div>`;
+              const rawLen = arg.content.trim();
+              const safeLen = /^-?\d+(?:\.\d+)?(?:px|pt|em|rem|ex|cm|mm|in|%)$/i.test(rawLen) ? rawLen : "0pt";
+              out += `<div class="wt-vspace" style="height:${escapeHtml(safeLen)}"></div>`;
             }
             i = arg.endIdx;
             continue;
@@ -1117,7 +1119,12 @@ function renderInline(input: string, ctx: CompileContext, file: string, line: nu
           const wArg = extractBalancedArg(input, i);
           const hArg = wArg ? extractBalancedArg(input, wArg.endIdx) : null;
           if (wArg && hArg) {
-            out += `<span class="wt-rule" style="width:${escapeHtml(wArg.content)};height:${escapeHtml(hArg.content)}"></span>`;
+            const lenRe = /^\d+(?:\.\d+)?(?:px|pt|em|rem|ex|cm|mm|in|%)$/i;
+            const rawW = wArg.content.trim();
+            const rawH = hArg.content.trim();
+            const safeW = lenRe.test(rawW) ? rawW : "1em";
+            const safeH = lenRe.test(rawH) ? rawH : "1pt";
+            out += `<span class="wt-rule" style="width:${escapeHtml(safeW)};height:${escapeHtml(safeH)}"></span>`;
             i = hArg.endIdx;
             continue;
           }

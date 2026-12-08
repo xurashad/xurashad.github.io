@@ -23,7 +23,7 @@ export default function ImageEditorPage() {
       <div className="section-container py-4 sm:py-8 pb-10 sm:pb-16">
         <div className="mb-3 sm:mb-6">
           <div className="text-[10px] sm:text-xs font-mono text-quantum/60 tracking-widest uppercase mb-1 sm:mb-2">
-            // Creative Tools
+            {"// Creative Tools"}
           </div>
           <h1 className="text-3xl sm:text-5xl font-serif font-bold mb-1.5 sm:mb-3">
             <span className="gradient-text-quantum">Image Editor</span>

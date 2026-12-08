@@ -23,24 +23,43 @@ import type { SeriesEdition } from "@/lib/cvTypes";
 import { CelestialCard3D } from "@/components/celestial/CelestialCard3D";
 import { CelestialRelic3D } from "@/components/celestial/CelestialRelic3D";
 
+const INITIAL_AWARDS_COUNT = getConsolidatedAwardsAndGrants().length;
+const INITIAL_PROJECTS_COUNT = getAllCourseProjects().length;
+const INITIAL_COURSEWORK_AREAS = getAllCoursework().reduce((sum, deg) => sum + deg.categories.length, 0);
+const TOTAL_TALKS_AND_SERIES = cvData.conferences.length + cvData.seminars.length;
+const TOTAL_MODULES_TAUGHT = cvData.work_experience.reduce((sum, w) => sum + (w.courses?.length ?? 0), 0);
+
 /* ─── CV List Navigation Items ────────────────────────────────────────────── */
 const CV_SECTIONS = [
   { id: "profile", label: "Research Profile", icon: Atom, count: "Overview" },
   { id: "education", label: "Education", icon: GraduationCap, count: `${cvData.education.length} Degrees` },
-  { id: "publications", label: "Publications", icon: BookOpen, count: `${cvData.publications.length} Paper` },
+  { id: "publications", label: "Publications", icon: BookOpen, count: `${cvData.publications.length} ${cvData.publications.length === 1 ? "Paper" : "Papers"}` },
   { id: "experience", label: "Experience & Teaching", icon: Briefcase, count: `${cvData.work_experience.length} Roles` },
-  { id: "awards-grants", label: "Honours, Awards & Grants", icon: Award, count: "9 Awards" },
+  { id: "awards-grants", label: "Honours, Awards & Grants", icon: Award, count: `${INITIAL_AWARDS_COUNT} Awards` },
   { id: "groups", label: "Research Groups", icon: Users, count: `${cvData.groups.length} Groups` },
   { id: "conferences", label: "Conferences", icon: Mic2, count: `${cvData.conferences.length} Series` },
   { id: "seminars", label: "Seminars", icon: Mic2, count: `${cvData.seminars.length} Series` },
   { id: "schools-workshops", label: "Schools & Workshops", icon: School, count: `${cvData.schools_and_workshops.length} Events` },
-  { id: "competitions", label: "Competitions & Programs", icon: Trophy, count: "10 Items" },
+  { id: "competitions", label: "Competitions & Programs", icon: Trophy, count: `${cvData.competitions.length + cvData.certification_programs.length} Items` },
   { id: "skills", label: "Technical Skills", icon: Cpu, count: `${cvData.skills.length} Categories` },
-  { id: "apps-datasets", label: "Apps & Datasets", icon: Database, count: "6 App Suites" },
-  { id: "projects", label: "Course & Tech Projects", icon: Code2, count: "10 Projects" },
-  { id: "coursework", label: "Comprehensive Coursework", icon: Layers, count: "13 Areas" },
+  { id: "apps-datasets", label: "Apps & Datasets", icon: Database, count: `${cvData.developed_applications.applications.length} App Suites` },
+  { id: "projects", label: "Course & Tech Projects", icon: Code2, count: `${INITIAL_PROJECTS_COUNT} Projects` },
+  { id: "coursework", label: "Comprehensive Coursework", icon: Layers, count: `${INITIAL_COURSEWORK_AREAS} Areas` },
   { id: "referees", label: "Academic Referees", icon: Users, count: `${cvData.referees.length} Referees` },
 ];
+
+function matchesQuery(q: string, ...fields: Array<string | null | undefined | Array<string | null | undefined>>): boolean {
+  if (!q) return true;
+  for (const field of fields) {
+    if (!field) continue;
+    if (Array.isArray(field)) {
+      if (field.some((item) => item && item.toLowerCase().includes(q))) return true;
+    } else if (field.toLowerCase().includes(q)) {
+      return true;
+    }
+  }
+  return false;
+}
 
 export default function CVPage() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -51,10 +70,120 @@ export default function CVPage() {
   const allProjects = useMemo(() => getAllCourseProjects(), []);
   const allCoursework = useMemo(() => getAllCoursework(), []);
 
+  const q = searchQuery.trim().toLowerCase();
+
+  const matchesProfile = useMemo(
+    () => matchesQuery(q, cvData.research_interests.topics, cvData.research_interests.description, cvData.research_interests.vision),
+    [q]
+  );
+
+  const filteredEducation = useMemo(
+    () => cvData.education.filter((e) => matchesQuery(q, e.degree, e.institution, e.department, e.location, e.supervisor, e.thesis_title, e.research_topics)),
+    [q]
+  );
+
+  const filteredPreUniversity = useMemo(
+    () => cvData.pre_university_education.filter((p) => matchesQuery(q, p.degree, p.institution, p.location, p.grades)),
+    [q]
+  );
+
+  const filteredPublications = useMemo(
+    () => cvData.publications.filter((p) => matchesQuery(q, p.title, p.journal, p.year, p.doi, p.eprint, p.authors)),
+    [q]
+  );
+
+  const filteredWork = useMemo(
+    () => cvData.work_experience.filter((w) => matchesQuery(q, w.position, w.location, w.institutions, w.courses, w.tasks)),
+    [q]
+  );
+
   const filteredAwards = useMemo(() => {
-    if (awardFilter === "all") return awardsList;
-    return awardsList.filter((a) => a.type === awardFilter);
-  }, [awardsList, awardFilter]);
+    return awardsList.filter((a) => {
+      if (awardFilter !== "all" && a.type !== awardFilter) return false;
+      return matchesQuery(q, a.title, a.organization, a.description, a.sponsors, a.period);
+    });
+  }, [awardsList, awardFilter, q]);
+
+  const filteredGroups = useMemo(
+    () => cvData.groups.filter((g) => matchesQuery(q, g.name, g.institution)),
+    [q]
+  );
+
+  const filteredConferences = useMemo(
+    () => cvData.conferences.filter((s) => matchesQuery(q, s.title) || s.editions.some((e) => matchesQuery(q, e.edition, e.location, e.city, e.sponsors, e.year))),
+    [q]
+  );
+
+  const filteredSeminars = useMemo(
+    () => cvData.seminars.filter((s) => matchesQuery(q, s.title) || s.editions.some((e) => matchesQuery(q, e.edition, e.location, e.city, e.sponsors, e.year))),
+    [q]
+  );
+
+  const filteredSchools = useMemo(
+    () => cvData.schools_and_workshops.filter((s) => matchesQuery(q, s.title) || s.editions.some((e) => matchesQuery(q, e.edition, e.location, e.sponsors, e.year))),
+    [q]
+  );
+
+  const filteredCompetitions = useMemo(
+    () => cvData.competitions.filter((c) => matchesQuery(q, c.title) || c.editions.some((e) => matchesQuery(q, e.name, e.location, e.sponsors, e.year))),
+    [q]
+  );
+
+  const filteredCertifications = useMemo(
+    () => cvData.certification_programs.filter((cp) => matchesQuery(q, cp.title) || cp.editions.some((e) => matchesQuery(q, e.location, e.duration, e.sponsors))),
+    [q]
+  );
+
+  const filteredSkills = useMemo(
+    () => cvData.skills.filter((s) => matchesQuery(q, s.category, s.skills)),
+    [q]
+  );
+
+  const filteredAppCategories = useMemo(
+    () => cvData.developed_applications.applications.filter((cat) => matchesQuery(q, cat.category) || cat.apps.some((a) => matchesQuery(q, a.name, a.description))),
+    [q]
+  );
+
+  const filteredDatasets = useMemo(
+    () => cvData.generated_datasets.datasets.filter((d) => matchesQuery(q, d.name, d.description)),
+    [q]
+  );
+
+  const filteredProjects = useMemo(
+    () => allProjects.filter((p) => matchesQuery(q, p.title, p.course, p.semester, p.year)),
+    [allProjects, q]
+  );
+
+  const filteredCoursework = useMemo(
+    () => allCoursework.filter((deg) => matchesQuery(q, deg.degreeTitle, deg.institution, deg.location) || deg.categories.some((c) => matchesQuery(q, c.category, c.courses))),
+    [allCoursework, q]
+  );
+
+  const filteredReferees = useMemo(
+    () => cvData.referees.filter((r) => matchesQuery(q, r.name, r.affiliation, r.relationship, r.email)),
+    [q]
+  );
+
+  const hasAnyMatch =
+    !q ||
+    matchesProfile ||
+    filteredEducation.length > 0 ||
+    filteredPreUniversity.length > 0 ||
+    filteredPublications.length > 0 ||
+    filteredWork.length > 0 ||
+    filteredAwards.length > 0 ||
+    filteredGroups.length > 0 ||
+    filteredConferences.length > 0 ||
+    filteredSeminars.length > 0 ||
+    filteredSchools.length > 0 ||
+    filteredCompetitions.length > 0 ||
+    filteredCertifications.length > 0 ||
+    filteredSkills.length > 0 ||
+    filteredAppCategories.length > 0 ||
+    filteredDatasets.length > 0 ||
+    filteredProjects.length > 0 ||
+    filteredCoursework.length > 0 ||
+    filteredReferees.length > 0;
 
   useEffect(() => {
     const sectionIds = CV_SECTIONS.map((s) => s.id);
@@ -190,38 +319,26 @@ export default function CVPage() {
                 download="Rashad_Hamidi_CV.pdf"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full sm:w-auto"
+                className="w-full sm:w-auto flex items-center justify-center gap-2.5 px-6 py-3 rounded-xl bg-gradient-to-r from-quantum/25 to-quantum/15 border border-quantum/40 text-quantum font-semibold text-sm hover:bg-quantum/30 hover:scale-[1.02] hover:shadow-[0_0_25px_rgba(0,195,245,0.35)] transition-all shadow-lg cursor-pointer"
               >
-                <motion.button
-                  whileHover={{ scale: 1.03, boxShadow: "0 0 25px rgba(0,195,245,0.35)" }}
-                  whileTap={{ scale: 0.97 }}
-                  className="w-full flex items-center justify-center gap-2.5 px-6 py-3 rounded-xl bg-gradient-to-r from-quantum/25 to-quantum/15 border border-quantum/40 text-quantum font-semibold text-sm hover:bg-quantum/30 transition-all shadow-lg cursor-pointer"
-                >
-                  <Download size={16} />
-                  <span>Download Full CV (PDF)</span>
-                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-quantum/20 text-quantum/90 border border-quantum/30">
-                    Full
-                  </span>
-                </motion.button>
+                <Download size={16} />
+                <span>Download Full CV (PDF)</span>
+                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-quantum/20 text-quantum/90 border border-quantum/30">
+                  Full
+                </span>
               </a>
               <a
                 href="/documents/cv-short.pdf"
                 download="Rashad_Hamidi_CV_Short.pdf"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full sm:w-auto"
+                className="w-full sm:w-auto flex items-center justify-center gap-2.5 px-6 py-2.5 rounded-xl bg-foreground/5 dark:bg-white/5 border border-foreground/15 dark:border-white/10 text-foreground/85 font-semibold text-sm hover:bg-foreground/10 dark:hover:bg-white/10 hover:text-foreground hover:scale-[1.02] hover:shadow-[0_0_25px_rgba(0,195,245,0.25)] transition-all shadow-md cursor-pointer"
               >
-                <motion.button
-                  whileHover={{ scale: 1.03, boxShadow: "0 0 25px rgba(0,195,245,0.25)" }}
-                  whileTap={{ scale: 0.97 }}
-                  className="w-full flex items-center justify-center gap-2.5 px-6 py-2.5 rounded-xl bg-foreground/5 dark:bg-white/5 border border-foreground/15 dark:border-white/10 text-foreground/85 font-semibold text-sm hover:bg-foreground/10 dark:hover:bg-white/10 hover:text-foreground transition-all shadow-md cursor-pointer"
-                >
-                  <Download size={15} />
-                  <span>Download Short CV (PDF)</span>
-                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-foreground/5 dark:bg-white/5 text-foreground/60 border border-foreground/10 dark:border-white/10">
-                    Concise
-                  </span>
-                </motion.button>
+                <Download size={15} />
+                <span>Download Short CV (PDF)</span>
+                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-foreground/5 dark:bg-white/5 text-foreground/60 border border-foreground/10 dark:border-white/10">
+                  Concise
+                </span>
               </a>
             </div>
           </div>
@@ -233,8 +350,8 @@ export default function CVPage() {
                 <BookOpen size={18} />
               </div>
               <div>
-                <div className="text-lg font-bold text-foreground dark:text-white">1 Peer-Reviewed</div>
-                <div className="text-xs text-foreground/45 font-mono">JHEP Article (2025)</div>
+                <div className="text-lg font-bold text-foreground dark:text-white">{cvData.publications.length} Papers & Preprints</div>
+                <div className="text-xs text-foreground/45 font-mono">JHEP & Integrability Research</div>
               </div>
             </div>
             <div className="flex items-center gap-3">
@@ -242,7 +359,7 @@ export default function CVPage() {
                 <Mic2 size={18} />
               </div>
               <div>
-                <div className="text-lg font-bold text-foreground dark:text-white">13 Conferences/Seminars</div>
+                <div className="text-lg font-bold text-foreground dark:text-white">{TOTAL_TALKS_AND_SERIES} Conferences/Seminars</div>
                 <div className="text-xs text-foreground/45 font-mono">NBMPS, IDD, IGST</div>
               </div>
             </div>
@@ -251,7 +368,7 @@ export default function CVPage() {
                 <Award size={18} />
               </div>
               <div>
-                <div className="text-lg font-bold text-foreground dark:text-white">9 Awards & Grants</div>
+                <div className="text-lg font-bold text-foreground dark:text-white">{awardsList.length} Awards & Grants</div>
                 <div className="text-xs text-foreground/45 font-mono">STFC, Global Masters, Distinction</div>
               </div>
             </div>
@@ -260,7 +377,7 @@ export default function CVPage() {
                 <Briefcase size={18} />
               </div>
               <div>
-                <div className="text-lg font-bold text-foreground dark:text-white">7 Modules Taught</div>
+                <div className="text-lg font-bold text-foreground dark:text-white">{TOTAL_MODULES_TAUGHT} Modules Taught</div>
                 <div className="text-xs text-foreground/45 font-mono">Teaching Assistant at Durham</div>
               </div>
             </div>
@@ -345,7 +462,7 @@ export default function CVPage() {
                 );
               })}
             </nav>
-            <div className="pt-4 border-t border-white/8 mt-4 space-y-2">
+            <div className="pt-4 border-t border-foreground/10 dark:border-white/8 mt-4 space-y-2">
               <a
                 href="/documents/cv.pdf"
                 download="Rashad_Hamidi_CV.pdf"
@@ -356,7 +473,7 @@ export default function CVPage() {
               <a
                 href="/documents/cv-short.pdf"
                 download="Rashad_Hamidi_CV_Short.pdf"
-                className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-foreground/75 hover:bg-white/10 hover:text-foreground text-xs font-medium transition-colors"
+                className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-foreground/[0.05] dark:bg-white/5 border border-foreground/12 dark:border-white/10 text-foreground/75 hover:bg-foreground/10 dark:hover:bg-white/10 hover:text-foreground text-xs font-medium transition-colors"
               >
                 <Download size={13} /> Short CV (PDF)
               </a>
@@ -364,9 +481,25 @@ export default function CVPage() {
           </aside>
 
           {/* Detailed Content Stream */}
-          <main className="space-y-16 min-w-0">
+          <div className="space-y-16 min-w-0">
+
+            {!hasAnyMatch && (
+              <div className="glass-card border border-quantum/20 p-8 text-center space-y-3">
+                <p className="text-sm text-foreground/75">
+                  No CV entries matched &ldquo;{searchQuery}&rdquo;.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  className="px-4 py-1.5 rounded-lg bg-quantum/15 border border-quantum/35 text-quantum text-xs font-mono hover:bg-quantum/25 transition-colors cursor-pointer"
+                >
+                  Clear filter
+                </button>
+              </div>
+            )}
 
             {/* ── 1. RESEARCH PROFILE & VISION ───────────────────────────── */}
+            {matchesProfile && (
             <section id="profile" className="scroll-mt-36">
               <SectionTitle
                 badge="01 // Overview"
@@ -386,17 +519,17 @@ export default function CVPage() {
                   ))}
                 </div>
                 <div>
-                  <h4 className="text-xs font-mono text-foreground/40 uppercase tracking-widest mb-2">
+                  <h3 className="text-xs font-mono text-foreground/40 uppercase tracking-widest mb-2">
                     Primary Focus
-                  </h4>
+                  </h3>
                   <p className="text-foreground/80 leading-relaxed text-sm sm:text-base">
                     {cvData.research_interests.description}
                   </p>
                 </div>
                 <div className="p-4 rounded-xl bg-quantum/5 border border-quantum/15">
-                  <h4 className="text-xs font-mono text-quantum font-semibold uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                  <h3 className="text-xs font-mono text-quantum font-semibold uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
                     <Sparkles size={13} /> Long-Term Vision
-                  </h4>
+                  </h3>
                   <p className="text-xs sm:text-sm text-foreground/75 leading-relaxed italic">
                     &ldquo;{cvData.research_interests.vision}&rdquo;
                   </p>
@@ -404,8 +537,10 @@ export default function CVPage() {
                 <div className="absolute -top-12 -right-12 w-48 h-48 bg-quantum/5 rounded-full blur-3xl pointer-events-none" />
               </div>
             </section>
+            )}
 
             {/* ── 2. EDUCATION & ACADEMIC BACKGROUND ──────────────────────── */}
+            {(filteredEducation.length > 0 || filteredPreUniversity.length > 0) && (
             <section id="education" className="scroll-mt-36">
               <SectionTitle
                 badge="02 // Academic Training"
@@ -414,14 +549,14 @@ export default function CVPage() {
                 accent="quantum"
               />
               <div className="space-y-6">
-                {cvData.education.map((edu, idx) => (
+                {filteredEducation.map((edu, idx) => (
                   <motion.div
                     key={edu.degree}
                     initial={{ opacity: 0, y: 15 }}
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true }}
                     transition={{ delay: idx * 0.08 }}
-                    className="glass-card border border-white/8 hover:border-quantum/30 transition-all p-6 relative overflow-hidden group"
+                    className="glass-card border border-foreground/10 dark:border-white/8 hover:border-quantum/30 transition-all p-6 relative overflow-hidden group"
                   >
                     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-3">
                       <div>
@@ -447,7 +582,7 @@ export default function CVPage() {
                       </div>
                     </div>
 
-                    <div className="space-y-2.5 text-xs sm:text-sm text-foreground/75 mt-4 pt-4 border-t border-white/6">
+                    <div className="space-y-2.5 text-xs sm:text-sm text-foreground/75 mt-4 pt-4 border-t border-foreground/8 dark:border-white/6">
                       {edu.supervisor && (
                         <p>
                           <span className="text-foreground/40 font-mono text-xs">Supervisor: </span>
@@ -464,7 +599,7 @@ export default function CVPage() {
                         <div className="flex items-center gap-2 flex-wrap pt-1">
                           <span className="text-foreground/40 font-mono text-xs">Key Topics:</span>
                           {edu.research_topics.map((t) => (
-                            <span key={t} className="px-2 py-0.5 rounded text-[11px] bg-white/4 text-foreground/70 border border-white/5">
+                            <span key={t} className="px-2 py-0.5 rounded text-[11px] bg-foreground/[0.04] dark:bg-white/4 text-foreground/70 border border-foreground/8 dark:border-white/5">
                               {t}
                             </span>
                           ))}
@@ -475,27 +610,31 @@ export default function CVPage() {
                 ))}
 
                 {/* Pre-University Section */}
+                {filteredPreUniversity.length > 0 && (
                 <div className="mt-8 pt-4">
-                  <h4 className="text-xs font-mono text-foreground/40 uppercase tracking-widest mb-4">
+                  <h3 className="text-xs font-mono text-foreground/40 uppercase tracking-widest mb-4">
                     Pre-University Education
-                  </h4>
+                  </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {cvData.pre_university_education.map((pre) => (
-                      <div key={pre.degree} className="p-4 rounded-xl glass border border-white/5 text-xs space-y-1.5">
+                    {filteredPreUniversity.map((pre) => (
+                      <div key={pre.degree} className="p-4 rounded-xl glass border border-foreground/10 dark:border-white/5 text-xs space-y-1.5">
                         <div className="flex items-center justify-between">
                           <span className="font-bold text-foreground dark:text-white">{pre.degree}</span>
-                          <span className="font-mono text-[10px] text-foreground/35">{pre.start_year} – {pre.end_year}</span>
+                          <span className="font-mono text-[10px] text-foreground/45 dark:text-foreground/35">{pre.start_year} – {pre.end_year}</span>
                         </div>
                         <p className="text-foreground/70">{pre.institution} ({pre.school_type})</p>
-                        <p className="text-foreground/40">{pre.location} · <span className="text-olive-400 font-mono">Grades: {pre.grades}</span></p>
+                        <p className="text-foreground/50 dark:text-foreground/40">{pre.location} · <span className="text-olive-600 dark:text-olive-400 font-mono">Grades: {pre.grades}</span></p>
                       </div>
                     ))}
                   </div>
                 </div>
+                )}
               </div>
             </section>
+            )}
 
             {/* ── 3. PUBLICATIONS & PREPRINTS ────────────────────────────── */}
+            {filteredPublications.length > 0 && (
             <section id="publications" className="scroll-mt-36">
               <SectionTitle
                 badge="03 // Research Output"
@@ -504,7 +643,13 @@ export default function CVPage() {
                 accent="quantum"
               />
               <div className="space-y-4">
-                {cvData.publications.map((pub, idx) => (
+                {filteredPublications.map((pub, idx) => {
+                  const hasDoi = Boolean(pub.doi && pub.doi !== "null");
+                  const hasEprint = Boolean(pub.eprint && pub.eprint !== "null");
+                  const jnlCitation = [pub.journal, pub.volume, pub.year ? `(${pub.year})` : "", pub.pages]
+                    .filter(Boolean)
+                    .join(" ");
+                  return (
                   <motion.div
                     key={pub.article}
                     initial={{ opacity: 0, y: 15 }}
@@ -528,33 +673,45 @@ export default function CVPage() {
                     </p>
 
                     <div className="text-xs font-mono text-foreground/50 leading-relaxed">
-                      Published in <span className="text-foreground/90 font-bold">{pub.journal} {pub.volume} ({pub.year}) {pub.pages}</span>
+                      Published in <span className="text-foreground/90 font-bold">{jnlCitation || "Forthcoming"}</span>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-3 pt-2">
-                      <a
-                        href={`https://doi.org/${pub.doi}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-quantum/15 text-quantum border border-quantum/30 hover:bg-quantum/25 text-xs font-mono font-medium transition-colors"
-                      >
-                        <ExternalLink size={12} /> DOI: {pub.doi}
-                      </a>
-                      <a
-                        href={`https://arxiv.org/abs/${pub.eprint}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg glass border border-white/10 hover:border-quantum/30 text-xs font-mono text-foreground/70 hover:text-foreground dark:hover:text-white transition-colors"
-                      >
-                        <ExternalLink size={12} /> arXiv:{pub.eprint} [{pub.primaryClass}]
-                      </a>
+                      {hasDoi && (
+                        <a
+                          href={`https://doi.org/${pub.doi}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-quantum/15 text-quantum border border-quantum/30 hover:bg-quantum/25 text-xs font-mono font-medium transition-colors"
+                        >
+                          <ExternalLink size={12} /> DOI: {pub.doi}
+                        </a>
+                      )}
+                      {hasEprint && (
+                        <a
+                          href={`https://arxiv.org/abs/${pub.eprint}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg glass border border-foreground/12 dark:border-white/10 hover:border-quantum/30 text-xs font-mono text-foreground/70 hover:text-foreground dark:hover:text-white transition-colors"
+                        >
+                          <ExternalLink size={12} /> arXiv:{pub.eprint} [{pub.primaryClass}]
+                        </a>
+                      )}
+                      {!hasDoi && !hasEprint && (
+                        <span className="inline-flex items-center px-3 py-1 rounded-lg bg-foreground/[0.05] dark:bg-white/5 border border-foreground/12 dark:border-white/10 text-xs font-mono text-foreground/55 dark:text-foreground/50">
+                          Forthcoming · Preprint pending
+                        </span>
+                      )}
                     </div>
                   </motion.div>
-                ))}
+                  );
+                })}
               </div>
             </section>
+            )}
 
             {/* ── 4. APPOINTMENTS & WORK EXPERIENCE ──────────────────────── */}
+            {filteredWork.length > 0 && (
             <section id="experience" className="scroll-mt-36">
               <SectionTitle
                 badge="04 // Professional Roles"
@@ -563,13 +720,13 @@ export default function CVPage() {
                 accent="quantum"
               />
               <div className="space-y-6">
-                {cvData.work_experience.map((work) => (
+                {filteredWork.map((work) => (
                   <motion.div
                     key={work.position}
                     initial={{ opacity: 0, y: 15 }}
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true }}
-                    className="glass-card border border-white/8 hover:border-quantum/25 p-6 transition-all"
+                    className="glass-card border border-foreground/10 dark:border-white/8 hover:border-quantum/25 p-6 transition-all"
                   >
                     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-3">
                       <div>
@@ -584,13 +741,13 @@ export default function CVPage() {
                     </div>
 
                     {work.courses && work.courses.length > 0 && (
-                      <div className="mt-4 pt-3 border-t border-white/6">
+                      <div className="mt-4 pt-3 border-t border-foreground/8 dark:border-white/6">
                         <span className="text-xs font-mono text-quantum font-semibold uppercase tracking-wider block mb-2">
                           Teaching Modules Taught:
                         </span>
                         <div className="flex flex-wrap gap-2">
                           {work.courses.map((c) => (
-                            <span key={c} className="px-2.5 py-1 rounded-md text-xs bg-white/4 text-foreground/80 border border-white/6 font-medium">
+                            <span key={c} className="px-2.5 py-1 rounded-md text-xs bg-foreground/[0.04] dark:bg-white/4 text-foreground/80 border border-foreground/10 dark:border-white/6 font-medium">
                               {c}
                             </span>
                           ))}
@@ -599,7 +756,7 @@ export default function CVPage() {
                     )}
 
                     {work.tasks && work.tasks.length > 0 && (
-                      <ul className="mt-4 pt-3 border-t border-white/6 space-y-2 text-xs sm:text-sm text-foreground/70">
+                      <ul className="mt-4 pt-3 border-t border-foreground/8 dark:border-white/6 space-y-2 text-xs sm:text-sm text-foreground/70">
                         {work.tasks.map((task, i) => (
                           <li key={i} className="flex items-start gap-2">
                             <span className="text-quantum mt-1">•</span>
@@ -612,8 +769,10 @@ export default function CVPage() {
                 ))}
               </div>
             </section>
+            )}
 
             {/* ── 5. HONOURS, AWARDS & GRANTS (DEDICATED SECTION) ────────── */}
+            {(filteredAwards.length > 0 || !q) && (
             <section id="awards-grants" className="scroll-mt-36">
               <SectionTitle
                 badge="05 // Funding & Recognitions"
@@ -635,7 +794,7 @@ export default function CVPage() {
                     key={f.id}
                     onClick={() => setAwardFilter(f.id as typeof awardFilter)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${awardFilter === f.id
-                      ? "bg-olive-500/20 text-olive-400 border border-olive-500/40 font-semibold"
+                      ? "bg-olive-500/20 text-olive-700 dark:text-olive-400 border border-olive-500/40 font-semibold"
                       : "bg-foreground/[0.04] dark:bg-white/3 text-foreground/60 hover:text-foreground dark:hover:text-white border border-foreground/10 dark:border-white/5"
                       }`}
                   >
@@ -656,7 +815,7 @@ export default function CVPage() {
                     item.accent === "quantum"
                       ? "text-quantum"
                       : item.accent === "olive"
-                        ? "text-olive-400"
+                        ? "text-olive-600 dark:text-olive-400"
                         : "text-crimson";
                   const iconBg =
                     item.accent === "quantum"
@@ -684,7 +843,7 @@ export default function CVPage() {
                             <p className="text-xs text-foreground/50 font-mono mt-0.5">{item.organization}</p>
                           </div>
                         </div>
-                        <span className="text-[11px] font-mono text-foreground/40 font-semibold px-2 py-0.5 rounded bg-white/4 border border-white/5 whitespace-nowrap">
+                        <span className="text-[11px] font-mono text-foreground/55 dark:text-foreground/40 font-semibold px-2 py-0.5 rounded bg-foreground/[0.04] dark:bg-white/4 border border-foreground/10 dark:border-white/5 whitespace-nowrap">
                           {item.period}
                         </span>
                       </div>
@@ -694,7 +853,7 @@ export default function CVPage() {
                       {item.sponsors && item.sponsors.length > 0 && (
                         <div className="pl-11 pt-1 flex flex-wrap gap-1.5">
                           {item.sponsors.map((s) => (
-                            <span key={s} className="px-2 py-0.5 rounded text-[10px] bg-white/4 text-foreground/60 border border-white/5">
+                            <span key={s} className="px-2 py-0.5 rounded text-[10px] bg-foreground/[0.04] dark:bg-white/4 text-foreground/65 dark:text-foreground/60 border border-foreground/10 dark:border-white/5">
                               {s}
                             </span>
                           ))}
@@ -705,8 +864,10 @@ export default function CVPage() {
                 })}
               </div>
             </section>
+            )}
 
             {/* ── 6. RESEARCH GROUPS & MEMBERSHIPS ───────────────────────── */}
+            {filteredGroups.length > 0 && (
             <section id="groups" className="scroll-mt-36">
               <SectionTitle
                 badge="06 // Community & Collaborations"
@@ -715,15 +876,15 @@ export default function CVPage() {
                 accent="quantum"
               />
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {cvData.groups.map((grp) => (
+                {filteredGroups.map((grp) => (
                   <div
                     key={grp.name}
-                    className="p-4 rounded-xl glass border border-white/8 hover:border-quantum/30 transition-all flex items-start justify-between gap-4"
+                    className="p-4 rounded-xl glass border border-foreground/10 dark:border-white/8 hover:border-quantum/30 transition-all flex items-start justify-between gap-4"
                   >
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
                         <span className="w-2 h-2 rounded-full bg-quantum" />
-                        <h4 className="text-sm font-bold text-foreground dark:text-white">{grp.name}</h4>
+                        <h3 className="text-sm font-bold text-foreground dark:text-white">{grp.name}</h3>
                       </div>
                       <p className="text-xs text-foreground/60 pl-4">{grp.institution}</p>
                     </div>
@@ -734,8 +895,10 @@ export default function CVPage() {
                 ))}
               </div>
             </section>
+            )}
 
             {/* ── 7. CONFERENCES (SEPARATED & SERIES-GROUPED) ─────────────── */}
+            {filteredConferences.length > 0 && (
             <section id="conferences" className="scroll-mt-36">
               <SectionTitle
                 badge="07 // Academic Symposia"
@@ -748,13 +911,15 @@ export default function CVPage() {
               </p>
 
               <div className="space-y-6">
-                {cvData.conferences.map((series) => (
+                {filteredConferences.map((series) => (
                   <SeriesCard key={series.title} title={series.title} editions={series.editions} type="conference" />
                 ))}
               </div>
             </section>
+            )}
 
             {/* ── 8. SEMINARS (SEPARATED & SERIES-GROUPED) ───────────────── */}
+            {filteredSeminars.length > 0 && (
             <section id="seminars" className="scroll-mt-36">
               <SectionTitle
                 badge="08 // Colloquia & Talks"
@@ -767,13 +932,15 @@ export default function CVPage() {
               </p>
 
               <div className="space-y-6">
-                {cvData.seminars.map((series) => (
+                {filteredSeminars.map((series) => (
                   <SeriesCard key={series.title} title={series.title} editions={series.editions} type="seminar" />
                 ))}
               </div>
             </section>
+            )}
 
             {/* ── 9. SCHOOLS AND ADVANCED WORKSHOPS ──────────────────────── */}
+            {filteredSchools.length > 0 && (
             <section id="schools-workshops" className="scroll-mt-36">
               <SectionTitle
                 badge="09 // Advanced Training"
@@ -782,17 +949,17 @@ export default function CVPage() {
                 accent="quantum"
               />
               <div className="space-y-4">
-                {cvData.schools_and_workshops.map((sw) => (
-                  <div key={sw.title} className="glass-card p-5 border border-white/8 space-y-3">
+                {filteredSchools.map((sw) => (
+                  <div key={sw.title} className="glass-card p-5 border border-foreground/10 dark:border-white/8 space-y-3">
                     <div className="flex items-center justify-between">
-                      <h4 className="text-sm sm:text-base font-bold text-foreground dark:text-white">{sw.title}</h4>
+                      <h3 className="text-sm sm:text-base font-bold text-foreground dark:text-white">{sw.title}</h3>
                       <span className="text-xs font-mono text-quantum bg-quantum/10 px-2 py-0.5 rounded border border-quantum/20">
                         {sw.editions.length} edition{sw.editions.length > 1 ? "s" : ""}
                       </span>
                     </div>
-                    <div className="space-y-2 pt-2 border-t border-white/6">
+                    <div className="space-y-2 pt-2 border-t border-foreground/8 dark:border-white/6">
                       {sw.editions.map((ed, idx) => (
-                        <div key={idx} className="flex flex-col sm:flex-row sm:items-center justify-between text-xs gap-1 bg-white/2 p-2.5 rounded-lg">
+                        <div key={idx} className="flex flex-col sm:flex-row sm:items-center justify-between text-xs gap-1 bg-foreground/[0.03] dark:bg-white/2 p-2.5 rounded-lg">
                           <div>
                             <span className="font-semibold text-foreground/90">{ed.edition}</span>
                             {ed.location && <span className="text-foreground/50"> · {ed.location}</span>}
@@ -812,8 +979,10 @@ export default function CVPage() {
                 ))}
               </div>
             </section>
+            )}
 
             {/* ── 10. COMPETITIONS & CERTIFICATION PROGRAMS ──────────────── */}
+            {(filteredCompetitions.length > 0 || filteredCertifications.length > 0) && (
             <section id="competitions" className="scroll-mt-36">
               <SectionTitle
                 badge="10 // Hackathons & Programs"
@@ -824,16 +993,17 @@ export default function CVPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 
                 {/* Competitions */}
+                {filteredCompetitions.length > 0 && (
                 <div className="space-y-4">
-                  <h4 className="text-xs font-mono text-quantum uppercase tracking-widest font-semibold">
+                  <h3 className="text-xs font-mono text-quantum uppercase tracking-widest font-semibold">
                     Competitions & Hackathons
-                  </h4>
-                  {cvData.competitions.map((comp) => (
-                    <div key={comp.title} className="glass-card p-4 border border-white/8 space-y-2">
+                  </h3>
+                  {filteredCompetitions.map((comp) => (
+                    <div key={comp.title} className="glass-card p-4 border border-foreground/10 dark:border-white/8 space-y-2">
                       <div className="font-bold text-sm text-foreground dark:text-white">{comp.title}</div>
                       <div className="space-y-1.5 text-xs text-foreground/70">
                         {comp.editions.map((ed, idx) => (
-                          <div key={idx} className="flex items-center justify-between gap-2 border-b border-white/4 pb-1.5 last:border-0 last:pb-0">
+                          <div key={idx} className="flex items-center justify-between gap-2 border-b border-foreground/8 dark:border-white/4 pb-1.5 last:border-0 last:pb-0">
                             <div>
                               <span>{ed.name ? `${ed.name} · ` : ""}{ed.location}</span>
                               {ed.sponsors && (
@@ -847,20 +1017,22 @@ export default function CVPage() {
                     </div>
                   ))}
                 </div>
+                )}
 
                 {/* Certification Programs */}
+                {filteredCertifications.length > 0 && (
                 <div className="space-y-4">
-                  <h4 className="text-xs font-mono text-olive-400 uppercase tracking-widest font-semibold">
+                  <h3 className="text-xs font-mono text-olive-600 dark:text-olive-400 uppercase tracking-widest font-semibold">
                     Certification Programs
-                  </h4>
-                  {cvData.certification_programs.map((cp) => (
-                    <div key={cp.title} className="glass-card p-4 border border-white/8 space-y-2">
+                  </h3>
+                  {filteredCertifications.map((cp) => (
+                    <div key={cp.title} className="glass-card p-4 border border-foreground/10 dark:border-white/8 space-y-2">
                       <div className="font-bold text-sm text-foreground dark:text-white">{cp.title}</div>
                       <div className="space-y-1.5 text-xs text-foreground/70">
                         {cp.editions.map((ed, idx) => (
-                          <div key={idx} className="flex items-center justify-between gap-2 border-b border-white/4 pb-1.5 last:border-0 last:pb-0">
+                          <div key={idx} className="flex items-center justify-between gap-2 border-b border-foreground/8 dark:border-white/4 pb-1.5 last:border-0 last:pb-0">
                             <div>
-                              <span>{ed.location} · <span className="text-olive-400 font-mono">{ed.duration}</span></span>
+                              <span>{ed.location} · <span className="text-olive-600 dark:text-olive-400 font-mono">{ed.duration}</span></span>
                               {ed.sponsors && (
                                 <p className="text-[10px] text-foreground/40 font-mono">{ed.sponsors.join(", ")}</p>
                               )}
@@ -872,10 +1044,13 @@ export default function CVPage() {
                     </div>
                   ))}
                 </div>
+                )}
               </div>
             </section>
+            )}
 
             {/* ── 11. TECHNICAL SKILLS ───────────────────────────────────── */}
+            {filteredSkills.length > 0 && (
             <section id="skills" className="scroll-mt-36">
               <SectionTitle
                 badge="11 // Competencies"
@@ -884,14 +1059,14 @@ export default function CVPage() {
                 accent="quantum"
               />
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {cvData.skills.map((sk) => (
-                  <div key={sk.category} className="glass-card p-4 border border-white/8 hover:border-quantum/25 transition-all space-y-2">
-                    <h4 className="text-xs font-mono text-quantum font-semibold uppercase tracking-wider">
+                {filteredSkills.map((sk) => (
+                  <div key={sk.category} className="glass-card p-4 border border-foreground/10 dark:border-white/8 hover:border-quantum/25 transition-all space-y-2">
+                    <h3 className="text-xs font-mono text-quantum font-semibold uppercase tracking-wider">
                       {sk.category}
-                    </h4>
+                    </h3>
                     <div className="flex flex-wrap gap-1.5">
                       {sk.skills.map((s) => (
-                        <span key={s} className="px-2.5 py-1 rounded-md text-xs bg-white/4 text-foreground/80 border border-white/5 font-medium">
+                        <span key={s} className="px-2.5 py-1 rounded-md text-xs bg-foreground/[0.04] dark:bg-white/4 text-foreground/80 border border-foreground/10 dark:border-white/5 font-medium">
                           {s}
                         </span>
                       ))}
@@ -900,8 +1075,10 @@ export default function CVPage() {
                 ))}
               </div>
             </section>
+            )}
 
             {/* ── 12. DEVELOPED APPLICATIONS & DATASETS ──────────────────── */}
+            {(filteredAppCategories.length > 0 || filteredDatasets.length > 0) && (
             <section id="apps-datasets" className="scroll-mt-36">
               <SectionTitle
                 badge="12 // Software & Data Assets"
@@ -913,11 +1090,12 @@ export default function CVPage() {
               <div className="space-y-6">
 
                 {/* Apps Header & Categories */}
+                {filteredAppCategories.length > 0 && (
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <h4 className="text-xs font-mono text-quantum uppercase tracking-wider font-semibold">
-                      Software Applications Suite ({cvData.developed_applications.applications.length} Categories)
-                    </h4>
+                    <h3 className="text-xs font-mono text-quantum uppercase tracking-wider font-semibold">
+                      Software Applications Suite ({filteredAppCategories.length} Categories)
+                    </h3>
                     <a
                       href={cvData.developed_applications.applications_link}
                       target="_blank"
@@ -929,15 +1107,15 @@ export default function CVPage() {
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {cvData.developed_applications.applications.map((cat) => (
-                      <div key={cat.category} className="glass-card p-4 border border-white/8 space-y-2.5">
+                    {filteredAppCategories.map((cat) => (
+                      <div key={cat.category} className="glass-card p-4 border border-foreground/10 dark:border-white/8 space-y-2.5">
                         <div className="flex items-center justify-between">
                           <span className="font-bold text-sm text-foreground dark:text-white">{cat.category}</span>
                           <span className="text-[10px] font-mono text-foreground/40">{cat.apps.length} tools</span>
                         </div>
                         <div className="space-y-2 text-xs">
                           {cat.apps.map((app) => (
-                            <div key={app.name} className="p-2 rounded bg-white/2 border border-white/3 space-y-1">
+                            <div key={app.name} className="p-2 rounded bg-foreground/[0.03] dark:bg-white/2 border border-foreground/8 dark:border-white/3 space-y-1">
                               <div className="flex items-center justify-between">
                                 <span className="font-semibold text-foreground/90">{app.name}</span>
                                 {app.link && (
@@ -954,37 +1132,42 @@ export default function CVPage() {
                     ))}
                   </div>
                 </div>
+                )}
 
                 {/* Datasets */}
-                <div className="space-y-4 pt-4 border-t border-white/8">
+                {filteredDatasets.length > 0 && (
+                <div className="space-y-4 pt-4 border-t border-foreground/10 dark:border-white/8">
                   <div className="flex items-center justify-between">
-                    <h4 className="text-xs font-mono text-olive-400 uppercase tracking-wider font-semibold">
+                    <h3 className="text-xs font-mono text-olive-600 dark:text-olive-400 uppercase tracking-wider font-semibold">
                       Curated Scientific Datasets
-                    </h4>
+                    </h3>
                     <a
                       href={cvData.generated_datasets.datasets_link}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-xs font-mono text-olive-400 hover:underline flex items-center gap-1"
+                      className="text-xs font-mono text-olive-600 dark:text-olive-400 hover:underline flex items-center gap-1"
                     >
                       Explore Datasets <ChevronRight size={12} />
                     </a>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    {cvData.generated_datasets.datasets.map((ds) => (
+                    {filteredDatasets.map((ds) => (
                       <div key={ds.name} className="glass-card p-4 border border-olive/20 space-y-1.5">
-                        <h5 className="font-bold text-sm text-foreground dark:text-white">{ds.name}</h5>
+                        <h4 className="font-bold text-sm text-foreground dark:text-white">{ds.name}</h4>
                         <p className="text-xs text-foreground/60 leading-relaxed">{ds.description}</p>
                       </div>
                     ))}
                   </div>
                 </div>
+                )}
               </div>
             </section>
+            )}
 
             {/* ── 13. COURSE-BASED & TECHNICAL PROJECTS ──────────────────── */}
             {/* User requirement: Projects just before Coursework! */}
+            {filteredProjects.length > 0 && (
             <section id="projects" className="scroll-mt-36">
               <SectionTitle
                 badge="13 // Computational & Theoretical Projects"
@@ -997,7 +1180,7 @@ export default function CVPage() {
               </p>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {allProjects.map((proj, idx) => (
+                {filteredProjects.map((proj, idx) => (
                   <motion.div
                     key={proj.title}
                     initial={{ opacity: 0, y: 10 }}
@@ -1007,15 +1190,15 @@ export default function CVPage() {
                     className="glass-card p-5 border border-olive/20 hover:border-olive/40 transition-all space-y-2 group"
                   >
                     <div className="flex items-start gap-3">
-                      <div className="w-8 h-8 rounded-lg bg-olive/10 flex items-center justify-center text-olive-400 flex-shrink-0 mt-0.5 group-hover:bg-olive/20 transition-colors">
+                      <div className="w-8 h-8 rounded-lg bg-olive/10 flex items-center justify-center text-olive-600 dark:text-olive-400 flex-shrink-0 mt-0.5 group-hover:bg-olive/20 transition-colors">
                         <Code2 size={16} />
                       </div>
                       <div className="space-y-1 min-w-0">
-                        <h4 className="text-sm font-bold text-foreground dark:text-white group-hover:text-olive-300 transition-colors leading-snug">
+                        <h3 className="text-sm font-bold text-foreground dark:text-white group-hover:text-olive-600 dark:group-hover:text-olive-300 transition-colors leading-snug">
                           {proj.title}
-                        </h4>
+                        </h3>
                         <p className="text-xs text-foreground/50 font-mono">
-                          <span className="text-olive-400/80 italic">{proj.course}</span> · {proj.semester} {proj.year}
+                          <span className="text-olive-600/85 dark:text-olive-400/80 italic">{proj.course}</span> · {proj.semester} {proj.year}
                         </p>
                       </div>
                     </div>
@@ -1023,9 +1206,11 @@ export default function CVPage() {
                 ))}
               </div>
             </section>
+            )}
 
             {/* ── 14. COMPREHENSIVE COURSEWORK ───────────────────────────── */}
             {/* User requirement: Coursework just before References! */}
+            {filteredCoursework.length > 0 && (
             <section id="coursework" className="scroll-mt-36">
               <SectionTitle
                 badge="14 // Curriculum"
@@ -1038,21 +1223,21 @@ export default function CVPage() {
               </p>
 
               <div className="space-y-8">
-                {allCoursework.map((degree) => (
-                  <div key={degree.degreeTitle} className="glass-card p-6 border border-white/8 space-y-5">
-                    <div className="flex items-center gap-3 border-b border-white/8 pb-4">
+                {filteredCoursework.map((degree) => (
+                  <div key={degree.degreeTitle} className="glass-card p-6 border border-foreground/10 dark:border-white/8 space-y-5">
+                    <div className="flex items-center gap-3 border-b border-foreground/10 dark:border-white/8 pb-4">
                       <div className="w-9 h-9 rounded-xl bg-quantum/15 flex items-center justify-center text-quantum">
                         <GraduationCap size={18} />
                       </div>
                       <div>
-                        <h4 className="text-base font-bold text-foreground dark:text-white">{degree.degreeTitle}</h4>
+                        <h3 className="text-base font-bold text-foreground dark:text-white">{degree.degreeTitle}</h3>
                         <p className="text-xs text-foreground/50 font-mono">{degree.institution} · {degree.location}</p>
                       </div>
                     </div>
 
                     <div className="space-y-3">
                       {degree.categories.map((cat) => (
-                        <div key={cat.category} className="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-4 text-xs border-b border-white/4 pb-3 last:border-0 last:pb-0">
+                        <div key={cat.category} className="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-4 text-xs border-b border-foreground/8 dark:border-white/4 pb-3 last:border-0 last:pb-0">
                           <span className="sm:w-56 font-semibold text-quantum flex items-center gap-1.5 flex-shrink-0 pt-0.5">
                             <Layers size={11} className="text-quantum/60" /> {cat.category}
                           </span>
@@ -1066,8 +1251,10 @@ export default function CVPage() {
                 ))}
               </div>
             </section>
+            )}
 
             {/* ── 15. ACADEMIC REFEREES ──────────────────────────────────── */}
+            {filteredReferees.length > 0 && (
             <section id="referees" className="scroll-mt-36">
               <SectionTitle
                 badge="15 // Academic Contacts"
@@ -1076,14 +1263,14 @@ export default function CVPage() {
                 accent="quantum"
               />
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {cvData.referees.map((ref) => (
+                {filteredReferees.map((ref) => (
                   <div
                     key={ref.name}
-                    className="glass-card p-5 border border-white/8 hover:border-quantum/30 transition-all space-y-2 flex flex-col justify-between"
+                    className="glass-card p-5 border border-foreground/10 dark:border-white/8 hover:border-quantum/30 transition-all space-y-2 flex flex-col justify-between"
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-1">
-                        <h4 className="text-sm font-bold text-foreground dark:text-white">{ref.name}</h4>
+                        <h3 className="text-sm font-bold text-foreground dark:text-white">{ref.name}</h3>
                         <span className="text-[10px] font-mono text-quantum/80 px-2 py-0.5 rounded bg-quantum/10 border border-quantum/20">
                           {ref.relationship}
                         </span>
@@ -1091,7 +1278,7 @@ export default function CVPage() {
                       <p className="text-xs text-foreground/50 font-medium mb-3">{ref.affiliation}</p>
                     </div>
 
-                    <div className="space-y-1.5 pt-3 border-t border-white/6 text-xs font-mono">
+                    <div className="space-y-1.5 pt-3 border-t border-foreground/8 dark:border-white/6 text-xs font-mono">
                       <a
                         href={`mailto:${ref.email}`}
                         className="text-quantum hover:underline flex items-center gap-1 truncate"
@@ -1113,8 +1300,9 @@ export default function CVPage() {
                 ))}
               </div>
             </section>
+            )}
 
-          </main>
+          </div>
         </div>
       </div>
     </div>
@@ -1136,12 +1324,12 @@ function SeriesCard({
   const posterCount = editions.filter((e) => e.presentation_type === "Poster").length;
 
   return (
-    <div className="glass-card border border-white/8 hover:border-quantum/25 transition-all overflow-hidden">
+    <div className="glass-card border border-foreground/10 dark:border-white/8 hover:border-quantum/25 transition-all overflow-hidden">
 
       {/* Series Header Banner */}
       <div
         onClick={() => setExpanded(!expanded)}
-        className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white/2 hover:bg-white/4 transition-colors cursor-pointer select-none"
+        className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-foreground/[0.025] dark:bg-white/2 hover:bg-foreground/[0.045] dark:hover:bg-white/4 transition-colors cursor-pointer select-none"
       >
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-quantum/15 flex items-center justify-center text-quantum flex-shrink-0">
@@ -1149,10 +1337,10 @@ function SeriesCard({
           </div>
           <div>
             <h4 className="text-base font-bold text-foreground dark:text-white">{title}</h4>
-            <div className="flex items-center gap-2 text-xs font-mono text-foreground/45 mt-0.5">
+            <div className="flex items-center gap-2 text-xs font-mono text-foreground/50 mt-0.5">
               <span>{editions.length} edition{editions.length > 1 ? "s" : ""}</span>
               {speakerCount > 0 && (
-                <span className="text-amber-400 font-bold">· {speakerCount} Talk (Speaker)</span>
+                <span className="text-amber-600 dark:text-amber-400 font-bold">· {speakerCount} Talk (Speaker)</span>
               )}
               {posterCount > 0 && (
                 <span className="text-quantum font-bold">· {posterCount} Poster</span>
@@ -1181,7 +1369,7 @@ function SeriesCard({
             exit={{ opacity: 0, height: 0 }}
             className="p-5 pt-0 space-y-3"
           >
-            <div className="border-t border-white/6 pt-4 space-y-3">
+            <div className="border-t border-foreground/8 dark:border-white/6 pt-4 space-y-3">
               {editions.map((ed, idx) => {
                 const role = ed.presentation_type || "Attendee";
                 const isSpeaker = role === "Speaker";
@@ -1191,10 +1379,10 @@ function SeriesCard({
                   <div
                     key={idx}
                     className={`p-3.5 rounded-xl border text-xs transition-all ${isSpeaker
-                      ? "bg-amber-500/5 border-amber-500/25 hover:border-amber-500/40"
+                      ? "bg-amber-500/8 dark:bg-amber-500/5 border-amber-500/30 dark:border-amber-500/25 hover:border-amber-500/45"
                       : isPoster
-                        ? "bg-quantum/5 border-quantum/25 hover:border-quantum/40"
-                        : "bg-white/2 border-white/5 hover:border-white/10"
+                        ? "bg-quantum/8 dark:bg-quantum/5 border-quantum/30 dark:border-quantum/25 hover:border-quantum/45"
+                        : "bg-foreground/[0.03] dark:bg-white/2 border-foreground/10 dark:border-white/5 hover:border-foreground/20 dark:hover:border-white/10"
                       }`}
                   >
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-1.5">
@@ -1202,10 +1390,10 @@ function SeriesCard({
                         <span className="font-bold text-sm text-foreground/95">{ed.edition}</span>
                         <span
                           className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider font-mono ${isSpeaker
-                            ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+                            ? "bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/35"
                             : isPoster
                               ? "bg-quantum/20 text-quantum border border-quantum/30"
-                              : "bg-white/5 text-foreground/60 border border-white/10"
+                              : "bg-foreground/[0.05] dark:bg-white/5 text-foreground/65 dark:text-foreground/60 border border-foreground/12 dark:border-white/10"
                             }`}
                         >
                           {role}
@@ -1218,17 +1406,17 @@ function SeriesCard({
 
                     {ed.location && (
                       <p className="text-foreground/60 text-xs flex items-center gap-1 mb-2">
-                        <MapPin size={11} className="text-foreground/35" /> {ed.location}
+                        <MapPin size={11} className="text-foreground/40 dark:text-foreground/35" /> {ed.location}
                       </p>
                     )}
 
                     {ed.sponsors && ed.sponsors.length > 0 && (
-                      <div className="pt-2 border-t border-white/4 flex items-center gap-1.5 flex-wrap">
-                        <span className="text-[10px] font-mono text-foreground/35">Sponsors:</span>
+                      <div className="pt-2 border-t border-foreground/8 dark:border-white/4 flex items-center gap-1.5 flex-wrap">
+                        <span className="text-[10px] font-mono text-foreground/45 dark:text-foreground/35">Sponsors:</span>
                         {ed.sponsors.map((sp) => (
                           <span
                             key={sp}
-                            className="px-2 py-0.5 rounded text-[10px] bg-white/4 text-foreground/60 border border-white/5"
+                            className="px-2 py-0.5 rounded text-[10px] bg-foreground/[0.04] dark:bg-white/4 text-foreground/65 dark:text-foreground/60 border border-foreground/10 dark:border-white/5"
                           >
                             {sp}
                           </span>

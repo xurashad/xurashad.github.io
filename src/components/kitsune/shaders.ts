@@ -8,7 +8,7 @@ export function applyFurRimShader(
   rimColorHex: string,
   rimStrength = 0.36
 ): THREE.MeshStandardMaterial {
-  mat.customProgramCacheKey = () => `azurite-fur-velvet-${rimColorHex}-${rimStrength.toFixed(2)}`;
+  mat.customProgramCacheKey = () => "azurite-fur-velvet-v1";
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uRimColor = { value: new THREE.Color(rimColorHex) };
     shader.uniforms.uRimOrchid = { value: new THREE.Color("#c084fc") };
@@ -46,7 +46,7 @@ export function applyCrystalIridescenceShader(
   mat: THREE.MeshPhysicalMaterial,
   strength = 0.34
 ): THREE.MeshPhysicalMaterial {
-  mat.customProgramCacheKey = () => `azurite-crystal-irid-${strength.toFixed(2)}`;
+  mat.customProgramCacheKey = () => "azurite-crystal-irid-v1";
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uIridStrength = { value: strength };
     shader.fragmentShader = shader.fragmentShader

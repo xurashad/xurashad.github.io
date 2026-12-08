@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Check,
@@ -53,6 +53,17 @@ export function GiftPromoSection({
   );
   const [claimHint, setClaimHint] = useState<string | null>(null);
 
+  const onClaimedRef = useRef(onClaimed);
+  onClaimedRef.current = onClaimed;
+  const claimedKeyRef = useRef<string | null>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
   const selectedSpec = PLAN_PRICING[tier][interval];
 
   const runClaimLookup = useCallback(
@@ -62,10 +73,11 @@ export function GiftPromoSection({
       try {
         const res = await claimGiftCode(opts);
         if (res.found && res.orderType === "gift_code" && res.code) {
+          claimedKeyRef.current = `${opts.sessionId ?? ""}|${opts.claimToken ?? ""}`;
           setClaimedGift(res);
           setClaimHint(null);
           clearPendingGiftClaim();
-          onClaimed?.(res);
+          onClaimedRef.current?.(res);
           return res;
         }
         return res;
@@ -73,7 +85,7 @@ export function GiftPromoSection({
         setClaiming(false);
       }
     },
-    [claimGiftCode, onClaimed],
+    [claimGiftCode],
   );
 
   // Check for returning Stripe session_id or saved local claimToken
@@ -83,6 +95,22 @@ export function GiftPromoSection({
     const effectiveSessionId = sessionId?.trim() || null;
 
     if (!effectiveSessionId && !token) return;
+
+    const lookupKey = `${effectiveSessionId ?? ""}|${token ?? ""}`;
+    if (claimedKeyRef.current === lookupKey) return;
+
+    // Strip sensitive session_id from address bar once captured
+    if (effectiveSessionId && typeof window !== "undefined") {
+      try {
+        const cleanUrl = new URL(window.location.href);
+        if (cleanUrl.searchParams.has("session_id")) {
+          cleanUrl.searchParams.delete("session_id");
+          window.history.replaceState({}, "", cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+        }
+      } catch {
+        // Ignore history restrictions
+      }
+    }
 
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | null = null;
@@ -104,6 +132,7 @@ export function GiftPromoSection({
       if (cancelled) return;
       if (res?.found) {
         if (res.orderType !== "gift_code") {
+          claimedKeyRef.current = lookupKey;
           clearPendingGiftClaim();
         }
         return;
@@ -161,15 +190,19 @@ export function GiftPromoSection({
 
   const handleCopy = (value: string, kind: "code" | "link") => {
     if (typeof navigator === "undefined" || !navigator.clipboard) return;
-    void navigator.clipboard.writeText(value).then(() => {
-      if (kind === "code") {
-        setCopiedCode(true);
-        setTimeout(() => setCopiedCode(false), 1800);
-      } else {
-        setCopiedLink(true);
-        setTimeout(() => setCopiedLink(false), 1800);
-      }
-    });
+    void navigator.clipboard
+      .writeText(value)
+      .then(() => {
+        if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+        if (kind === "code") {
+          setCopiedCode(true);
+          copyTimerRef.current = setTimeout(() => setCopiedCode(false), 1800);
+        } else {
+          setCopiedLink(true);
+          copyTimerRef.current = setTimeout(() => setCopiedLink(false), 1800);
+        }
+      })
+      .catch(() => undefined);
   };
 
   return (
@@ -328,7 +361,7 @@ export function GiftPromoSection({
               </div>
 
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                <code className="flex-1 px-3.5 py-2.5 rounded-xl bg-black/25 border border-quantum/35 font-mono text-sm tracking-wider text-quantum select-all">
+                <code className="flex-1 px-3.5 py-2.5 rounded-xl bg-foreground/[0.05] dark:bg-black/25 border border-quantum/35 font-mono text-sm tracking-wider text-quantum select-all">
                   {claimedGift.code}
                 </code>
                 <button

@@ -429,7 +429,7 @@ export function FeynmanApp() {
         </div>
 
         {/* ── Toolbar ────────────────────────────────────────────────────────── */}
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5 bg-black/40 border border-white/8 rounded-xl p-2.5 backdrop-blur-xl">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5 bg-background/85 dark:bg-black/40 border border-foreground/10 dark:border-white/8 rounded-xl p-2.5 backdrop-blur-xl">
           {/* Left: Presets & History */}
           <div className="flex items-center gap-2 flex-wrap">
             {/* Presets dropdown */}
@@ -441,7 +441,7 @@ export function FeynmanApp() {
               >
                 <optgroup label="⚡ Standard Model Presets">
                   {PRESETS.map((p) => (
-                    <option key={p.id} value={p.id} className="bg-[#0d0d1a] text-foreground">
+                    <option key={p.id} value={p.id} className="bg-background dark:bg-[#0d0d1a] text-foreground">
                       {p.name}
                     </option>
                   ))}
@@ -454,18 +454,18 @@ export function FeynmanApp() {
             </div>
 
             {/* Undo / Redo */}
-            <div className="flex items-center border border-white/8 rounded-lg overflow-hidden bg-white/[0.02]">
+            <div className="flex items-center border border-foreground/10 dark:border-white/8 rounded-lg overflow-hidden bg-foreground/[0.03] dark:bg-white/[0.02]">
               <button
                 type="button"
                 onClick={handleUndo}
                 disabled={historyIndex <= 0}
-                className="p-1.5 hover:bg-white/10 text-foreground/70 hover:text-foreground disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                className="p-1.5 hover:bg-foreground/10 dark:hover:bg-white/10 text-foreground/70 hover:text-foreground disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                 title="Undo (Ctrl+Z)"
                 aria-label="Undo"
               >
                 <Undo2 size={15} />
               </button>
-              <div className="w-[1px] h-4 bg-white/10" />
+              <div className="w-[1px] h-4 bg-foreground/12 dark:bg-white/10" />
               <button
                 type="button"
                 onClick={handleRedo}

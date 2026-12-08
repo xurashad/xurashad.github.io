@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useEffect, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { Check, RotateCcw } from "lucide-react";
 import {
   FILTER_PRESETS, ADJUSTMENT_META,
@@ -12,55 +12,60 @@ function useFilterThumbnails(
   getBaseCanvas: () => HTMLCanvasElement | null,
   hasImage: boolean
 ) {
-  const thumbsRef = useRef<Map<FilterType, string>>(new Map());
-  const generatedRef = useRef(false);
+  const [thumbs, setThumbs] = useState<Partial<Record<FilterType, string>>>({});
 
   useEffect(() => {
     if (!hasImage) {
-      generatedRef.current = false;
-      thumbsRef.current.clear();
-      return;
+      const clearTimer = setTimeout(() => setThumbs({}), 0);
+      return () => clearTimeout(clearTimer);
     }
-    if (generatedRef.current) return;
 
-    const baseCanvas = getBaseCanvas();
-    if (!baseCanvas) return;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      if (cancelled) return;
+      const baseCanvas = getBaseCanvas();
+      if (!baseCanvas) return;
 
-    generatedRef.current = true;
+      const thumbSize = 64;
+      const aspect = baseCanvas.width / baseCanvas.height;
+      const tw = aspect >= 1 ? thumbSize : Math.round(thumbSize * aspect);
+      const th = aspect >= 1 ? Math.round(thumbSize / aspect) : thumbSize;
+      const next: Partial<Record<FilterType, string>> = {};
 
-    // Create tiny preview
-    const thumbSize = 64;
-    const aspect = baseCanvas.width / baseCanvas.height;
-    const tw = aspect >= 1 ? thumbSize : Math.round(thumbSize * aspect);
-    const th = aspect >= 1 ? Math.round(thumbSize / aspect) : thumbSize;
+      for (const { type } of FILTER_PRESETS) {
+        const tc = document.createElement("canvas");
+        tc.width = tw;
+        tc.height = th;
+        const tctx = tc.getContext("2d")!;
+        tctx.drawImage(baseCanvas, 0, 0, tw, th);
 
-    for (const { type } of FILTER_PRESETS) {
-      const tc = document.createElement("canvas");
-      tc.width = tw;
-      tc.height = th;
-      const tctx = tc.getContext("2d")!;
-      tctx.drawImage(baseCanvas, 0, 0, tw, th);
-
-      // Apply filter for preview via CSS filter shorthand
-      if (type !== "none") {
-        const cssFilter = getFilterCSS(type);
-        if (cssFilter) {
-          const tc2 = document.createElement("canvas");
-          tc2.width = tw;
-          tc2.height = th;
-          const tctx2 = tc2.getContext("2d")!;
-          tctx2.filter = cssFilter;
-          tctx2.drawImage(tc, 0, 0);
-          thumbsRef.current.set(type, tc2.toDataURL("image/jpeg", 0.6));
-          continue;
+        if (type !== "none") {
+          const cssFilter = getFilterCSS(type);
+          if (cssFilter) {
+            const tc2 = document.createElement("canvas");
+            tc2.width = tw;
+            tc2.height = th;
+            const tctx2 = tc2.getContext("2d")!;
+            tctx2.filter = cssFilter;
+            tctx2.drawImage(tc, 0, 0);
+            next[type] = tc2.toDataURL("image/jpeg", 0.6);
+            continue;
+          }
         }
+
+        next[type] = tc.toDataURL("image/jpeg", 0.6);
       }
 
-      thumbsRef.current.set(type, tc.toDataURL("image/jpeg", 0.6));
-    }
+      if (!cancelled) setThumbs(next);
+    }, 0);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [hasImage, getBaseCanvas]);
 
-  return thumbsRef.current;
+  return thumbs;
 }
 
 function getFilterCSS(filter: FilterType): string | null {
@@ -168,7 +173,7 @@ export function FilterPanel({
         <div className="grid grid-cols-3 gap-2">
           {FILTER_PRESETS.map(({ type, label }) => {
             const isActive = currentFilter === type;
-            const thumb = thumbnails.get(type);
+            const thumb = thumbnails[type];
             return (
               <button
                 key={type}

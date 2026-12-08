@@ -12,8 +12,16 @@ import { PromoCodeRedeemCard } from "./PromoCodeRedeemCard";
 
 export function AppAccessGate({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const { user, effectivePlan, loading, entitlements, canStartProTrial, startProTrial } =
-    useAuth();
+  const {
+    user,
+    effectivePlan,
+    loading,
+    isConfigured,
+    entitlementsLoaded,
+    entitlements,
+    canStartProTrial,
+    startProTrial,
+  } = useAuth();
   const [startingTrial, setStartingTrial] = useState(false);
   const [trialError, setTrialError] = useState<string | null>(null);
 
@@ -22,8 +30,23 @@ export function AppAccessGate({ children }: { children: ReactNode }) {
   const requiredPlan = entitlement?.requiredPlan ?? "free";
   const requiresAccount = Boolean(entitlement?.minAccountRequired);
 
-  // All free, public apps render immediately with zero loading flicker or auth friction
-  if (!slug || (requiredPlan === "free" && !requiresAccount)) {
+  if (!slug) {
+    return <>{children}</>;
+  }
+
+  if (isConfigured && !entitlementsLoaded) {
+    return (
+      <div className="min-h-[60vh] flex flex-col items-center justify-center px-4 text-center">
+        <QuantumLoader />
+        <p className="text-xs font-mono text-foreground/45 mt-2">
+          Checking application access…
+        </p>
+      </div>
+    );
+  }
+
+  // All free, public apps render immediately once entitlements are resolved
+  if (requiredPlan === "free" && !requiresAccount) {
     return <>{children}</>;
   }
 
@@ -238,6 +261,7 @@ export function ProFeatureGate({
   children,
   fallback,
 }: ProFeatureGateProps) {
+  const pathname = usePathname();
   const { user, effectivePlan, loading } = useAuth();
 
   if (loading) {
@@ -272,7 +296,11 @@ export function ProFeatureGate({
         )}
       </div>
       <Link
-        href={user ? "/pricing" : "/login"}
+        href={
+          user
+            ? "/pricing"
+            : `/login?next=${encodeURIComponent(pathname || "/apps")}`
+        }
         className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-mono flex-shrink-0 transition-colors ${
           isMaxGate
             ? "bg-nebula-500/20 hover:bg-nebula-500/30 border border-nebula-400/45 text-nebula-200"

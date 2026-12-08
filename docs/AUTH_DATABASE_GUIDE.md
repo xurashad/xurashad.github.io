@@ -233,6 +233,9 @@ supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_...
 # Strongly recommended: Lets the webhook cancel gift subscriptions at period end
 # (so gift buyers are charged once) and read exact subscription period_end dates
 supabase secrets set STRIPE_SECRET_KEY=sk_live_...
+
+# Optional (recommended): Pin exact Stripe Price IDs so amount/currency ambiguity is impossible
+# supabase secrets set STRIPE_PRICE_PRO_MONTHLY=price_... STRIPE_PRICE_PRO_YEARLY=price_... STRIPE_PRICE_MAX_MONTHLY=price_... STRIPE_PRICE_MAX_YEARLY=price_...
 ```
 
 ### Step 4: Configure Stripe Webhook & Payment Link Redirects
@@ -240,6 +243,7 @@ supabase secrets set STRIPE_SECRET_KEY=sk_live_...
    - **Endpoint URL**: `https://<your-project-ref>.supabase.co/functions/v1/stripe-webhook`
    - **Events to listen for**:
      - `checkout.session.completed`
+     - `checkout.session.async_payment_succeeded`
      - `invoice.paid`
      - `customer.subscription.updated`
      - `customer.subscription.deleted`

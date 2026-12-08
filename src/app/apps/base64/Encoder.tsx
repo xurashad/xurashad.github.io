@@ -4,7 +4,7 @@ import { useState, useCallback, useRef, DragEvent, ChangeEvent } from "react";
 import { Preview } from "./Preview";
 import {
   Upload, Copy, Check, Download, FileImage, FileAudio,
-  FileVideo, File, X, ArrowRight,
+  FileVideo, File, X,
 } from "lucide-react";
 
 /* ─── Types ──────────────────────────────────────────────────────────────── */
@@ -54,7 +54,7 @@ function FilterTabs({
   onChange: (v: FileTypeFilter) => void;
 }) {
   return (
-    <div className="flex p-1 gap-1 rounded-xl bg-black/20 border border-white/8">
+    <div className="flex p-1 gap-1 rounded-xl bg-foreground/[0.04] dark:bg-black/20 border border-foreground/10 dark:border-white/8">
       {(Object.keys(FILE_TYPE_CONFIGS) as FileTypeFilter[]).map((key) => {
         const cfg = FILE_TYPE_CONFIGS[key];
         const Icon = cfg.icon;
@@ -66,7 +66,7 @@ function FilterTabs({
             className={`flex items-center gap-1.5 flex-1 justify-center py-1.5 px-2 text-xs font-mono rounded-lg transition-all duration-200 ${
               active
                 ? "bg-quantum/20 text-quantum border border-quantum/30 shadow-[0_0_10px_rgba(0,195,245,0.1)]"
-                : "text-foreground/40 hover:text-foreground/65 hover:bg-white/5"
+                : "text-foreground/55 dark:text-foreground/40 hover:text-foreground hover:bg-foreground/[0.06] dark:hover:bg-white/5"
             }`}
           >
             <Icon size={12} />
@@ -81,7 +81,6 @@ function FilterTabs({
 /* ─── Sub-component: DropZone ────────────────────────────────────────────── */
 function DropZone({
   filter,
-  onFile,
   isDragging,
   onDragOver,
   onDragLeave,
@@ -89,7 +88,7 @@ function DropZone({
   onClick,
 }: {
   filter: FileTypeFilter;
-  onFile: (f: File) => void;
+  onFile?: (f: File) => void;
   isDragging: boolean;
   onDragOver: (e: DragEvent) => void;
   onDragLeave: (e: DragEvent) => void;
@@ -184,7 +183,11 @@ export function Encoder() {
       setError("");
       setFile(selectedFile);
       setIsLoading(true);
-      setPreviewSrc(URL.createObjectURL(selectedFile));
+      const nextUrl = URL.createObjectURL(selectedFile);
+      setPreviewSrc((prev) => {
+        if (prev && prev.startsWith("blob:")) URL.revokeObjectURL(prev);
+        return nextUrl;
+      });
 
       try {
         const b64 = await fileToBase64(selectedFile);
@@ -248,7 +251,7 @@ export function Encoder() {
     a.href = url;
     a.download = `${file?.name ?? "encoded"}.b64.txt`;
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
     setIsDownloaded(true);
     setTimeout(() => setIsDownloaded(false), 2500);
   };
@@ -262,7 +265,7 @@ export function Encoder() {
   return (
     <div className="space-y-6">
       {/* Mode toggle */}
-      <div className="flex p-1 gap-1 rounded-xl bg-black/20 border border-white/8 max-w-xs mx-auto">
+      <div className="flex p-1 gap-1 rounded-xl bg-foreground/[0.04] dark:bg-black/20 border border-foreground/10 dark:border-white/8 max-w-xs mx-auto">
         {(["file", "text"] as const).map((mode) => (
           <button
             key={mode}
@@ -317,7 +320,7 @@ export function Encoder() {
             id="enc-text-input"
             value={inputText}
             onChange={handleTextChange}
-            className="w-full h-44 p-3 font-mono text-sm bg-black/20 border border-white/10 rounded-xl focus:ring-2 focus:ring-quantum/40 focus:border-quantum/40 transition-colors resize-none text-foreground/80 placeholder:text-foreground/25"
+            className="w-full h-44 p-3 font-mono text-sm bg-foreground/[0.04] dark:bg-black/20 border border-foreground/12 dark:border-white/10 rounded-xl focus:ring-2 focus:ring-quantum/40 focus:border-quantum/40 transition-colors resize-none text-foreground/85 placeholder:text-foreground/35"
             placeholder="Type or paste your text here…"
           />
         </div>
@@ -340,7 +343,7 @@ export function Encoder() {
               {file.name} · {formatBytes(file.size)}
             </div>
           </div>
-          <div className="flex justify-center items-center p-3 rounded-xl bg-black/20 min-h-[8rem]">
+          <div className="flex justify-center items-center p-3 rounded-xl bg-foreground/[0.04] dark:bg-black/20 min-h-[8rem]">
             <Preview src={previewSrc} mimeType={file.type} />
           </div>
         </div>
@@ -364,7 +367,7 @@ export function Encoder() {
             id="enc-b64-output"
             readOnly
             value={isLoading ? "Converting…" : base64}
-            className="w-full h-44 p-3 font-mono text-xs bg-black/20 border border-white/10 rounded-xl focus:ring-2 focus:ring-quantum/40 transition-colors resize-none text-foreground/60 placeholder:text-foreground/25"
+            className="w-full h-44 p-3 font-mono text-xs bg-foreground/[0.04] dark:bg-black/20 border border-foreground/12 dark:border-white/10 rounded-xl focus:ring-2 focus:ring-quantum/40 transition-colors resize-none text-foreground/80 dark:text-foreground/60 placeholder:text-foreground/35"
             placeholder="Your Base64 string will appear here…"
           />
 

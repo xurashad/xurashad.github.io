@@ -6,7 +6,7 @@ import "./viewer.css";
 interface Props {
   src: string;
   title: string;
-  description: string;
+  description?: string;
   projectUrl: string;
   projectName: string;
   tags?: string[];
@@ -15,10 +15,8 @@ interface Props {
 export default function ExternalAppViewer({
   src,
   title,
-  description,
   projectUrl,
   projectName,
-  tags = [],
 }: Props) {
   const [bannerDismissed, setBannerDismissed] = useState(false);
 
@@ -52,6 +50,7 @@ export default function ExternalAppViewer({
                 ↗ Original Site
               </a>
               <button
+                type="button"
                 className="ev-btn ev-btn-dismiss"
                 onClick={() => setBannerDismissed(true)}
               >
@@ -66,6 +65,9 @@ export default function ExternalAppViewer({
       <iframe
         src={src}
         title={title}
+        sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads"
+        referrerPolicy="no-referrer"
+        allow="fullscreen"
         allowFullScreen
         className="ev-iframe"
         loading="lazy"

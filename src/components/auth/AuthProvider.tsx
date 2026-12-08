@@ -114,6 +114,7 @@ interface AuthContextValue {
   canStartProTrial: boolean;
   loading: boolean;
   isConfigured: boolean;
+  entitlementsLoaded: boolean;
   isRecoveryMode: boolean;
   entitlements: Record<string, AppEntitlement>;
   signUp: (params: {
@@ -167,6 +168,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profileError, setProfileError] = useState<string | null>(null);
   const [serverNowDelta, setServerNowDelta] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured);
+  const [entitlementsLoaded, setEntitlementsLoaded] = useState<boolean>(
+    !isSupabaseConfigured,
+  );
   const [isRecoveryMode, setIsRecoveryMode] = useState(false);
   const [previewAccentColor, setPreviewAccentColor] = useState<AccentColor | null>(null);
   const [entitlements, setEntitlements] = useState<Record<string, AppEntitlement>>(
@@ -174,11 +178,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const mountedRef = useRef(true);
+  const fetchSeqRef = useRef(0);
+  const profileRef = useRef<UserProfile | null>(null);
+  profileRef.current = profile;
   const lastFocusRefreshRef = useRef<number>(0);
 
   const fetchEntitlements = useCallback(async () => {
     const supabase = getSupabaseBrowserClient();
-    if (!supabase) return;
+    if (!supabase) {
+      if (mountedRef.current) setEntitlementsLoaded(true);
+      return;
+    }
 
     try {
       let queryResult = await supabase
@@ -219,13 +229,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setEntitlements(merged);
     } catch {
       // Keep default free entitlements if table is not reachable yet
+    } finally {
+      if (mountedRef.current) {
+        setEntitlementsLoaded(true);
+      }
     }
   }, []);
 
   const fetchProfileForUser = useCallback(async (targetUser: User | null) => {
+    const seq = ++fetchSeqRef.current;
     const supabase = getSupabaseBrowserClient();
     if (!supabase || !targetUser) {
-      if (mountedRef.current) {
+      if (mountedRef.current && seq === fetchSeqRef.current) {
         setProfile(null);
         setProfileError(null);
       }
@@ -235,7 +250,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const { data: rpcData, error: rpcError } = await supabase.rpc("get_my_profile");
 
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || seq !== fetchSeqRef.current) return;
 
       if (!rpcError) {
         if (rpcData && typeof rpcData === "object" && "id" in rpcData) {
@@ -274,7 +289,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .eq("id", targetUser.id)
         .maybeSingle();
 
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || seq !== fetchSeqRef.current) return;
 
       if (!error) {
         setProfile((data as UserProfile | null) ?? null);
@@ -330,9 +345,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } = supabase.auth.onAuthStateChange((event, session) => {
       if (!mountedRef.current) return;
 
+      if (event === "INITIAL_SESSION") {
+        return;
+      }
+
       if (event === "PASSWORD_RECOVERY") {
         setIsRecoveryMode(true);
       } else if (event === "SIGNED_OUT") {
+        fetchSeqRef.current += 1;
         setIsRecoveryMode(false);
       }
 
@@ -340,9 +360,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(nextUser);
 
       if (nextUser) {
-        void fetchProfileForUser(nextUser);
+        setTimeout(() => {
+          if (mountedRef.current) {
+            void fetchProfileForUser(nextUser);
+          }
+        }, 0);
       } else {
         setProfile(null);
+        setProfileError(null);
       }
 
       if (initialDone) {
@@ -443,7 +468,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       const needsEmailConfirmation = !data.session;
-      if (data.session?.user) {
+      if (data.session?.user && mountedRef.current) {
         setUser(data.session.user);
         await fetchProfileForUser(data.session.user);
       }
@@ -478,7 +503,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { ok: false, error: mapAuthError(error) };
       }
 
-      if (data.user) {
+      if (data.user && mountedRef.current) {
         setUser(data.user);
         await fetchProfileForUser(data.user);
       }
@@ -543,6 +568,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     const supabase = getSupabaseBrowserClient();
     if (!supabase) return;
+    fetchSeqRef.current += 1;
     await supabase.auth.signOut();
     if (mountedRef.current) {
       setUser(null);
@@ -559,6 +585,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { ok: false, error: "Authentication service is not configured yet." };
     }
 
+    fetchSeqRef.current += 1;
     const { error } = await supabase.auth.signOut({ scope: "global" });
     if (error) {
       return { ok: false, error: mapAuthError(error) };
@@ -595,22 +622,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { ok: true };
   }, []);
 
-  const updatePassword = useCallback(async (newPassword: string): Promise<ActionResult> => {
-    const supabase = getSupabaseBrowserClient();
-    if (!supabase) {
-      return { ok: false, error: "Authentication service is not configured yet." };
-    }
+  const updatePassword = useCallback(
+    async (newPassword: string): Promise<ActionResult> => {
+      const supabase = getSupabaseBrowserClient();
+      if (!supabase) {
+        return { ok: false, error: "Authentication service is not configured yet." };
+      }
 
-    const { error } = await supabase.auth.updateUser({ password: newPassword });
-    if (error) {
-      return { ok: false, error: mapAuthError(error) };
-    }
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) {
+        return { ok: false, error: mapAuthError(error) };
+      }
 
-    if (mountedRef.current) {
-      setIsRecoveryMode(false);
-    }
-    return { ok: true };
-  }, []);
+      if (mountedRef.current) {
+        setIsRecoveryMode(false);
+      }
+      if (user) {
+        await fetchProfileForUser(user);
+      }
+      return { ok: true };
+    },
+    [fetchProfileForUser, user],
+  );
 
   const updateProfile = useCallback(
     async (params: UpdateProfileParams): Promise<ActionResult> => {
@@ -686,19 +719,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .from("profiles")
         .update(payload)
         .eq("id", user.id)
-        .select("*")
+        .select(
+          "id, username, display_name, bio, avatar_preset, avatar_emoji, accent_color, title_badge, affiliation, website_url, preferences, favorite_apps, plan, plan_expires_at, plan_source, billing_cycle, cancel_at_period_end, pro_trial_used, pro_trial_started_at, role, created_at, updated_at, last_seen_at",
+        )
         .single();
 
       if (error) {
         const errCode = String((error as { code?: unknown }).code ?? "");
-        const errMsg = String(error.message ?? "").toLowerCase();
-        if (errCode === "42703" || errCode === "PGRST204" || errMsg.includes("column")) {
+        if (errCode === "42703" || errCode === "PGRST204") {
           const corePayload: Record<string, unknown> = {};
           if ("username" in payload) corePayload.username = payload.username;
           if ("display_name" in payload) corePayload.display_name = payload.display_name;
           if ("bio" in payload) corePayload.bio = payload.bio;
           if (Object.keys(corePayload).length > 0) {
-            await supabase.from("profiles").update(corePayload).eq("id", user.id);
+            const { error: fallbackErr } = await supabase
+              .from("profiles")
+              .update(corePayload)
+              .eq("id", user.id);
+            if (fallbackErr) {
+              return { ok: false, error: mapAuthError(fallbackErr) };
+            }
             await fetchProfileForUser(user);
           }
           return {
@@ -725,11 +765,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const toggleFavoriteApp = useCallback(
     async (slug: string): Promise<ActionResult> => {
-      if (!user || !profile) {
+      const currentProfile = profileRef.current;
+      if (!user || !currentProfile) {
         return { ok: false, error: "Sign in to pin favourite apps." };
       }
 
-      const current = Array.isArray(profile.favorite_apps) ? profile.favorite_apps : [];
+      const current = Array.isArray(currentProfile.favorite_apps)
+        ? currentProfile.favorite_apps
+        : [];
       const exists = current.includes(slug);
       const nextFavorites = exists
         ? current.filter((item) => item !== slug)
@@ -745,7 +788,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       return res;
     },
-    [user, profile, updateProfile],
+    [user, updateProfile],
   );
 
   const updateEmail = useCallback(async (newEmail: string): Promise<ActionResult> => {
@@ -801,10 +844,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       // Step 3: Clear local session & state
+      fetchSeqRef.current += 1;
       await supabase.auth.signOut().catch(() => undefined);
       if (mountedRef.current) {
         setUser(null);
         setProfile(null);
+        setProfileError(null);
+        setPreviewAccentColor(null);
         setIsRecoveryMode(false);
       }
 
@@ -1176,6 +1222,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       canStartProTrial,
       loading,
       isConfigured: isSupabaseConfigured,
+      entitlementsLoaded,
       isRecoveryMode,
       entitlements,
       signUp,
@@ -1214,6 +1261,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isOnProTrial,
       canStartProTrial,
       loading,
+      entitlementsLoaded,
       isRecoveryMode,
       entitlements,
       signUp,

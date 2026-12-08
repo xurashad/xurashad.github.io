@@ -67,7 +67,7 @@ export function FontGeneratorApp() {
             onChange={(e) => setInput(e.target.value)}
             placeholder="Type or paste your text here…"
             rows={3}
-            className="w-full p-4 pr-10 text-base rounded-2xl glass border border-white/10 bg-transparent text-foreground/80 placeholder:text-foreground/25 focus:outline-none focus:border-quantum/40 focus:ring-2 focus:ring-quantum/15 transition-all resize-none leading-relaxed"
+            className="w-full p-4 pr-10 text-base rounded-2xl glass border border-foreground/12 dark:border-white/10 bg-transparent text-foreground/85 placeholder:text-foreground/35 focus:outline-none focus:border-quantum/40 focus:ring-2 focus:ring-quantum/15 transition-all resize-none leading-relaxed"
             aria-label="Input text to convert"
           />
           {input && (
@@ -89,7 +89,7 @@ export function FontGeneratorApp() {
               <button
                 key={ex}
                 onClick={() => setInput(ex)}
-                className="text-xs px-2 py-1 rounded-lg border border-white/8 bg-white/4 text-foreground/40 hover:text-foreground/70 hover:border-quantum/30 hover:bg-quantum/8 transition-all"
+                className="text-xs px-2 py-1 rounded-lg border border-foreground/10 dark:border-white/8 bg-foreground/[0.04] dark:bg-white/4 text-foreground/55 dark:text-foreground/40 hover:text-foreground/85 hover:border-quantum/30 hover:bg-quantum/8 transition-all"
               >
                 {ex.length > 20 ? ex.slice(0, 18) + "…" : ex}
               </button>
@@ -112,7 +112,7 @@ export function FontGeneratorApp() {
               className={`text-xs px-3 py-1.5 rounded-full border transition-all ${
                 activeCategory === cat
                   ? "bg-quantum/20 text-quantum border-quantum/40 font-semibold"
-                  : "border-white/8 bg-white/4 text-foreground/45 hover:border-quantum/25 hover:text-foreground/70"
+                  : "border-foreground/10 dark:border-white/8 bg-foreground/[0.04] dark:bg-white/4 text-foreground/55 dark:text-foreground/45 hover:border-quantum/25 hover:text-foreground/85"
               }`}
             >
               {cat}
@@ -130,7 +130,7 @@ export function FontGeneratorApp() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search styles…"
-              className="pl-8 pr-3 py-1.5 text-xs rounded-xl glass border border-white/8 bg-transparent text-foreground/70 placeholder:text-foreground/25 focus:outline-none focus:border-quantum/40 transition-all w-36"
+              className="pl-8 pr-3 py-1.5 text-xs rounded-xl glass border border-foreground/10 dark:border-white/8 bg-transparent text-foreground/80 placeholder:text-foreground/35 focus:outline-none focus:border-quantum/40 transition-all w-36"
             />
           </div>
 
@@ -141,7 +141,7 @@ export function FontGeneratorApp() {
             className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl border transition-all disabled:opacity-30 disabled:cursor-not-allowed ${
               copiedAll
                 ? "border-olive/30 bg-olive/10 text-olive-400"
-                : "border-white/10 bg-white/5 text-foreground/55 hover:border-quantum/30 hover:bg-quantum/10 hover:text-quantum"
+                : "border-foreground/12 dark:border-white/10 bg-foreground/[0.05] dark:bg-white/5 text-foreground/65 dark:text-foreground/55 hover:border-quantum/30 hover:bg-quantum/10 hover:text-quantum"
             }`}
           >
             {copiedAll ? <Check size={12} /> : <Copy size={12} />}
@@ -149,7 +149,7 @@ export function FontGeneratorApp() {
           </button>
 
           {/* Grid / List toggle */}
-          <div className="flex items-center gap-1 glass rounded-xl p-1 border border-white/8">
+          <div className="flex items-center gap-1 glass rounded-xl p-1 border border-foreground/10 dark:border-white/8">
             {(["grid", "list"] as const).map((v) => (
               <button
                 key={v}

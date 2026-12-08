@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Paintbrush, Eraser, Plus, X, Check, Trash2 } from "lucide-react";
+import { Paintbrush, Eraser, Plus, Check, Trash2 } from "lucide-react";
 import type { TextOverlay } from "./types";
 
 // ── Draw Panel ───────────────────────────────────────────────────────────────
@@ -231,8 +231,8 @@ export function TextPanel({
             onChange={(e) => setNewText(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && addOverlay()}
             placeholder="Enter text..."
-            className="flex-1 bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-foreground/80
-              placeholder:text-foreground/25 focus:outline-none focus:border-quantum/40 transition-all"
+            className="flex-1 bg-foreground/[0.04] dark:bg-black/30 border border-foreground/12 dark:border-white/10 rounded-lg px-3 py-2 text-sm text-foreground/85
+              placeholder:text-foreground/35 focus:outline-none focus:border-quantum/40 transition-all"
           />
           <button
             onClick={addOverlay}
@@ -249,14 +249,14 @@ export function TextPanel({
       {textOverlays.map((overlay) => (
         <div
           key={overlay.id}
-          className="p-3 rounded-xl border border-white/8 bg-white/2 space-y-3"
+          className="p-3 rounded-xl border border-foreground/10 dark:border-white/8 bg-foreground/[0.03] dark:bg-white/2 space-y-3"
         >
           <div className="flex items-center justify-between">
             <input
               type="text"
               value={overlay.text}
               onChange={(e) => onUpdate(overlay.id, { text: e.target.value })}
-              className="flex-1 bg-transparent border-b border-white/10 text-sm text-foreground/70 focus:outline-none
+              className="flex-1 bg-transparent border-b border-foreground/12 dark:border-white/10 text-sm text-foreground/80 focus:outline-none
                 focus:border-quantum/40 pb-0.5 transition-all"
             />
             <button
@@ -271,8 +271,8 @@ export function TextPanel({
           <select
             value={overlay.fontFamily}
             onChange={(e) => onUpdate(overlay.id, { fontFamily: e.target.value })}
-            className="w-full bg-black/30 border border-white/10 rounded-lg px-2 py-1.5 text-[11px]
-              text-foreground/60 focus:outline-none focus:border-quantum/40 transition-all"
+            className="w-full bg-background dark:bg-black/30 border border-foreground/12 dark:border-white/10 rounded-lg px-2 py-1.5 text-[11px]
+              text-foreground/75 dark:text-foreground/60 focus:outline-none focus:border-quantum/40 transition-all"
           >
             {FONT_OPTIONS.map((f) => (
               <option key={f} value={f}>{f}</option>
@@ -283,8 +283,8 @@ export function TextPanel({
           <div className="flex gap-2 items-end">
             <div className="flex-1">
               <div className="flex justify-between mb-0.5">
-                <label className="text-[9px] text-foreground/25">Size</label>
-                <span className="text-[9px] font-mono text-foreground/20">{overlay.fontSize}px</span>
+                <label className="text-[9px] text-foreground/40">Size</label>
+                <span className="text-[9px] font-mono text-foreground/35">{overlay.fontSize}px</span>
               </div>
               <input
                 type="range"
@@ -292,7 +292,7 @@ export function TextPanel({
                 max={Math.round(Math.min(canvasWidth, canvasHeight) * 0.3)}
                 value={overlay.fontSize}
                 onChange={(e) => onUpdate(overlay.id, { fontSize: parseInt(e.target.value) })}
-                className="w-full h-1 bg-white/8 rounded-full appearance-none cursor-pointer
+                className="w-full h-1 bg-foreground/15 dark:bg-white/8 rounded-full appearance-none cursor-pointer
                   [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3
                   [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-quantum [&::-webkit-slider-thumb]:cursor-pointer"
               />
@@ -301,30 +301,30 @@ export function TextPanel({
               type="color"
               value={overlay.color}
               onChange={(e) => onUpdate(overlay.id, { color: e.target.value })}
-              className="w-8 h-8 rounded-lg cursor-pointer border border-white/10"
+              className="w-8 h-8 rounded-lg cursor-pointer border border-foreground/12 dark:border-white/10"
             />
           </div>
 
           {/* Position */}
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="text-[9px] text-foreground/25">X Position</label>
+              <label className="text-[9px] text-foreground/40">X Position</label>
               <input
                 type="number"
                 value={Math.round(overlay.x)}
                 onChange={(e) => onUpdate(overlay.id, { x: parseInt(e.target.value) || 0 })}
-                className="w-full bg-black/30 border border-white/10 rounded-lg px-2 py-1 text-[11px]
-                  text-foreground/60 font-mono focus:outline-none focus:border-quantum/40"
+                className="w-full bg-foreground/[0.04] dark:bg-black/30 border border-foreground/12 dark:border-white/10 rounded-lg px-2 py-1 text-[11px]
+                  text-foreground/75 dark:text-foreground/60 font-mono focus:outline-none focus:border-quantum/40"
               />
             </div>
             <div>
-              <label className="text-[9px] text-foreground/25">Y Position</label>
+              <label className="text-[9px] text-foreground/40">Y Position</label>
               <input
                 type="number"
                 value={Math.round(overlay.y)}
                 onChange={(e) => onUpdate(overlay.id, { y: parseInt(e.target.value) || 0 })}
-                className="w-full bg-black/30 border border-white/10 rounded-lg px-2 py-1 text-[11px]
-                  text-foreground/60 font-mono focus:outline-none focus:border-quantum/40"
+                className="w-full bg-foreground/[0.04] dark:bg-black/30 border border-foreground/12 dark:border-white/10 rounded-lg px-2 py-1 text-[11px]
+                  text-foreground/75 dark:text-foreground/60 font-mono focus:outline-none focus:border-quantum/40"
               />
             </div>
           </div>
@@ -336,7 +336,7 @@ export function TextPanel({
               className={`flex-1 py-1.5 text-xs rounded-lg border font-bold transition-all ${
                 overlay.bold
                   ? "bg-quantum/15 border-quantum/30 text-quantum"
-                  : "border-white/8 text-foreground/30"
+                  : "border-foreground/10 dark:border-white/8 text-foreground/45 dark:text-foreground/30"
               }`}
             >
               B

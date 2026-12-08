@@ -76,7 +76,8 @@ async function verifyStripeSignature(
 function resolvePlanFromPaymentLinkOrAmount(
   paymentLinkId: string | null | undefined,
   amountPence: number | null | undefined,
-  intervalHint?: string | null,
+  currency?: string | null,
+  priceId?: string | null,
 ): ResolvedPlanInfo | null {
   const plinkProMonthly = Deno.env.get("STRIPE_PLINK_PRO_MONTHLY") ?? "";
   const plinkProAnnual = Deno.env.get("STRIPE_PLINK_PRO_ANNUAL") ?? "";
@@ -98,24 +99,40 @@ function resolvePlanFromPaymentLinkOrAmount(
     }
   }
 
-  if (amountPence === 1000) {
-    return { targetPlan: "pro", billingCycle: "monthly", durationDays: 30 };
-  }
-  if (amountPence === 2000) {
-    return { targetPlan: "max", billingCycle: "monthly", durationDays: 30 };
-  }
-  if (amountPence === 6000) {
-    return { targetPlan: "pro", billingCycle: "annual", durationDays: 365 };
-  }
-  if (amountPence === 12000) {
-    return { targetPlan: "max", billingCycle: "annual", durationDays: 365 };
+  const priceProMonthly = Deno.env.get("STRIPE_PRICE_PRO_MONTHLY") ?? "";
+  const priceProAnnual = Deno.env.get("STRIPE_PRICE_PRO_ANNUAL") ?? "";
+  const priceMaxMonthly = Deno.env.get("STRIPE_PRICE_MAX_MONTHLY") ?? "";
+  const priceMaxAnnual = Deno.env.get("STRIPE_PRICE_MAX_ANNUAL") ?? "";
+
+  if (priceId) {
+    if (priceProMonthly && priceId === priceProMonthly) {
+      return { targetPlan: "pro", billingCycle: "monthly", durationDays: 30 };
+    }
+    if (priceProAnnual && priceId === priceProAnnual) {
+      return { targetPlan: "pro", billingCycle: "annual", durationDays: 365 };
+    }
+    if (priceMaxMonthly && priceId === priceMaxMonthly) {
+      return { targetPlan: "max", billingCycle: "monthly", durationDays: 30 };
+    }
+    if (priceMaxAnnual && priceId === priceMaxAnnual) {
+      return { targetPlan: "max", billingCycle: "annual", durationDays: 365 };
+    }
   }
 
-  if (intervalHint === "year") {
-    return { targetPlan: "pro", billingCycle: "annual", durationDays: 365 };
-  }
-  if (intervalHint === "month") {
-    return { targetPlan: "pro", billingCycle: "monthly", durationDays: 30 };
+  const normalizedCurrency = (currency ?? "gbp").toLowerCase();
+  if (normalizedCurrency === "gbp") {
+    if (amountPence === 1000) {
+      return { targetPlan: "pro", billingCycle: "monthly", durationDays: 30 };
+    }
+    if (amountPence === 2000) {
+      return { targetPlan: "max", billingCycle: "monthly", durationDays: 30 };
+    }
+    if (amountPence === 6000) {
+      return { targetPlan: "pro", billingCycle: "annual", durationDays: 365 };
+    }
+    if (amountPence === 12000) {
+      return { targetPlan: "max", billingCycle: "annual", durationDays: 365 };
+    }
   }
 
   return null;
@@ -197,24 +214,24 @@ async function markGiftSubscriptionCancelAtPeriodEnd(
   subscriptionId: string,
   stripeSecretKey: string,
 ): Promise<void> {
-  try {
-    const body = new URLSearchParams({
-      cancel_at_period_end: "true",
-      "metadata[observatory_order_type]": "gift_code",
-    });
-    await fetch(
-      `https://api.stripe.com/v1/subscriptions/${encodeURIComponent(subscriptionId)}`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${stripeSecretKey}`,
-          "Content-Type": "application/x-www-form-urlencoded",
-        },
-        body: body.toString(),
+  const body = new URLSearchParams({
+    cancel_at_period_end: "true",
+    "metadata[observatory_order_type]": "gift_code",
+  });
+  const res = await fetch(
+    `https://api.stripe.com/v1/subscriptions/${encodeURIComponent(subscriptionId)}`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${stripeSecretKey}`,
+        "Content-Type": "application/x-www-form-urlencoded",
       },
-    );
-  } catch (err) {
-    console.warn("[stripe-webhook] Failed to cancel gift subscription auto-renew:", err);
+      body: body.toString(),
+    },
+  );
+  if (!res.ok) {
+    const errText = await res.text().catch(() => "");
+    throw new Error(`Failed to cancel gift subscription auto-renew (${res.status}): ${errText}`);
   }
 }
 
@@ -225,22 +242,32 @@ function isoFromUnixSeconds(value: unknown): string | null {
   return new Date(value * 1000).toISOString();
 }
 
+function extractPeriodEndFromSubscription(sub: Record<string, unknown>): string | null {
+  const items = sub.items as { data?: Array<Record<string, unknown>> } | undefined;
+  const firstItem = items?.data?.[0];
+  return (
+    isoFromUnixSeconds(sub.current_period_end) ??
+    isoFromUnixSeconds(firstItem?.current_period_end)
+  );
+}
+
 function extractPlanFromSubscriptionObject(
   sub: Record<string, unknown>,
 ): ResolvedPlanInfo | null {
   const items = sub.items as { data?: Array<Record<string, unknown>> } | undefined;
   const firstItem = items?.data?.[0];
   const price = (firstItem?.price ?? firstItem?.plan) as
-    | { unit_amount?: number; amount?: number; recurring?: { interval?: string }; interval?: string }
+    | { id?: string; unit_amount?: number; amount?: number; currency?: string }
     | undefined;
+  const priceId = typeof price?.id === "string" ? price.id : null;
   const unitAmount =
     typeof price?.unit_amount === "number"
       ? price.unit_amount
       : typeof price?.amount === "number"
         ? price.amount
         : null;
-  const interval = price?.recurring?.interval ?? price?.interval ?? null;
-  return resolvePlanFromPaymentLinkOrAmount(null, unitAmount, interval);
+  const currency = typeof price?.currency === "string" ? price.currency : typeof sub.currency === "string" ? sub.currency : "gbp";
+  return resolvePlanFromPaymentLinkOrAmount(null, unitAmount, currency, priceId);
 }
 
 Deno.serve(async (req: Request) => {
@@ -300,10 +327,14 @@ Deno.serve(async (req: Request) => {
   const obj = event.data?.object ?? {};
 
   try {
-    if (eventType === "checkout.session.completed") {
-      if (obj.payment_status === "unpaid") {
+    if (
+      eventType === "checkout.session.completed" ||
+      eventType === "checkout.session.async_payment_succeeded"
+    ) {
+      const paymentStatus = typeof obj.payment_status === "string" ? obj.payment_status : "";
+      if (paymentStatus !== "paid" && paymentStatus !== "no_payment_required") {
         return new Response(
-          JSON.stringify({ ok: true, skipped: "payment_unpaid" }),
+          JSON.stringify({ ok: true, skipped: `payment_${paymentStatus || "unpaid"}` }),
           { status: 200, headers: { "Content-Type": "application/json" } },
         );
       }
@@ -342,16 +373,18 @@ Deno.serve(async (req: Request) => {
       const resolvedPlan = resolvePlanFromPaymentLinkOrAmount(
         paymentLinkId,
         amountSubtotal,
+        currency,
       );
       if (!resolvedPlan) {
-        console.warn("[stripe-webhook] Could not map checkout session plan", {
+        console.error("[stripe-webhook] Could not map checkout session plan", {
           sessionId,
           paymentLinkId,
           amountSubtotal,
+          currency,
         });
         return new Response(
-          JSON.stringify({ ok: true, skipped: "unrecognized_plan" }),
-          { status: 200, headers: { "Content-Type": "application/json" } },
+          JSON.stringify({ error: "Unrecognized checkout plan" }),
+          { status: 500, headers: { "Content-Type": "application/json" } },
         );
       }
 
@@ -370,7 +403,7 @@ Deno.serve(async (req: Request) => {
             stripeSecretKey,
           );
           if (subObj) {
-            periodEndIso = isoFromUnixSeconds(subObj.current_period_end);
+            periodEndIso = extractPeriodEndFromSubscription(subObj);
           }
         }
       }
@@ -401,7 +434,7 @@ Deno.serve(async (req: Request) => {
 
       if (error) {
         console.error("[stripe-webhook] fulfill_stripe_checkout failed:", error);
-        return new Response(JSON.stringify({ error: error.message }), {
+        return new Response(JSON.stringify({ error: "Webhook processing failed" }), {
           status: 500,
           headers: { "Content-Type": "application/json" },
         });
@@ -415,8 +448,20 @@ Deno.serve(async (req: Request) => {
 
     if (eventType === "invoice.paid") {
       const parent = obj.parent as
-        | { subscription_details?: { subscription?: string } }
+        | {
+            subscription_details?: {
+              subscription?: string;
+              metadata?: Record<string, unknown>;
+            };
+          }
         | undefined;
+      if (parent?.subscription_details?.metadata?.observatory_order_type === "gift_code") {
+        return new Response(
+          JSON.stringify({ ok: true, skipped: "gift_subscription" }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+
       const subscriptionId =
         typeof obj.subscription === "string"
           ? obj.subscription
@@ -424,26 +469,43 @@ Deno.serve(async (req: Request) => {
             ? parent.subscription_details.subscription
             : null;
       const customerId = typeof obj.customer === "string" ? obj.customer : null;
+      const currency = typeof obj.currency === "string" ? obj.currency : "gbp";
       const lines = obj.lines as
         | {
             data?: Array<{
               period?: { end?: number };
-              price?: { unit_amount?: number; recurring?: { interval?: string } };
+              price?: { id?: string; unit_amount?: number };
+              pricing?: {
+                unit_amount_decimal?: string;
+                price_details?: { price?: string };
+              };
             }>;
           }
         | undefined;
       const firstLine = lines?.data?.[0];
       const periodEndIso = isoFromUnixSeconds(firstLine?.period?.end);
+      const priceId =
+        typeof firstLine?.price?.id === "string"
+          ? firstLine.price.id
+          : typeof firstLine?.pricing?.price_details?.price === "string"
+            ? firstLine.pricing.price_details.price
+            : null;
+      const decimalUnit = firstLine?.pricing?.unit_amount_decimal
+        ? Number(firstLine.pricing.unit_amount_decimal)
+        : NaN;
       const unitAmount =
         typeof firstLine?.price?.unit_amount === "number"
           ? firstLine.price.unit_amount
-          : typeof obj.amount_paid === "number"
-            ? obj.amount_paid
-            : null;
+          : Number.isFinite(decimalUnit)
+            ? Math.round(decimalUnit)
+            : typeof obj.amount_paid === "number"
+              ? obj.amount_paid
+              : null;
       const resolvedPlan = resolvePlanFromPaymentLinkOrAmount(
         null,
         unitAmount,
-        firstLine?.price?.recurring?.interval ?? null,
+        currency,
+        priceId,
       );
 
       if (subscriptionId) {
@@ -458,6 +520,10 @@ Deno.serve(async (req: Request) => {
         });
         if (error) {
           console.error("[stripe-webhook] invoice.paid sync failed:", error);
+          return new Response(
+            JSON.stringify({ error: "Subscription sync failed" }),
+            { status: 500, headers: { "Content-Type": "application/json" } },
+          );
         }
       }
     }
@@ -466,6 +532,14 @@ Deno.serve(async (req: Request) => {
       eventType === "customer.subscription.updated" ||
       eventType === "customer.subscription.deleted"
     ) {
+      const metadata = obj.metadata as Record<string, unknown> | undefined;
+      if (metadata?.observatory_order_type === "gift_code") {
+        return new Response(
+          JSON.stringify({ ok: true, skipped: "gift_subscription" }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+
       const subscriptionId = typeof obj.id === "string" ? obj.id : null;
       const customerId = typeof obj.customer === "string" ? obj.customer : null;
       const status =
@@ -475,7 +549,7 @@ Deno.serve(async (req: Request) => {
             ? obj.status
             : "active";
       const cancelAtPeriodEnd = Boolean(obj.cancel_at_period_end);
-      const periodEndIso = isoFromUnixSeconds(obj.current_period_end);
+      const periodEndIso = extractPeriodEndFromSubscription(obj);
       const resolvedPlan = extractPlanFromSubscriptionObject(obj);
 
       if (subscriptionId) {
@@ -490,6 +564,10 @@ Deno.serve(async (req: Request) => {
         });
         if (error) {
           console.error("[stripe-webhook] subscription sync failed:", error);
+          return new Response(
+            JSON.stringify({ error: "Subscription sync failed" }),
+            { status: 500, headers: { "Content-Type": "application/json" } },
+          );
         }
       }
     }

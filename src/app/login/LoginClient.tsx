@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
@@ -55,6 +55,24 @@ export function LoginClient() {
   const [forgotMode, setForgotMode] = useState(false);
   const [resetEmail, setResetEmail] = useState("");
   const [resetSent, setResetSent] = useState<string | null>(null);
+
+  useEffect(() => {
+    const queryErr = searchParams.get("error_description") || searchParams.get("error");
+    let hashErr = "";
+    if (typeof window !== "undefined" && window.location.hash) {
+      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+      hashErr = hashParams.get("error_description") || hashParams.get("error") || "";
+    }
+    const rawErr = queryErr || hashErr;
+    if (rawErr) {
+      const raf = requestAnimationFrame(() => {
+        setError(
+          `${rawErr.replace(/\+/g, " ")} — If you opened this link in another browser or device, please request a fresh link below.`,
+        );
+      });
+      return () => cancelAnimationFrame(raf);
+    }
+  }, [searchParams]);
 
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
@@ -113,7 +131,7 @@ export function LoginClient() {
     setResetSent(null);
     setSubmitting(true);
     try {
-      const res = await requestPasswordReset(resetEmail || email);
+      const res = await requestPasswordReset(resetEmail);
       if (!res.ok) {
         setError(res.error ?? "Failed to send recovery email.");
         return;
@@ -243,7 +261,7 @@ export function LoginClient() {
                       type="email"
                       autoComplete="email"
                       required
-                      value={resetEmail || email}
+                      value={resetEmail}
                       onChange={(e) => setResetEmail(e.target.value)}
                       placeholder="you@example.com"
                       className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-base sm:text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:border-quantum/60 transition-colors"

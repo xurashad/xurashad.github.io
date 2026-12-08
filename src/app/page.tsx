@@ -75,10 +75,10 @@ const STATS = [
 /* ─── Quick Links ─────────────────────────────────────────────────────────── */
 const QUICK_LINKS = [
   { href: "/apps", icon: Atom, label: "Apps", color: "text-quantum", bg: "bg-quantum/10", variant: "quantum" as const, desc: "Software & tools", subBadges: [] as string[] },
-  { href: "/resources", icon: Database, label: "Resources", color: "text-nebula-300", bg: "bg-nebula/10", variant: "nebula" as const, desc: "Datasets & documents", subBadges: ["Datasets", "Documents"] },
-  { href: "/personal", icon: Sparkles, label: "Personal", color: "text-lunar-300", bg: "bg-aurora/10", variant: "lunar" as const, desc: "Essays & AI art", subBadges: ["Blog", "Art"] },
-  { href: "/cv", icon: User, label: "CV", color: "text-solar-300", bg: "bg-solar-400/12", variant: "solar" as const, desc: "Orbital career path", subBadges: [] as string[] },
-  { href: "/contact", icon: Mail, label: "Contact", color: "text-fluor-cyan", bg: "bg-nebula/10", variant: "stellar" as const, desc: "Quantum entanglement", subBadges: [] as string[] },
+  { href: "/resources", icon: Database, label: "Resources", color: "text-nebula-600 dark:text-nebula-300", bg: "bg-nebula/10", variant: "nebula" as const, desc: "Datasets & documents", subBadges: ["Datasets", "Documents"] },
+  { href: "/personal", icon: Sparkles, label: "Personal", color: "text-indigo-600 dark:text-lunar-300", bg: "bg-aurora/10", variant: "lunar" as const, desc: "Essays & AI art", subBadges: ["Blog", "Art"] },
+  { href: "/cv", icon: User, label: "CV", color: "text-amber-600 dark:text-solar-300", bg: "bg-solar-400/12", variant: "solar" as const, desc: "Orbital career path", subBadges: [] as string[] },
+  { href: "/contact", icon: Mail, label: "Contact", color: "text-quantum dark:text-fluor-cyan", bg: "bg-nebula/10", variant: "stellar" as const, desc: "Quantum entanglement", subBadges: [] as string[] },
 ];
 
 /* ─── Equations ───────────────────────────────────────────────────────────── */
@@ -119,7 +119,7 @@ const EQUATIONS: PhysicsEquation[] = [
     label: "Lax Connection",
     domain: "Classical Integrability",
     eq: "∂₊L₋ − ∂₋L₊ + [L₊, L₋] = 0",
-    color: "text-nebula-300",
+    color: "text-nebula-600 dark:text-nebula-300",
     insight: "Zero-curvature condition in light-cone coordinates whose monodromy matrix generates an infinite tower of conserved charges.",
     wavePrimary: [
       "M0,30 C60,12 120,48 200,30 C280,12 340,48 400,30",
@@ -176,7 +176,7 @@ const EQUATIONS: PhysicsEquation[] = [
     label: "Polyakov Action",
     domain: "String Theory",
     eq: "S = −T/2 ∫ d²σ √−h hᵃᵇ ∂ₐXᵘ ∂ᵦXᵤ",
-    color: "text-olive-400",
+    color: "text-olive-600 dark:text-olive-400",
     insight: "Describes a 1D string sweeping out a 2D worldsheet in target spacetime with Weyl and diffeomorphism invariance.",
     wavePrimary: [
       "M0,30 C80,6 160,54 240,30 C300,12 350,42 400,30",
@@ -222,7 +222,7 @@ const FEATURED_LAB_APPS = [
     href: "/apps/feynman-diagram",
     image: "/images/apps_backgrounds/feynman-diagram.jfif",
     icon: GitFork,
-    accent: "text-nebula-300 border-nebula/25 hover:border-nebula/45",
+    accent: "text-nebula-600 dark:text-nebula-300 border-nebula/25 hover:border-nebula/45",
   },
   {
     title: "Fractal Explorer",
@@ -300,7 +300,7 @@ function QuantumStateCard({
       </div>
 
       {/* Live 3D projected manifold canvas modulated by selected equation */}
-      <div className="relative h-36 mb-5 overflow-hidden rounded-xl bg-black/20 dark:bg-black/35 border border-foreground/10 dark:border-white/10 celestial-z-1">
+      <div className="relative h-36 mb-5 overflow-hidden rounded-xl bg-foreground/[0.04] dark:bg-black/35 border border-foreground/10 dark:border-white/10 celestial-z-1">
         <QuantumFluxManifold3D equationId={activeEq.id as QuantumEquationId} />
         <div className="pointer-events-none absolute bottom-2 right-2.5 text-[9px] font-mono uppercase tracking-widest text-foreground/40">
           3D Projection · Move pointer to tilt
@@ -449,11 +449,10 @@ function HomeViewSwitcher({
         role="tab"
         aria-selected={view === "observatory"}
         onClick={() => onChange("observatory")}
-        className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-mono transition-all cursor-pointer ${
-          view === "observatory"
+        className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-mono transition-all cursor-pointer ${view === "observatory"
             ? "bg-gradient-to-r from-quantum/90 via-indigo-500/90 to-fluor-violet/90 text-white shadow-[0_0_16px_rgba(124,58,237,0.45)]"
             : "text-foreground/70 dark:text-white/70 hover:text-foreground dark:hover:text-white"
-        }`}
+          }`}
       >
         <Orbit size={13} />
         <span>3D Observatory</span>
@@ -463,11 +462,10 @@ function HomeViewSwitcher({
         role="tab"
         aria-selected={view === "classic"}
         onClick={() => onChange("classic")}
-        className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-mono transition-all cursor-pointer ${
-          view === "classic"
+        className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-mono transition-all cursor-pointer ${view === "classic"
             ? "bg-gradient-to-r from-quantum/90 via-indigo-500/90 to-fluor-violet/90 text-white shadow-[0_0_16px_rgba(124,58,237,0.45)]"
             : "text-foreground/70 dark:text-white/70 hover:text-foreground dark:hover:text-white"
-        }`}
+          }`}
       >
         <LayoutGrid size={13} />
         <span>Classic View</span>
@@ -625,131 +623,131 @@ export default function HomePage() {
             <HomeViewSwitcher view={homeView} onChange={setHomeView} />
           </div>
 
-      {/* ═══════════════════════════════════════════════════════════════════
+          {/* ═══════════════════════════════════════════════════════════════════
           HERO SECTION
       ═══════════════════════════════════════════════════════════════════ */}
-      <section className="relative min-h-screen flex items-center celestial-bg overflow-hidden">
+          <section className="relative min-h-screen flex items-center celestial-bg overflow-hidden">
 
-        {/* Unified Single-Canvas Celestial Hero Field (stars, constellations, flux ribbons) */}
-        <motion.div
-          className="absolute inset-0"
-          style={{ y: heroY, opacity: heroOp }}
-        >
-          <CelestialHeroField />
-        </motion.div>
+            {/* Unified Single-Canvas Celestial Hero Field (stars, constellations, flux ribbons) */}
+            <motion.div
+              className="absolute inset-0"
+              style={{ y: heroY, opacity: heroOp }}
+            >
+              <CelestialHeroField />
+            </motion.div>
 
-        {/* Zero-blur ambient hero spotlight */}
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            background:
-              "radial-gradient(ellipse 56% 52% at 50% 48%, rgba(56,189,248,0.06) 0%, rgba(99,102,241,0.05) 36%, rgba(147,51,234,0.03) 58%, transparent 75%)",
-          }}
-        />
+            {/* Zero-blur ambient hero spotlight */}
+            <div
+              className="absolute inset-0 pointer-events-none"
+              style={{
+                background:
+                  "radial-gradient(ellipse 56% 52% at 50% 48%, rgba(56,189,248,0.06) 0%, rgba(99,102,241,0.05) 36%, rgba(147,51,234,0.03) 58%, transparent 75%)",
+              }}
+            />
 
-        {/* Floating cosmic elements */}
-        <FloatingCosmicElements />
+            {/* Floating cosmic elements */}
+            <FloatingCosmicElements />
 
-        {/* Content */}
-        <div className="section-container relative z-10 py-20 w-full">
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-12 items-center min-h-[80vh]">
+            {/* Content */}
+            <div className="section-container relative z-10 py-20 w-full">
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-12 items-center min-h-[80vh]">
 
-            {/* Left copy */}
-            <div>
-              {/* Badge */}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6 }}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass border border-nebula/20 text-xs font-mono text-quantum/80 mb-6"
-              >
-                <Sparkles size={12} className="text-nebula-300" />
-                Physics × Math × Code
-                <span className="w-2 h-2 rounded-full bg-nebula-400 animate-pulse" />
-              </motion.div>
-
-              {/* Name — English + Arabic */}
-              <motion.div
-                initial={{ opacity: 0, y: 30 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.7, delay: 0.1, ease: [0.34, 1.56, 0.64, 1] }}
-                className="mb-4"
-              >
-                <h1 className="font-serif font-bold leading-tight text-center">
-                  <span className="block text-5xl sm:text-6xl lg:text-7xl gradient-text-fluor drop-shadow-[0_0_24px_rgba(56,189,248,0.18)]">
-                    Rashad Hamidi
-                  </span>
-                  <span
-                    className="block text-4xl sm:text-5xl lg:text-6xl gradient-text-fluor overflow-visible pb-6 drop-shadow-[0_0_20px_rgba(192,132,252,0.16)]"
-                    style={{
-                      fontFamily: '"DecoTypeThuluth", serif',
-                      lineHeight: 1.6,
-                      textAlign: "center",
-                      direction: "rtl",
-                    }}
+                {/* Left copy */}
+                <div>
+                  {/* Badge */}
+                  <motion.div
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.6 }}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass border border-nebula/20 text-xs font-mono text-quantum/80 mb-6"
                   >
-                    رشاد حميدي
-                  </span>
-                </h1>
-              </motion.div>
+                    <Sparkles size={12} className="text-nebula-600 dark:text-nebula-300" />
+                    Physics × Math × Code
+                    <span className="w-2 h-2 rounded-full bg-nebula-400 animate-pulse" />
+                  </motion.div>
 
-              {/* Typed subtitle */}
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.6, delay: 0.3 }}
-                className="text-xl sm:text-2xl mb-5 h-8 font-light"
-              >
-                <TypedTitle />
-              </motion.div>
-
-              {/* Description */}
-              <motion.p
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.4 }}
-                className="text-base text-foreground/55 leading-relaxed mb-3 max-w-2xl"
-              >
-                I&apos;m a Theoretical Physicist. My work focuses on integrable models, string
-                theory and quantum field theories. My hobbies are in the realms of programming
-                and AI. My portfolio lives at the confluence of
-                fundamental <span className="text-quantum font-medium">science</span>,
-                tomorrow&apos;s <span className="text-nebula-300 font-medium">technologies</span>,
-                and human <span className="text-aurora-400 font-medium">thought</span>.
-                Welcome; feel free to explore and connect.
-              </motion.p>
-
-              <motion.p
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.5, delay: 0.5 }}
-                className="text-xs text-foreground/35 font-mono mb-8 tracking-wide"
-              >
-                &gt; PhD Researcher · Theoretical Physics · Durham University · UK
-              </motion.p>
-
-              {/* CTAs */}
-              <motion.div
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.55 }}
-                className="flex flex-wrap gap-3"
-              >
-                <Link href="/apps">
-                  <motion.button
-                    whileHover={{ scale: 1.05, boxShadow: "0 0 30px rgba(147,51,234,0.3), 0 0 50px rgba(0,195,245,0.2)" }}
-                    whileTap={{ scale: 0.97 }}
-                    className="flex items-center gap-2 px-6 py-3 rounded-xl text-white font-semibold text-sm"
-                    style={{
-                      background: "linear-gradient(135deg, #0ea5e9 0%, #6366f1 50%, #9333ea 100%)",
-                    }}
+                  {/* Name — English + Arabic */}
+                  <motion.div
+                    initial={{ opacity: 0, y: 30 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.7, delay: 0.1, ease: [0.34, 1.56, 0.64, 1] }}
+                    className="mb-4"
                   >
-                    <Atom size={15} />
-                    Explore My Work
-                    <ArrowRight size={13} />
-                  </motion.button>
-                </Link>
-                {/*<Link href="/palestine">
+                    <h1 className="font-serif font-bold leading-tight text-center">
+                      <span className="block text-5xl sm:text-6xl lg:text-7xl gradient-text-fluor drop-shadow-[0_0_24px_rgba(56,189,248,0.18)]">
+                        Rashad Hamidi
+                      </span>
+                      <span
+                        className="block text-4xl sm:text-5xl lg:text-6xl gradient-text-fluor overflow-visible pb-6 drop-shadow-[0_0_20px_rgba(192,132,252,0.16)]"
+                        style={{
+                          fontFamily: '"DecoTypeThuluth", serif',
+                          lineHeight: 1.6,
+                          textAlign: "center",
+                          direction: "rtl",
+                        }}
+                      >
+                        رشاد حميدي
+                      </span>
+                    </h1>
+                  </motion.div>
+
+                  {/* Typed subtitle */}
+                  <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.6, delay: 0.3 }}
+                    className="text-xl sm:text-2xl mb-5 h-8 font-light"
+                  >
+                    <TypedTitle />
+                  </motion.div>
+
+                  {/* Description */}
+                  <motion.p
+                    initial={{ opacity: 0, y: 16 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.6, delay: 0.4 }}
+                    className="text-base text-foreground/55 leading-relaxed mb-3 max-w-2xl"
+                  >
+                    I&apos;m a Theoretical Physicist. My work focuses on integrable models, string
+                    theory and quantum field theories. My hobbies are in the realms of programming
+                    and AI. My portfolio lives at the confluence of
+                    fundamental <span className="text-quantum font-medium">science</span>,
+                    tomorrow&apos;s <span className="text-nebula-600 dark:text-nebula-300 font-medium">technologies</span>,
+                    and human <span className="text-indigo-600 dark:text-aurora-400 font-medium">thought</span>.
+                    Welcome; feel free to explore and connect.
+                  </motion.p>
+
+                  <motion.p
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.5, delay: 0.5 }}
+                    className="text-xs text-foreground/35 font-mono mb-8 tracking-wide"
+                  >
+                    &gt; PhD Researcher · Theoretical Physics · Durham University · UK
+                  </motion.p>
+
+                  {/* CTAs */}
+                  <motion.div
+                    initial={{ opacity: 0, y: 16 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.6, delay: 0.55 }}
+                    className="flex flex-wrap gap-3"
+                  >
+                    <Link href="/apps">
+                      <motion.button
+                        whileHover={{ scale: 1.05, boxShadow: "0 0 30px rgba(147,51,234,0.3), 0 0 50px rgba(0,195,245,0.2)" }}
+                        whileTap={{ scale: 0.97 }}
+                        className="flex items-center gap-2 px-6 py-3 rounded-xl text-white font-semibold text-sm"
+                        style={{
+                          background: "linear-gradient(135deg, #0ea5e9 0%, #6366f1 50%, #9333ea 100%)",
+                        }}
+                      >
+                        <Atom size={15} />
+                        Explore My Work
+                        <ArrowRight size={13} />
+                      </motion.button>
+                    </Link>
+                    {/*<Link href="/palestine">
                   <motion.button
                     whileHover={{ scale: 1.05, boxShadow: "0 0 25px rgba(107,143,39,0.3)" }}
                     whileTap={{ scale: 0.97 }}
@@ -758,499 +756,489 @@ export default function HomePage() {
                     🌿 Palestine
                   </motion.button>
                 </Link>*/}
-                <Link href="/cv">
-                  <motion.button
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.97 }}
-                    className="flex items-center gap-2 px-6 py-3 rounded-xl glass border border-nebula/15 hover:border-nebula/40 text-foreground/65 hover:text-foreground font-semibold text-sm transition-all duration-300 cursor-pointer"
+                    <Link href="/cv">
+                      <motion.button
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.97 }}
+                        className="flex items-center gap-2 px-6 py-3 rounded-xl glass border border-nebula/15 hover:border-nebula/40 text-foreground/65 hover:text-foreground font-semibold text-sm transition-all duration-300 cursor-pointer"
+                      >
+                        <User size={13} />
+                        View CV
+                      </motion.button>
+                    </Link>
+                    <motion.button
+                      type="button"
+                      whileHover={{ scale: 1.05, boxShadow: "0 0 24px rgba(0,229,255,0.28)" }}
+                      whileTap={{ scale: 0.97 }}
+                      onClick={switchToObservatory}
+                      className="flex items-center gap-2 px-5 py-3 rounded-xl glass border border-quantum/35 hover:border-fluor-cyan/70 text-quantum font-semibold text-sm transition-all duration-300 cursor-pointer"
+                    >
+                      <Orbit size={15} />
+                      3D Cosmos View
+                    </motion.button>
+                  </motion.div>
+
+                  {/* Clickable Mini Equations — jump straight to 3D Manifold */}
+                  <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ delay: 0.8, duration: 0.5 }}
+                    className="flex flex-wrap gap-2 mt-8"
                   >
-                    <User size={13} />
-                    View CV
-                  </motion.button>
-                </Link>
-                <motion.button
-                  type="button"
-                  whileHover={{ scale: 1.05, boxShadow: "0 0 24px rgba(0,229,255,0.28)" }}
-                  whileTap={{ scale: 0.97 }}
-                  onClick={switchToObservatory}
-                  className="flex items-center gap-2 px-5 py-3 rounded-xl glass border border-quantum/35 hover:border-fluor-cyan/70 text-quantum font-semibold text-sm transition-all duration-300 cursor-pointer"
+                    {EQUATIONS.map((eq) => (
+                      <motion.button
+                        key={eq.label}
+                        type="button"
+                        onClick={() => handleHeroEqClick(eq.id as QuantumEquationId)}
+                        className={`text-xs font-mono px-2.5 py-1 rounded-md glass border border-nebula/15 cursor-pointer ${eq.color}`}
+                        title={`Inspect ${eq.label} in 3D Quantum Manifold`}
+                        whileHover={{
+                          scale: 1.04,
+                          borderColor: "rgba(0,229,255,0.45)",
+                          boxShadow: "0 0 14px rgba(147,51,234,0.22)",
+                        }}
+                        whileTap={{ scale: 0.97 }}
+                      >
+                        {eq.eq}
+                      </motion.button>
+                    ))}
+                  </motion.div>
+                </div>
+
+                {/* Right / Below: Single Responsive Interactive 3D Celestial Orrery */}
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.88 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.85, delay: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                  className="mt-10 xl:mt-0 flex justify-center items-center"
                 >
-                  <Orbit size={15} />
-                  3D Cosmos View
-                </motion.button>
-              </motion.div>
-
-              {/* Clickable Mini Equations — jump straight to 3D Manifold */}
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.8, duration: 0.5 }}
-                className="flex flex-wrap gap-2 mt-8"
-              >
-                {EQUATIONS.map((eq) => (
-                  <motion.button
-                    key={eq.label}
-                    type="button"
-                    onClick={() => handleHeroEqClick(eq.id as QuantumEquationId)}
-                    className={`text-xs font-mono px-2.5 py-1 rounded-md glass border border-nebula/15 cursor-pointer ${eq.color}`}
-                    title={`Inspect ${eq.label} in 3D Quantum Manifold`}
-                    whileHover={{
-                      scale: 1.04,
-                      borderColor: "rgba(0,229,255,0.45)",
-                      boxShadow: "0 0 14px rgba(147,51,234,0.22)",
-                    }}
-                    whileTap={{ scale: 0.97 }}
-                  >
-                    {eq.eq}
-                  </motion.button>
-                ))}
-              </motion.div>
-
-              {/* Compact 3D Orrery for Mobile & Tablet (< xl) */}
-              <motion.div
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.8, delay: 0.5 }}
-                className="xl:hidden mt-10 flex justify-center"
-              >
-                <CelestialOrreryLoader compact onOpenObservatory={switchToObservatory} />
-              </motion.div>
+                  <CelestialOrreryLoader onOpenObservatory={switchToObservatory} />
+                </motion.div>
+              </div>
             </div>
 
-            {/* Right: Interactive 3D Celestial Orrery (Desktop) */}
+            {/* Scroll cue */}
             <motion.div
-              initial={{ opacity: 0, scale: 0.82 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.9, delay: 0.35, ease: [0.22, 1, 0.36, 1] }}
-              className="hidden xl:flex justify-center items-center"
+              className="absolute bottom-6 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 text-foreground/25"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1, y: [0, 6, 0] }}
+              transition={{ delay: 2, duration: 2, repeat: Infinity }}
             >
-              <CelestialOrreryLoader onOpenObservatory={switchToObservatory} />
+              <span className="text-[10px] font-mono tracking-widest">SCROLL</span>
+              <ChevronDown size={14} />
             </motion.div>
-          </div>
-        </div>
+          </section>
 
-        {/* Scroll cue */}
-        <motion.div
-          className="absolute bottom-6 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 text-foreground/25"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1, y: [0, 6, 0] }}
-          transition={{ delay: 2, duration: 2, repeat: Infinity }}
-        >
-          <span className="text-[10px] font-mono tracking-widest">SCROLL</span>
-          <ChevronDown size={14} />
-        </motion.div>
-      </section>
-
-      {/* ═══════════════════════════════════════════════════════════════════
+          {/* ═══════════════════════════════════════════════════════════════════
           STATS STRIP
       ═══════════════════════════════════════════════════════════════════ */}
-      <section className="py-14 relative overflow-hidden">
-        <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-sky-400/35 to-transparent pointer-events-none" />
-        <div className="absolute bottom-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-nebula-400/35 to-transparent pointer-events-none" />
-        <div className="absolute inset-0 aurora-gradient opacity-65 pointer-events-none" />
-        <div className="section-container relative z-10">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
-            {STATS.map((s, i) => {
-              const Icon = s.icon;
-              return (
-                <CelestialCard3D
-                  key={s.label}
-                  variant="stellar"
-                  depth="subtle"
-                  fluxBorder
-                  delay={i * 0.08}
-                  className="p-5 sm:p-6 text-center group"
-                >
-                  <div className="flex justify-center mb-2 celestial-z-1">
-                    <motion.div
-                      whileHover={{ scale: 1.2, rotate: 15 }}
-                      transition={{ type: "spring", stiffness: 300, damping: 15 }}
+          <section className="py-14 relative overflow-hidden">
+            <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-sky-400/35 to-transparent pointer-events-none" />
+            <div className="absolute bottom-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-nebula-400/35 to-transparent pointer-events-none" />
+            <div className="absolute inset-0 aurora-gradient opacity-65 pointer-events-none" />
+            <div className="section-container relative z-10">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
+                {STATS.map((s, i) => {
+                  const Icon = s.icon;
+                  return (
+                    <CelestialCard3D
+                      key={s.label}
+                      variant="stellar"
+                      depth="subtle"
+                      fluxBorder
+                      delay={i * 0.08}
+                      className="p-5 sm:p-6 text-center group"
                     >
-                      <Icon size={16} className="text-foreground/40 group-hover:text-fluor-cyan transition-colors duration-300" />
-                    </motion.div>
-                  </div>
-                  <div className="text-4xl font-serif font-bold gradient-text-fluor mb-1 celestial-z-2">
-                    {s.value}
-                  </div>
-                  <div className="text-xs text-foreground/45 uppercase tracking-widest">{s.label}</div>
-                </CelestialCard3D>
-              );
-            })}
-          </div>
-        </div>
-      </section>
+                      <div className="flex justify-center mb-2 celestial-z-1">
+                        <motion.div
+                          whileHover={{ scale: 1.2, rotate: 15 }}
+                          transition={{ type: "spring", stiffness: 300, damping: 15 }}
+                        >
+                          <Icon size={16} className="text-foreground/40 group-hover:text-fluor-cyan transition-colors duration-300" />
+                        </motion.div>
+                      </div>
+                      <div className="text-4xl font-serif font-bold gradient-text-fluor mb-1 celestial-z-2">
+                        {s.value}
+                      </div>
+                      <div className="text-xs text-foreground/45 uppercase tracking-widest">{s.label}</div>
+                    </CelestialCard3D>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
 
-      {/* ═══════════════════════════════════════════════════════════════════
+          {/* ═══════════════════════════════════════════════════════════════════
           QUICK LINKS GRID
       ═══════════════════════════════════════════════════════════════════ */}
-      <section className="py-20 celestial-bg relative">
-        <div className="section-container relative z-10">
-          {/* Section header */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="mb-12 flex flex-wrap items-end justify-between gap-4"
-          >
-            <div>
-              <div className="text-xs font-mono text-nebula-300/50 tracking-widest uppercase mb-2">
-                {"// Navigate the field"}
-              </div>
-              <h2 className="text-3xl sm:text-4xl font-serif font-bold">
-                Explore the <span className="gradient-text-celestial">Portfolio</span>
-              </h2>
-            </div>
-            <button
-              type="button"
-              onClick={switchToObservatory}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass border border-quantum/35 hover:border-fluor-cyan text-xs font-mono text-quantum hover:shadow-[0_0_20px_rgba(0,229,255,0.22)] transition-all cursor-pointer"
-            >
-              <Orbit size={13} />
-              <span>Explore in 3D</span>
-            </button>
-          </motion.div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-            {QUICK_LINKS.map(({ href, icon: Icon, label, color, bg, variant, desc, subBadges }, i) => (
-              <CelestialCard3D
-                key={href}
-                variant={variant}
-                depth="medium"
-                fluxBorder
-                cornerSigils
-                delay={i * 0.06}
-                wrapperClassName="h-full"
-                className="h-full"
+          <section className="py-20 celestial-bg relative">
+            <div className="section-container relative z-10">
+              {/* Section header */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                className="mb-12 flex flex-wrap items-end justify-between gap-4"
               >
-                <Link href={href} className="block h-full p-6 flex flex-col cursor-pointer group">
-                  <div className={`w-10 h-10 rounded-xl ${bg} border border-white/10 group-hover:border-current flex items-center justify-center mb-4 transition-all duration-300 group-hover:scale-110 celestial-z-2`}>
-                    <Icon size={20} className={color} />
+                <div>
+                  <div className="text-xs font-mono text-nebula-600/75 dark:text-nebula-300/50 tracking-widest uppercase mb-2">
+                    {"// Navigate the field"}
                   </div>
-                  <h3 className="font-semibold text-sm mb-1 celestial-z-1">{label}</h3>
-                  <p className="text-xs text-foreground/50 leading-relaxed">{desc}</p>
-                  {subBadges.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 mt-3 celestial-z-1">
-                      {subBadges.map((sub) => (
-                        <span
-                          key={sub}
-                          className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-foreground/[0.04] dark:bg-white/5 border border-foreground/10 dark:border-white/10 text-foreground/55"
-                        >
-                          {sub}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                  <div className="mt-auto pt-4 flex items-center gap-1 text-xs text-foreground/35 group-hover:text-fluor-cyan transition-colors duration-200">
-                    <span>Open</span>
-                    <ArrowRight size={10} className="group-hover:translate-x-1 transition-transform duration-200" />
-                  </div>
-                </Link>
-              </CelestialCard3D>
-            ))}
-          </div>
-        </div>
-      </section>
+                  <h2 className="text-3xl sm:text-4xl font-serif font-bold">
+                    Explore the <span className="gradient-text-celestial">Portfolio</span>
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={switchToObservatory}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass border border-quantum/35 hover:border-fluor-cyan text-xs font-mono text-quantum hover:shadow-[0_0_20px_rgba(0,229,255,0.22)] transition-all cursor-pointer"
+                >
+                  <Orbit size={13} />
+                  <span>Explore in 3D</span>
+                </button>
+              </motion.div>
 
-      {/* ═══════════════════════════════════════════════════════════════════
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+                {QUICK_LINKS.map(({ href, icon: Icon, label, color, bg, variant, desc, subBadges }, i) => (
+                  <CelestialCard3D
+                    key={href}
+                    variant={variant}
+                    depth="medium"
+                    fluxBorder
+                    cornerSigils
+                    delay={i * 0.06}
+                    wrapperClassName="h-full"
+                    className="h-full"
+                  >
+                    <Link href={href} className="block h-full p-6 flex flex-col cursor-pointer group">
+                      <div className={`w-10 h-10 rounded-xl ${bg} border border-foreground/10 dark:border-white/10 group-hover:border-current flex items-center justify-center mb-4 transition-all duration-300 group-hover:scale-110 celestial-z-2`}>
+                        <Icon size={20} className={color} />
+                      </div>
+                      <h3 className="font-semibold text-sm mb-1 celestial-z-1">{label}</h3>
+                      <p className="text-xs text-foreground/50 leading-relaxed">{desc}</p>
+                      {subBadges.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 mt-3 celestial-z-1">
+                          {subBadges.map((sub) => (
+                            <span
+                              key={sub}
+                              className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-foreground/[0.04] dark:bg-white/5 border border-foreground/10 dark:border-white/10 text-foreground/55"
+                            >
+                              {sub}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      <div className="mt-auto pt-4 flex items-center gap-1 text-xs text-foreground/35 group-hover:text-fluor-cyan transition-colors duration-200">
+                        <span>Open</span>
+                        <ArrowRight size={10} className="group-hover:translate-x-1 transition-transform duration-200" />
+                      </div>
+                    </Link>
+                  </CelestialCard3D>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {/* ═══════════════════════════════════════════════════════════════════
           ABOUT + QUANTUM CARD
       ═══════════════════════════════════════════════════════════════════ */}
-      <section className="py-24 relative overflow-hidden">
-        {/* Lightweight zero-blur radial accents */}
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            background:
-              "radial-gradient(circle 280px at 88% 18%, rgba(147,51,234,0.08), transparent 72%), radial-gradient(circle 240px at 12% 84%, rgba(56,189,248,0.07), transparent 72%)",
-          }}
-        />
+          <section className="py-24 relative overflow-hidden">
+            {/* Lightweight zero-blur radial accents */}
+            <div
+              className="absolute inset-0 pointer-events-none"
+              style={{
+                background:
+                  "radial-gradient(circle 280px at 88% 18%, rgba(147,51,234,0.08), transparent 72%), radial-gradient(circle 240px at 12% 84%, rgba(56,189,248,0.07), transparent 72%)",
+              }}
+            />
 
-        <FloatingCosmicElements />
+            <FloatingCosmicElements />
 
-          <div className="section-container relative z-10">
-          <div className="mb-12">
-            <WaveDivider variant="celestial" />
-          </div>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-
-            {/* Left: About text */}
-            <motion.div
-              initial={{ opacity: 0, x: -30 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.7, ease: [0.34, 1.56, 0.64, 1] }}
-            >
-              <div className="text-xs font-mono text-nebula-300/50 tracking-widest uppercase mb-3">
-                {"// About Me"}
+            <div className="section-container relative z-10">
+              <div className="mb-12">
+                <WaveDivider variant="celestial" />
               </div>
-              <h2 className="text-3xl sm:text-4xl font-serif font-bold mb-6 leading-tight">
-                Theoretical Physics{" "}
-                <span className="gradient-text-celestial">Researcher.</span>
-              </h2>
-              <div className="space-y-4 text-foreground/55 leading-relaxed text-sm sm:text-base">
-                <p>
-                  I am a PhD candidate in{" "}
-                  <span className="text-quantum font-medium">theoretical physics</span>{" "}
-                  at Durham University.
-                  My research focuses on integrable field theories, and spans quantum field theories
-                  and string theory.
-                </p>
-                {/*<p>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+
+                {/* Left: About text */}
+                <motion.div
+                  initial={{ opacity: 0, x: -30 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.7, ease: [0.34, 1.56, 0.64, 1] }}
+                >
+                  <div className="text-xs font-mono text-nebula-600/75 dark:text-nebula-300/50 tracking-widest uppercase mb-3">
+                    {"// About Me"}
+                  </div>
+                  <h2 className="text-3xl sm:text-4xl font-serif font-bold mb-6 leading-tight">
+                    Theoretical Physics{" "}
+                    <span className="gradient-text-celestial">Researcher.</span>
+                  </h2>
+                  <div className="space-y-4 text-foreground/55 leading-relaxed text-sm sm:text-base">
+                    <p>
+                      I am a PhD candidate in{" "}
+                      <span className="text-quantum font-medium">theoretical physics</span>{" "}
+                      at Durham University.
+                      My research focuses on integrable field theories, and spans quantum field theories
+                      and string theory.
+                    </p>
+                    {/*<p>
                   Beyond physics, I carry the identity of a{" "}
                   <span className="text-olive-400 font-medium">Palestinian</span> — a people
                   whose intellectual tradition, cultural resilience, and enduring presence
                   mirrors the most fundamental laws of nature: conserved, invariant, and
                   impossible to erase.
                 </p>*/}
-                <p>
-                  This portfolio is my lab notebook, my archive, and my act of memory.
-                </p>
-              </div>
-              <div className="mt-8 flex gap-4">
-                <Link href="/cv">
-                  <motion.button
-                    whileHover={{ scale: 1.04, x: 4 }}
-                    whileTap={{ scale: 0.97 }}
-                    className="flex items-center gap-2 text-sm font-semibold text-nebula-300 hover:text-nebula-200 transition-colors"
-                  >
-                    View full CV <ArrowRight size={14} />
-                  </motion.button>
-                </Link>
-                <Link href="/contact">
-                  <motion.button
-                    whileHover={{ scale: 1.04, x: 4 }}
-                    whileTap={{ scale: 0.97 }}
-                    className="flex items-center gap-2 text-sm font-semibold text-foreground/40 hover:text-foreground/70 transition-colors"
-                  >
-                    Say hello <Mail size={13} />
-                  </motion.button>
-                </Link>
-              </div>
-            </motion.div>
+                    <p>
+                      This portfolio is my lab notebook, my archive, and my act of memory.
+                    </p>
+                  </div>
+                  <div className="mt-8 flex gap-4">
+                    <Link href="/cv">
+                      <motion.button
+                        whileHover={{ scale: 1.04, x: 4 }}
+                        whileTap={{ scale: 0.97 }}
+                        className="flex items-center gap-2 text-sm font-semibold text-nebula-600 hover:text-nebula-500 dark:text-nebula-300 dark:hover:text-nebula-200 transition-colors"
+                      >
+                        View full CV <ArrowRight size={14} />
+                      </motion.button>
+                    </Link>
+                    <Link href="/contact">
+                      <motion.button
+                        whileHover={{ scale: 1.04, x: 4 }}
+                        whileTap={{ scale: 0.97 }}
+                        className="flex items-center gap-2 text-sm font-semibold text-foreground/40 hover:text-foreground/70 transition-colors"
+                      >
+                        Say hello <Mail size={13} />
+                      </motion.button>
+                    </Link>
+                  </div>
+                </motion.div>
 
-            {/* Right: Quantum equation card */}
-            <motion.div
-              id="quantum-manifold"
-              initial={{ opacity: 0, x: 30 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.7, delay: 0.15, ease: [0.34, 1.56, 0.64, 1] }}
-              className="relative scroll-mt-24"
-            >
-              <QuantumStateCard selectedId={selectedEqId} onSelect={setSelectedEqId} />
-            </motion.div>
-          </div>
-        </div>
-      </section>
+                {/* Right: Quantum equation card */}
+                <motion.div
+                  id="quantum-manifold"
+                  initial={{ opacity: 0, x: 30 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.7, delay: 0.15, ease: [0.34, 1.56, 0.64, 1] }}
+                  className="relative scroll-mt-24"
+                >
+                  <QuantumStateCard selectedId={selectedEqId} onSelect={setSelectedEqId} />
+                </motion.div>
+              </div>
+            </div>
+          </section>
 
-      {/* ═══════════════════════════════════════════════════════════════════
+          {/* ═══════════════════════════════════════════════════════════════════
           FEATURED PUBLICATIONS
       ═══════════════════════════════════════════════════════════════════ */}
-      <section className="py-20 celestial-bg relative">
-        <div className="section-container relative z-10">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="mb-10"
-          >
-            <div className="text-xs font-mono text-nebula-300/50 tracking-widest uppercase mb-2">
-              {"// Recent Research"}
-            </div>
-            <div className="flex items-end justify-between gap-4">
-              <h2 className="text-3xl font-serif font-bold">
-                Featured <span className="gradient-text-celestial">Publications</span>
-              </h2>
-              <Link href="/documents" className="text-xs text-foreground/40 hover:text-nebula-300 transition-colors font-mono flex items-center gap-1">
-                View all <ArrowRight size={10} />
-              </Link>
-            </div>
-          </motion.div>
-
-          <div className="grid grid-cols-1 md:grid-cols-1 gap-6 max-w-2xl">
-            {FEATURED_PUBS.map((pub, i) => (
-              <CelestialCard3D
-                key={pub.title}
-                variant="solar"
-                depth="subtle"
-                fluxBorder
-                cornerSigils
-                delay={i * 0.1}
-                className="h-full"
+          <section className="py-20 celestial-bg relative">
+            <div className="section-container relative z-10">
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                className="mb-10"
               >
-                <a
-                  href={(pub as { link?: string }).link ?? "/documents"}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="p-6 h-full flex flex-col cursor-pointer block"
-                >
-                  <div className="flex-1">
-                    <div className="flex flex-wrap gap-1.5 mb-3 celestial-z-1">
-                      {pub.tags.map((tag) => (
-                        <span key={tag} className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-nebula/10 text-foreground/65 border border-nebula/20">
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                    <h3 className="text-base font-semibold leading-snug mb-3 text-foreground/90 celestial-z-2">
-                      {pub.title}
-                    </h3>
-                  </div>
-                  <div className="mt-4 flex items-center justify-between text-xs text-foreground/45 font-mono">
-                    <span className="italic">{pub.journal}</span>
-                    <span className="text-solar-400 dark:text-solar-300">{pub.year}</span>
-                  </div>
-                </a>
-              </CelestialCard3D>
-            ))}
-          </div>
-        </div>
-      </section>
+                <div className="text-xs font-mono text-nebula-600/75 dark:text-nebula-300/50 tracking-widest uppercase mb-2">
+                  {"// Recent Research"}
+                </div>
+                <div className="flex items-end justify-between gap-4">
+                  <h2 className="text-3xl font-serif font-bold">
+                    Featured <span className="gradient-text-celestial">Publications</span>
+                  </h2>
+                  <Link href="/documents" className="text-xs text-foreground/50 hover:text-nebula-600 dark:hover:text-nebula-300 transition-colors font-mono flex items-center gap-1">
+                    View all <ArrowRight size={10} />
+                  </Link>
+                </div>
+              </motion.div>
 
-      {/* ═══════════════════════════════════════════════════════════════════
+              <div className="grid grid-cols-1 md:grid-cols-1 gap-6 max-w-2xl">
+                {FEATURED_PUBS.map((pub, i) => (
+                  <CelestialCard3D
+                    key={pub.title}
+                    variant="solar"
+                    depth="subtle"
+                    fluxBorder
+                    cornerSigils
+                    delay={i * 0.1}
+                    className="h-full"
+                  >
+                    <a
+                      href={(pub as { link?: string }).link ?? "/documents"}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="p-6 h-full flex flex-col cursor-pointer block"
+                    >
+                      <div className="flex-1">
+                        <div className="flex flex-wrap gap-1.5 mb-3 celestial-z-1">
+                          {pub.tags.map((tag) => (
+                            <span key={tag} className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-nebula/10 text-foreground/65 border border-nebula/20">
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+                        <h3 className="text-base font-semibold leading-snug mb-3 text-foreground/90 celestial-z-2">
+                          {pub.title}
+                        </h3>
+                      </div>
+                      <div className="mt-4 flex items-center justify-between text-xs text-foreground/45 font-mono">
+                        <span className="italic">{pub.journal}</span>
+                        <span className="text-amber-600 dark:text-solar-300">{pub.year}</span>
+                      </div>
+                    </a>
+                  </CelestialCard3D>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {/* ═══════════════════════════════════════════════════════════════════
           FEATURED INTERACTIVE LAB
       ═══════════════════════════════════════════════════════════════════ */}
-      <section className="py-20 relative border-t border-nebula/10">
-        <div className="section-container relative z-10">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="mb-10"
-          >
-            <div className="text-xs font-mono text-quantum/60 tracking-widest uppercase mb-2">
-              {"// Browser-Native Science & Engineering"}
-            </div>
-            <div className="flex items-end justify-between gap-4">
-              <h2 className="text-3xl font-serif font-bold">
-                Featured <span className="gradient-text-quantum">Interactive Lab</span>
-              </h2>
-              <Link href="/apps" className="text-xs text-foreground/45 hover:text-quantum transition-colors font-mono flex items-center gap-1">
-                All 24 apps <ArrowRight size={10} />
-              </Link>
-            </div>
-          </motion.div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {FEATURED_LAB_APPS.map((app, i) => {
-              const Icon = app.icon;
-              return (
-                <CelestialCard3D
-                  key={app.href}
-                  variant={i === 1 ? "nebula" : i === 2 ? "aurora" : "quantum"}
-                  depth="subtle"
-                  fluxBorder
-                  delay={i * 0.08}
-                  wrapperClassName="h-full"
-                  className="h-full"
-                >
-                  <Link href={app.href} className="p-5 h-full flex flex-col group">
-                    <div className="relative w-full aspect-[16/10] rounded-xl overflow-hidden mb-4 border border-foreground/10 dark:border-white/10 bg-black/40 celestial-z-1">
-                      <Image
-                        src={app.image}
-                        alt={app.title}
-                        fill
-                        sizes="(max-width: 768px) 100vw, 33vw"
-                        className="object-cover object-top group-hover:scale-105 transition-transform duration-500"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
-                      <span className="absolute top-2.5 left-2.5 text-[10px] font-mono px-2 py-0.5 rounded-full bg-black/65 backdrop-blur-md text-white/85 border border-white/15">
-                        {app.category}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2.5 mb-2 celestial-z-2">
-                      <Icon size={16} className="flex-shrink-0 text-quantum" />
-                      <h3 className="font-semibold text-sm text-foreground/90 group-hover:text-quantum transition-colors">
-                        {app.title}
-                      </h3>
-                    </div>
-                    <p className="text-xs text-foreground/55 leading-relaxed flex-1 mb-4">
-                      {app.desc}
-                    </p>
-                    <div className="flex items-center gap-1 text-xs font-mono text-quantum/80 group-hover:gap-2 transition-all">
-                      <span>Launch tool</span>
-                      <ArrowRight size={11} />
-                    </div>
+          <section className="py-20 relative border-t border-nebula/10">
+            <div className="section-container relative z-10">
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                className="mb-10"
+              >
+                <div className="text-xs font-mono text-quantum/60 tracking-widest uppercase mb-2">
+                  {"// Browser-Native Science & Engineering"}
+                </div>
+                <div className="flex items-end justify-between gap-4">
+                  <h2 className="text-3xl font-serif font-bold">
+                    Featured <span className="gradient-text-quantum">Interactive Lab</span>
+                  </h2>
+                  <Link href="/apps" className="text-xs text-foreground/45 hover:text-quantum transition-colors font-mono flex items-center gap-1">
+                    All 24 apps <ArrowRight size={10} />
                   </Link>
-                </CelestialCard3D>
-              );
-            })}
-          </div>
-        </div>
-      </section>
+                </div>
+              </motion.div>
 
-      {/* ═══════════════════════════════════════════════════════════════════
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {FEATURED_LAB_APPS.map((app, i) => {
+                  const Icon = app.icon;
+                  return (
+                    <CelestialCard3D
+                      key={app.href}
+                      variant={i === 1 ? "nebula" : i === 2 ? "aurora" : "quantum"}
+                      depth="subtle"
+                      fluxBorder
+                      delay={i * 0.08}
+                      wrapperClassName="h-full"
+                      className="h-full"
+                    >
+                      <Link href={app.href} className="p-5 h-full flex flex-col group">
+                        <div className="relative w-full aspect-[16/10] rounded-xl overflow-hidden mb-4 border border-foreground/10 dark:border-white/10 bg-foreground/[0.05] dark:bg-black/40 celestial-z-1">
+                          <Image
+                            src={app.image}
+                            alt={app.title}
+                            fill
+                            sizes="(max-width: 768px) 100vw, 33vw"
+                            className="object-cover object-top group-hover:scale-105 transition-transform duration-500"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
+                          <span className="absolute top-2.5 left-2.5 text-[10px] font-mono px-2 py-0.5 rounded-full bg-black/65 backdrop-blur-md text-white/85 border border-white/15">
+                            {app.category}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2.5 mb-2 celestial-z-2">
+                          <Icon size={16} className="flex-shrink-0 text-quantum" />
+                          <h3 className="font-semibold text-sm text-foreground/90 group-hover:text-quantum transition-colors">
+                            {app.title}
+                          </h3>
+                        </div>
+                        <p className="text-xs text-foreground/55 leading-relaxed flex-1 mb-4">
+                          {app.desc}
+                        </p>
+                        <div className="flex items-center gap-1 text-xs font-mono text-quantum/80 group-hover:gap-2 transition-all">
+                          <span>Launch tool</span>
+                          <ArrowRight size={11} />
+                        </div>
+                      </Link>
+                    </CelestialCard3D>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+
+          {/* ═══════════════════════════════════════════════════════════════════
           LATEST LONGFORM ESSAYS
       ═══════════════════════════════════════════════════════════════════ */}
-      <section className="py-20 celestial-bg relative border-t border-nebula/10">
-        <div className="section-container relative z-10">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="mb-10"
-          >
-            <div className="text-xs font-mono text-nebula-300/60 tracking-widest uppercase mb-2">
-              {"// Essays & Research Notes"}
-            </div>
-            <div className="flex items-end justify-between gap-4">
-              <h2 className="text-3xl font-serif font-bold">
-                Latest <span className="gradient-text-celestial">Longform Essays</span>
-              </h2>
-              <Link href="/blog" className="text-xs text-foreground/45 hover:text-nebula-300 transition-colors font-mono flex items-center gap-1">
-                Read all essays <ArrowRight size={10} />
-              </Link>
-            </div>
-          </motion.div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {FEATURED_ESSAYS.map((essay, i) => (
-              <CelestialCard3D
-                key={essay.id}
-                variant={i % 2 === 0 ? "lunar" : "stellar"}
-                depth="subtle"
-                fluxBorder
-                delay={i * 0.08}
-                wrapperClassName="h-full"
-                className="h-full"
+          <section className="py-20 celestial-bg relative border-t border-nebula/10">
+            <div className="section-container relative z-10">
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                className="mb-10"
               >
-                <Link href={`/blog/${essay.id}`} className="p-5 h-full flex flex-col sm:flex-row gap-4 group">
-                  <div className="relative w-full sm:w-40 aspect-[16/10] sm:aspect-square rounded-xl overflow-hidden flex-shrink-0 border border-foreground/10 dark:border-white/10 celestial-z-1">
-                    <Image
-                      src={essay.image}
-                      alt={essay.title}
-                      fill
-                      sizes="(max-width: 640px) 100vw, 160px"
-                      className="object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
-                  </div>
-                  <div className="flex flex-col flex-1 min-w-0">
-                    <div className="flex items-center justify-between gap-2 text-[10px] font-mono text-foreground/45 mb-2">
-                      <span className="px-2 py-0.5 rounded-full bg-quantum/10 text-quantum border border-quantum/25 uppercase">
-                        {essay.category}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <Calendar size={10} /> {essay.date}
-                      </span>
-                    </div>
-                    <h3 className="font-serif font-bold text-base leading-snug mb-2 text-foreground/90 group-hover:text-quantum transition-colors line-clamp-2 celestial-z-1">
-                      {essay.title}
-                    </h3>
-                    <p className="text-xs text-foreground/55 leading-relaxed line-clamp-2 flex-1 mb-3">
-                      {essay.excerpt}
-                    </p>
-                    <div className="flex items-center gap-1 text-xs font-mono text-quantum group-hover:gap-2 transition-all mt-auto">
-                      <span>Read essay</span>
-                      <ArrowRight size={11} />
-                    </div>
-                  </div>
-                </Link>
-              </CelestialCard3D>
-            ))}
-          </div>
-        </div>
-      </section>
+                <div className="text-xs font-mono text-nebula-600/75 dark:text-nebula-300/60 tracking-widest uppercase mb-2">
+                  {"// Essays & Research Notes"}
+                </div>
+                <div className="flex items-end justify-between gap-4">
+                  <h2 className="text-3xl font-serif font-bold">
+                    Latest <span className="gradient-text-celestial">Longform Essays</span>
+                  </h2>
+                  <Link href="/blog" className="text-xs text-foreground/50 hover:text-nebula-600 dark:hover:text-nebula-300 transition-colors font-mono flex items-center gap-1">
+                    Read all essays <ArrowRight size={10} />
+                  </Link>
+                </div>
+              </motion.div>
 
-      {/* ═══════════════════════════════════════════════════════════════════
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {FEATURED_ESSAYS.map((essay, i) => (
+                  <CelestialCard3D
+                    key={essay.id}
+                    variant={i % 2 === 0 ? "lunar" : "stellar"}
+                    depth="subtle"
+                    fluxBorder
+                    delay={i * 0.08}
+                    wrapperClassName="h-full"
+                    className="h-full"
+                  >
+                    <Link href={`/blog/${essay.id}`} className="p-5 h-full flex flex-col sm:flex-row gap-4 group">
+                      <div className="relative w-full sm:w-40 aspect-[16/10] sm:aspect-square rounded-xl overflow-hidden flex-shrink-0 border border-foreground/10 dark:border-white/10 celestial-z-1">
+                        <Image
+                          src={essay.image}
+                          alt={essay.title}
+                          fill
+                          sizes="(max-width: 640px) 100vw, 160px"
+                          className="object-cover group-hover:scale-105 transition-transform duration-500"
+                        />
+                      </div>
+                      <div className="flex flex-col flex-1 min-w-0">
+                        <div className="flex items-center justify-between gap-2 text-[10px] font-mono text-foreground/45 mb-2">
+                          <span className="px-2 py-0.5 rounded-full bg-quantum/10 text-quantum border border-quantum/25 uppercase">
+                            {essay.category}
+                          </span>
+                          <span className="flex items-center gap-1">
+                            <Calendar size={10} /> {essay.date}
+                          </span>
+                        </div>
+                        <h3 className="font-serif font-bold text-base leading-snug mb-2 text-foreground/90 group-hover:text-quantum transition-colors line-clamp-2 celestial-z-1">
+                          {essay.title}
+                        </h3>
+                        <p className="text-xs text-foreground/55 leading-relaxed line-clamp-2 flex-1 mb-3">
+                          {essay.excerpt}
+                        </p>
+                        <div className="flex items-center gap-1 text-xs font-mono text-quantum group-hover:gap-2 transition-all mt-auto">
+                          <span>Read essay</span>
+                          <ArrowRight size={11} />
+                        </div>
+                      </div>
+                    </Link>
+                  </CelestialCard3D>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {/* ═══════════════════════════════════════════════════════════════════
           SOLIDARITY BANNER
       ═══════════════════════════════════════════════════════════════════
       <section className="py-16 relative overflow-hidden">

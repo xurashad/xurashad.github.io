@@ -78,7 +78,7 @@ export function ThemeToggle() {
     );
   }
 
-  const isDark = resolvedTheme === "dark";
+  const isDark = resolvedTheme !== "light";
 
   const handleToggle = () => {
     setPulseKey((k) => k + 1);
@@ -92,6 +92,7 @@ export function ThemeToggle() {
       whileTap={{ scale: 0.9 }}
       onClick={handleToggle}
       title={isDark ? "Switch to Solstice Light Mode" : "Switch to Lunar Astral Dark Mode"}
+      aria-pressed={isDark}
       className={`
         relative w-10 h-10 rounded-full flex items-center justify-center
         transition-all duration-300 overflow-hidden cursor-pointer

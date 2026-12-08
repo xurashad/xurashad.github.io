@@ -37,7 +37,7 @@ function TrackCard({ track, index, isPlaying, isActive, onPlay, onExpand, expand
 
   return (
     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.05, duration: 0.4 }}
-      className={`glass-card border transition-all duration-300 overflow-hidden ${isActive ? "border-crimson/40 shadow-[0_0_30px_rgba(220,20,60,0.12)]" : "border-white/8 hover:border-crimson/25"}`}>
+      className={`glass-card border transition-all duration-300 overflow-hidden ${isActive ? "border-crimson/40 shadow-[0_0_30px_rgba(220,20,60,0.12)]" : "border-foreground/10 dark:border-white/8 hover:border-crimson/25"}`}>
       <div className="flex items-start gap-4 p-5">
         <button onClick={onPlay} className="relative w-20 h-20 rounded-xl overflow-hidden flex-shrink-0 group">
           <Image src={track.thumbnail} alt={track.title} fill className="object-cover" sizes="80px" />
@@ -46,7 +46,7 @@ function TrackCard({ track, index, isPlaying, isActive, onPlay, onExpand, expand
           </div>
           {isPlaying && isActive && (
             <div className="absolute bottom-1 left-1/2 -translate-x-1/2 flex items-end gap-[2px]">
-              {[1,2,3,4].map((i) => <div key={i} className="w-[3px] bg-crimson rounded-full" style={{ height: `${6+Math.random()*10}px`, animation: `wave ${0.4+i*0.1}s ease-in-out infinite alternate` }} />)}
+              {[8, 14, 10, 13].map((h, i) => <div key={i} className="w-[3px] bg-crimson rounded-full" style={{ height: `${h}px`, animation: `wave ${0.4 + (i + 1) * 0.1}s ease-in-out infinite alternate` }} />)}
             </div>
           )}
         </button>
@@ -60,7 +60,7 @@ function TrackCard({ track, index, isPlaying, isActive, onPlay, onExpand, expand
                 {track.duration && <span className="font-mono">{track.duration}</span>}
               </div>
             </div>
-            <button onClick={onExpand} className="p-1.5 rounded-lg hover:bg-white/5 text-foreground/30 hover:text-foreground/60 transition-all flex-shrink-0">
+            <button onClick={onExpand} className="p-1.5 rounded-lg hover:bg-foreground/[0.06] dark:hover:bg-white/5 text-foreground/45 hover:text-foreground/75 transition-all flex-shrink-0">
               {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
             </button>
           </div>
@@ -74,24 +74,24 @@ function TrackCard({ track, index, isPlaying, isActive, onPlay, onExpand, expand
       <AnimatePresence>
         {expanded && (
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3 }} className="overflow-hidden">
-            <div className="px-5 pb-5 space-y-4 border-t border-white/5 pt-4">
-              {track.description && (<div><div className="text-[10px] font-mono text-foreground/30 uppercase tracking-widest mb-1">Description</div><p className="text-sm text-foreground/55 leading-relaxed">{track.description}</p></div>)}
+            <div className="px-5 pb-5 space-y-4 border-t border-foreground/8 dark:border-white/5 pt-4">
+              {track.description && (<div><div className="text-[10px] font-mono text-foreground/40 uppercase tracking-widest mb-1">Description</div><p className="text-sm text-foreground/60 leading-relaxed">{track.description}</p></div>)}
               {track.prompt && (
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <div className="text-[10px] font-mono text-foreground/30 uppercase tracking-widest flex items-center gap-1"><Sparkles size={10} />Prompt</div>
-                    <button onClick={copyPrompt} className="flex items-center gap-1 text-[10px] font-mono text-foreground/30 hover:text-crimson transition-colors">
+                    <div className="text-[10px] font-mono text-foreground/40 uppercase tracking-widest flex items-center gap-1"><Sparkles size={10} />Prompt</div>
+                    <button onClick={copyPrompt} className="flex items-center gap-1 text-[10px] font-mono text-foreground/40 hover:text-crimson transition-colors">
                       {copied ? <Check size={10} /> : <Copy size={10} />}{copied ? "Copied" : "Copy"}
                     </button>
                   </div>
-                  <div className="p-3 rounded-xl bg-black/20 border border-white/5"><p className="text-xs font-mono text-foreground/45 leading-relaxed whitespace-pre-wrap">{track.prompt}</p></div>
+                  <div className="p-3 rounded-xl bg-foreground/[0.04] dark:bg-black/20 border border-foreground/8 dark:border-white/5"><p className="text-xs font-mono text-foreground/60 dark:text-foreground/45 leading-relaxed whitespace-pre-wrap">{track.prompt}</p></div>
                 </div>
               )}
               {metaFields.length > 0 && (
                 <div>
-                  <div className="text-[10px] font-mono text-foreground/30 uppercase tracking-widest mb-2">Generation Parameters</div>
+                  <div className="text-[10px] font-mono text-foreground/40 uppercase tracking-widest mb-2">Generation Parameters</div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    {metaFields.map(({label,value}) => <div key={label} className="p-2 rounded-lg bg-black/15 border border-white/5"><div className="text-[9px] font-mono text-foreground/25 uppercase">{label}</div><div className="text-xs font-mono text-foreground/55 mt-0.5">{value}</div></div>)}
+                    {metaFields.map(({label,value}) => <div key={label} className="p-2 rounded-lg bg-foreground/[0.04] dark:bg-black/15 border border-foreground/8 dark:border-white/5"><div className="text-[9px] font-mono text-foreground/40 uppercase">{label}</div><div className="text-xs font-mono text-foreground/70 dark:text-foreground/55 mt-0.5">{value}</div></div>)}
                   </div>
                 </div>
               )}
@@ -171,7 +171,7 @@ export default function AiMusicClient() {
       <audio ref={audioRef} preload="metadata" />
       <div className="section-container py-16 pb-32">
         <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }} className="mb-10">
-          <div className="text-xs font-mono text-crimson/55 tracking-widest uppercase mb-3">// Art / AI Music Generations</div>
+          <div className="text-xs font-mono text-crimson/55 tracking-widest uppercase mb-3">{"// Art / AI Music Generations"}</div>
           <h1 className="text-5xl sm:text-6xl font-serif font-bold mb-4"><span className="gradient-text-quantum">AI Music</span></h1>
           <p className="text-foreground/50 max-w-2xl leading-relaxed">Listen to AI-composed music tracks. Expand any track for full generation details — prompt, model, and parameters.</p>
           <div className="flex items-center gap-4 mt-5 text-sm text-foreground/40">
@@ -183,30 +183,30 @@ export default function AiMusicClient() {
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} className="space-y-4 mb-8">
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1 max-w-md">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/30" />
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/35" />
               <input type="text" placeholder="Search tracks, tags, prompts…" value={search} onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-9 pr-4 py-2.5 rounded-xl glass border border-white/8 bg-transparent text-sm text-foreground/80 placeholder:text-foreground/25 focus:outline-none focus:border-crimson/40 transition-all" />
+                className="w-full pl-9 pr-4 py-2.5 rounded-xl glass border border-foreground/10 dark:border-white/8 bg-transparent text-sm text-foreground/80 placeholder:text-foreground/35 focus:outline-none focus:border-crimson/40 transition-all" />
             </div>
-            <button onClick={() => setSort((s) => s === "newest" ? "oldest" : "newest")} className="flex items-center gap-2 px-4 py-2.5 rounded-xl glass border border-white/8 text-sm text-foreground/60 hover:text-foreground hover:border-crimson/30 transition-all">
+            <button onClick={() => setSort((s) => s === "newest" ? "oldest" : "newest")} className="flex items-center gap-2 px-4 py-2.5 rounded-xl glass border border-foreground/10 dark:border-white/8 text-sm text-foreground/60 hover:text-foreground hover:border-crimson/30 transition-all">
               <ArrowUpDown size={14} />{sort === "newest" ? "Newest First" : "Oldest First"}
             </button>
-            <button onClick={() => setShowFilters((v) => !v)} className={`flex items-center gap-2 px-4 py-2.5 rounded-xl glass border text-sm transition-all ${showFilters || hasFilters ? "border-crimson/30 text-crimson bg-crimson/5" : "border-white/8 text-foreground/60 hover:text-foreground"}`}>
+            <button onClick={() => setShowFilters((v) => !v)} className={`flex items-center gap-2 px-4 py-2.5 rounded-xl glass border text-sm transition-all ${showFilters || hasFilters ? "border-crimson/30 text-crimson bg-crimson/5" : "border-foreground/10 dark:border-white/8 text-foreground/60 hover:text-foreground"}`}>
               <SlidersHorizontal size={14} />Filters{hasFilters && <span className="w-2 h-2 rounded-full bg-crimson animate-pulse" />}
             </button>
           </div>
           <AnimatePresence>
             {showFilters && (
               <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3 }} className="overflow-hidden">
-                <div className="glass-card border border-white/8 p-5 space-y-4">
+                <div className="glass-card border border-foreground/10 dark:border-white/8 p-5 space-y-4">
                   <div>
-                    <div className="text-[10px] font-mono text-foreground/30 uppercase tracking-widest mb-2 flex items-center gap-1"><Tag size={10} />Tags</div>
-                    <div className="flex flex-wrap gap-1.5">{ALL_TAGS.map((tag) => <button key={tag} onClick={() => toggleTag(tag)} className={`text-[11px] font-mono px-2.5 py-1 rounded-full border transition-all ${selectedTags.has(tag) ? "bg-crimson/15 text-crimson border-crimson/30" : "border-white/8 text-foreground/35 hover:border-white/20"}`}>{tag}</button>)}</div>
+                    <div className="text-[10px] font-mono text-foreground/40 uppercase tracking-widest mb-2 flex items-center gap-1"><Tag size={10} />Tags</div>
+                    <div className="flex flex-wrap gap-1.5">{ALL_TAGS.map((tag) => <button key={tag} onClick={() => toggleTag(tag)} className={`text-[11px] font-mono px-2.5 py-1 rounded-full border transition-all ${selectedTags.has(tag) ? "bg-crimson/15 text-crimson border-crimson/30" : "border-foreground/10 dark:border-white/8 text-foreground/55 dark:text-foreground/35 hover:border-foreground/25 dark:hover:border-white/20"}`}>{tag}</button>)}</div>
                   </div>
                   <div>
-                    <div className="text-[10px] font-mono text-foreground/30 uppercase tracking-widest mb-2 flex items-center gap-1"><Cpu size={10} />Model</div>
+                    <div className="text-[10px] font-mono text-foreground/40 uppercase tracking-widest mb-2 flex items-center gap-1"><Cpu size={10} />Model</div>
                     <div className="flex flex-wrap gap-1.5">
-                      <button onClick={() => setSelectedModel(null)} className={`text-[11px] font-mono px-2.5 py-1 rounded-full border transition-all ${!selectedModel ? "bg-crimson/15 text-crimson border-crimson/30" : "border-white/8 text-foreground/35 hover:border-white/20"}`}>All</button>
-                      {ALL_MODELS.map((model) => <button key={model} onClick={() => setSelectedModel(selectedModel === model ? null : model)} className={`text-[11px] font-mono px-2.5 py-1 rounded-full border transition-all ${selectedModel === model ? "bg-crimson/15 text-crimson border-crimson/30" : "border-white/8 text-foreground/35 hover:border-white/20"}`}>{model}</button>)}
+                      <button onClick={() => setSelectedModel(null)} className={`text-[11px] font-mono px-2.5 py-1 rounded-full border transition-all ${!selectedModel ? "bg-crimson/15 text-crimson border-crimson/30" : "border-foreground/10 dark:border-white/8 text-foreground/55 dark:text-foreground/35 hover:border-foreground/25 dark:hover:border-white/20"}`}>All</button>
+                      {ALL_MODELS.map((model) => <button key={model} onClick={() => setSelectedModel(selectedModel === model ? null : model)} className={`text-[11px] font-mono px-2.5 py-1 rounded-full border transition-all ${selectedModel === model ? "bg-crimson/15 text-crimson border-crimson/30" : "border-foreground/10 dark:border-white/8 text-foreground/55 dark:text-foreground/35 hover:border-foreground/25 dark:hover:border-white/20"}`}>{model}</button>)}
                     </div>
                   </div>
                   {hasFilters && <button onClick={clearFilters} className="text-xs font-mono text-foreground/30 hover:text-crimson transition-colors">Clear all filters ×</button>}
@@ -235,7 +235,7 @@ export default function AiMusicClient() {
       <AnimatePresence>
         {activeTrack && (
           <motion.div initial={{ y: 100, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 100, opacity: 0 }} transition={{ type: "spring", stiffness: 300, damping: 30 }}
-            className="fixed bottom-0 left-0 right-0 z-50 glass-nav border-t border-white/10">
+            className="fixed bottom-0 left-0 right-0 z-50 glass-nav border-t border-foreground/10 dark:border-white/10">
             <div className="section-container py-3">
               <div className="flex items-center gap-4">
                 <div className="relative w-12 h-12 rounded-lg overflow-hidden flex-shrink-0"><Image src={activeTrack.thumbnail} alt={activeTrack.title} fill className="object-cover" sizes="48px" /></div>

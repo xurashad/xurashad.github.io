@@ -41,16 +41,18 @@ function Pagination({
   totalPages: number;
   onPageChange: (p: number) => void;
 }) {
-  const [input, setInput] = useState(String(currentPage));
-  useEffect(() => setInput(String(currentPage)), [currentPage]);
+  const [draftInput, setDraftInput] = useState<string | null>(null);
+  const input = draftInput ?? String(currentPage);
 
   if (totalPages <= 1) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const n = parseInt(input, 10);
-    if (!isNaN(n)) onPageChange(Math.max(1, Math.min(n, totalPages)));
-    else setInput(String(currentPage));
+    if (!isNaN(n)) {
+      onPageChange(Math.max(1, Math.min(n, totalPages)));
+    }
+    setDraftInput(null);
   };
 
   const btnCls =
@@ -132,8 +134,9 @@ function Pagination({
           type="text"
           inputMode="numeric"
           value={input}
-          onChange={(e: ChangeEvent<HTMLInputElement>) => setInput(e.target.value)}
-          className="w-14 text-center text-xs font-mono bg-black/20 border border-white/10 rounded-lg py-1.5 focus:ring-2 focus:ring-quantum/40 outline-none text-foreground/70"
+          onChange={(e: ChangeEvent<HTMLInputElement>) => setDraftInput(e.target.value)}
+          onBlur={() => setDraftInput(null)}
+          className="w-14 text-center text-xs font-mono bg-foreground/[0.04] dark:bg-black/20 border border-foreground/12 dark:border-white/10 rounded-lg py-1.5 focus:ring-2 focus:ring-quantum/40 outline-none text-foreground/80"
         />
         <span className="text-xs font-mono text-foreground/30">of {totalPages.toLocaleString()}</span>
         <button type="submit" className={btnCls}>Go</button>
@@ -149,11 +152,11 @@ function LoadingSkeleton({ mode }: { mode: "grid" | "list" }) {
       <div className="flex flex-col gap-2 max-w-3xl mx-auto">
         {Array.from({ length: 10 }).map((_, i) => (
           <div key={i} className="glass-card flex items-center gap-4 p-3 h-20 animate-pulse">
-            <div className="w-14 h-14 rounded-xl bg-white/5 shrink-0" />
+            <div className="w-14 h-14 rounded-xl bg-foreground/8 dark:bg-white/5 shrink-0" />
             <div className="flex-1 space-y-2">
-              <div className="h-3 bg-white/5 rounded w-2/3" />
-              <div className="h-2.5 bg-white/5 rounded w-1/4" />
-              <div className="h-2 bg-white/5 rounded w-1/3" />
+              <div className="h-3 bg-foreground/8 dark:bg-white/5 rounded w-2/3" />
+              <div className="h-2.5 bg-foreground/8 dark:bg-white/5 rounded w-1/4" />
+              <div className="h-2 bg-foreground/8 dark:bg-white/5 rounded w-1/3" />
             </div>
           </div>
         ))}

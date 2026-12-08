@@ -41,7 +41,7 @@ function downloadBlob(dataUrl: string, mime: string) {
   a.href = url;
   a.download = `decoded.${ext}`;
   a.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 /* ─── Component ──────────────────────────────────────────────────────────── */
@@ -108,7 +108,7 @@ export function Decoder() {
   return (
     <div className="space-y-6">
       {/* Mode tabs */}
-      <div className="flex p-1 gap-1 rounded-xl bg-black/20 border border-white/8 max-w-xs mx-auto">
+      <div className="flex p-1 gap-1 rounded-xl bg-foreground/[0.04] dark:bg-black/20 border border-foreground/10 dark:border-white/8 max-w-xs mx-auto">
         {(["auto", "manual"] as const).map((m) => (
           <button
             key={m}
@@ -133,7 +133,7 @@ export function Decoder() {
           id="dec-input"
           value={input}
           onChange={handleInputChange}
-          className="w-full h-44 p-3 font-mono text-xs bg-black/20 border border-white/10 rounded-xl focus:ring-2 focus:ring-quantum/40 focus:border-quantum/40 transition-colors resize-none text-foreground/70 placeholder:text-foreground/25"
+          className="w-full h-44 p-3 font-mono text-xs bg-foreground/[0.04] dark:bg-black/20 border border-foreground/12 dark:border-white/10 rounded-xl focus:ring-2 focus:ring-quantum/40 focus:border-quantum/40 transition-colors resize-none text-foreground/85 placeholder:text-foreground/35"
           placeholder={
             mode === "auto"
               ? "data:image/png;base64,iVBORw0KGgo…"
@@ -153,7 +153,7 @@ export function Decoder() {
               id="dec-mime"
               value={manualMime}
               onChange={(e) => setManualMime(e.target.value)}
-              className="w-full appearance-none p-3 pl-4 pr-10 font-mono text-sm bg-black/20 border border-white/10 rounded-xl focus:ring-2 focus:ring-quantum/40 focus:border-quantum/40 transition-colors text-foreground/70"
+              className="w-full appearance-none p-3 pl-4 pr-10 font-mono text-sm bg-foreground/[0.04] dark:bg-black/20 border border-foreground/12 dark:border-white/10 rounded-xl focus:ring-2 focus:ring-quantum/40 focus:border-quantum/40 transition-colors text-foreground/85"
             >
               {COMMON_MIME_TYPES.map((m) => (
                 <option key={m} value={m}>{m}</option>
@@ -206,7 +206,7 @@ export function Decoder() {
               </button>
             </div>
           </div>
-          <div className="flex justify-center items-center p-3 rounded-xl bg-black/20 min-h-[8rem]">
+          <div className="flex justify-center items-center p-3 rounded-xl bg-foreground/[0.04] dark:bg-black/20 min-h-[8rem]">
             <Preview src={decodedMedia.src} mimeType={decodedMedia.mimeType} />
           </div>
         </div>

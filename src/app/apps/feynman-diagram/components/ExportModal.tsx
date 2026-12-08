@@ -188,18 +188,18 @@ export function ExportModal({ latex, state, onClose, svgElementId }: Props) {
       aria-modal="true"
     >
       <div
-        className="w-full max-w-2xl bg-[#0d0d1a] border border-white/10 rounded-2xl shadow-2xl flex flex-col overflow-hidden max-h-[90vh]"
+        className="w-full max-w-2xl bg-background dark:bg-[#0d0d1a] border border-foreground/12 dark:border-white/10 rounded-2xl shadow-2xl flex flex-col overflow-hidden max-h-[90vh]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 py-4 border-b border-white/6 bg-white/[0.02]">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-foreground/10 dark:border-white/6 bg-foreground/[0.02] dark:bg-white/[0.02]">
           <h2 className="text-base sm:text-lg font-semibold flex items-center gap-2">
-            <Code2 size={18} className="text-[#22d3ee]" />
+            <Code2 size={18} className="text-quantum dark:text-[#22d3ee]" />
             <span>Export Feynman Diagram</span>
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 hover:bg-white/10 rounded-lg transition-colors text-foreground/50 hover:text-foreground"
+            className="p-1.5 hover:bg-foreground/10 dark:hover:bg-white/10 rounded-lg transition-colors text-foreground/50 hover:text-foreground"
             aria-label="Close"
           >
             <X size={18} />
@@ -218,20 +218,20 @@ export function ExportModal({ latex, state, onClose, svgElementId }: Props) {
                 onClick={handleCopyLatex}
                 className="px-3 py-1 bg-quantum/15 hover:bg-quantum/25 text-quantum border border-quantum/30 rounded-md text-xs font-mono font-medium transition-colors flex items-center gap-1.5"
               >
-                {copied ? <Check size={13} className="text-green-400" /> : <Copy size={13} />}
+                {copied ? <Check size={13} className="text-green-600 dark:text-green-400" /> : <Copy size={13} />}
                 <span>{copied ? "Copied!" : "Copy TikZ Code"}</span>
               </button>
             </div>
             <p className="text-xs text-foreground/55 mb-2">
-              Requires the <code className="text-[#22d3ee] bg-[#22d3ee]/10 px-1 py-0.5 rounded font-mono">tikz-feynman</code> package. Compile with LuaLaTeX or pdfLaTeX.
+              Requires the <code className="text-quantum dark:text-[#22d3ee] bg-quantum/10 px-1 py-0.5 rounded font-mono">tikz-feynman</code> package. Compile with LuaLaTeX or pdfLaTeX.
             </p>
-            <pre className="p-3.5 bg-black/60 border border-white/8 rounded-xl overflow-x-auto text-xs font-mono text-foreground/80 leading-relaxed selection:bg-quantum/30 max-h-48">
+            <pre className="p-3.5 bg-foreground/[0.05] dark:bg-black/60 border border-foreground/10 dark:border-white/8 rounded-xl overflow-x-auto text-xs font-mono text-foreground/85 leading-relaxed selection:bg-quantum/30 max-h-48">
               <code>{latex}</code>
             </pre>
           </div>
 
           {/* Graphics Section */}
-          <div className="pt-4 border-t border-white/6">
+          <div className="pt-4 border-t border-foreground/10 dark:border-white/6">
             <h3 className="text-xs sm:text-sm font-semibold font-mono text-quantum mb-1">
               2. Vector & Raster Graphics Export
             </h3>
@@ -253,7 +253,7 @@ export function ExportModal({ latex, state, onClose, svgElementId }: Props) {
                 type="button"
                 onClick={handleDownloadPNG}
                 disabled={isExportingPng}
-                className="flex-1 min-w-[130px] px-3.5 py-2.5 text-xs font-mono font-semibold bg-white/10 hover:bg-white/15 text-white border border-white/15 rounded-xl transition-all flex items-center justify-center gap-2"
+                className="flex-1 min-w-[130px] px-3.5 py-2.5 text-xs font-mono font-semibold bg-foreground/[0.08] dark:bg-white/10 hover:bg-foreground/12 dark:hover:bg-white/15 text-foreground dark:text-white border border-foreground/15 dark:border-white/15 rounded-xl transition-all flex items-center justify-center gap-2"
               >
                 <ImageIcon size={14} />
                 <span>{isExportingPng ? "Rendering..." : "Download .png (2×)"}</span>
@@ -262,7 +262,7 @@ export function ExportModal({ latex, state, onClose, svgElementId }: Props) {
               <button
                 type="button"
                 onClick={handleCopySVG}
-                className="px-3.5 py-2.5 text-xs font-mono font-medium bg-white/5 hover:bg-white/10 border border-white/10 text-foreground/80 rounded-xl transition-colors flex items-center justify-center gap-1.5"
+                className="px-3.5 py-2.5 text-xs font-mono font-medium bg-foreground/[0.05] dark:bg-white/5 hover:bg-foreground/10 dark:hover:bg-white/10 border border-foreground/12 dark:border-white/10 text-foreground/80 rounded-xl transition-colors flex items-center justify-center gap-1.5"
               >
                 {svgCopied ? <Check size={14} className="text-green-400" /> : <Copy size={14} />}
                 <span>{svgCopied ? "Copied!" : "Copy SVG"}</span>

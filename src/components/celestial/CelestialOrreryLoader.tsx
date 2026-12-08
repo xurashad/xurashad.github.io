@@ -43,7 +43,7 @@ function AstrolabeFallbackSVG() {
 }
 
 export function CelestialOrreryLoader({
-  compact = false,
+  compact,
   onOpenObservatory,
 }: {
   compact?: boolean;
@@ -54,15 +54,17 @@ export function CelestialOrreryLoader({
   const [webglFailed, setWebglFailed] = useState(false);
 
   const canRender3D = mounted && quality !== "lite" && !webglFailed;
+  const sizeClass =
+    compact === true
+      ? "w-[310px] h-[310px] sm:w-[350px] sm:h-[350px]"
+      : compact === false
+        ? "w-[430px] h-[430px] 2xl:w-[500px] 2xl:h-[500px]"
+        : "w-[310px] h-[310px] sm:w-[350px] sm:h-[350px] xl:w-[430px] xl:h-[430px] 2xl:w-[500px] 2xl:h-[500px]";
 
   return (
     <div className="flex flex-col items-center">
       <div
-        className={`relative ${
-          compact
-            ? "w-[310px] h-[310px] sm:w-[350px] sm:h-[350px]"
-            : "w-[430px] h-[430px] 2xl:w-[500px] 2xl:h-[500px]"
-        }`}
+        className={`relative ${sizeClass}`}
         style={{
           maskImage: "radial-gradient(circle at 50% 50%, black 72%, transparent 100%)",
           WebkitMaskImage: "radial-gradient(circle at 50% 50%, black 72%, transparent 100%)",

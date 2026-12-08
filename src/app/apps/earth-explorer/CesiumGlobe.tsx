@@ -44,32 +44,128 @@ interface CesiumGlobeProps {
 const CESIUM_VERSION = "1.122";
 const CESIUM_BASE = `https://cesium.com/downloads/cesiumjs/releases/${CESIUM_VERSION}/Build/Cesium`;
 
+type CesiumClass = new (...args: unknown[]) => unknown;
+
+interface CesiumCamera {
+  positionCartographic?: { latitude: number; longitude: number; height: number };
+  position: unknown;
+  heading: number;
+  pitch: number;
+  zoomIn(amount: number): void;
+  zoomOut(amount: number): void;
+  flyTo(options: Record<string, unknown>): void;
+  setView(options: Record<string, unknown>): void;
+  pickEllipsoid(pos: unknown, ellipsoid: unknown): unknown;
+  rotate(axis: unknown, angle: number): void;
+}
+
+interface CesiumViewerInstance {
+  camera: CesiumCamera;
+  entities: {
+    add(opts: Record<string, unknown>): CesiumEntityInstance;
+    remove(entity: CesiumEntityInstance): void;
+  };
+  imageryLayers: {
+    removeAll(): void;
+    addImageryProvider(provider: unknown): void;
+  };
+  clock: {
+    onTick: {
+      addEventListener(fn: () => void): void;
+      removeEventListener(fn: () => void): void;
+    };
+  };
+  scene: {
+    camera: CesiumCamera;
+    canvas: HTMLCanvasElement;
+    globe: { ellipsoid: unknown; enableLighting: boolean };
+    skyAtmosphere?: { show: boolean };
+    requestRender(): void;
+  };
+  isDestroyed(): boolean;
+  destroy(): void;
+}
+
+interface CesiumEntityInstance {
+  show: boolean;
+}
+
+interface CesiumScreenSpaceHandler {
+  setInputAction(fn: (ev: { position: unknown }) => void, type: number): void;
+  destroy(): void;
+}
+
+interface CesiumGlobal {
+  UrlTemplateImageryProvider: CesiumClass;
+  Viewer: new (container: HTMLElement, options: Record<string, unknown>) => CesiumViewerInstance;
+  EllipsoidTerrainProvider: CesiumClass;
+  SkyBox: CesiumClass;
+  SkyAtmosphere: CesiumClass;
+  ScreenSpaceEventHandler: new (canvas: HTMLCanvasElement) => CesiumScreenSpaceHandler;
+  ScreenSpaceEventType: { LEFT_CLICK: number };
+  Cartesian3: { fromDegrees(lon: number, lat: number, height?: number): unknown; UNIT_Z: unknown };
+  Cartesian2: CesiumClass;
+  Cartographic: { fromCartesian(cartesian: unknown): { latitude: number; longitude: number } };
+  Math: { toDegrees(rad: number): number; toRadians(deg: number): number };
+  Color: { fromCssColorString(css: string): unknown; WHITE: unknown; BLACK: unknown };
+  LabelStyle: { FILL_AND_OUTLINE: unknown };
+  HorizontalOrigin: { CENTER: unknown };
+  VerticalOrigin: { CENTER: unknown; BOTTOM: unknown };
+  NearFarScalar: CesiumClass;
+  DistanceDisplayCondition: CesiumClass;
+  EasingFunction: { CUBIC_IN_OUT: unknown };
+}
+
+type WindowWithCesium = Window & {
+  Cesium?: CesiumGlobal;
+  CESIUM_BASE_URL?: string;
+};
+
+let cesiumLoadPromise: Promise<void> | null = null;
+
 /* Load Cesium via CDN */
 function loadCesium(): Promise<void> {
-  return new Promise((resolve, reject) => {
-    if ((window as any).Cesium) {
-      resolve();
+  if (typeof window === "undefined") return Promise.reject(new Error("No window"));
+  if ((window as WindowWithCesium).Cesium) return Promise.resolve();
+  if (cesiumLoadPromise) return cesiumLoadPromise;
+
+  cesiumLoadPromise = new Promise((resolve, reject) => {
+    const cssId = "cesium-widgets-css";
+    if (!document.getElementById(cssId)) {
+      const link = document.createElement("link");
+      link.id = cssId;
+      link.rel = "stylesheet";
+      link.href = `${CESIUM_BASE}/Widgets/widgets.css`;
+      document.head.appendChild(link);
+    }
+
+    const scriptId = "cesium-js-cdn";
+    const existing = document.getElementById(scriptId) as HTMLScriptElement | null;
+    if (existing) {
+      existing.addEventListener("load", () => resolve(), { once: true });
+      existing.addEventListener("error", () => {
+        cesiumLoadPromise = null;
+        reject(new Error("Failed to load CesiumJS from CDN"));
+      }, { once: true });
       return;
     }
 
-    // Load Cesium CSS
-    const link = document.createElement("link");
-    link.rel = "stylesheet";
-    link.href = `${CESIUM_BASE}/Widgets/widgets.css`;
-    document.head.appendChild(link);
-
-    // Load Cesium JS
     const script = document.createElement("script");
+    script.id = scriptId;
     script.src = `${CESIUM_BASE}/Cesium.js`;
     script.async = true;
     script.onload = () => resolve();
-    script.onerror = () => reject(new Error("Failed to load CesiumJS from CDN"));
+    script.onerror = () => {
+      cesiumLoadPromise = null;
+      reject(new Error("Failed to load CesiumJS from CDN"));
+    };
     document.head.appendChild(script);
   });
+  return cesiumLoadPromise;
 }
 
 /* Create Base Imagery Provider using 100% Free Public Map Tile Servers (No API keys, No watermarks) */
-function createImageryProvider(Cesium: any, style: MapStyle) {
+function createImageryProvider(Cesium: CesiumGlobal, style: MapStyle) {
   switch (style) {
     case "satellite":
       return new Cesium.UrlTemplateImageryProvider({
@@ -129,7 +225,7 @@ function createImageryProvider(Cesium: any, style: MapStyle) {
 }
 
 /* Create Borders & City Labels Transparent Overlay (100% Free, Zero API Key) */
-function createLabelsOverlayProvider(Cesium: any) {
+function createLabelsOverlayProvider(Cesium: CesiumGlobal) {
   return new Cesium.UrlTemplateImageryProvider({
     url: "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
     credit: "Esri, HERE, Garmin, © OpenStreetMap contributors",
@@ -153,23 +249,27 @@ const CesiumGlobe = forwardRef<CesiumGlobeHandle, CesiumGlobeProps>(function Ces
   ref
 ) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const viewerRef = useRef<any>(null);
-  const labelEntityRef = useRef<any>(null);
-  const markerEntityRef = useRef<any>(null);
+  const viewerRef = useRef<CesiumViewerInstance | null>(null);
+  const labelEntityRef = useRef<CesiumEntityInstance | null>(null);
+  const markerEntityRef = useRef<CesiumEntityInstance | null>(null);
+  const clickHandlerRef = useRef<CesiumScreenSpaceHandler | null>(null);
+  const lastCamRef = useRef<CameraInfo | null>(null);
   const cameraTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   /* Expose camera actions via ref */
   useImperativeHandle(ref, () => ({
     zoomIn: () => {
-      if (!viewerRef.current) return;
-      const cam = viewerRef.current.camera;
-      cam.zoomIn(Math.max(1000, cam.positionCartographic.height * 0.4));
+      const carto = viewerRef.current?.camera.positionCartographic;
+      if (!viewerRef.current || !carto) return;
+      viewerRef.current.camera.zoomIn(Math.max(1000, carto.height * 0.4));
+      viewerRef.current.scene.requestRender();
     },
     zoomOut: () => {
-      if (!viewerRef.current) return;
-      const cam = viewerRef.current.camera;
-      cam.zoomOut(Math.max(2000, cam.positionCartographic.height * 0.4));
+      const carto = viewerRef.current?.camera.positionCartographic;
+      if (!viewerRef.current || !carto) return;
+      viewerRef.current.camera.zoomOut(Math.max(2000, carto.height * 0.4));
+      viewerRef.current.scene.requestRender();
     },
     resetNorth: () => {
       if (!viewerRef.current) return;
@@ -186,7 +286,7 @@ const CesiumGlobe = forwardRef<CesiumGlobeHandle, CesiumGlobeProps>(function Ces
     },
     toggleTilt: () => {
       if (!viewerRef.current) return;
-      const Cesium = (window as any).Cesium;
+      const Cesium = (window as WindowWithCesium).Cesium;
       if (!Cesium) return;
       const cam = viewerRef.current.camera;
       const curPitchDeg = Cesium.Math.toDegrees(cam.pitch);
@@ -212,10 +312,11 @@ const CesiumGlobe = forwardRef<CesiumGlobeHandle, CesiumGlobeProps>(function Ces
         await loadCesium();
         if (destroyed || !containerRef.current) return;
 
-        const Cesium = (window as any).Cesium;
+        const Cesium = (window as WindowWithCesium).Cesium;
+        if (!Cesium) throw new Error("CesiumJS failed to initialize");
 
         // Set base URL for Cesium assets
-        (window as any).CESIUM_BASE_URL = `${CESIUM_BASE}/`;
+        (window as WindowWithCesium).CESIUM_BASE_URL = `${CESIUM_BASE}/`;
 
         const viewer = new Cesium.Viewer(containerRef.current, {
           baseLayer: false, // Explicitly avoid Cesium Ion default imagery
@@ -243,7 +344,7 @@ const CesiumGlobe = forwardRef<CesiumGlobeHandle, CesiumGlobeProps>(function Ces
             },
           }),
           skyAtmosphere: new Cesium.SkyAtmosphere(),
-          requestRenderMode: false,
+          requestRenderMode: true,
           maximumRenderTimeChange: Infinity,
         });
 
@@ -268,7 +369,7 @@ const CesiumGlobe = forwardRef<CesiumGlobeHandle, CesiumGlobeProps>(function Ces
 
         // Handle click - copy coordinates
         const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
-        handler.setInputAction((click: any) => {
+        handler.setInputAction((click) => {
           const cartesian = viewer.camera.pickEllipsoid(
             click.position,
             viewer.scene.globe.ellipsoid
@@ -280,6 +381,7 @@ const CesiumGlobe = forwardRef<CesiumGlobeHandle, CesiumGlobeProps>(function Ces
             onCoordinateCopied(lat, lon);
           }
         }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+        clickHandlerRef.current = handler;
 
         // Palestine annotation
         labelEntityRef.current = viewer.entities.add({
@@ -306,26 +408,39 @@ const CesiumGlobe = forwardRef<CesiumGlobeHandle, CesiumGlobeProps>(function Ces
 
         viewerRef.current = viewer;
 
-        // Camera tracking interval
+        // Camera tracking interval (skip while tab hidden or camera static)
         cameraTimerRef.current = setInterval(() => {
-          if (!viewer || viewer.isDestroyed()) return;
+          if (document.hidden || !viewer || viewer.isDestroyed()) return;
           const cam = viewer.camera;
           const carto = cam.positionCartographic;
           if (carto) {
-            onCameraChange({
+            const nextCam: CameraInfo = {
               lat: Cesium.Math.toDegrees(carto.latitude),
               lon: Cesium.Math.toDegrees(carto.longitude),
               alt: carto.height,
               heading: Cesium.Math.toDegrees(cam.heading),
               pitch: Cesium.Math.toDegrees(cam.pitch),
-            });
+            };
+            const prev = lastCamRef.current;
+            if (
+              !prev ||
+              Math.abs(prev.lat - nextCam.lat) > 1e-5 ||
+              Math.abs(prev.lon - nextCam.lon) > 1e-5 ||
+              Math.abs(prev.alt - nextCam.alt) > 0.5 ||
+              Math.abs(prev.heading - nextCam.heading) > 0.05 ||
+              Math.abs(prev.pitch - nextCam.pitch) > 0.05
+            ) {
+              lastCamRef.current = nextCam;
+              onCameraChange(nextCam);
+            }
           }
         }, 200);
 
+        viewer.scene.requestRender();
         onReady();
-      } catch (e: any) {
+      } catch (e: unknown) {
         if (!destroyed) {
-          setLoadError(e.message || "Failed to initialize globe");
+          setLoadError(e instanceof Error ? e.message : "Failed to initialize globe");
         }
       }
     }
@@ -335,6 +450,10 @@ const CesiumGlobe = forwardRef<CesiumGlobeHandle, CesiumGlobeProps>(function Ces
     return () => {
       destroyed = true;
       if (cameraTimerRef.current) clearInterval(cameraTimerRef.current);
+      if (clickHandlerRef.current) {
+        clickHandlerRef.current.destroy();
+        clickHandlerRef.current = null;
+      }
       if (viewerRef.current && !viewerRef.current.isDestroyed()) {
         viewerRef.current.destroy();
         viewerRef.current = null;
@@ -346,7 +465,7 @@ const CesiumGlobe = forwardRef<CesiumGlobeHandle, CesiumGlobeProps>(function Ces
   /* Fly-to target with animated pin marker */
   useEffect(() => {
     if (!flyToTarget || !viewerRef.current) return;
-    const Cesium = (window as any).Cesium;
+    const Cesium = (window as WindowWithCesium).Cesium;
     if (!Cesium) return;
 
     const alt = flyToTarget.alt ?? 150000;
@@ -414,16 +533,17 @@ const CesiumGlobe = forwardRef<CesiumGlobeHandle, CesiumGlobeProps>(function Ces
   useEffect(() => {
     if (!viewerRef.current) return;
     const viewer = viewerRef.current;
-    const Cesium = (window as any).Cesium;
+    const Cesium = (window as WindowWithCesium).Cesium;
     if (!Cesium) return;
 
     let lastTime = Date.now();
     const onTick = () => {
-      if (!enableAutoRotate) return;
+      if (!enableAutoRotate || document.hidden) return;
       const now = Date.now();
       const dt = Math.min((now - lastTime) / 1000, 0.1);
       lastTime = now;
       viewer.scene.camera.rotate(Cesium.Cartesian3.UNIT_Z, -0.04 * dt);
+      viewer.scene.requestRender();
     };
 
     viewer.clock.onTick.addEventListener(onTick);
@@ -437,7 +557,7 @@ const CesiumGlobe = forwardRef<CesiumGlobeHandle, CesiumGlobeProps>(function Ces
   /* Map style & Labels overlay change */
   useEffect(() => {
     if (!viewerRef.current) return;
-    const Cesium = (window as any).Cesium;
+    const Cesium = (window as WindowWithCesium).Cesium;
     if (!Cesium) return;
 
     const layers = viewerRef.current.imageryLayers;
@@ -451,6 +571,7 @@ const CesiumGlobe = forwardRef<CesiumGlobeHandle, CesiumGlobeProps>(function Ces
     if (labelEntityRef.current) {
       labelEntityRef.current.show = mapStyle !== "satellite" || showLabels;
     }
+    viewerRef.current.scene.requestRender();
   }, [mapStyle, showLabels]);
 
   /* Error state */

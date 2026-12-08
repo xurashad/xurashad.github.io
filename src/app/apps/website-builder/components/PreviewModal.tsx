@@ -43,14 +43,14 @@ function PreviewModalInner({ state, dispatch }: PreviewModalProps) {
     const fullHtml = generatePreviewHTML(state.project, themeMode, pageId, false);
     const blob = new Blob([fullHtml], { type: 'text/html' });
     const url = URL.createObjectURL(blob);
-    window.open(url, '_blank');
+    window.open(url, '_blank', 'noopener,noreferrer');
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   };
 
   const frameWidth = viewport === 'desktop' ? '100%' : `${VIEWPORT_WIDTHS[viewport]}px`;
 
   return (
-    <div className="wb-preview-overlay">
+    <div className="wb-preview-overlay" role="dialog" aria-modal="true" aria-label="Site preview">
       <div className="wb-preview-topbar">
         <div className="wb-preview-brand">
           <span className="wb-logo-icon">◆</span>
@@ -124,6 +124,7 @@ function PreviewModalInner({ state, dispatch }: PreviewModalProps) {
         <iframe
           key={`${pageId}-${themeMode}`}
           srcDoc={html}
+          sandbox="allow-scripts"
           title="Site Preview"
           className="wb-preview-iframe"
           style={{ width: frameWidth }}

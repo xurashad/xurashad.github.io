@@ -1,11 +1,11 @@
 "use client";
 
-import { motion, useMotionValue, useTransform, useSpring, AnimatePresence } from "framer-motion";
+import { motion, useMotionValue, useSpring, AnimatePresence } from "framer-motion";
 import { useRef, useState, useCallback, type FormEvent } from "react";
 import Image from "next/image";
 import {
   Mail, MessageSquare, User, Send, Atom,
-  GitFork, X as XIcon, Link2, CheckCircle2,
+  GitFork, Link2, CheckCircle2,
   Loader2, MapPin, Clock, ExternalLink,
 } from "lucide-react";
 import { WaveDivider } from "@/components/ui";
@@ -71,7 +71,7 @@ function Field({
   multiline?: boolean; rows?: number;
 }) {
   const [focused, setFocused] = useState(false);
-  const base = `w-full bg-transparent border rounded-xl py-3 text-sm text-foreground/80 placeholder:text-foreground/25 focus:outline-none transition-all duration-300 resize-none ${Icon ? "pl-10 pr-4" : "px-4"} ${focused ? "border-fluor-cyan/60 shadow-[0_0_22px_rgba(0,229,255,0.14),0_0_32px_rgba(147,51,234,0.10)]" : "border-white/10 hover:border-white/20"
+  const base = `w-full bg-transparent border rounded-xl py-3 text-sm text-foreground/85 placeholder:text-foreground/35 focus:outline-none transition-all duration-300 resize-none ${Icon ? "pl-10 pr-4" : "px-4"} ${focused ? "border-fluor-cyan/60 shadow-[0_0_22px_rgba(0,229,255,0.14),0_0_32px_rgba(147,51,234,0.10)]" : "border-foreground/12 dark:border-white/10 hover:border-foreground/25 dark:hover:border-white/20"
     }`;
 
   return (
@@ -283,7 +283,7 @@ export default function ContactPage() {
               fluxBorder
               cornerSigils
               animate={false}
-              className="border border-white/10 p-8 relative overflow-hidden"
+              className="border border-foreground/12 dark:border-white/10 p-8 relative overflow-hidden"
             >
 
               {/* Card glow */}
@@ -396,7 +396,7 @@ export default function ContactPage() {
                             onClick={() => setSubject(topic)}
                             className={`text-xs font-mono px-3 py-1.5 rounded-full border transition-all duration-200 ${subject === topic
                               ? "bg-quantum/15 text-quantum border-quantum/30"
-                              : "border-white/8 text-foreground/35 hover:border-white/20 hover:text-foreground/60"
+                              : "border-foreground/10 dark:border-white/8 text-foreground/55 dark:text-foreground/35 hover:border-foreground/25 dark:hover:border-white/20 hover:text-foreground/80"
                               }`}
                           >
                             {topic}
@@ -414,7 +414,7 @@ export default function ContactPage() {
                         <MagneticButton
                           disabled={status === "submitting" || !name || !email || !message}
                           className={`flex items-center gap-2.5 px-7 py-3 rounded-xl font-semibold text-sm transition-all duration-300 ${status === "submitting" || !name || !email || !message
-                            ? "bg-white/5 text-foreground/30 cursor-not-allowed"
+                            ? "bg-foreground/[0.06] dark:bg-white/5 text-foreground/35 cursor-not-allowed"
                             : "bg-gradient-to-r from-quantum to-quantum/70 text-white hover:shadow-[0_0_30px_rgba(0,195,245,0.4)] cursor-pointer"
                             }`}
                         >
@@ -612,11 +612,11 @@ export default function ContactPage() {
               transition={{ delay: 0.7 }}
               className="flex flex-col gap-3"
             >
-              <div className="flex items-center gap-3 text-sm text-foreground/40 glass rounded-xl border border-white/6 p-3">
-                <MapPin size={14} className="text-quantum/60 flex-shrink-0" />
+              <div className="flex items-center gap-3 text-sm text-foreground/55 dark:text-foreground/40 glass rounded-xl border border-foreground/10 dark:border-white/6 p-3">
+                <MapPin size={14} className="text-quantum/70 flex-shrink-0" />
                 <span>London, UK · Open to relocate</span>
               </div>
-              <div className="flex items-center gap-3 text-sm text-foreground/40 glass rounded-xl border border-white/6 p-3">
+              <div className="flex items-center gap-3 text-sm text-foreground/55 dark:text-foreground/40 glass rounded-xl border border-foreground/10 dark:border-white/6 p-3">
                 <Clock size={14} className="text-olive/60 flex-shrink-0" />
                 <span>Response time: typically within 48 hours</span>
               </div>

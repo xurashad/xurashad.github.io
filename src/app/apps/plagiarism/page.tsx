@@ -35,34 +35,24 @@ const FEATURES = [
   },
   {
     icon: ShieldCheck,
-    label: "100 % private",
-    desc: "No text is ever uploaded. All checks run in your browser.",
+    label: "No server uploads",
+    desc: "Checks run in your browser; only short text queries are sent to search engines.",
   },
 ];
 
 export default function PlagiarismPage() {
   return (
     <>
-      {/* Load PDF.js worker before page becomes interactive */}
+      {/* Load PDF.js and Mammoth asynchronously after page becomes interactive */}
       <Script
         src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"
-        strategy="beforeInteractive"
-      />
-      <Script
-        id="pdfjs-worker-config"
-        strategy="beforeInteractive"
-        dangerouslySetInnerHTML={{
-          __html: `
-            if (typeof pdfjsLib !== 'undefined') {
-              pdfjsLib.GlobalWorkerOptions.workerSrc =
-                'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-            }
-          `,
-        }}
+        strategy="afterInteractive"
+        crossOrigin="anonymous"
       />
       <Script
         src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"
-        strategy="beforeInteractive"
+        strategy="afterInteractive"
+        crossOrigin="anonymous"
       />
 
       <div className="min-h-screen celestial-bg">
@@ -71,7 +61,7 @@ export default function PlagiarismPage() {
           {/* ── Header ───────────────────────────────────────────────────── */}
           <div className="mb-12">
             <div className="text-xs font-mono text-quantum/55 tracking-widest uppercase mb-3">
-              // Utilities
+              {"// Utilities"}
             </div>
             <h1 className="text-5xl sm:text-6xl font-serif font-bold mb-4">
               <span className="gradient-text-quantum">Plagiarism Checker</span>
@@ -105,7 +95,7 @@ export default function PlagiarismPage() {
           {/* ── Footer note ──────────────────────────────────────────────── */}
           <p className="mt-12 text-center text-xs font-mono text-foreground/20">
             <Search size={10} className="inline mr-1" />
-            All scans run locally in your browser — nothing is sent to any server.
+            Document parsing runs in your browser; only short text queries are sent to search engines.
           </p>
         </div>
       </div>

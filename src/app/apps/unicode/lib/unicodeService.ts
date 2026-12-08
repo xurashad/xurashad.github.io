@@ -25,10 +25,7 @@ export interface UnicodeBlock {
 }
 
 export async function fetchUnicodeData(): Promise<UnicodeChar[]> {
-  const res = await fetch("/api/unicode/data", {
-    // Cache in the browser for 1 hour; server caches for 24 h
-    next: { revalidate: 3600 },
-  });
+  const res = await fetch("/api/unicode/data");
 
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
@@ -42,9 +39,7 @@ export async function fetchUnicodeData(): Promise<UnicodeChar[]> {
 }
 
 export async function fetchUnicodeBlocks(): Promise<UnicodeBlock[]> {
-  const res = await fetch("/api/unicode/blocks", {
-    next: { revalidate: 3600 },
-  });
+  const res = await fetch("/api/unicode/blocks");
 
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));

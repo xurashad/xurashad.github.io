@@ -432,24 +432,42 @@ async function generatePDF() {
     drawText(authorsStr, marginX + 18, y, fontBold, 9, colorText);
     y -= 11;
 
-    // Title in quotes with clickable link to DOI
+    const hasDoi = Boolean(pub.doi && pub.doi !== "null");
+    const hasEprint = Boolean(pub.eprint && pub.eprint !== "null");
+
+    // Title in quotes with clickable link to DOI or arXiv when available
     const titleText = `"${pub.title}"`;
-    drawLink(titleText, marginX + 18, y, fontBoldItalic, 8.5, colorPrimary, `https://doi.org/${pub.doi}`);
+    if (hasDoi) {
+      drawLink(titleText, marginX + 18, y, fontBoldItalic, 8.5, colorPrimary, `https://doi.org/${pub.doi}`);
+    } else if (hasEprint) {
+      drawLink(titleText, marginX + 18, y, fontBoldItalic, 8.5, colorPrimary, `https://arxiv.org/abs/${pub.eprint}`);
+    } else {
+      drawText(titleText, marginX + 18, y, fontBoldItalic, 8.5, colorPrimary);
+    }
     y -= 11;
 
     // Journal citation & clickable DOI / arXiv
-    const jnlCitation = `${pub.journal} ${pub.volume} (${pub.year}) ${pub.pages}`;
+    const jnlParts = [pub.journal, pub.volume, pub.year ? `(${pub.year})` : "", pub.pages].filter(Boolean);
+    const jnlCitation = jnlParts.join(" ") || "In preparation";
     drawText(jnlCitation, marginX + 18, y, fontRegular, 8, colorText);
-    const jnlWidth = fontRegular.widthOfTextAtSize(jnlCitation, 8);
+    let curCitX = marginX + 18 + fontRegular.widthOfTextAtSize(jnlCitation, 8);
 
-    drawText("   |   arXiv: ", marginX + 18 + jnlWidth, y, fontRegular, 8, colorMuted);
-    const arxivX = marginX + 18 + jnlWidth + fontRegular.widthOfTextAtSize("   |   arXiv: ", 8);
-    const arxivWidth = drawLink(pub.eprint, arxivX, y, fontRegular, 8, colorLink, `https://arxiv.org/abs/${pub.eprint}`);
+    if (hasEprint) {
+      drawText("   |   arXiv: ", curCitX, y, fontRegular, 8, colorMuted);
+      curCitX += fontRegular.widthOfTextAtSize("   |   arXiv: ", 8);
+      curCitX += drawLink(pub.eprint, curCitX, y, fontRegular, 8, colorLink, `https://arxiv.org/abs/${pub.eprint}`);
+      if (pub.primaryClass) {
+        const clsText = ` [${pub.primaryClass}]`;
+        drawText(clsText, curCitX, y, fontRegular, 8, colorMuted);
+        curCitX += fontRegular.widthOfTextAtSize(clsText, 8);
+      }
+    }
 
-    const doiPrefixX = arxivX + arxivWidth;
-    drawText(` [${pub.primaryClass}]   |   DOI: `, doiPrefixX, y, fontRegular, 8, colorMuted);
-    const doiX = doiPrefixX + fontRegular.widthOfTextAtSize(` [${pub.primaryClass}]   |   DOI: `, 8);
-    drawLink(pub.doi, doiX, y, fontRegular, 8, colorLink, `https://doi.org/${pub.doi}`);
+    if (hasDoi) {
+      drawText("   |   DOI: ", curCitX, y, fontRegular, 8, colorMuted);
+      curCitX += fontRegular.widthOfTextAtSize("   |   DOI: ", 8);
+      drawLink(pub.doi, curCitX, y, fontRegular, 8, colorLink, `https://doi.org/${pub.doi}`);
+    }
 
     y -= 14;
   });

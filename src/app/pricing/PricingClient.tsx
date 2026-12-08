@@ -169,8 +169,11 @@ export function PricingClient() {
                 disabled={refreshing}
                 onClick={async () => {
                   setRefreshing(true);
-                  await refreshProfile();
-                  setRefreshing(false);
+                  try {
+                    await refreshProfile();
+                  } finally {
+                    setRefreshing(false);
+                  }
                 }}
                 className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-olive/45 bg-olive/15 hover:bg-olive/25 font-mono text-olive-300 cursor-pointer shrink-0"
               >

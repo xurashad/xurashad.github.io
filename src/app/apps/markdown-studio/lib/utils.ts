@@ -88,18 +88,106 @@ function sanitizeInlineStyle(styleValue: string): string {
   return safeParts.join("; ");
 }
 
+const BLOCKED_HTML_TAGS = new Set([
+  "script",
+  "iframe",
+  "object",
+  "embed",
+  "form",
+  "style",
+  "meta",
+  "link",
+  "base",
+  "noscript",
+  "template",
+  "foreignobject",
+  "animate",
+  "animatemotion",
+  "animatetransform",
+  "set",
+  "math",
+  "handler",
+  "listener",
+  "use",
+]);
+
+const URL_ATTRS = new Set([
+  "href",
+  "src",
+  "xlink:href",
+  "action",
+  "formaction",
+  "poster",
+]);
+
 export function sanitizeHtml(html: string): string {
   if (!html) return "";
 
-  // Remove dangerous block tags entirely
-  let cleaned = html
-    .replace(/<\s*(script|iframe|object|embed|form|style|meta|link|base|noscript|foreignObject)\b[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, "")
-    .replace(/<\s*(script|iframe|object|embed|form|style|meta|link|base|noscript|foreignObject)\b[^>]*\/?>/gi, "");
+  if (typeof DOMParser !== "undefined") {
+    try {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(html, "text/html");
 
-  // Clean attributes on remaining tags
+      const walk = (parent: Element | DocumentFragment) => {
+        const children = Array.from(parent.childNodes);
+        for (const node of children) {
+          if (node.nodeType === 8) {
+            node.parentNode?.removeChild(node);
+            continue;
+          }
+          if (node.nodeType !== 1) continue;
+          const el = node as Element;
+          const tag = el.tagName.toLowerCase();
+          if (BLOCKED_HTML_TAGS.has(tag)) {
+            el.parentNode?.removeChild(el);
+            continue;
+          }
+
+          for (const attr of Array.from(el.attributes)) {
+            const lowerAttr = attr.name.toLowerCase();
+            const val = attr.value;
+            if (lowerAttr.startsWith("on") || lowerAttr === "srcdoc") {
+              el.removeAttribute(attr.name);
+              continue;
+            }
+            if (URL_ATTRS.has(lowerAttr)) {
+              const safeUrl = sanitizeUrl(val, tag === "img");
+              if (!safeUrl || safeUrl === "#blocked") {
+                el.removeAttribute(attr.name);
+              } else {
+                el.setAttribute(attr.name, safeUrl);
+              }
+              continue;
+            }
+            if (lowerAttr === "style") {
+              const safeStyle = sanitizeInlineStyle(val);
+              if (safeStyle) {
+                el.setAttribute("style", safeStyle);
+              } else {
+                el.removeAttribute(attr.name);
+              }
+            }
+          }
+
+          walk(el);
+        }
+      };
+
+      walk(doc.body);
+      return doc.body.innerHTML;
+    } catch {
+      // Fall through to regex sanitizer
+    }
+  }
+
+  // Fallback sanitizer for non-DOM environments
+  let cleaned = html
+    .replace(/<\s*(script|iframe|object|embed|form|style|meta|link|base|noscript|template|foreignObject|animate|animateMotion|animateTransform|set|math|svg|use)\b[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, "")
+    .replace(/<\s*(script|iframe|object|embed|form|style|meta|link|base|noscript|template|foreignObject|animate|animateMotion|animateTransform|set|math|svg|use)\b[^>]*\/?>/gi, "");
+
   cleaned = cleaned.replace(
-    /<([a-zA-Z][a-zA-Z0-9:-]*)(\s+[^>]*?)?(\s*\/?)>/g,
-    (full, tagName: string, rawAttrs: string | undefined, selfClose: string) => {
+    /<([a-zA-Z][a-zA-Z0-9:-]*)(?:[\s/]+([^>]*?))?(\s*\/?)>/g,
+    (_full, tagName: string, rawAttrs: string | undefined, selfClose: string) => {
       const lowerTag = tagName.toLowerCase();
       if (!rawAttrs) return `<${tagName}${selfClose}>`;
 
@@ -111,19 +199,11 @@ export function sanitizeHtml(html: string): string {
         const lowerAttr = attrName.toLowerCase();
         const attrVal = match[2] ?? match[3] ?? match[4] ?? "";
 
-        // Strip inline event handlers and srcdoc
         if (lowerAttr.startsWith("on") || lowerAttr === "srcdoc") {
           continue;
         }
 
-        if (
-          lowerAttr === "href" ||
-          lowerAttr === "src" ||
-          lowerAttr === "xlink:href" ||
-          lowerAttr === "action" ||
-          lowerAttr === "formaction" ||
-          lowerAttr === "poster"
-        ) {
+        if (URL_ATTRS.has(lowerAttr)) {
           const safeUrl = sanitizeUrl(attrVal, lowerTag === "img");
           if (!safeUrl || safeUrl === "#blocked") continue;
           attrParts.push(`${attrName}="${escapeHtml(safeUrl)}"`);

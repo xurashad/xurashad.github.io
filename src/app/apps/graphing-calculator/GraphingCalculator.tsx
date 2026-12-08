@@ -140,10 +140,10 @@ export function GraphingCalculator() {
     });
   }, [isMobile, dims.width, dims.height]);
 
-  // Slider animation loop (only runs when playing sliders exist)
+  // Slider animation loop (only runs when playing sliders exist; avoids restarting timer on every tick)
+  const hasPlayingSliders = equations.some((e) => e.type === "slider" && e.slider?.isPlaying);
   useEffect(() => {
-    const hasPlaying = equations.some((e) => e.type === "slider" && e.slider?.isPlaying);
-    if (!hasPlaying) return;
+    if (!hasPlayingSliders) return;
 
     const interval = setInterval(() => {
       setEquations((prev) => {
@@ -174,7 +174,7 @@ export function GraphingCalculator() {
     }, 50);
 
     return () => clearInterval(interval);
-  }, [equations]);
+  }, [hasPlayingSliders]);
 
   /* ── Equation CRUD ──────────────────────────────────────────────────────── */
   const addEquation = useCallback((text: string) => {

@@ -156,11 +156,11 @@ export interface PendingGiftClaim {
 
 export function generateClaimToken(): string {
   if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
-    const bytes = new Uint8Array(12);
+    const bytes = new Uint8Array(16);
     crypto.getRandomValues(bytes);
     return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
   }
-  return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 14)}`;
+  throw new Error("Secure random generator is unavailable.");
 }
 
 export function savePendingGiftClaim(claim: PendingGiftClaim): void {

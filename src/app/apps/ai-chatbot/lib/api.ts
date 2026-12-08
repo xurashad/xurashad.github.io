@@ -1,9 +1,45 @@
 import { MODELS, type ChatMessage, type ImageSettings } from "./models";
 
-/* ─── API Keys ────────────────────────────────────────────────────────────── */
-const OPENROUTER_API_KEY =
-  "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";
-const PIXAZO_API_KEY = "55a95137ed634c39baed309594bfae6a";
+/* ─── BYOK Session Storage & Optional Proxy Configuration ─────────────────── */
+const SESSION_KEYS_STORAGE = "observatory_ai_byok_keys";
+const AI_PROXY_URL = (process.env.NEXT_PUBLIC_AI_PROXY_URL ?? "").trim();
+
+export interface StoredApiKeys {
+  openrouterKey: string;
+  pixazoKey: string;
+}
+
+export function getStoredApiKeys(): StoredApiKeys {
+  if (typeof window === "undefined") {
+    return { openrouterKey: "", pixazoKey: "" };
+  }
+  try {
+    const raw = window.sessionStorage.getItem(SESSION_KEYS_STORAGE);
+    if (!raw) return { openrouterKey: "", pixazoKey: "" };
+    const parsed = JSON.parse(raw) as Partial<StoredApiKeys>;
+    return {
+      openrouterKey: typeof parsed.openrouterKey === "string" ? parsed.openrouterKey.trim() : "",
+      pixazoKey: typeof parsed.pixazoKey === "string" ? parsed.pixazoKey.trim() : "",
+    };
+  } catch {
+    return { openrouterKey: "", pixazoKey: "" };
+  }
+}
+
+export function saveStoredApiKeys(keys: StoredApiKeys): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(
+      SESSION_KEYS_STORAGE,
+      JSON.stringify({
+        openrouterKey: keys.openrouterKey.trim(),
+        pixazoKey: keys.pixazoKey.trim(),
+      }),
+    );
+  } catch {
+    // Ignore private-mode storage restrictions
+  }
+}
 
 /* ─── Response type ───────────────────────────────────────────────────────── */
 export interface AIResponse {
@@ -17,64 +53,91 @@ export interface AIResponse {
 export async function fetchAIResponse(
   modelKey: string,
   chatMessages: ChatMessage[],
-  settings: ImageSettings
+  settings: ImageSettings,
+  keysOverride?: Partial<StoredApiKeys>,
 ): Promise<AIResponse> {
   const modelConfig = MODELS[modelKey];
   if (!modelConfig) throw new Error(`Unknown model: ${modelKey}`);
   const lastMsg = chatMessages[chatMessages.length - 1];
+  const stored = getStoredApiKeys();
+  const openrouterKey = (keysOverride?.openrouterKey ?? stored.openrouterKey).trim();
+  const pixazoKey = (keysOverride?.pixazoKey ?? stored.pixazoKey).trim();
 
   /* ═══ PIXAZO (Image Gen) ═══ */
   if (modelConfig.provider === "pixazo") {
+    if (!pixazoKey && !AI_PROXY_URL) {
+      throw new Error(
+        "Pixazo API key required. Click the Key button in the header to enter your own key for this browser session.",
+      );
+    }
+
     const payload: Record<string, unknown> = {
       prompt: lastMsg.content,
-      height: parseInt(settings.height) || 1024,
-      width: parseInt(settings.width) || 1024,
-      num_steps: parseInt(settings.num_steps) || 20,
-      seed: parseInt(settings.seed) || Math.floor(Math.random() * 100000),
+      height: parseInt(settings.height, 10) || 1024,
+      width: parseInt(settings.width, 10) || 1024,
+      num_steps: parseInt(settings.num_steps, 10) || 20,
+      seed: parseInt(settings.seed, 10) || Math.floor(Math.random() * 100000),
     };
 
     if (modelConfig.id === "flux-schnell") {
-      payload.num_steps = parseInt(settings.num_steps) || 4;
+      payload.num_steps = parseInt(settings.num_steps, 10) || 4;
     }
     if (modelConfig.id === "sdxl" || modelConfig.id === "inpainting") {
       payload.negative_prompt = settings.negative_prompt || "";
-      if (modelConfig.id === "sdxl")
+      if (modelConfig.id === "sdxl") {
         payload.guidance_scale = parseFloat(settings.guidance) || 5;
-      if (modelConfig.id === "inpainting")
+      }
+      if (modelConfig.id === "inpainting") {
         payload.guidance = parseFloat(settings.guidance) || 5;
+      }
     }
     if (modelConfig.id === "inpainting") {
-      if (!lastMsg.image)
+      if (!lastMsg.image) {
         throw new Error(
-          "Inpainting requires a base image — use the 📎 button to upload one."
+          "Inpainting requires a base image — use the 📎 button to upload one.",
         );
+      }
       payload.imageUrl = lastMsg.image;
       payload.maskUrl = settings.mask_url || "";
     }
 
-    const res = await fetch(modelConfig.endpoint!, {
+    const endpoint = pixazoKey ? modelConfig.endpoint! : `${AI_PROXY_URL}/pixazo`;
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      "Cache-Control": "no-cache",
+    };
+    if (pixazoKey) {
+      headers["Ocp-Apim-Subscription-Key"] = pixazoKey;
+    }
+
+    const res = await fetch(endpoint, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Cache-Control": "no-cache",
-        "Ocp-Apim-Subscription-Key": PIXAZO_API_KEY,
-      },
+      headers,
       body: JSON.stringify(payload),
     });
 
-    const data = await res.json();
-    if (data.error || data.message)
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(
+        (data as { error?: string; message?: string }).error ||
+          (data as { message?: string }).message ||
+          `Pixazo API responded with ${res.status}`,
+      );
+    }
+    if (data.error || data.message) {
       throw new Error(data.error || data.message);
+    }
 
     const imageUrl =
       data.url ||
       data.image ||
       data.imageUrl ||
       data.output ||
-      (data.data?.[0]?.url);
+      data.data?.[0]?.url;
 
-    if (!imageUrl)
+    if (!imageUrl) {
       throw new Error("No image URL returned. Check API key / payload.");
+    }
 
     return {
       content: `Generated with **${modelConfig.desc}**`,
@@ -85,22 +148,37 @@ export async function fetchAIResponse(
   }
 
   /* ═══ OPENROUTER ═══ */
+  if (!openrouterKey && !AI_PROXY_URL) {
+    throw new Error(
+      "OpenRouter API key required. Click the Key button in the header to add your own key for this browser session.",
+    );
+  }
+
+  const openrouterHeaders: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+  if (openrouterKey) {
+    openrouterHeaders.Authorization = `Bearer ${openrouterKey}`;
+  }
+
   if (modelConfig.isEmbedding) {
     const inputContent: Record<string, unknown>[] = [
       { type: "text", text: lastMsg.content },
     ];
-    if (lastMsg.image)
+    if (lastMsg.image) {
       inputContent.push({
         type: "image_url",
         image_url: { url: lastMsg.image },
       });
+    }
 
-    const res = await fetch("https://openrouter.ai/api/v1/embeddings", {
+    const endpoint = openrouterKey
+      ? "https://openrouter.ai/api/v1/embeddings"
+      : `${AI_PROXY_URL}/openrouter/embeddings`;
+
+    const res = await fetch(endpoint, {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${OPENROUTER_API_KEY}`,
-        "Content-Type": "application/json",
-      },
+      headers: openrouterHeaders,
       body: JSON.stringify({
         model: modelConfig.id,
         input: [{ content: inputContent }],
@@ -108,12 +186,19 @@ export async function fetchAIResponse(
       }),
     });
 
-    const data = await res.json();
-    if (data.error) throw new Error(data.error.message);
-    const vector: number[] = data.data[0].embedding;
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.error) {
+      throw new Error(
+        data.error?.message || `OpenRouter API responded with ${res.status}`,
+      );
+    }
+    const vector: unknown = data.data?.[0]?.embedding;
+    if (!Array.isArray(vector) || vector.length === 0) {
+      throw new Error("No embedding vector returned.");
+    }
 
     return {
-      content: `**Embedding Vector**\n\n\`[${vector.slice(0, 10).map((n) => n.toFixed(5)).join(", ")}, ...]\`\n*(Length: ${vector.length})*`,
+      content: `**Embedding Vector**\n\n\`[${(vector as number[]).slice(0, 10).map((n) => n.toFixed(5)).join(", ")}, ...]\`\n*(Length: ${vector.length})*`,
       reasoning: null,
       reasoning_details: null,
       generatedImages: [],
@@ -133,30 +218,41 @@ export async function fetchAIResponse(
       } else {
         m.content = msg.content || "";
       }
-      if (msg.reasoning_details)
+      if (msg.reasoning_details) {
         m.reasoning_details = msg.reasoning_details;
+      }
       return m;
     }),
   };
 
   if (modelConfig.reasoning) payload.reasoning = { enabled: true };
 
-  const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+  const endpoint = openrouterKey
+    ? "https://openrouter.ai/api/v1/chat/completions"
+    : `${AI_PROXY_URL}/openrouter/chat`;
+
+  const res = await fetch(endpoint, {
     method: "POST",
-    headers: {
-      Authorization: `Bearer ${OPENROUTER_API_KEY}`,
-      "Content-Type": "application/json",
-    },
+    headers: openrouterHeaders,
     body: JSON.stringify(payload),
   });
 
-  const data = await res.json();
-  if (data.error) throw new Error(data.error.message);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.error) {
+    throw new Error(
+      data.error?.message || `OpenRouter API responded with ${res.status}`,
+    );
+  }
+
+  const message = data.choices?.[0]?.message;
+  if (!message) {
+    throw new Error("Model returned an empty response.");
+  }
 
   return {
-    content: data.choices[0].message.content || "",
-    reasoning: data.choices[0].message.reasoning || null,
-    reasoning_details: data.choices[0].message.reasoning_details || null,
+    content: message.content || "",
+    reasoning: message.reasoning || null,
+    reasoning_details: message.reasoning_details || null,
     generatedImages: [],
   };
 }

@@ -240,7 +240,7 @@ export function ResultsPanel({
         </div>
 
         {/* Highlighted document */}
-        <div className="p-4 rounded-xl bg-black/20 border border-white/8 text-sm leading-relaxed text-foreground/70">
+        <div className="p-4 rounded-xl bg-foreground/[0.04] dark:bg-black/20 border border-foreground/10 dark:border-white/8 text-sm leading-relaxed text-foreground/80 dark:text-foreground/70">
           {report.sentences.map((s, i) => {
             if (!s.isPlagiarized) {
               return <span key={i}>{s.text} </span>;

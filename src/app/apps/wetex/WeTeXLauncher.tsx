@@ -193,7 +193,7 @@ export function WeTeXLauncher() {
                 alt="WeTeX Online LaTeX Studio workspace preview"
                 fill
                 sizes="(max-width: 1024px) 100vw, 960px"
-                priority
+                loading="eager"
                 className="object-cover object-center"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#070816]/80 via-transparent to-transparent pointer-events-none" />

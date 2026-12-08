@@ -93,21 +93,12 @@ export default function SearchPanel({
 
   /* Fetch geocoding results via OSM Nominatim */
   useEffect(() => {
-    if (parsedCoord) {
-      setResults([]);
-      setLoading(false);
-      setOpen(true);
+    if (parsedCoord || !debouncedQuery || debouncedQuery.length < 2) {
       return;
     }
 
-    if (!debouncedQuery || debouncedQuery.length < 2) {
-      setResults([]);
-      setLoading(false);
-      return;
-    }
-
-    setLoading(true);
-    let cancelled = false;
+    const controller = new AbortController();
+    const loadingTimer = setTimeout(() => setLoading(true), 0);
 
     fetch(
       `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
@@ -115,24 +106,26 @@ export default function SearchPanel({
       )}&limit=6&addressdetails=1`,
       {
         headers: { "Accept-Language": "en" },
+        signal: controller.signal,
       }
     )
       .then((r) => r.json())
       .then((data: SearchResult[]) => {
-        if (!cancelled) {
+        if (!controller.signal.aborted) {
           setResults(Array.isArray(data) ? data : []);
           setOpen(true);
         }
       })
       .catch(() => {
-        if (!cancelled) setResults([]);
+        if (!controller.signal.aborted) setResults([]);
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       });
 
     return () => {
-      cancelled = true;
+      clearTimeout(loadingTimer);
+      controller.abort();
     };
   }, [debouncedQuery, parsedCoord]);
 
@@ -185,8 +178,13 @@ export default function SearchPanel({
           type="text"
           value={query}
           onChange={(e) => {
-            setQuery(e.target.value);
-            if (e.target.value.length >= 1) setOpen(true);
+            const nextVal = e.target.value;
+            setQuery(nextVal);
+            if (nextVal.length >= 1) setOpen(true);
+            else {
+              setResults([]);
+              setLoading(false);
+            }
           }}
           onFocus={() => {
             setOpen(true);

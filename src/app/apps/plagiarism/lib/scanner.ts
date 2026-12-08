@@ -89,7 +89,7 @@ async function processSentence(
   };
 
   abortIfNeeded();
-  let [wikiData, academicData, webData] = await Promise.all([
+  const [wikiData, academicData, webData] = await Promise.all([
     safeSearch(() => searchWikipedia(primary, signal)),
     safeSearch(() => searchAcademic(primary, signal)),
     safeSearch(() => searchWeb(primary, true, signal)),

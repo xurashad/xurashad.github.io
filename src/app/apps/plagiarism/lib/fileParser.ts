@@ -18,29 +18,55 @@ async function readAsText(file: File): Promise<string> {
   });
 }
 
+interface MammothGlobal {
+  extractRawText(opts: { arrayBuffer: ArrayBuffer }): Promise<{ value: string }>;
+}
+
+interface PdfTextItem {
+  str: string;
+}
+
+interface PdfPageProxy {
+  getTextContent(): Promise<{ items: PdfTextItem[] }>;
+}
+
+interface PdfDocumentProxy {
+  numPages: number;
+  getPage(pageNumber: number): Promise<PdfPageProxy>;
+}
+
+interface PdfJsGlobal {
+  GlobalWorkerOptions?: { workerSrc: string };
+  getDocument(opts: { data: ArrayBuffer }): { promise: Promise<PdfDocumentProxy> };
+}
+
+type WindowWithDocumentParsers = Window & {
+  mammoth?: MammothGlobal;
+  pdfjsLib?: PdfJsGlobal;
+};
+
 async function readDocx(file: File): Promise<string> {
-  // mammoth is injected as a global by next/script
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const mammoth = (window as any).mammoth;
+  const mammoth = (window as WindowWithDocumentParsers).mammoth;
   if (!mammoth) throw new Error("Mammoth.js is not loaded yet.");
   const arrayBuffer = await file.arrayBuffer();
   const result = await mammoth.extractRawText({ arrayBuffer });
-  return result.value as string;
+  return result.value;
 }
 
 async function readPdf(file: File): Promise<string> {
-  // pdfjsLib is injected as a global by next/script
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const pdfjsLib = (window as any).pdfjsLib;
+  const pdfjsLib = (window as WindowWithDocumentParsers).pdfjsLib;
   if (!pdfjsLib) throw new Error("PDF.js is not loaded yet.");
+  if (pdfjsLib.GlobalWorkerOptions && !pdfjsLib.GlobalWorkerOptions.workerSrc) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  }
   const arrayBuffer = await file.arrayBuffer();
   const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
   let fullText = "";
   for (let i = 1; i <= pdf.numPages; i++) {
     const page = await pdf.getPage(i);
     const content = await page.getTextContent();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    fullText += content.items.map((item: any) => item.str).join(" ") + "\n\n";
+    fullText += content.items.map((item) => item.str).join(" ") + "\n\n";
   }
   return fullText;
 }

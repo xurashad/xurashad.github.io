@@ -1,4 +1,3 @@
-import JSZip from "jszip";
 import { submitTeXLiveNetForm } from "./cloudCompiler";
 import type {
   CloudEngine,
@@ -171,7 +170,7 @@ export function exportStandaloneHtml(
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${escapeHtml(result.title || projectName)}</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" />
   <style>
     body { margin: 0; padding: 2.5rem 1rem; background: #f1f5f9; color: #111827; font-family: "Computer Modern Serif", Georgia, serif; }
     .sheet { max-width: 780px; margin: 0 auto; background: #fff; padding: 3.5rem 4rem; box-shadow: 0 10px 30px rgba(0,0,0,0.08); line-height: 1.6; }
@@ -222,6 +221,7 @@ export function exportSingleFile(file: ProjectFile): void {
 }
 
 export async function exportProjectZip(project: WeTeXProject): Promise<void> {
+  const JSZip = (await import("jszip")).default;
   const zip = new JSZip();
   for (const file of project.files) {
     if (file.kind === "image" && file.content.startsWith("data:")) {
@@ -286,6 +286,7 @@ export async function importFilesIntoProject(
   for (const file of Array.from(fileList)) {
     const lower = file.name.toLowerCase();
     if (lower.endsWith(".zip")) {
+      const JSZip = (await import("jszip")).default;
       const zip = await JSZip.loadAsync(file);
       const entries = Object.values(zip.files).filter((entry) => !entry.dir);
       // Strip common single top-level wrapper directory if every file shares it

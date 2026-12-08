@@ -7,10 +7,10 @@ import { motion, AnimatePresence } from "framer-motion";
 import { isFocusModePath } from "@/lib/focusMode";
 
 const TRACKS = [
-  { src: "/music/1 Levantine Mirage.mp3", title: "Levantine Mirage" },
-  { src: "/music/2 Ancient Sands & Emerald Isles.mp3", title: "Ancient Sands & Emerald Isles" },
-  { src: "/music/3 Levantine Mystic Fantasy.mp3", title: "Levantine Mystic Fantasy" },
-  { src: "/music/4 Ancient Sands & Harps.mp3", title: "Ancient Sands & Harps" },
+  { src: "/art/ai_music/0000000001.mp3", title: "Levantine Mirage" },
+  { src: "/art/ai_music/0000000002.mp3", title: "Ancient Sands & Emerald Isles" },
+  { src: "/art/ai_music/0000000003.mp3", title: "Levantine Mystic Fantasy" },
+  { src: "/art/ai_music/0000000004.mp3", title: "Ancient Sands & Harps" },
 ];
 
 const DISABLED_STORAGE_KEY = "quantum-music-disabled";
@@ -98,7 +98,7 @@ function getAudio(): HTMLAudioElement {
   if (!_audio) {
     _audio = new Audio();
     _audio.volume = 0.3;
-    _audio.preload = "auto";
+    _audio.preload = "none";
 
     _trackIndex = Math.floor(Math.random() * TRACKS.length);
     _audio.src = encodeURI(TRACKS[_trackIndex].src);
@@ -304,7 +304,7 @@ export function MusicToggle() {
         transition-all duration-300 overflow-hidden cursor-pointer
         ${enabled
           ? "bg-quantum/15 border border-quantum/40 text-quantum hover:border-quantum/70"
-          : "bg-cosmos-800 border border-foreground/15 text-foreground/50 hover:border-foreground/30 hover:text-foreground/70 dark:bg-cosmos-800 dark:border-quantum/20 dark:text-foreground/40 dark:hover:border-quantum/40"
+          : "bg-foreground/5 border border-foreground/15 text-foreground/60 hover:border-foreground/30 hover:text-foreground dark:bg-cosmos-800 dark:border-quantum/20 dark:text-foreground/45 dark:hover:border-quantum/40 dark:hover:text-foreground/75"
         }
       `}
       aria-label={enabled ? "Mute music" : "Play music"}
@@ -332,14 +332,22 @@ export function MusicToggle() {
               {[0, 1, 2, 3].map((i) => (
                 <motion.span
                   key={i}
-                  className="w-[2.5px] rounded-full bg-current"
-                  animate={{ height: ["4px", "14px", "6px", "12px", "4px"] }}
-                  transition={{
-                    duration: 0.8 + i * 0.15,
-                    repeat: Infinity,
-                    ease: "easeInOut",
-                    delay: i * 0.1,
-                  }}
+                  className="w-[2.5px] h-3.5 origin-bottom rounded-full bg-current"
+                  animate={
+                    isActuallyPlaying
+                      ? { scaleY: [0.3, 1, 0.42, 0.85, 0.3] }
+                      : { scaleY: 0.35 }
+                  }
+                  transition={
+                    isActuallyPlaying
+                      ? {
+                          duration: 0.8 + i * 0.15,
+                          repeat: Infinity,
+                          ease: "easeInOut",
+                          delay: i * 0.1,
+                        }
+                      : { duration: 0.2 }
+                  }
                 />
               ))}
             </div>

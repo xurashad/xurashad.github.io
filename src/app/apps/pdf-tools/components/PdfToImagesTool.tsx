@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { Loader2, Archive, ChevronRight } from "lucide-react";
+import { Loader2, Archive } from "lucide-react";
 import { DropZone, PageThumbnail, ToolbarBtn, SelectField, ErrorBox, ProgressBar } from "./SharedUI";
 import { renderPdfThumbnails } from "../lib/pdfRenderer";
 import { exportPagesToZip } from "../lib/pdfRenderer";
@@ -37,7 +37,12 @@ export function PdfToImagesTool({ onBack }: Props) {
   }, []);
 
   const toggle = (id: number) =>
-    setSelected((prev) => { const next = new Set(prev); next.has(id) ? next.delete(id) : next.add(id); return next; });
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
 
   const applyRange = () => {
     const next = new Set<number>();

@@ -33,10 +33,10 @@ export interface Publication {
   article: string;
   authors: string[];
   title: string;
-  eprint: string;
+  eprint: string | null;
   archivePrefix: string;
   primaryClass: string;
-  doi: string;
+  doi: string | null;
   journal: string;
   volume: string;
   pages: string;
@@ -126,6 +126,7 @@ export interface SkillCategory {
 
 export interface SeriesEdition {
   edition: string;
+  city?: string;
   presentation_type?: "Attendee" | "Speaker" | "Poster" | string;
   sponsors?: string[];
   location?: string;

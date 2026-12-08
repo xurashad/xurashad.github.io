@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import {
+  ArrowRight,
   AtSign,
   Check,
   CheckCircle2,
@@ -23,6 +24,7 @@ import {
 import { useAuth } from "@/components/auth/AuthProvider";
 import { SupabaseSetupNotice } from "@/components/auth/SupabaseSetupNotice";
 import { TierBadge } from "@/components/auth/TierBadge";
+import { UserAvatar } from "@/components/auth/UserAvatar";
 import { AVATAR_PRESETS, type AvatarPreset } from "@/lib/appAccess";
 import {
   evaluatePasswordStrength,
@@ -35,7 +37,17 @@ export function SignupClient() {
   const searchParams = useSearchParams();
   const nextPath = sanitizeNextPath(searchParams.get("next"), "/account");
 
-  const { isConfigured, signUp, resendVerificationEmail, checkUsernameAvailable } = useAuth();
+  const {
+    user,
+    profile,
+    effectivePlan,
+    loading: authLoading,
+    isConfigured,
+    signUp,
+    signOut,
+    resendVerificationEmail,
+    checkUsernameAvailable,
+  } = useAuth();
 
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
@@ -54,6 +66,7 @@ export function SignupClient() {
   const [error, setError] = useState<string | null>(null);
   const [confirmationEmail, setConfirmationEmail] = useState<string | null>(null);
   const [resendCooldown, setResendCooldown] = useState(0);
+  const [resending, setResending] = useState(false);
   const [resendStatus, setResendStatus] = useState<string | null>(null);
 
   useEffect(() => {
@@ -177,7 +190,47 @@ export function SignupClient() {
 
         {!isConfigured && <SupabaseSetupNotice />}
 
-        {confirmationEmail ? (
+        {!authLoading && user ? (
+          <div className="glass-card border border-quantum/25 p-6 space-y-5 text-center">
+            <div className="flex justify-center">
+              <UserAvatar
+                username={profile?.username}
+                email={user.email}
+                preset={profile?.avatar_preset}
+                emoji={profile?.avatar_emoji}
+                tier={effectivePlan}
+                size="md"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-center gap-2">
+                <span className="font-mono text-sm text-quantum">
+                  @{profile?.username ?? "explorer"}
+                </span>
+                <TierBadge tier={effectivePlan} />
+              </div>
+              <p className="text-xs text-foreground/60">
+                Signed in as <span className="text-foreground/85">{user.email}</span>
+              </p>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              <Link
+                href={nextPath}
+                className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-quantum/18 hover:bg-quantum/28 border border-quantum/40 text-sm font-medium text-quantum transition-colors"
+              >
+                Continue
+                <ArrowRight size={14} />
+              </Link>
+              <button
+                type="button"
+                onClick={() => signOut()}
+                className="px-4 py-2.5 rounded-xl glass border border-foreground/15 dark:border-white/15 hover:border-crimson/40 text-sm text-foreground/75 hover:text-crimson transition-colors cursor-pointer"
+              >
+                Sign Out
+              </button>
+            </div>
+          </div>
+        ) : confirmationEmail ? (
           <div className="glass-card border border-olive/40 p-7 text-center space-y-5">
             <div className="mx-auto w-12 h-12 rounded-2xl bg-olive/15 border border-olive/35 flex items-center justify-center text-olive-400">
               <CheckCircle2 size={24} />
@@ -212,14 +265,19 @@ export function SignupClient() {
               )}
               <button
                 type="button"
-                disabled={resendCooldown > 0}
+                disabled={resending || resendCooldown > 0}
                 onClick={async () => {
-                  const res = await resendVerificationEmail(confirmationEmail);
-                  if (res.ok) {
-                    setResendStatus("Verification link sent again.");
-                    setResendCooldown(60);
-                  } else {
-                    setResendStatus(res.error ?? "Please wait before resending.");
+                  setResending(true);
+                  try {
+                    const res = await resendVerificationEmail(confirmationEmail);
+                    if (res.ok) {
+                      setResendStatus("Verification link sent again.");
+                      setResendCooldown(60);
+                    } else {
+                      setResendStatus(res.error ?? "Please wait before resending.");
+                    }
+                  } finally {
+                    setResending(false);
                   }
                 }}
                 className="inline-flex items-center gap-1.5 text-xs font-mono text-quantum/80 hover:text-quantum disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"

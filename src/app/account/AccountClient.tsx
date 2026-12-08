@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTheme } from "next-themes";
@@ -66,7 +66,11 @@ import {
   type PromoRedemptionRecord,
   type StripeOrderRecord,
 } from "@/lib/appAccess";
-import { evaluatePasswordStrength, validateUsername } from "@/lib/authValidation";
+import {
+  evaluatePasswordStrength,
+  validateUsername,
+  validateWebsiteUrl,
+} from "@/lib/authValidation";
 import {
   buildStripeCheckoutUrl,
   formatGbp,
@@ -85,13 +89,14 @@ export function AccountClient() {
   const checkoutParam = searchParams.get("checkout");
   const sessionIdParam = searchParams.get("session_id");
   const codeParam = searchParams.get("code");
-  const { setTheme } = useTheme();
+  const { resolvedTheme, setTheme } = useTheme();
 
   const {
     user,
     profile,
     profileError,
     effectivePlan,
+    activeAccentColor,
     isPro,
     isMax,
     isOnProTrial,
@@ -124,6 +129,54 @@ export function AccountClient() {
       : "profile",
   );
   const [clockMs, setClockMs] = useState<number | null>(null);
+  const [authCallbackError, setAuthCallbackError] = useState<string | null>(null);
+  const syncedSnapshotRef = useRef<{
+    id: string;
+    username: string;
+    displayName: string;
+    titleBadge: string;
+    affiliation: string;
+    websiteUrl: string;
+    bio: string;
+    avatarPreset: AvatarPreset;
+    avatarEmoji: string;
+    accentColor: AccentColor;
+    defaultAppsView: "grid" | "list";
+    compactCards: boolean;
+    preferredTheme: "dark" | "light";
+  } | null>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    const queryErr = searchParams.get("error_description") || searchParams.get("error");
+    let hashErr = "";
+    if (typeof window !== "undefined" && window.location.hash) {
+      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+      hashErr = hashParams.get("error_description") || hashParams.get("error") || "";
+    }
+    const rawErr = queryErr || hashErr;
+    if (rawErr) {
+      const raf = requestAnimationFrame(() => {
+        setAuthCallbackError(
+          `${rawErr.replace(/\+/g, " ")} — If you opened this link in a different browser or device, request a fresh link here.`,
+        );
+      });
+      return () => cancelAnimationFrame(raf);
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
+    if (tabParam === "profile" || tabParam === "customise" || tabParam === "plan" || tabParam === "security" || tabParam === "danger") {
+      const raf = requestAnimationFrame(() => setActiveTab(tabParam));
+      return () => cancelAnimationFrame(raf);
+    }
+  }, [tabParam]);
 
   // Profile form state
   const [username, setUsername] = useState("");
@@ -207,6 +260,13 @@ export function AccountClient() {
     return () => cancelAnimationFrame(raf);
   }, [profile?.plan_expires_at]);
 
+  // Keep Account Customise preferredTheme aligned with live theme toggle
+  useEffect(() => {
+    if (resolvedTheme !== "dark" && resolvedTheme !== "light") return;
+    const raf = requestAnimationFrame(() => setPreferredTheme(resolvedTheme));
+    return () => cancelAnimationFrame(raf);
+  }, [resolvedTheme]);
+
   // Clear live navbar accent preview when leaving Customise tab or unmounting
   useEffect(() => {
     if (activeTab !== "customise") {
@@ -217,28 +277,71 @@ export function AccountClient() {
     };
   }, [activeTab, setPreviewAccentColor]);
 
-  // Sync profile & customisation fields when profile loads
+  // Sync profile & customisation fields when profile loads without clobbering unsaved edits on tab focus
   useEffect(() => {
-    if (!profile) return;
+    if (!profile) {
+      syncedSnapshotRef.current = null;
+      return;
+    }
     const raf = requestAnimationFrame(() => {
-      setUsername(profile.username);
-      setDisplayName(profile.display_name ?? "");
-      setTitleBadge(profile.title_badge ?? "");
-      setAffiliation(profile.affiliation ?? "");
-      setWebsiteUrl(profile.website_url ?? "");
-      setBio(profile.bio ?? "");
-
-      if (profile.avatar_preset && profile.avatar_preset in AVATAR_PRESETS) {
-        setAvatarPreset(profile.avatar_preset);
-      }
-      setAvatarEmoji(profile.avatar_emoji ?? "");
-      if (profile.accent_color && profile.accent_color in ACCENT_COLOR_OPTIONS) {
-        setAccentColor(profile.accent_color);
-      }
+      const prevSnap = syncedSnapshotRef.current;
+      const isNewUser = !prevSnap || prevSnap.id !== profile.id;
+      const nextPreset: AvatarPreset =
+        profile.avatar_preset && profile.avatar_preset in AVATAR_PRESETS
+          ? profile.avatar_preset
+          : "nebula";
+      const nextAccent: AccentColor =
+        profile.accent_color && profile.accent_color in ACCENT_COLOR_OPTIONS
+          ? profile.accent_color
+          : "quantum";
       const prefs = profile.preferences ?? {};
-      setDefaultAppsView(prefs.defaultAppsView === "list" ? "list" : "grid");
-      setCompactCards(Boolean(prefs.compactCards));
-      setPreferredTheme(prefs.preferredTheme === "light" ? "light" : "dark");
+      const nextAppsView: "grid" | "list" = prefs.defaultAppsView === "list" ? "list" : "grid";
+      const nextCompact = Boolean(prefs.compactCards);
+      const nextTheme: "dark" | "light" = prefs.preferredTheme === "light" ? "light" : "dark";
+
+      setUsername((cur) => (isNewUser || cur === prevSnap.username ? profile.username : cur));
+      setDisplayName((cur) =>
+        isNewUser || cur === prevSnap.displayName ? (profile.display_name ?? "") : cur,
+      );
+      setTitleBadge((cur) =>
+        isNewUser || cur === prevSnap.titleBadge ? (profile.title_badge ?? "") : cur,
+      );
+      setAffiliation((cur) =>
+        isNewUser || cur === prevSnap.affiliation ? (profile.affiliation ?? "") : cur,
+      );
+      setWebsiteUrl((cur) =>
+        isNewUser || cur === prevSnap.websiteUrl ? (profile.website_url ?? "") : cur,
+      );
+      setBio((cur) => (isNewUser || cur === prevSnap.bio ? (profile.bio ?? "") : cur));
+
+      setAvatarPreset((cur) => (isNewUser || cur === prevSnap.avatarPreset ? nextPreset : cur));
+      setAvatarEmoji((cur) =>
+        isNewUser || cur === prevSnap.avatarEmoji ? (profile.avatar_emoji ?? "") : cur,
+      );
+      setAccentColor((cur) => (isNewUser || cur === prevSnap.accentColor ? nextAccent : cur));
+      setDefaultAppsView((cur) =>
+        isNewUser || cur === prevSnap.defaultAppsView ? nextAppsView : cur,
+      );
+      setCompactCards((cur) => (isNewUser || cur === prevSnap.compactCards ? nextCompact : cur));
+      setPreferredTheme((cur) =>
+        isNewUser || cur === prevSnap.preferredTheme ? nextTheme : cur,
+      );
+
+      syncedSnapshotRef.current = {
+        id: profile.id,
+        username: profile.username,
+        displayName: profile.display_name ?? "",
+        titleBadge: profile.title_badge ?? "",
+        affiliation: profile.affiliation ?? "",
+        websiteUrl: profile.website_url ?? "",
+        bio: profile.bio ?? "",
+        avatarPreset: nextPreset,
+        avatarEmoji: profile.avatar_emoji ?? "",
+        accentColor: nextAccent,
+        defaultAppsView: nextAppsView,
+        compactCards: nextCompact,
+        preferredTheme: nextTheme,
+      };
     });
     return () => cancelAnimationFrame(raf);
   }, [profile]);
@@ -279,10 +382,24 @@ export function AccountClient() {
   // Refresh profile after returning from Stripe Checkout
   useEffect(() => {
     if (checkoutParam !== "success" || !user) return;
+    let cancelled = false;
     const timer = setTimeout(() => {
-      void Promise.all([refreshProfile(), getMyGiftCodes().then(setGiftCodes), getMyOrders().then(setOrders)]);
+      void (async () => {
+        const [, giftRows, orderRows] = await Promise.all([
+          refreshProfile(),
+          getMyGiftCodes(),
+          getMyOrders(),
+        ]);
+        if (!cancelled) {
+          setGiftCodes(giftRows);
+          setOrders(orderRows);
+        }
+      })();
     }, 350);
-    return () => clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [checkoutParam, user, refreshProfile, getMyGiftCodes, getMyOrders]);
 
   // Fetch activity log when viewing Security tab
@@ -363,13 +480,17 @@ export function AccountClient() {
     return { total: list.length, freeApps, proApps, maxApps };
   }, [entitlements]);
 
-  const activeAccent = useMemo(() => {
-    const key =
-      profile?.accent_color && profile.accent_color in ACCENT_COLOR_OPTIONS
-        ? profile.accent_color
-        : accentColor;
-    return ACCENT_COLOR_OPTIONS[key];
-  }, [profile?.accent_color, accentColor]);
+  const activeAccent = useMemo(
+    () => ACCENT_COLOR_OPTIONS[activeAccentColor],
+    [activeAccentColor],
+  );
+
+  const handleGiftClaimed = useCallback(() => {
+    void Promise.all([
+      getMyGiftCodes().then(setGiftCodes),
+      getMyOrders().then(setOrders),
+    ]);
+  }, [getMyGiftCodes, getMyOrders]);
 
   const pinnedApps = useMemo(() => {
     const slugs = Array.isArray(profile?.favorite_apps) ? profile.favorite_apps : [];
@@ -513,9 +634,11 @@ export function AccountClient() {
   };
 
   const handleExportAccountData = async () => {
-    const [myRedemptions, myActivity] = await Promise.all([
+    const [myRedemptions, myActivity, myGiftCodes, myOrders] = await Promise.all([
       getMyRedemptions(),
       getMyActivity(50),
+      getMyGiftCodes(),
+      getMyOrders(),
     ]);
     const exportPayload = {
       exportedAt: new Date().toISOString(),
@@ -523,6 +646,8 @@ export function AccountClient() {
       profile,
       effectivePlan,
       redemptions: myRedemptions,
+      giftCodes: myGiftCodes,
+      orders: myOrders,
       recentActivity: myActivity,
     };
     const blob = new Blob([JSON.stringify(exportPayload, null, 2)], {
@@ -533,7 +658,7 @@ export function AccountClient() {
     a.href = url;
     a.download = `account-${profile?.username ?? "export"}.json`;
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const handleDeleteAccount = async (e: FormEvent) => {
@@ -698,6 +823,14 @@ export function AccountClient() {
       <div className="min-h-screen celestial-bg py-16 px-4 flex items-center justify-center">
         <div className="max-w-lg w-full space-y-6">
           {!isConfigured && <SupabaseSetupNotice />}
+          {authCallbackError && (
+            <div
+              role="alert"
+              className="rounded-xl border border-crimson/40 bg-crimson/10 px-4 py-3 text-xs text-crimson leading-relaxed"
+            >
+              {authCallbackError}
+            </div>
+          )}
 
           <div className="glass-card border border-foreground/10 dark:border-white/12 p-8 text-center space-y-5">
             <div className="mx-auto w-14 h-14 rounded-2xl bg-quantum/12 border border-quantum/30 flex items-center justify-center text-quantum">
@@ -797,7 +930,7 @@ export function AccountClient() {
                     {profile.affiliation}
                   </span>
                 )}
-                {profile?.website_url && (
+                {profile?.website_url && validateWebsiteUrl(profile.website_url).valid && (
                   <a
                     href={profile.website_url}
                     target="_blank"
@@ -1291,7 +1424,10 @@ export function AccountClient() {
                       <button
                         key={t}
                         type="button"
-                        onClick={() => setPreferredTheme(t)}
+                        onClick={() => {
+                          setPreferredTheme(t);
+                          setTheme(t);
+                        }}
                         className={`inline-flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-mono border cursor-pointer ${
                           preferredTheme === t
                             ? "border-quantum bg-quantum/15 text-quantum"
@@ -1410,14 +1546,17 @@ export function AccountClient() {
                   disabled={refreshingPlan}
                   onClick={async () => {
                     setRefreshingPlan(true);
-                    await Promise.all([
-                      refreshProfile(),
-                      refreshEntitlements(),
-                      getMyRedemptions().then(setRedemptions),
-                      getMyGiftCodes().then(setGiftCodes),
-                      getMyOrders().then(setOrders),
-                    ]);
-                    setRefreshingPlan(false);
+                    try {
+                      await Promise.all([
+                        refreshProfile(),
+                        refreshEntitlements(),
+                        getMyRedemptions().then(setRedemptions),
+                        getMyGiftCodes().then(setGiftCodes),
+                        getMyOrders().then(setOrders),
+                      ]);
+                    } finally {
+                      setRefreshingPlan(false);
+                    }
                   }}
                   className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-olive/45 bg-olive/15 hover:bg-olive/25 font-mono text-olive-300 cursor-pointer shrink-0"
                 >
@@ -1562,28 +1701,33 @@ export function AccountClient() {
                         ? "£60/year (£5/mo equivalent) — full Pro access."
                         : "£10/month — unlock all Observatory Pro modules."}
                     </p>
-                    <a
-                      href={buildStripeCheckoutUrl({
-                        tier: "pro",
-                        interval: upgradeInterval,
-                        mode: "subscription",
-                        userId: user.id,
-                        email: user.email,
-                      })}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-solar-400/20 hover:bg-solar-400/30 border border-solar-300/45 text-xs font-mono font-medium text-solar-300 transition-colors"
-                    >
-                      <Crown size={13} />
-                      {isOnProTrial
-                        ? `Keep Pro (${PLAN_PRICING.pro[upgradeInterval].shortPriceLabel})`
-                        : effectivePlan === "pro"
-                          ? `Renew Pro (${PLAN_PRICING.pro[upgradeInterval].shortPriceLabel})`
-                          : isMax
-                            ? `Pro (${PLAN_PRICING.pro[upgradeInterval].shortPriceLabel})`
+                    {isMax ? (
+                      <div className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-olive/35 bg-olive/12 text-xs font-mono text-olive-300">
+                        <CheckCircle2 size={13} />
+                        Included with Max
+                      </div>
+                    ) : (
+                      <a
+                        href={buildStripeCheckoutUrl({
+                          tier: "pro",
+                          interval: upgradeInterval,
+                          mode: "subscription",
+                          userId: user.id,
+                          email: user.email,
+                        })}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-solar-400/20 hover:bg-solar-400/30 border border-solar-300/45 text-xs font-mono font-medium text-solar-300 transition-colors"
+                      >
+                        <Crown size={13} />
+                        {isOnProTrial
+                          ? `Keep Pro (${PLAN_PRICING.pro[upgradeInterval].shortPriceLabel})`
+                          : effectivePlan === "pro"
+                            ? `Renew Pro (${PLAN_PRICING.pro[upgradeInterval].shortPriceLabel})`
                             : `Upgrade to Pro (${PLAN_PRICING.pro[upgradeInterval].shortPriceLabel})`}
-                      <ExternalLink size={11} />
-                    </a>
+                        <ExternalLink size={11} />
+                      </a>
+                    )}
                   </div>
 
                   <div className="rounded-xl border border-nebula-400/45 bg-nebula-500/[0.06] p-4 flex flex-col justify-between gap-3">
@@ -1626,16 +1770,19 @@ export function AccountClient() {
                   disabled={refreshingPlan}
                   onClick={async () => {
                     setRefreshingPlan(true);
-                    await Promise.all([refreshProfile(), refreshEntitlements()]);
-                    const [redRows, giftRows, orderRows] = await Promise.all([
-                      getMyRedemptions(),
-                      getMyGiftCodes(),
-                      getMyOrders(),
-                    ]);
-                    setRedemptions(redRows);
-                    setGiftCodes(giftRows);
-                    setOrders(orderRows);
-                    setRefreshingPlan(false);
+                    try {
+                      await Promise.all([refreshProfile(), refreshEntitlements()]);
+                      const [redRows, giftRows, orderRows] = await Promise.all([
+                        getMyRedemptions(),
+                        getMyGiftCodes(),
+                        getMyOrders(),
+                      ]);
+                      setRedemptions(redRows);
+                      setGiftCodes(giftRows);
+                      setOrders(orderRows);
+                    } finally {
+                      setRefreshingPlan(false);
+                    }
                   }}
                   className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl glass border border-foreground/15 dark:border-white/15 hover:border-quantum/40 text-xs font-mono text-foreground/80 transition-colors cursor-pointer"
                 >
@@ -1666,12 +1813,7 @@ export function AccountClient() {
               <GiftPromoSection
                 compact
                 sessionId={sessionIdParam}
-                onClaimed={() => {
-                  void Promise.all([
-                    getMyGiftCodes().then(setGiftCodes),
-                    getMyOrders().then(setOrders),
-                  ]);
-                }}
+                onClaimed={handleGiftClaimed}
               />
 
               {/* Purchased Gift Codes */}
@@ -1726,10 +1868,17 @@ export function AccountClient() {
                               type="button"
                               onClick={() => {
                                 if (typeof navigator !== "undefined" && navigator.clipboard) {
-                                  void navigator.clipboard.writeText(gift.code).then(() => {
-                                    setCopiedGiftKey(`c-${gift.id}`);
-                                    setTimeout(() => setCopiedGiftKey(null), 1600);
-                                  });
+                                  void navigator.clipboard
+                                    .writeText(gift.code)
+                                    .then(() => {
+                                      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+                                      setCopiedGiftKey(`c-${gift.id}`);
+                                      copyTimerRef.current = setTimeout(
+                                        () => setCopiedGiftKey(null),
+                                        1600,
+                                      );
+                                    })
+                                    .catch(() => undefined);
                                 }
                               }}
                               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg glass border border-foreground/12 dark:border-white/12 text-[11px] font-mono text-foreground/80 hover:border-quantum/45 cursor-pointer"
@@ -1745,10 +1894,17 @@ export function AccountClient() {
                               type="button"
                               onClick={() => {
                                 if (typeof navigator !== "undefined" && navigator.clipboard) {
-                                  void navigator.clipboard.writeText(giftUrl).then(() => {
-                                    setCopiedGiftKey(`l-${gift.id}`);
-                                    setTimeout(() => setCopiedGiftKey(null), 1600);
-                                  });
+                                  void navigator.clipboard
+                                    .writeText(giftUrl)
+                                    .then(() => {
+                                      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+                                      setCopiedGiftKey(`l-${gift.id}`);
+                                      copyTimerRef.current = setTimeout(
+                                        () => setCopiedGiftKey(null),
+                                        1600,
+                                      );
+                                    })
+                                    .catch(() => undefined);
                                 }
                               }}
                               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg glass border border-foreground/12 dark:border-white/12 text-[11px] font-mono text-foreground/80 hover:border-nebula-400/45 cursor-pointer"
@@ -1891,7 +2047,7 @@ export function AccountClient() {
                       value={adminTier}
                       onChange={(e) => setAdminTier(e.target.value as "pro" | "max")}
                       aria-label="Admin gift tier"
-                      className="px-3 py-2 rounded-xl bg-void border border-foreground/15 dark:border-white/15 text-xs font-mono text-foreground"
+                      className="px-3 py-2 rounded-xl bg-background dark:bg-void border border-foreground/15 dark:border-white/15 text-xs font-mono text-foreground"
                     >
                       <option value="pro">Pro</option>
                       <option value="max">Max</option>
@@ -1902,7 +2058,7 @@ export function AccountClient() {
                         setAdminDuration(e.target.value as "30" | "365" | "lifetime")
                       }
                       aria-label="Admin gift duration"
-                      className="px-3 py-2 rounded-xl bg-void border border-foreground/15 dark:border-white/15 text-xs font-mono text-foreground"
+                      className="px-3 py-2 rounded-xl bg-background dark:bg-void border border-foreground/15 dark:border-white/15 text-xs font-mono text-foreground"
                     >
                       <option value="30">1 Month (30d)</option>
                       <option value="365">1 Year (365d)</option>
@@ -2027,10 +2183,17 @@ export function AccountClient() {
                           type="button"
                           onClick={() => {
                             if (typeof navigator !== "undefined" && navigator.clipboard) {
-                              void navigator.clipboard.writeText(user.id).then(() => {
-                                setCopiedUid(true);
-                                setTimeout(() => setCopiedUid(false), 1800);
-                              });
+                              void navigator.clipboard
+                                .writeText(user.id)
+                                .then(() => {
+                                  if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+                                  setCopiedUid(true);
+                                  copyTimerRef.current = setTimeout(
+                                    () => setCopiedUid(false),
+                                    1800,
+                                  );
+                                })
+                                .catch(() => undefined);
                             }
                           }}
                           className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg glass border border-foreground/12 dark:border-white/12 hover:border-quantum/45 text-[11px] font-mono text-foreground/75 transition-colors cursor-pointer"

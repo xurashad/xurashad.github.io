@@ -23,7 +23,10 @@ interface RenderContext {
 /* ========== URL & Asset Resolution ========== */
 
 function resolveHref(rawHref: string | undefined, ctx: RenderContext): { href: string; extraAttr: string } {
-  const href = rawHref || '#';
+  const href = (rawHref || '#').trim();
+  if (/^(?:javascript|vbscript):/i.test(href) || /^data:text\/html/i.test(href)) {
+    return { href: '#', extraAttr: '' };
+  }
   if (href.startsWith('page:')) {
     const pageId = href.slice(5);
     const targetPage = ctx.project.pages[pageId];
@@ -49,7 +52,11 @@ function escapeHtml(str: string): string {
 }
 
 function escapeAttr(str: string): string {
-  return escapeHtml(str).replace(/"/g, '&quot;');
+  return escapeHtml(str).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function sanitizeInlineCss(css: string | undefined): string {
+  return css ? css.replace(/<\/style/gi, '<\\/style') : '';
 }
 
 /* ========== Render Element to HTML ========== */
@@ -97,14 +104,20 @@ function renderElement(el: ElementNode, ctx: RenderContext): string {
 
     case 'button': {
       const resolved = resolveHref(el.attributes.href, ctx);
-      const targetAttr = el.attributes.target && !resolved.extraAttr ? ` target="${escapeAttr(el.attributes.target)}"` : '';
+      const targetVal = el.attributes.target;
+      const targetAttr = targetVal && !resolved.extraAttr
+        ? ` target="${escapeAttr(targetVal)}"${targetVal === '_blank' ? ' rel="noopener noreferrer"' : ''}`
+        : '';
       const clsAttr = `wb-btn${animClass}${customClass}`;
       return `<a${idAttr} href="${escapeAttr(resolved.href)}"${resolved.extraAttr}${targetAttr} class="${clsAttr}"${styleAttr}>${el.content}</a>`;
     }
 
     case 'link': {
       const resolved = resolveHref(el.attributes.href, ctx);
-      const targetAttr = el.attributes.target && !resolved.extraAttr ? ` target="${escapeAttr(el.attributes.target)}"` : '';
+      const targetVal = el.attributes.target;
+      const targetAttr = targetVal && !resolved.extraAttr
+        ? ` target="${escapeAttr(targetVal)}"${targetVal === '_blank' ? ' rel="noopener noreferrer"' : ''}`
+        : '';
       const clsAttr = `${animClass}${customClass}`.trim();
       return `<a${idAttr} href="${escapeAttr(resolved.href)}"${resolved.extraAttr}${targetAttr}${clsAttr ? ` class="${clsAttr}"` : ''}${styleAttr}>${el.content}</a>`;
     }
@@ -617,6 +630,9 @@ export function generatePageHTML(
 
   const showToggle = project.settings.showThemeToggle !== false;
 
+  const safeGlobalCSS = sanitizeInlineCss(project.settings.globalCSS);
+  const analyticsId = /^[A-Za-z0-9_-]+$/.test(project.settings.analyticsId || '') ? project.settings.analyticsId : '';
+
   return `<!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
@@ -632,7 +648,7 @@ export function generatePageHTML(
   ${project.settings.favicon ? `<link rel="icon" href="${prefix}assets/favicon.png">` : ''}
   ${hoverCSS ? `<style>\n${hoverCSS}\n</style>` : ''}
   ${respCSS ? `<style>\n${respCSS}\n</style>` : ''}
-  ${project.settings.globalCSS ? `<style>\n${project.settings.globalCSS}\n</style>` : ''}
+  ${safeGlobalCSS ? `<style>\n${safeGlobalCSS}\n</style>` : ''}
   ${project.settings.customHeadCode || ''}
 </head>
 <body>
@@ -640,7 +656,7 @@ ${bodyContent}
 
 ${showToggle ? '<button class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle theme">🌓</button>' : ''}
 <script src="${jsFilePath}"></script>
-${project.settings.analyticsId ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${escapeAttr(project.settings.analyticsId)}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${escapeAttr(project.settings.analyticsId)}');</script>` : ''}
+${analyticsId ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${escapeAttr(analyticsId)}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${escapeAttr(analyticsId)}');</script>` : ''}
 </body>
 </html>`;
 }
@@ -688,7 +704,7 @@ export function generateSinglePageStandaloneHTML(
   <meta name="description" content="${escapeAttr(page.seo.description || '')}">
   ${fontsUrl ? `<link rel="preconnect" href="https://fonts.googleapis.com">\n  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n  <link href="${fontsUrl}" rel="stylesheet">` : ''}
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <style>${baseCSS}\n${hoverCSS}\n${respCSS}\n${project.settings.globalCSS || ''}</style>
+  <style>${baseCSS}\n${hoverCSS}\n${respCSS}\n${sanitizeInlineCss(project.settings.globalCSS)}</style>
   ${project.settings.customHeadCode || ''}
 </head>
 <body>
@@ -776,7 +792,7 @@ export function generatePreviewHTML(
   ${fontsUrl ? `<link href="${fontsUrl}" rel="stylesheet">` : ''}
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <style>${css}</style>
-  ${project.settings.globalCSS ? `<style>${project.settings.globalCSS}</style>` : ''}
+  ${project.settings.globalCSS ? `<style>${sanitizeInlineCss(project.settings.globalCSS)}</style>` : ''}
   ${previewChromeCSS}
 </head>
 <body>

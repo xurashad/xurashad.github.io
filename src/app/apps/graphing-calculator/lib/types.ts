@@ -32,8 +32,7 @@ export interface Equation {
   color: string;
   visible: boolean;
   type: EquationType;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  fn: ((...args: any[]) => number) | null;
+  fn: ((x: number, y?: number) => number) | null;
   error: string | null;
   inequalityOp?: "<" | "<=" | ">" | ">=";
   xVal?: number; // for vertical line x = c
@@ -113,115 +112,362 @@ export const PRESET_CATEGORIES: PresetCategory[] = [
   },
 ];
 
+type MathAst =
+  | { kind: "num"; value: number }
+  | { kind: "ident"; name: string }
+  | { kind: "unary"; op: "+" | "-"; arg: MathAst }
+  | { kind: "binary"; op: "+" | "-" | "*" | "/" | "^"; left: MathAst; right: MathAst }
+  | { kind: "call"; name: string; args: MathAst[] };
+
+type Token =
+  | { type: "num"; value: number }
+  | { type: "ident"; value: string }
+  | { type: "op"; value: "+" | "-" | "*" | "/" | "^" }
+  | { type: "lparen" }
+  | { type: "rparen" }
+  | { type: "comma" };
+
+const MATH_FUNCTIONS: Record<string, (...args: number[]) => number> = {
+  arcsin: (v) => Math.asin(v),
+  arccos: (v) => Math.acos(v),
+  arctan: (v) => Math.atan(v),
+  asin: (v) => Math.asin(v),
+  acos: (v) => Math.acos(v),
+  atan: (v) => Math.atan(v),
+  sinh: (v) => Math.sinh(v),
+  cosh: (v) => Math.cosh(v),
+  tanh: (v) => Math.tanh(v),
+  sin: (v) => Math.sin(v),
+  cos: (v) => Math.cos(v),
+  tan: (v) => Math.tan(v),
+  sec: (v) => 1 / Math.cos(v),
+  csc: (v) => 1 / Math.sin(v),
+  cot: (v) => 1 / Math.tan(v),
+  sqrt: (v) => Math.sqrt(v),
+  cbrt: (v) => Math.cbrt(v),
+  abs: (v) => Math.abs(v),
+  exp: (v) => Math.exp(v),
+  floor: (v) => Math.floor(v),
+  ceil: (v) => Math.ceil(v),
+  round: (v) => Math.round(v),
+  sign: (v) => Math.sign(v),
+  max: (...args) => Math.max(...args),
+  min: (...args) => Math.min(...args),
+  log10: (v) => Math.log10(v),
+  log2: (v) => Math.log2(v),
+  log: (v) => Math.log10(v),
+  ln: (v) => Math.log(v),
+};
+
+const KNOWN_MULTI_CHAR_IDENTS = [
+  ...Object.keys(MATH_FUNCTIONS),
+  "pi",
+].sort((a, b) => b.length - a.length);
+
+function normalizeMathString(raw: string): string {
+  return raw
+    .trim()
+    .replace(/π/g, "pi")
+    .replace(/×/g, "*")
+    .replace(/÷/g, "/")
+    .replace(/−/g, "-")
+    .replace(/≤/g, "<=")
+    .replace(/≥/g, ">=");
+}
+
 /**
- * Preprocess user math string to valid JavaScript expression.
- * Handles implicit multiplication, powers, unicode symbols, functions, and constants.
+ * Pure tokenizer + recursive-descent parser for mathematical expressions.
+ * Zero dynamic code execution (`eval` / `Function` is never used).
  */
-export function preprocessMath(raw: string): string {
-  let s = raw.trim();
+function tokenizeMath(input: string): Token[] {
+  const s = normalizeMathString(input);
+  const rawTokens: Token[] = [];
+  let i = 0;
 
-  // Unicode math symbols
-  s = s.replace(/π/g, "pi")
-       .replace(/×/g, "*")
-       .replace(/÷/g, "/")
-       .replace(/−/g, "-")
-       .replace(/≤/g, "<=")
-       .replace(/≥/g, ">=");
+  while (i < s.length) {
+    const ch = s[i];
+    if (/\s/.test(ch)) {
+      i += 1;
+      continue;
+    }
 
-  // Power operator ^ to JS **
-  s = s.replace(/\^/g, "**");
+    if (/\d/.test(ch) || (ch === "." && /\d/.test(s[i + 1] ?? ""))) {
+      let end = i;
+      while (end < s.length && /\d/.test(s[end])) end += 1;
+      if (s[end] === ".") {
+        end += 1;
+        while (end < s.length && /\d/.test(s[end])) end += 1;
+      }
+      if ((s[end] === "e" || s[end] === "E") && /[+\-\d]/.test(s[end + 1] ?? "")) {
+        end += 1;
+        if (s[end] === "+" || s[end] === "-") end += 1;
+        while (end < s.length && /\d/.test(s[end])) end += 1;
+      }
+      const num = Number(s.slice(i, end));
+      if (!Number.isFinite(num)) throw new Error("Invalid number");
+      rawTokens.push({ type: "num", value: num });
+      i = end;
+      continue;
+    }
 
-  // Implicit multiplication:
-  // 1. Number followed by letter or '(': 2x -> 2*x, 3.5( -> 3.5*(, 2sin -> 2*sin, 2pi -> 2*pi
-  s = s.replace(/(\d+(\.\d+)?)\s*([a-zA-Z(])/g, "$1*$3");
+    if (/[a-zA-Z]/.test(ch)) {
+      let end = i;
+      while (end < s.length && /[a-zA-Z0-9_]/.test(s[end])) end += 1;
+      const word = s.slice(i, end);
+      const lower = word.toLowerCase();
 
-  // 2. ')' followed by number, letter or '(': (x+1)(x-1) -> (x+1)*(x-1), (x+1)x -> (x+1)*x
-  s = s.replace(/\)\s*([a-zA-Z0-9(])/g, ")*$1");
+      if (KNOWN_MULTI_CHAR_IDENTS.includes(lower) || word.length === 1) {
+        rawTokens.push({ type: "ident", value: lower === "pi" || lower in MATH_FUNCTIONS ? lower : word });
+      } else {
+        // Split implicit single-letter products like `ax` or `xy`
+        let pos = 0;
+        while (pos < word.length) {
+          const restLower = word.slice(pos).toLowerCase();
+          const matchedFn = KNOWN_MULTI_CHAR_IDENTS.find((k) => restLower.startsWith(k));
+          if (matchedFn) {
+            rawTokens.push({ type: "ident", value: matchedFn });
+            pos += matchedFn.length;
+          } else {
+            rawTokens.push({ type: "ident", value: word[pos] });
+            pos += 1;
+          }
+        }
+      }
+      i = end;
+      continue;
+    }
 
-  // 3. Variable 'x' or 'y' followed by '(' or another variable or function name
-  s = s.replace(/\b([xy])\s*\(/g, "$1*(");
-  s = s.replace(/\b([xy])\s+([xy]|[a-zA-Z]+\()/g, "$1*$2");
+    if (ch === "+" || ch === "-" || ch === "*" || ch === "/" || ch === "^") {
+      rawTokens.push({ type: "op", value: ch });
+      i += 1;
+      continue;
+    }
+    if (ch === "(") {
+      rawTokens.push({ type: "lparen" });
+      i += 1;
+      continue;
+    }
+    if (ch === ")") {
+      rawTokens.push({ type: "rparen" });
+      i += 1;
+      continue;
+    }
+    if (ch === ",") {
+      rawTokens.push({ type: "comma" });
+      i += 1;
+      continue;
+    }
 
-  // 4. Power with x followed by variable: x**2 x -> x**2 * x
-  s = s.replace(/(\*\*\d+)\s*([a-zA-Z(])/g, "$1*$2");
-
-  // Math functions
-  const fnMap: Record<string, string> = {
-    arcsin: "Math.asin",
-    arccos: "Math.acos",
-    arctan: "Math.atan",
-    asin: "Math.asin",
-    acos: "Math.acos",
-    atan: "Math.atan",
-    sinh: "Math.sinh",
-    cosh: "Math.cosh",
-    tanh: "Math.tanh",
-    sin: "Math.sin",
-    cos: "Math.cos",
-    tan: "Math.tan",
-    sqrt: "Math.sqrt",
-    cbrt: "Math.cbrt",
-    abs: "Math.abs",
-    exp: "Math.exp",
-    floor: "Math.floor",
-    ceil: "Math.ceil",
-    round: "Math.round",
-    sign: "Math.sign",
-    max: "Math.max",
-    min: "Math.min",
-    log10: "Math.log10",
-    log2: "Math.log2",
-    log: "Math.log10",
-    ln: "Math.log",
-  };
-
-  // Sort keys by descending length so arcsin is replaced before sin, log10 before log
-  const fnKeys = Object.keys(fnMap).sort((a, b) => b.length - a.length);
-  for (const fn of fnKeys) {
-    const reg = new RegExp(`(?<!Math\\.)\\b${fn}\\b`, "g");
-    s = s.replace(reg, fnMap[fn]);
+    throw new Error(`Unexpected character: ${ch}`);
   }
 
-  // Reciprocals helper syntax: sec(x) -> (1/Math.cos(x)), cot(x) -> (1/Math.tan(x)), csc(x) -> (1/Math.sin(x))
-  s = s.replace(/\bsec\(([^)]+)\)/g, "(1/Math.cos($1))");
-  s = s.replace(/\bcsc\(([^)]+)\)/g, "(1/Math.sin($1))");
-  s = s.replace(/\bcot\(([^)]+)\)/g, "(1/Math.tan($1))");
+  // Insert implicit `*` tokens where mathematically valid:
+  // e.g. 2x, 2(x), (x+1)(x-1), x(x+1), 2sin(x), x y
+  const tokens: Token[] = [];
+  for (let idx = 0; idx < rawTokens.length; idx += 1) {
+    const cur = rawTokens[idx];
+    const prev = tokens[tokens.length - 1];
+    if (prev) {
+      const prevEndsValue =
+        prev.type === "num" ||
+        prev.type === "rparen" ||
+        (prev.type === "ident" && !(prev.value in MATH_FUNCTIONS));
+      const curStartsValue =
+        cur.type === "num" || cur.type === "ident" || cur.type === "lparen";
+      if (prevEndsValue && curStartsValue) {
+        tokens.push({ type: "op", value: "*" });
+      }
+    }
+    tokens.push(cur);
+  }
+  return tokens;
+}
 
-  // Constants
-  s = s.replace(/(?<!Math\.)\bpi\b/gi, "Math.PI");
-  s = s.replace(/(?<![a-zA-Z0-9_.])e(?![a-zA-Z0-9_])/g, "Math.E");
+function parseMathAst(input: string, allowedVars: Set<string>): MathAst {
+  const tokens = tokenizeMath(input);
+  let pos = 0;
 
-  return s;
+  const peek = () => tokens[pos];
+  const consume = () => tokens[pos++];
+
+  const parseExpr = (): MathAst => parseAddSub();
+
+  const parseAddSub = (): MathAst => {
+    let left = parseMulDiv();
+    while (peek()?.type === "op" && (peek() as { value: string }).value.match(/^[+-]$/)) {
+      const op = (consume() as { type: "op"; value: "+" | "-" }).value;
+      const right = parseMulDiv();
+      left = { kind: "binary", op, left, right };
+    }
+    return left;
+  };
+
+  const parseMulDiv = (): MathAst => {
+    let left = parseUnary();
+    while (peek()?.type === "op" && (peek() as { value: string }).value.match(/^[*/]$/)) {
+      const op = (consume() as { type: "op"; value: "*" | "/" }).value;
+      const right = parseUnary();
+      left = { kind: "binary", op, left, right };
+    }
+    return left;
+  };
+
+  const parseUnary = (): MathAst => {
+    const tok = peek();
+    if (tok?.type === "op" && (tok.value === "+" || tok.value === "-")) {
+      consume();
+      return { kind: "unary", op: tok.value, arg: parseUnary() };
+    }
+    return parsePow();
+  };
+
+  const parsePow = (): MathAst => {
+    const base = parsePrimary();
+    const tok = peek();
+    if (tok?.type === "op" && tok.value === "^") {
+      consume();
+      const exp = parseUnary();
+      return { kind: "binary", op: "^", left: base, right: exp };
+    }
+    return base;
+  };
+
+  const parsePrimary = (): MathAst => {
+    const tok = peek();
+    if (!tok) throw new Error("Unexpected end of expression");
+
+    if (tok.type === "num") {
+      consume();
+      return { kind: "num", value: tok.value };
+    }
+
+    if (tok.type === "ident") {
+      consume();
+      if (tok.value in MATH_FUNCTIONS) {
+        if (peek()?.type !== "lparen") {
+          throw new Error(`Expected '(' after ${tok.value}`);
+        }
+        consume();
+        const args: MathAst[] = [];
+        if (peek()?.type !== "rparen") {
+          args.push(parseExpr());
+          while (peek()?.type === "comma") {
+            consume();
+            args.push(parseExpr());
+          }
+        }
+        if (peek()?.type !== "rparen") throw new Error("Missing ')'");
+        consume();
+        if (args.length === 0) throw new Error("Missing function argument");
+        return { kind: "call", name: tok.value, args };
+      }
+
+      if (tok.value !== "pi" && tok.value !== "e" && !allowedVars.has(tok.value)) {
+        throw new Error(`Unknown identifier: ${tok.value}`);
+      }
+      return { kind: "ident", name: tok.value };
+    }
+
+    if (tok.type === "lparen") {
+      consume();
+      const inner = parseExpr();
+      if (peek()?.type !== "rparen") throw new Error("Missing ')'");
+      consume();
+      return inner;
+    }
+
+    throw new Error("Invalid syntax");
+  };
+
+  const ast = parseExpr();
+  if (pos < tokens.length) {
+    throw new Error("Unexpected trailing tokens");
+  }
+  return ast;
+}
+
+function evalMathAst(
+  node: MathAst,
+  x: number,
+  y: number,
+  sliders?: Record<string, number>,
+): number {
+  switch (node.kind) {
+    case "num":
+      return node.value;
+    case "ident":
+      if (node.name === "x") return x;
+      if (node.name === "y") return y;
+      if (node.name === "pi") return Math.PI;
+      if (node.name === "e") return Math.E;
+      if (sliders && Object.prototype.hasOwnProperty.call(sliders, node.name)) {
+        const v = sliders[node.name];
+        return Number.isFinite(v) ? v : NaN;
+      }
+      return NaN;
+    case "unary": {
+      const val = evalMathAst(node.arg, x, y, sliders);
+      return node.op === "-" ? -val : val;
+    }
+    case "binary": {
+      const l = evalMathAst(node.left, x, y, sliders);
+      const r = evalMathAst(node.right, x, y, sliders);
+      switch (node.op) {
+        case "+":
+          return l + r;
+        case "-":
+          return l - r;
+        case "*":
+          return l * r;
+        case "/":
+          return l / r;
+        case "^":
+          return Math.pow(l, r);
+      }
+    }
+    case "call": {
+      const fn = MATH_FUNCTIONS[node.name];
+      if (!fn) return NaN;
+      if (node.args.length === 1) {
+        return fn(evalMathAst(node.args[0], x, y, sliders));
+      }
+      return fn(...node.args.map((a) => evalMathAst(a, x, y, sliders)));
+    }
+  }
+}
+
+function astContainsIdent(node: MathAst, target: string): boolean {
+  switch (node.kind) {
+    case "num":
+      return false;
+    case "ident":
+      return node.name === target;
+    case "unary":
+      return astContainsIdent(node.arg, target);
+    case "binary":
+      return astContainsIdent(node.left, target) || astContainsIdent(node.right, target);
+    case "call":
+      return node.args.some((a) => astContainsIdent(a, target));
+  }
 }
 
 /**
- * Build slider scope string to inject into dynamic function.
- */
-function buildSliderHeader(sliders?: Record<string, number>): string {
-  if (!sliders || Object.keys(sliders).length === 0) return "";
-  const assignments = Object.entries(sliders)
-    .map(([k, v]) => `const ${k} = ${Number.isFinite(v) ? v : 0};`)
-    .join(" ");
-  return assignments + " ";
-}
-
-/**
- * Parse an equation string into executable form with type detection.
+ * Parse an equation string into a safe AST-backed evaluator with type detection.
  */
 export function parseEquation(
   text: string,
   sliders?: Record<string, number>,
 ): Pick<Equation, "fn" | "error" | "type" | "inequalityOp" | "xVal" | "point" | "slider"> {
-  const trimmed = text.trim();
+  const trimmed = normalizeMathString(text);
   if (!trimmed) {
     return { fn: null, error: null, type: "explicit" };
   }
 
   // 1. Check for Point: e.g. (2, 3) or ( -1.5 , 4 )
-  const pointMatch = trimmed.match(/^\(\s*(-?\d+(\.\d+)?)\s*,\s*(-?\d+(\.\d+)?)\s*\)$/);
+  const pointMatch = trimmed.match(/^\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)$/);
   if (pointMatch) {
     const px = parseFloat(pointMatch[1]);
-    const py = parseFloat(pointMatch[3]);
+    const py = parseFloat(pointMatch[2]);
     return {
       fn: null,
       error: null,
@@ -231,7 +477,7 @@ export function parseEquation(
   }
 
   // 2. Check for Slider assignment: e.g. a = 2, m = -1.5, k = 5
-  const sliderMatch = trimmed.match(/^([a-zA-Z])\s*=\s*(-?\d+(\.\d+)?)$/);
+  const sliderMatch = trimmed.match(/^([a-zA-Z])\s*=\s*(-?\d+(?:\.\d+)?)$/);
   if (sliderMatch && sliderMatch[1] !== "x" && sliderMatch[1] !== "y") {
     const name = sliderMatch[1];
     const val = parseFloat(sliderMatch[2]);
@@ -250,7 +496,7 @@ export function parseEquation(
   }
 
   // 3. Check for Vertical Line: x = 3 or x = -2.5
-  const vertMatch = trimmed.match(/^x\s*=\s*(-?\d+(\.\d+)?)$/);
+  const vertMatch = trimmed.match(/^x\s*=\s*(-?\d+(?:\.\d+)?)$/);
   if (vertMatch) {
     const xVal = parseFloat(vertMatch[1]);
     return {
@@ -261,27 +507,24 @@ export function parseEquation(
     };
   }
 
+  const sliderKeys = Object.keys(sliders ?? {});
+  const explicitVars = new Set(["x", ...sliderKeys]);
+  const implicitVars = new Set(["x", "y", ...sliderKeys]);
+  const sliderSnapshot = sliders ? { ...sliders } : undefined;
+
   // 4. Check for Inequality: y < expr, y <= expr, y > expr, y >= expr
-  const ineqMatch = trimmed.match(/^y\s*(<=|>=|<|>|≤|≥)\s*(.+)$/);
+  const ineqMatch = trimmed.match(/^y\s*(<=|>=|<|>)\s*(.+)$/);
   if (ineqMatch) {
-    let op = ineqMatch[1] as "<" | "<=" | ">" | ">=" | "≤" | "≥";
-    if (op === "≤") op = "<=";
-    if (op === "≥") op = ">=";
+    const op = ineqMatch[1] as "<" | "<=" | ">" | ">=";
     const rhs = ineqMatch[2].trim();
     try {
-      const prepRhs = preprocessMath(rhs);
-      const header = buildSliderHeader(sliders);
-      const fn = new Function("x", `"use strict"; ${header}return (${prepRhs});`) as (x: number) => number;
-      // validate
-      const testVal = fn(1);
-      if (!Number.isFinite(testVal) && !Number.isFinite(fn(0))) {
-        throw new Error("Invalid output");
-      }
+      const ast = parseMathAst(rhs, explicitVars);
+      const fn = (x: number) => evalMathAst(ast, x, 0, sliderSnapshot);
       return {
         fn,
         error: null,
         type: "inequality",
-        inequalityOp: op as "<" | "<=" | ">" | ">=",
+        inequalityOp: op,
       };
     } catch {
       return { fn: null, error: "Invalid inequality expression", type: "inequality" };
@@ -290,57 +533,52 @@ export function parseEquation(
 
   // 5. Implicit or Explicit function
   try {
-    const sanitised = preprocessMath(trimmed);
-
-    // Check for equality sign
-    const parts = sanitised.split("=");
+    const parts = trimmed.split("=");
     if (parts.length > 2) {
       return { fn: null, error: "Multiple '=' signs are not supported", type: "explicit" };
     }
 
-    const header = buildSliderHeader(sliders);
-
     if (parts.length === 2) {
       const lhs = parts[0].trim();
       const rhs = parts[1].trim();
+      if (!lhs || !rhs) {
+        return { fn: null, error: "Invalid math expression", type: "explicit" };
+      }
 
       // Explicit y = f(x)
-      if (lhs === "y" && !rhs.includes("y")) {
-        const fn = new Function("x", `"use strict"; ${header}return (${rhs});`) as (x: number) => number;
-        const t1 = fn(1), t0 = fn(0);
-        if (!Number.isFinite(t1) && !Number.isFinite(t0) && !Number.isFinite(fn(2))) {
-          throw new Error("Invalid output");
+      if (lhs === "y") {
+        const rhsAst = parseMathAst(rhs, implicitVars);
+        if (!astContainsIdent(rhsAst, "y")) {
+          const fn = (x: number) => evalMathAst(rhsAst, x, 0, sliderSnapshot);
+          return { fn, error: null, type: "explicit" };
         }
-        return { fn, error: null, type: "explicit" };
       }
 
       // Explicit f(x) = ...
-      if (/^f\(x\)$/i.test(lhs) && !rhs.includes("y")) {
-        const fn = new Function("x", `"use strict"; ${header}return (${rhs});`) as (x: number) => number;
-        return { fn, error: null, type: "explicit" };
+      if (/^f\(x\)$/i.test(lhs)) {
+        const rhsAst = parseMathAst(rhs, implicitVars);
+        if (!astContainsIdent(rhsAst, "y")) {
+          const fn = (x: number) => evalMathAst(rhsAst, x, 0, sliderSnapshot);
+          return { fn, error: null, type: "explicit" };
+        }
       }
 
       // Implicit f(x, y) = g(x, y)
-      const expr = `(${lhs}) - (${rhs})`;
-      const fn = new Function("x", "y", `"use strict"; ${header}return (${expr});`) as (x: number, y: number) => number;
-      fn(1, 1);
+      const leftAst = parseMathAst(lhs, implicitVars);
+      const rightAst = parseMathAst(rhs, implicitVars);
+      const combinedAst: MathAst = { kind: "binary", op: "-", left: leftAst, right: rightAst };
+      const fn = (x: number, y = 0) => evalMathAst(combinedAst, x, y, sliderSnapshot);
       return { fn, error: null, type: "implicit" };
     }
 
     // parts.length === 1
-    // If it contains 'y', treat as implicit equation f(x, y) = 0
-    if (sanitised.includes("y")) {
-      const fn = new Function("x", "y", `"use strict"; ${header}return (${sanitised});`) as (x: number, y: number) => number;
-      fn(1, 1);
+    const ast = parseMathAst(trimmed, implicitVars);
+    if (astContainsIdent(ast, "y")) {
+      const fn = (x: number, y = 0) => evalMathAst(ast, x, y, sliderSnapshot);
       return { fn, error: null, type: "implicit" };
     }
 
-    // Default: explicit function y = expr(x)
-    const fn = new Function("x", `"use strict"; ${header}return (${sanitised});`) as (x: number) => number;
-    const t1 = fn(1), t0 = fn(0), t2 = fn(2);
-    if (!Number.isFinite(t1) && !Number.isFinite(t0) && !Number.isFinite(t2)) {
-      throw new Error("Invalid output");
-    }
+    const fn = (x: number) => evalMathAst(ast, x, 0, sliderSnapshot);
     return { fn, error: null, type: "explicit" };
   } catch {
     return { fn: null, error: "Invalid math expression", type: "explicit" };

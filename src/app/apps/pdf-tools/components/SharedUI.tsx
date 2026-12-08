@@ -35,7 +35,7 @@ export function DropZone({ accept, multiple = false, label, hint, onFiles }: Dro
       className={`relative flex flex-col items-center justify-center w-full min-h-52 rounded-2xl border-2 border-dashed cursor-pointer transition-all duration-200 ${
         isDragging
           ? "border-quantum/70 bg-quantum/8 shadow-[0_0_30px_rgba(0,195,245,0.12)]"
-          : "border-white/12 bg-black/20 hover:border-quantum/40 hover:bg-quantum/4"
+          : "border-foreground/15 dark:border-white/12 bg-foreground/[0.03] dark:bg-black/20 hover:border-quantum/40 hover:bg-quantum/4"
       }`}
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}

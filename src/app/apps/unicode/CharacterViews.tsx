@@ -79,7 +79,7 @@ export const CharacterListItem = memo(function CharacterListItem({
       className="group glass-card flex items-center gap-4 p-3 cursor-pointer transition-all duration-200 hover:border-quantum/30 hover:shadow-[0_0_14px_rgba(0,195,245,0.08)]"
     >
       {/* Character display */}
-      <div className="w-14 h-14 rounded-xl bg-black/20 border border-white/8 flex items-center justify-center text-3xl select-none shrink-0">
+      <div className="w-14 h-14 rounded-xl bg-foreground/[0.04] dark:bg-black/20 border border-foreground/10 dark:border-white/8 flex items-center justify-center text-3xl select-none shrink-0">
         {character.character}
       </div>
 

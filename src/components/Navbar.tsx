@@ -17,11 +17,16 @@ import {
   ArrowRight,
   type LucideIcon,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import { ThemeToggle } from "./ThemeToggle";
 import { pauseAmbientMusic, MusicToggle } from "./MusicToggle";
 import { KitsuneToggle } from "./KitsuneToggle";
-import { CommandPalette } from "./CommandPalette";
 import { AccountMenu, MobileAccountSection } from "./auth/AccountMenu";
+
+const CommandPalette = dynamic(
+  () => import("./CommandPalette").then((m) => m.CommandPalette),
+  { ssr: false }
+);
 import { useAuth } from "./auth/AuthProvider";
 import { ACCENT_COLOR_OPTIONS } from "@/lib/appAccess";
 import { toggleKitsuneGlobal, useKitsuneEnabled } from "@/lib/kitsuneState";
@@ -234,7 +239,7 @@ export function Navbar() {
         style={
           scrolled
             ? {
-                boxShadow: `0 8px 32px rgba(4,6,17,0.22), 0 1px 0 ${accent.border}, 0 0 24px ${accent.cssGlow}`,
+                boxShadow: `0 8px 28px rgba(15,23,42,0.12), 0 1px 0 ${accent.border}, 0 0 24px ${accent.cssGlow}`,
               }
             : undefined
         }
@@ -268,11 +273,11 @@ export function Navbar() {
                 <span className="absolute inset-0 rounded-lg bg-gradient-to-br from-sky-400 via-aurora-400 to-nebula-400 opacity-0 group-hover:opacity-25 blur-md transition-opacity duration-300" />
               </motion.div>
               <div className="flex flex-col leading-none min-w-0">
-                <span className="font-serif font-bold text-sm sm:text-base truncate bg-gradient-to-r from-sky-400 via-aurora-400 to-nebula-300 bg-clip-text text-transparent">
+                <span className="font-serif font-bold text-sm sm:text-base truncate bg-gradient-to-r from-sky-600 via-indigo-600 to-purple-600 dark:from-sky-400 dark:via-aurora-400 dark:to-nebula-300 bg-clip-text text-transparent">
                   Rashad Hamidi
                 </span>
                 <span
-                  className="font-serif font-bold text-xs sm:text-base bg-gradient-to-r from-sky-400 via-aurora-400 to-nebula-300 bg-clip-text text-transparent"
+                  className="font-serif font-bold text-xs sm:text-base bg-gradient-to-r from-sky-600 via-indigo-600 to-purple-600 dark:from-sky-400 dark:via-aurora-400 dark:to-nebula-300 bg-clip-text text-transparent"
                   style={{
                     fontFamily: '"DecoTypeThuluth", serif',
                     lineHeight: 1.5,
@@ -401,9 +406,9 @@ export function Navbar() {
                           <div
                             style={{
                               borderColor: accent.border,
-                              boxShadow: `0 18px 50px rgba(2,4,18,0.45), 0 0 24px ${accent.cssGlow}`,
+                              boxShadow: `0 14px 36px rgba(15,23,42,0.14), 0 0 24px ${accent.cssGlow}`,
                             }}
-                            className="relative overflow-hidden glass-card border p-2 space-y-1"
+                            className="relative overflow-hidden glass-card border p-2 space-y-1 shadow-xl dark:shadow-[0_18px_50px_rgba(2,4,18,0.45)]"
                           >
                             <div
                               style={{
@@ -698,7 +703,7 @@ export function Navbar() {
         />
       </motion.nav>
 
-      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+      {paletteOpen && <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />}
     </>
   );
 }

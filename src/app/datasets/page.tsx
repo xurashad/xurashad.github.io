@@ -5,7 +5,7 @@ import { useState } from "react";
 import Link from "next/link";
 import {
   Atom, Hash, FlaskConical,
-  Download, ExternalLink, Search,
+  Download, Search,
   LayoutGrid, Table2, Code2,
   FileJson, Eye, Star, ArrowLeft,
 } from "lucide-react";
@@ -145,7 +145,7 @@ function DatasetCard({ dataset, index }: { dataset: Dataset; index: number }) {
     >
       {/* Preview Image */}
       {dataset.image && (
-        <div className="relative w-full aspect-[16/10] rounded-xl overflow-hidden mb-4 border border-white/10 bg-black/40 shadow-inner celestial-z-1">
+        <div className="relative w-full aspect-[16/10] rounded-xl overflow-hidden mb-4 border border-foreground/10 dark:border-white/10 bg-foreground/[0.06] dark:bg-black/40 shadow-inner celestial-z-1">
           <img
             src={`/images/datasets_backgrounds/${dataset.image}`}
             alt={`${dataset.title} preview`}
@@ -158,14 +158,14 @@ function DatasetCard({ dataset, index }: { dataset: Dataset; index: number }) {
           {/* Badges on top of image */}
           <div className="absolute top-2.5 right-2.5 flex flex-col items-end gap-1 z-10">
             {dataset.featured && (
-              <span className="flex items-center gap-1 text-[9px] font-mono px-2 py-0.5 rounded-full bg-quantum/25 backdrop-blur-md text-quantum border border-quantum/35 uppercase tracking-widest font-semibold shadow-sm">
+              <span className="flex items-center gap-1 text-[9px] font-mono px-2 py-0.5 rounded-full bg-black/65 backdrop-blur-md text-quantum-300 border border-quantum/40 uppercase tracking-widest font-semibold shadow-sm">
                 <Star size={8} /> Featured
               </span>
             )}
           </div>
 
           {/* Category Icon badge overlay on bottom left */}
-          <div className={`absolute bottom-2.5 left-2.5 w-7 h-7 rounded-lg ${cfg.bg} backdrop-blur-md border border-white/10 flex items-center justify-center shadow`}>
+          <div className={`absolute bottom-2.5 left-2.5 w-7 h-7 rounded-lg ${cfg.bg} backdrop-blur-md border border-foreground/15 dark:border-white/10 flex items-center justify-center shadow`}>
             <Icon size={14} className={cfg.color} />
           </div>
         </div>
@@ -209,7 +209,7 @@ function DatasetCard({ dataset, index }: { dataset: Dataset; index: number }) {
           <div className="text-[10px] font-mono text-foreground/30 uppercase tracking-widest mb-2">Fields</div>
           <div className="flex flex-wrap gap-1">
             {dataset.fields.map((f) => (
-              <span key={f} className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/4 text-foreground/30 border border-white/6">
+              <span key={f} className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-foreground/[0.05] dark:bg-white/4 text-foreground/55 dark:text-foreground/35 border border-foreground/10 dark:border-white/6">
                 {f}
               </span>
             ))}
@@ -225,7 +225,7 @@ function DatasetCard({ dataset, index }: { dataset: Dataset; index: number }) {
       </div>
 
       {/* Action links */}
-      <div className="flex flex-wrap gap-2 mt-auto pt-4 border-t border-white/5">
+      <div className="flex flex-wrap gap-2 mt-auto pt-4 border-t border-foreground/8 dark:border-white/5">
         {dataset.links.map((l) => {
           const LIcon = l.icon;
           const isPrimary = l.label === "Download";
@@ -237,7 +237,7 @@ function DatasetCard({ dataset, index }: { dataset: Dataset; index: number }) {
               rel="noopener noreferrer"
               className={`flex items-center gap-1.5 text-[11px] font-medium px-3 py-1.5 rounded-lg border transition-all duration-200 ${isPrimary
                 ? `${cfg.bg} ${cfg.color} ${cfg.border} hover:opacity-80`
-                : "bg-white/5 text-foreground/45 border-white/8 hover:text-foreground/75 hover:bg-white/8"
+                : "bg-foreground/[0.05] dark:bg-white/5 text-foreground/65 dark:text-foreground/45 border-foreground/10 dark:border-white/8 hover:text-foreground hover:bg-foreground/10 dark:hover:bg-white/8"
                 }`}
             >
               <LIcon size={11} />
@@ -263,12 +263,12 @@ function DatasetRow({ dataset, index }: { dataset: Dataset; index: number }) {
       initial={{ opacity: 0, x: -10 }}
       animate={{ opacity: 1, x: 0 }}
       transition={{ delay: index * 0.07 }}
-      className="border-b border-white/5 hover:bg-white/2 transition-colors group"
+      className="border-b border-foreground/8 dark:border-white/5 hover:bg-foreground/[0.03] dark:hover:bg-white/2 transition-colors group"
     >
       <td className="py-3.5 pr-4">
         <div className="flex items-center gap-3">
           {dataset.image ? (
-            <div className="relative w-12 sm:w-14 h-9 sm:h-10 rounded-lg overflow-hidden flex-shrink-0 border border-white/8 bg-black/40">
+            <div className="relative w-12 sm:w-14 h-9 sm:h-10 rounded-lg overflow-hidden flex-shrink-0 border border-foreground/10 dark:border-white/8 bg-foreground/[0.06] dark:bg-black/40">
               <img
                 src={`/images/datasets_backgrounds/${dataset.image}`}
                 alt={`${dataset.title} preview`}
@@ -318,7 +318,7 @@ function DatasetRow({ dataset, index }: { dataset: Dataset; index: number }) {
                 rel="noopener noreferrer"
                 className={`flex items-center gap-1 text-[11px] px-2 py-1 rounded-lg transition-all border ${l.label === "Download"
                   ? `${cfg.bg} ${cfg.color} ${cfg.border}`
-                  : "bg-white/5 text-foreground/40 border-white/8 hover:text-foreground/65"
+                  : "bg-foreground/[0.05] dark:bg-white/5 text-foreground/60 dark:text-foreground/40 border-foreground/10 dark:border-white/8 hover:text-foreground"
                   }`}
               >
                 <LIcon size={10} />
@@ -414,7 +414,7 @@ export default function DatasetsPage() {
                   ? cat === "All"
                     ? "bg-quantum/15 text-quantum border-quantum/35"
                     : `${config!.bg} ${config!.color} ${config!.border}`
-                  : "border-white/8 text-foreground/40 hover:border-white/20 hover:text-foreground/65"
+                  : "border-foreground/10 dark:border-white/8 text-foreground/55 dark:text-foreground/40 hover:border-foreground/25 dark:hover:border-white/20 hover:text-foreground/85"
                   }`}
               >
                 {cat === "All" && <span>⚗️</span>}
@@ -442,10 +442,10 @@ export default function DatasetsPage() {
               placeholder="Search datasets, fields…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-4 py-2.5 rounded-xl glass border border-white/8 bg-transparent text-sm text-foreground/80 placeholder:text-foreground/25 focus:outline-none focus:border-quantum/40 transition-all"
+              className="w-full pl-9 pr-4 py-2.5 rounded-xl glass border border-foreground/10 dark:border-white/8 bg-transparent text-sm text-foreground/80 placeholder:text-foreground/35 focus:outline-none focus:border-quantum/40 transition-all"
             />
           </div>
-          <div className="flex items-center gap-1 glass rounded-xl p-1 border border-white/8">
+          <div className="flex items-center gap-1 glass rounded-xl p-1 border border-foreground/10 dark:border-white/8">
             <button
               onClick={() => setView("grid")}
               className={`p-2 rounded-lg transition-all ${view === "grid" ? "bg-quantum/20 text-quantum" : "text-foreground/40 hover:text-foreground/70"}`}
@@ -507,12 +507,12 @@ export default function DatasetsPage() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="glass-card border border-white/6 overflow-hidden"
+              className="glass-card border border-foreground/10 dark:border-white/6 overflow-hidden"
             >
               <div className="overflow-x-auto">
                 <table className="w-full">
                   <thead>
-                    <tr className="border-b border-white/8">
+                    <tr className="border-b border-foreground/10 dark:border-white/8">
                       {["Dataset", "Category", "Format", "Size", "License", "Actions"].map((h) => (
                         <th key={h} className={`text-left py-3 px-4 text-[11px] font-mono text-foreground/35 uppercase tracking-widest ${h === "Category" ? "hidden sm:table-cell" : h === "Format" || h === "Actions" ? "hidden md:table-cell" : h === "Size" || h === "License" ? "hidden lg:table-cell" : ""} ${h === "Actions" ? "table-cell" : ""}`}>
                           {h}

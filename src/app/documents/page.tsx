@@ -1,10 +1,10 @@
 "use client";
 
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { useState } from "react";
 import Link from "next/link";
 import {
-  FileText, Download, Eye, ExternalLink, Box,
+  FileText, Download, Eye, Box,
   Search, BookOpen, Apple, Atom, GraduationCap,
   Notebook, ArrowLeft,
 } from "lucide-react";
@@ -399,7 +399,7 @@ export default function DocumentsPage() {
               placeholder="Search documents…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-4 py-2.5 rounded-xl glass border border-white/8 bg-transparent text-sm text-foreground/80 placeholder:text-foreground/25 focus:outline-none focus:border-quantum/40 transition-all"
+              className="w-full pl-9 pr-4 py-2.5 rounded-xl glass border border-foreground/10 dark:border-white/8 bg-transparent text-sm text-foreground/80 placeholder:text-foreground/35 focus:outline-none focus:border-quantum/40 transition-all"
             />
           </div>
 
@@ -409,7 +409,7 @@ export default function DocumentsPage() {
               onClick={() => setCategory(null)}
               className={`text-xs font-mono px-3 py-1.5 rounded-full border transition-all ${activeCategory === null
                 ? "bg-quantum/15 text-quantum border-quantum/30"
-                : "border-white/8 text-foreground/35 hover:border-white/20"
+                : "border-foreground/10 dark:border-white/8 text-foreground/55 dark:text-foreground/35 hover:border-foreground/25 dark:hover:border-white/20"
                 }`}
             >
               All ({DOCS.length})
@@ -420,7 +420,7 @@ export default function DocumentsPage() {
                 onClick={() => setCategory(activeCategory === id ? null : id)}
                 className={`flex items-center gap-1.5 text-xs font-mono px-3 py-1.5 rounded-full border transition-all ${activeCategory === id
                   ? "bg-quantum/15 text-quantum border-quantum/30"
-                  : "border-white/8 text-foreground/35 hover:border-white/20"
+                  : "border-foreground/10 dark:border-white/8 text-foreground/55 dark:text-foreground/35 hover:border-foreground/25 dark:hover:border-white/20"
                   }`}
               >
                 <Icon size={11} />
@@ -459,7 +459,7 @@ export default function DocumentsPage() {
                       {docs.length} file{docs.length !== 1 ? "s" : ""}
                     </div>
                   </div>
-                  <div className="flex-1 h-px bg-white/5 ml-2" />
+                  <div className="flex-1 h-px bg-foreground/10 dark:bg-white/5 ml-2" />
                 </div>
 
                 {/* Cards */}

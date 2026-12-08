@@ -50,7 +50,7 @@ export const FontCard = memo(function FontCard({ name, category, text, highlight
 
       {/* Rendered text */}
       <div
-        className="flex-1 min-h-[80px] p-3 rounded-xl bg-black/20 border border-white/5 text-xl leading-relaxed whitespace-pre-wrap break-words text-foreground/85"
+        className="flex-1 min-h-[80px] p-3 rounded-xl bg-foreground/[0.04] dark:bg-black/20 border border-foreground/10 dark:border-white/5 text-xl leading-relaxed whitespace-pre-wrap break-words text-foreground/85"
         style={{ fontFamily: "'Noto Sans', 'Noto Color Emoji', sans-serif" }}
       >
         {text || <span className="text-foreground/20 text-sm italic">Start typing…</span>}

@@ -99,7 +99,7 @@ export function QRCodeRenderer({ config, size = 280 }: Props) {
   if (!qrData) {
     return (
       <div
-        className="flex items-center justify-center rounded-2xl bg-black/30 border border-white/8 text-foreground/30 text-sm"
+        className="flex items-center justify-center rounded-2xl bg-foreground/[0.04] dark:bg-black/30 border border-foreground/10 dark:border-white/8 text-foreground/45 dark:text-foreground/30 text-sm"
         style={{ width: size, height: size }}
       >
         {value ? "Invalid data" : "Enter content above"}
@@ -150,9 +150,10 @@ export function QRCodeRenderer({ config, size = 280 }: Props) {
   ];
 
   const M = config.margin;
-  let totalW = moduleCount + M * 2;
+  const totalW = moduleCount + M * 2;
   let totalH = moduleCount + M * 2;
-  let qrX = M, qrY = M;
+  const qrX = M;
+  let qrY = M;
   let textH = 0;
   if (config.frameStyle === "banner-top")    { textH = 5; totalH += textH; qrY += textH; }
   else if (config.frameStyle === "banner-bottom") { textH = 5; totalH += textH; }
@@ -262,7 +263,6 @@ export function QRCodeRenderer({ config, size = 280 }: Props) {
                 rx={logoW * 0.1}
               />
             )}
-            {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
             <image href={config.logo} x={logoX} y={logoY} width={logoW} height={logoH} />
           </g>
         )}

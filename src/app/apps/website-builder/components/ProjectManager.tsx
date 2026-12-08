@@ -88,7 +88,7 @@ function ProjectManagerInner({ state, dispatch }: ProjectManagerProps) {
     a.href = url;
     a.download = `${state.project.name.replace(/\s+/g, '_')}.json`;
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
     showToast(dispatch, 'success', 'Exported project JSON');
   };
 
@@ -125,10 +125,10 @@ function ProjectManagerInner({ state, dispatch }: ProjectManagerProps) {
 
   return (
     <div className="wb-modal-overlay" onClick={close}>
-      <div className="wb-modal wb-modal-lg" onClick={(e) => e.stopPropagation()}>
+      <div className="wb-modal wb-modal-lg" role="dialog" aria-modal="true" aria-label="Projects and Starter Kits" onClick={(e) => e.stopPropagation()}>
         <div className="wb-modal-header">
           <h2>Projects & Starter Kits</h2>
-          <button type="button" className="wb-modal-close" onClick={close}><X size={18} /></button>
+          <button type="button" className="wb-modal-close" aria-label="Close" onClick={close}><X size={18} /></button>
         </div>
 
         <div className="wb-modal-body">

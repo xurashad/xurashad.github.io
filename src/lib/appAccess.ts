@@ -466,7 +466,12 @@ export function getAppSlugFromPathname(pathname: string | null | undefined): str
   if (!pathname) return null;
   const clean = pathname.split("?")[0].split("#")[0];
   const match = clean.match(/^\/apps\/([^/]+)/);
-  return match ? match[1] : null;
+  if (!match) return null;
+  try {
+    return decodeURIComponent(match[1]).toLowerCase();
+  } catch {
+    return match[1].toLowerCase();
+  }
 }
 
 export function getEffectivePlan(
@@ -474,6 +479,13 @@ export function getEffectivePlan(
   serverNowMs?: number | null,
 ): AccountTier {
   if (!profile) return "free";
+  if (profile.plan_expires_at) {
+    const expiry = Date.parse(profile.plan_expires_at);
+    const nowMs = serverNowMs ?? Date.now();
+    if (Number.isFinite(expiry) && expiry <= nowMs) {
+      return "free";
+    }
+  }
   if (
     profile.effective_plan === "max" ||
     profile.effective_plan === "pro" ||
@@ -483,13 +495,6 @@ export function getEffectivePlan(
   }
   const normalizedPlan = String(profile.plan ?? "").trim().toLowerCase();
   if (normalizedPlan !== "pro" && normalizedPlan !== "max") return "free";
-  if (profile.plan_expires_at) {
-    const expiry = Date.parse(profile.plan_expires_at);
-    const nowMs = serverNowMs ?? Date.now();
-    if (Number.isFinite(expiry) && expiry <= nowMs) {
-      return "free";
-    }
-  }
   return normalizedPlan === "max" ? "max" : "pro";
 }
 

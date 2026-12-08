@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useRef, useEffect } from "react";
+import { useState, useCallback, useRef, useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import dynamic from "next/dynamic";
@@ -33,17 +33,30 @@ import "./earth-explorer.css";
 /* Dynamically import CesiumGlobe (client-only, no SSR) */
 const CesiumGlobe = dynamic(() => import("./CesiumGlobe"), { ssr: false });
 
+interface WebkitFullscreenDocument extends Document {
+  webkitFullscreenElement?: Element | null;
+  webkitExitFullscreen?: () => void;
+}
+
+interface WebkitFullscreenElement extends HTMLDivElement {
+  webkitFullscreenElement?: Element | null;
+  webkitRequestFullscreen?: () => void;
+}
+
+const mobileSubscribe = (cb: () => void) => {
+  if (typeof window === "undefined") return () => {};
+  const mq = window.matchMedia("(max-width: 768px)");
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+};
+
 /* Detect mobile via matchMedia */
 function useIsMobile() {
-  const [mobile, setMobile] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia("(max-width: 768px)");
-    setMobile(mq.matches);
-    const handler = (e: MediaQueryListEvent) => setMobile(e.matches);
-    mq.addEventListener("change", handler);
-    return () => mq.removeEventListener("change", handler);
-  }, []);
-  return mobile;
+  return useSyncExternalStore(
+    mobileSubscribe,
+    () => window.matchMedia("(max-width: 768px)").matches,
+    () => false
+  );
 }
 
 export default function EarthExplorer() {
@@ -153,16 +166,18 @@ export default function EarthExplorer() {
 
   /* Fullscreen toggle with fallback for iOS / mobile browsers */
   const handleToggleFullscreen = useCallback(() => {
-    if (!rootRef.current) return;
+    const rootEl = rootRef.current as WebkitFullscreenElement | null;
+    if (!rootEl) return;
+    const doc = document as WebkitFullscreenDocument;
 
-    if (!document.fullscreenElement && !(rootRef.current as any).webkitFullscreenElement) {
-      if (rootRef.current.requestFullscreen) {
-        rootRef.current.requestFullscreen().catch(() => {
+    if (!document.fullscreenElement && !rootEl.webkitFullscreenElement) {
+      if (rootEl.requestFullscreen) {
+        rootEl.requestFullscreen().catch(() => {
           setIsFullscreen(true);
         });
         setIsFullscreen(true);
-      } else if ((rootRef.current as any).webkitRequestFullscreen) {
-        (rootRef.current as any).webkitRequestFullscreen();
+      } else if (rootEl.webkitRequestFullscreen) {
+        rootEl.webkitRequestFullscreen();
         setIsFullscreen(true);
       } else {
         // Fallback to fixed CSS fullscreen
@@ -171,8 +186,8 @@ export default function EarthExplorer() {
     } else {
       if (document.exitFullscreen) {
         document.exitFullscreen().catch(() => {});
-      } else if ((document as any).webkitExitFullscreen) {
-        (document as any).webkitExitFullscreen();
+      } else if (doc.webkitExitFullscreen) {
+        doc.webkitExitFullscreen();
       }
       setIsFullscreen(false);
     }
@@ -188,9 +203,10 @@ export default function EarthExplorer() {
 
   /* Keep isFullscreen in sync with Esc or native change */
   useEffect(() => {
+    const doc = document as WebkitFullscreenDocument;
     const onFsChange = () => {
       const isFs = Boolean(
-        document.fullscreenElement || (document as any).webkitFullscreenElement
+        document.fullscreenElement || doc.webkitFullscreenElement
       );
       setIsFullscreen(isFs);
     };

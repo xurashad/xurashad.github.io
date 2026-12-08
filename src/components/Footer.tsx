@@ -85,7 +85,7 @@ export function Footer() {
           />
           <polygon
             points="720,7 724.5,14 720,21 715.5,14"
-            fill="rgba(224,231,255,0.85)"
+            className="fill-indigo-500/75 dark:fill-indigo-100/85"
           />
         </svg>
       </div>
@@ -129,7 +129,7 @@ export function Footer() {
                   <li key={link.href}>
                     <Link
                       href={link.href}
-                      className="text-sm text-foreground/65 hover:text-nebula-300 transition-colors duration-200 font-medium"
+                      className="text-sm text-foreground/65 hover:text-nebula-600 dark:hover:text-nebula-300 transition-colors duration-200 font-medium"
                     >
                       {link.label}
                     </Link>
@@ -164,7 +164,7 @@ export function Footer() {
                     href={href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-3 text-sm text-foreground/60 hover:text-nebula-300 transition-all duration-200 group"
+                    className="flex items-center gap-3 text-sm text-foreground/60 hover:text-nebula-600 dark:hover:text-nebula-300 transition-all duration-200 group"
                   >
                     <span className="w-8 h-8 rounded-lg glass flex items-center justify-center group-hover:border-fluor-cyan/45 group-hover:shadow-[0_0_16px_rgba(0,229,255,0.2)] transition-all">
                       <Icon size={14} />
@@ -178,7 +178,7 @@ export function Footer() {
 
           {/* Bottom bar */}
           <div className="mt-12 pt-6 border-t border-foreground/10 dark:border-white/8 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <p className="text-xs text-foreground/30 font-mono">
+            <p className="text-xs text-foreground/50 dark:text-foreground/35 font-mono">
               © {new Date().getFullYear()} Rashad Hamidi. Built with ⚛️ & 🌿
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3 text-xs font-mono">
@@ -199,12 +199,12 @@ export function Footer() {
                   title="Click to cycle Celestial 3D visual quality tier"
                   className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-foreground/[0.04] dark:bg-white/[0.04] border border-foreground/10 dark:border-nebula/25 text-foreground/55 hover:text-quantum hover:border-quantum/40 transition-colors cursor-pointer"
                 >
-                  <Sparkles size={11} className="text-nebula-400" />
+                  <Sparkles size={11} className="text-nebula-500 dark:text-nebula-400" />
                   <span>{qualityBadge}</span>
                 </button>
               )}
-              <p className="text-foreground/30">
-                <span className="text-nebula-300">Theoretical</span>
+              <p className="text-foreground/50 dark:text-foreground/35">
+                <span className="text-nebula-600 dark:text-nebula-300">Theoretical</span>
                 {" · "}
                 <span className="text-quantum">Physics</span>
               </p>
