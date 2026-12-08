@@ -1584,3 +1584,13 @@ body[data-observatory-fullpage="true"] {
 body[data-observatory-fullpage="true"] footer {
   display: none;
 }
+
+/* ── Focus Mode full-viewport lock (fractal-explorer, earth-explorer, ai-chatbot) ── */
+html.focus-viewport-lock,
+html.focus-viewport-lock body {
+  overflow: hidden !important;
+  height: 100dvh !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}

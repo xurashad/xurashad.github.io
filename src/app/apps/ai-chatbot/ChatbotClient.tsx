@@ -7,7 +7,7 @@ const ChatbotApp = dynamic(() => import("./ChatbotApp"), {
   loading: () => (
     <div
       style={{
-        height: "100vh",
+        height: "100dvh",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",

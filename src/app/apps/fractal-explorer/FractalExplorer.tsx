@@ -1,8 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import {
   Activity,
+  ArrowLeft,
   Bookmark,
   BoxSelect,
   Check,
@@ -626,6 +628,14 @@ export function FractalExplorer() {
     return traceOrbit(activeOrbitTarget.re, activeOrbitTarget.im, settings, 220);
   }, [overlays.orbitProbe, activeOrbitTarget, settings]);
 
+  // ── Focus Mode Viewport Lock ──────────────────────────────────────────────
+  useEffect(() => {
+    document.documentElement.classList.add("focus-viewport-lock");
+    return () => {
+      document.documentElement.classList.remove("focus-viewport-lock");
+    };
+  }, []);
+
   // ── Global Keyboard Shortcuts ──────────────────────────────────────────────
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -809,6 +819,15 @@ export function FractalExplorer() {
     <div className={`fe-root ${isFullscreen ? "fe-fullscreen-active" : ""}`}>
       {/* ── Studio Top Toolbar ─────────────────────────────────────────────── */}
       <header className="fe-toolbar flex-shrink-0 flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 overflow-x-auto fe-scroll">
+        <Link
+          href="/apps"
+          title="Back to Apps"
+          aria-label="Back to Apps"
+          className="flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-400/20 bg-white/[0.04] text-slate-200 hover:border-cyan-400/45 hover:text-cyan-200 hover:bg-white/10 transition-all select-none shrink-0"
+        >
+          <ArrowLeft size={14} />
+        </Link>
+
         <ToolbarBtn
           onClick={() => setSidebarOpen(o => !o)}
           title={sidebarOpen ? "Collapse inspector" : "Expand inspector"}

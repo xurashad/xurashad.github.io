@@ -25,6 +25,7 @@ import { AccountMenu, MobileAccountSection } from "./auth/AccountMenu";
 import { useAuth } from "./auth/AuthProvider";
 import { ACCENT_COLOR_OPTIONS } from "@/lib/appAccess";
 import { toggleKitsuneGlobal, useKitsuneEnabled } from "@/lib/kitsuneState";
+import { isFocusModePath } from "@/lib/focusMode";
 
 interface NavChild {
   href: string;
@@ -129,11 +130,7 @@ export function Navbar() {
   const { activeAccentColor } = useAuth();
   const accent = ACCENT_COLOR_OPTIONS[activeAccentColor];
   const [kitsuneEnabled] = useKitsuneEnabled();
-  const isBuilderEditor = Boolean(
-    pathname?.includes("/website-builder/editor") ||
-      pathname?.includes("/wetex/editor") ||
-      pathname?.includes("/markdown-studio/editor"),
-  );
+  const isFocusMode = isFocusModePath(pathname);
   const [openMenuPath, setOpenMenuPath] = useState<string | null>(null);
   const isOpen = openMenuPath !== null && openMenuPath === pathname;
   const setIsOpen = (val: boolean | ((prev: boolean) => boolean)) => {
@@ -158,22 +155,22 @@ export function Navbar() {
   });
 
   useEffect(() => {
-    if (isBuilderEditor) return;
+    if (isFocusMode) return;
     const onScroll = () => setScrolled(window.scrollY > 20);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, [isBuilderEditor]);
+  }, [isFocusMode]);
 
   useEffect(() => {
-    if (isBuilderEditor) {
+    if (isFocusMode) {
       pauseAmbientMusic();
     }
-  }, [isBuilderEditor]);
+  }, [isFocusMode]);
 
   // Global Cmd+K / Ctrl+K shortcut & Escape / outside click to close dropdown
   useEffect(() => {
-    if (isBuilderEditor) return;
+    if (isFocusMode) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
@@ -194,7 +191,7 @@ export function Navbar() {
       window.removeEventListener("mousedown", onPointerDown);
       if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
     };
-  }, [isBuilderEditor]);
+  }, [isFocusMode]);
 
   const handleGroupEnter = (href: string) => {
     if (closeTimerRef.current) {
@@ -211,7 +208,7 @@ export function Navbar() {
     }, 120);
   };
 
-  if (isBuilderEditor) return null;
+  if (isFocusMode) return null;
 
   return (
     <>

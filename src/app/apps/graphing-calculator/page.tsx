@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 export default function GraphingCalculatorPage() {
   return (
     <div className="min-h-screen celestial-bg">
-      <div className="section-container py-12 sm:py-16 pb-24">
+      <div className="section-container py-8 sm:py-10 pb-20">
         {/* Header */}
         <div className="mb-6 sm:mb-8">
           <div className="text-xs font-mono text-quantum/60 tracking-widest uppercase mb-2">

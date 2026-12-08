@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 export default function QRGeneratorPage() {
   return (
     <div className="min-h-screen celestial-bg">
-      <div className="section-container py-16 pb-32">
+      <div className="section-container py-8 sm:py-10 pb-20">
         <div className="mb-12">
           <div className="text-xs font-mono text-quantum/55 tracking-widest uppercase mb-3">// Utilities</div>
           <h1 className="text-5xl sm:text-6xl font-serif font-bold mb-4">

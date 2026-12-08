@@ -20,12 +20,15 @@ import {
   ACCENT_COLOR_OPTIONS,
   DEFAULT_APP_ENTITLEMENTS,
   getEffectivePlan,
+  hasTierAccess,
   type AccentColor,
   type AccountActivityItem,
   type AccountTier,
   type AppEntitlement,
   type AvatarPreset,
+  type GiftPromoOrder,
   type PromoRedemptionRecord,
+  type StripeOrderRecord,
   type UserPreferences,
   type UserProfile,
 } from "@/lib/appAccess";
@@ -48,8 +51,32 @@ export interface ActionResult {
 export interface PromoRedemptionResult {
   ok: boolean;
   error?: string;
+  grantedPlan?: AccountTier;
   planExpiresAt?: string | null;
   durationDays?: number | null;
+  description?: string | null;
+}
+
+export interface ClaimGiftCodeResult {
+  ok: boolean;
+  found: boolean;
+  error?: string;
+  orderType?: string;
+  code?: string | null;
+  targetPlan?: AccountTier;
+  durationDays?: number;
+  billingCycle?: "monthly" | "annual";
+  amountGbpPence?: number;
+  isRedeemed?: boolean;
+}
+
+export interface AdminGiftCodeResult {
+  ok: boolean;
+  error?: string;
+  code?: string;
+  targetPlan?: AccountTier;
+  durationDays?: number | null;
+  maxRedemptions?: number;
   description?: string | null;
 }
 
@@ -75,6 +102,7 @@ interface AuthContextValue {
   activeAccentColor: AccentColor;
   setPreviewAccentColor: (color: AccentColor | null) => void;
   isPro: boolean;
+  isMax: boolean;
   loading: boolean;
   isConfigured: boolean;
   isRecoveryMode: boolean;
@@ -103,6 +131,18 @@ interface AuthContextValue {
   deleteAccount: (currentPassword: string) => Promise<ActionResult>;
   redeemPromoCode: (rawCode: string) => Promise<PromoRedemptionResult>;
   getMyRedemptions: () => Promise<PromoRedemptionRecord[]>;
+  getMyGiftCodes: () => Promise<GiftPromoOrder[]>;
+  getMyOrders: () => Promise<StripeOrderRecord[]>;
+  claimGiftCode: (params: {
+    sessionId?: string | null;
+    claimToken?: string | null;
+  }) => Promise<ClaimGiftCodeResult>;
+  adminGenerateGiftCode: (params: {
+    targetPlan: "pro" | "max";
+    durationDays: number | null;
+    description?: string;
+    maxRedemptions?: number;
+  }) => Promise<AdminGiftCodeResult>;
   getMyActivity: (maxRows?: number) => Promise<AccountActivityItem[]>;
   refreshProfile: () => Promise<void>;
   refreshEntitlements: () => Promise<void>;
@@ -152,10 +192,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         pro_pitch: string | null;
         min_account_required?: boolean | null;
       }>) {
+        const normalizedReq: AccountTier =
+          row.required_plan === "max"
+            ? "max"
+            : row.required_plan === "pro"
+              ? "pro"
+              : "free";
         merged[row.slug] = {
           slug: row.slug,
           title: row.title || merged[row.slug]?.title || row.slug,
-          requiredPlan: row.required_plan === "pro" ? "pro" : "free",
+          requiredPlan: normalizedReq,
           proPitch: row.pro_pitch ?? merged[row.slug]?.proPitch ?? null,
           minAccountRequired: Boolean(row.min_account_required),
         };
@@ -783,6 +829,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const payload = (data ?? {}) as {
         ok?: boolean;
         error?: string;
+        plan?: AccountTier;
+        target_plan?: AccountTier;
         plan_expires_at?: string | null;
         duration_days?: number | null;
         description?: string | null;
@@ -796,6 +844,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           error: payload.error || "Invalid or expired promotion code.",
         };
       }
+
+      const grantedPlan: AccountTier =
+        payload.target_plan === "max" || payload.plan === "max" ? "max" : "pro";
 
       if (payload.server_now) {
         const parsedServerNow = Date.parse(payload.server_now);
@@ -821,19 +872,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 username: fallbackUsername,
                 display_name: null,
                 bio: null,
-                plan: "pro",
+                plan: grantedPlan,
                 plan_expires_at: payload.plan_expires_at ?? null,
                 role: "user",
                 created_at: nowIso,
                 updated_at: nowIso,
-                effective_plan: "pro",
+                effective_plan: grantedPlan,
               };
             }
             return {
               ...prev,
-              plan: "pro",
+              plan: grantedPlan,
               plan_expires_at: payload.plan_expires_at ?? null,
-              effective_plan: "pro",
+              effective_plan: grantedPlan,
             };
           });
         }
@@ -843,6 +894,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       return {
         ok: true,
+        grantedPlan,
         planExpiresAt: payload.plan_expires_at ?? null,
         durationDays: payload.duration_days ?? null,
         description: payload.description ?? null,
@@ -858,6 +910,118 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error || !Array.isArray(data)) return [];
     return data as PromoRedemptionRecord[];
   }, [user]);
+
+  const getMyGiftCodes = useCallback(async (): Promise<GiftPromoOrder[]> => {
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase || !user) return [];
+    const { data, error } = await supabase.rpc("get_my_gift_codes");
+    if (error || !Array.isArray(data)) return [];
+    return data as GiftPromoOrder[];
+  }, [user]);
+
+  const getMyOrders = useCallback(async (): Promise<StripeOrderRecord[]> => {
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase || !user) return [];
+    const { data, error } = await supabase.rpc("get_my_orders");
+    if (error || !Array.isArray(data)) return [];
+    return data as StripeOrderRecord[];
+  }, [user]);
+
+  const claimGiftCode = useCallback(
+    async ({
+      sessionId,
+      claimToken,
+    }: {
+      sessionId?: string | null;
+      claimToken?: string | null;
+    }): Promise<ClaimGiftCodeResult> => {
+      const supabase = getSupabaseBrowserClient();
+      if (!supabase) {
+        return {
+          ok: false,
+          found: false,
+          error: "Database is not configured yet.",
+        };
+      }
+      const { data, error } = await supabase.rpc("claim_gift_code", {
+        p_session_id: sessionId || null,
+        p_claim_token: claimToken || null,
+      });
+      if (error) {
+        return { ok: false, found: false, error: mapAuthError(error) };
+      }
+      const payload = (data ?? {}) as {
+        ok?: boolean;
+        found?: boolean;
+        error?: string;
+        order_type?: string;
+        code?: string | null;
+        target_plan?: AccountTier;
+        duration_days?: number;
+        billing_cycle?: "monthly" | "annual";
+        amount_gbp_pence?: number;
+        is_redeemed?: boolean;
+      };
+      return {
+        ok: payload.ok !== false,
+        found: Boolean(payload.found),
+        error: payload.error,
+        orderType: payload.order_type,
+        code: payload.code ?? null,
+        targetPlan: payload.target_plan,
+        durationDays: payload.duration_days,
+        billingCycle: payload.billing_cycle,
+        amountGbpPence: payload.amount_gbp_pence,
+        isRedeemed: Boolean(payload.is_redeemed),
+      };
+    },
+    [],
+  );
+
+  const adminGenerateGiftCode = useCallback(
+    async ({
+      targetPlan,
+      durationDays,
+      description,
+      maxRedemptions = 1,
+    }: {
+      targetPlan: "pro" | "max";
+      durationDays: number | null;
+      description?: string;
+      maxRedemptions?: number;
+    }): Promise<AdminGiftCodeResult> => {
+      const supabase = getSupabaseBrowserClient();
+      if (!supabase || !user) {
+        return { ok: false, error: "Please sign in as an admin first." };
+      }
+      const { data, error } = await supabase.rpc("admin_generate_gift_code", {
+        p_target_plan: targetPlan,
+        p_duration_days: durationDays,
+        p_description: description?.trim() || null,
+        p_max_redemptions: maxRedemptions,
+      });
+      if (error) {
+        return { ok: false, error: mapAuthError(error) };
+      }
+      const payload = (data ?? {}) as {
+        ok?: boolean;
+        code?: string;
+        target_plan?: AccountTier;
+        duration_days?: number | null;
+        max_redemptions?: number;
+        description?: string | null;
+      };
+      return {
+        ok: payload.ok !== false,
+        code: payload.code,
+        targetPlan: payload.target_plan,
+        durationDays: payload.duration_days ?? null,
+        maxRedemptions: payload.max_redemptions,
+        description: payload.description ?? null,
+      };
+    },
+    [user],
+  );
 
   const getMyActivity = useCallback(
     async (maxRows = 20): Promise<AccountActivityItem[]> => {
@@ -905,7 +1069,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => getEffectivePlan(profile, Date.now() + serverNowDelta),
     [profile, serverNowDelta],
   );
-  const isPro = effectivePlan === "pro";
+  const isPro = hasTierAccess(effectivePlan, "pro");
+  const isMax = effectivePlan === "max";
 
   const activeAccentColor: AccentColor = useMemo(() => {
     const candidate = previewAccentColor ?? profile?.accent_color;
@@ -935,6 +1100,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       activeAccentColor,
       setPreviewAccentColor,
       isPro,
+      isMax,
       loading,
       isConfigured: isSupabaseConfigured,
       isRecoveryMode,
@@ -954,6 +1120,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       deleteAccount,
       redeemPromoCode,
       getMyRedemptions,
+      getMyGiftCodes,
+      getMyOrders,
+      claimGiftCode,
+      adminGenerateGiftCode,
       getMyActivity,
       refreshProfile,
       refreshEntitlements: fetchEntitlements,
@@ -966,6 +1136,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       effectivePlan,
       activeAccentColor,
       isPro,
+      isMax,
       loading,
       isRecoveryMode,
       entitlements,
@@ -984,6 +1155,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       deleteAccount,
       redeemPromoCode,
       getMyRedemptions,
+      getMyGiftCodes,
+      getMyOrders,
+      claimGiftCode,
+      adminGenerateGiftCode,
       getMyActivity,
       refreshProfile,
       fetchEntitlements,

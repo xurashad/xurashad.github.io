@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
 import { useKitsuneEnabled } from "@/lib/kitsuneState";
+import { isFocusModePath } from "@/lib/focusMode";
 
 const KitsuneCompanion = dynamic(
   () => import("./KitsuneCompanion").then((m) => m.KitsuneCompanion),
@@ -17,14 +18,7 @@ export function KitsuneLoader() {
   const pathname = usePathname();
   const [enabled] = useKitsuneEnabled();
 
-  if (
-    !mounted ||
-    !enabled ||
-    pathname?.includes("/website-builder/editor") ||
-    pathname?.includes("/wetex/editor") ||
-    pathname?.includes("/markdown-studio/editor")
-  )
-    return null;
+  if (!mounted || !enabled || isFocusModePath(pathname)) return null;
 
   return <KitsuneCompanion />;
 }

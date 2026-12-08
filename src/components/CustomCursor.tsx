@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
+import { isFocusModePath } from "@/lib/focusMode";
 
 type CursorMode = "default" | "interactive" | "text" | "kitsune-pet" | "kitsune-grab";
 
@@ -81,11 +82,7 @@ function classifyPointerTarget(target: EventTarget | null, lockedGrab: boolean):
 export function CustomCursor() {
   const pathname = usePathname();
   const isFinePointer = useSyncExternalStore(subscribeFinePointer, getFinePointerSnapshot, getServerSnapshot);
-  const isExcluded = Boolean(
-    pathname?.includes("/website-builder/editor") ||
-      pathname?.includes("/wetex/editor") ||
-      pathname?.includes("/markdown-studio/editor"),
-  );
+  const isExcluded = isFocusModePath(pathname);
   const active = isFinePointer && !isExcluded;
 
   const rootRef = useRef<HTMLDivElement>(null);

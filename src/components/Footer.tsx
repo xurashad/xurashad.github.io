@@ -8,6 +8,7 @@ import Image from "next/image";
 import { GitFork, Link2, Mail, Sparkles } from "lucide-react";
 import { getLunarPhase } from "@/lib/celestialAstronomy";
 import { cycleCelestialQualityGlobal, useCelestialQuality } from "@/lib/celestialPerformance";
+import { isFocusModePath } from "@/lib/focusMode";
 
 const emptySubscribe = () => () => {};
 
@@ -37,7 +38,7 @@ const FOOTER_LINKS: FooterNavItem[] = [
     ],
   },
   { href: "/cv", label: "CV" },
-  { href: "/pricing", label: "Plans (Free / Pro)" },
+  { href: "/pricing", label: "Plans (Free / Pro / Max)" },
   { href: "/account", label: "Account" },
   { href: "/contact", label: "Contact" },
 ];
@@ -54,12 +55,7 @@ export function Footer() {
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const { quality, setting } = useCelestialQuality();
 
-  if (
-    pathname?.includes("/website-builder/editor") ||
-    pathname?.includes("/wetex/editor") ||
-    pathname?.includes("/markdown-studio/editor")
-  )
-    return null;
+  if (isFocusModePath(pathname)) return null;
 
   const lunar = mounted ? getLunarPhase() : null;
   const qualityBadge =

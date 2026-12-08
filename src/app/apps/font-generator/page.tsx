@@ -43,7 +43,7 @@ const FEATURES = [
 export default function FontGeneratorPage() {
   return (
     <div className="min-h-screen celestial-bg">
-      <div className="section-container py-16 pb-32">
+      <div className="section-container py-8 sm:py-10 pb-20">
 
         {/* ── Header ── */}
         <div className="mb-12">

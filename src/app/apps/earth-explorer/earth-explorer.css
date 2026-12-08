@@ -2,10 +2,12 @@
 
 /* Root Globe Container */
 .earth-explorer-root {
-  position: relative;
-  width: 100%;
-  height: calc(100vh - 5rem);
-  min-height: 480px;
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  width: 100vw;
+  height: 100dvh;
+  min-height: 0;
   overflow: hidden;
   background: #050510;
   user-select: none;
@@ -396,6 +398,9 @@
   top: 16px;
   left: 16px;
   z-index: 30;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
 }
 
 .ee-control-wrapper {
@@ -920,8 +925,8 @@
    ========================================================================== */
 @media (max-width: 768px) {
   .earth-explorer-root {
-    height: calc(100dvh - 5rem);
-    min-height: 400px;
+    height: 100dvh;
+    min-height: 0;
   }
 
   .ee-search-wrapper,
@@ -940,7 +945,8 @@
 
 @media (max-width: 480px) {
   .earth-explorer-root {
-    height: calc(100dvh - 5rem);
+    height: 100dvh;
+    min-height: 0;
   }
 
   .ee-mob-top-bar {

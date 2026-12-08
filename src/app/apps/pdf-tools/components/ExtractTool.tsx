@@ -97,7 +97,7 @@ export function ExtractTool({ onBack }: Props) {
   return (
     <div className="flex flex-col gap-0">
       {/* Sticky toolbar */}
-      <div className="sticky top-0 z-20 glass border-b border-white/8 px-4 py-3">
+      <div className="sticky top-11 z-20 glass border-b border-white/8 px-4 py-3">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 flex-wrap">
           <div className="shrink-0">
             <p className="text-xs text-foreground/40 font-mono truncate max-w-xs">{file?.name}</p>

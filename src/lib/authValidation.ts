@@ -215,6 +215,12 @@ export function mapAuthError(err: unknown): string {
   if (msg.includes("already has lifetime pro access")) {
     return "Your account already has lifetime Pro access.";
   }
+  if (msg.includes("already has lifetime max access")) {
+    return "Your account already has lifetime Max access.";
+  }
+  if (msg.includes("already has an active max plan")) {
+    return "Your account already has an active Max plan, which includes all Pro benefits.";
+  }
 
   return raw;
 }

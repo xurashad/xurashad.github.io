@@ -40,7 +40,7 @@ const PAGES_AND_CONTENT: Omit<PaletteItem, "action">[] = [
   { id: "page-art-images", title: "AI Image Generations", subtitle: "Personal · Art · Curated diffusion & generative visual gallery", group: "Pages", keywords: "personal art ai images gallery prompts", href: "/art/ai-images" },
   { id: "page-art-music", title: "AI Music Generations", subtitle: "Personal · Art · Levantine & Celtic ambient compositions", group: "Pages", keywords: "personal art ai music audio tracks", href: "/art/ai-music" },
   { id: "page-cv", title: "Curriculum Vitae", subtitle: "Academic profile, publications, talks & coursework", group: "Pages", keywords: "cv resume durham publications education", href: "/cv" },
-  { id: "page-pricing", title: "Free & Pro Plans", subtitle: "Compare Free and Pro membership tiers & app access", group: "Pages", keywords: "pricing plans free pro upgrade membership tier", href: "/pricing" },
+  { id: "page-pricing", title: "Free, Pro & Max Plans", subtitle: "Upgrade via Stripe, buy a gift code, or redeem a promo code", group: "Pages", keywords: "pricing plans free pro max stripe upgrade gift code membership tier", href: "/pricing" },
   { id: "page-account", title: "Account & Profile", subtitle: "Manage username, email, plan status & security", group: "Pages", keywords: "account profile username password delete security", href: "/account" },
   { id: "page-contact", title: "Contact", subtitle: "Collaborations, postdoc & direct channels", group: "Pages", keywords: "contact email github linkedin message", href: "/contact" },
 

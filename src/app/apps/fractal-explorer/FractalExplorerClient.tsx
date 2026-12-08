@@ -9,7 +9,7 @@ const FractalExplorer = dynamic(
     loading: () => (
       <div
         className="w-full flex flex-col items-center justify-center gap-3 bg-[#050510] text-slate-200"
-        style={{ height: "calc(100dvh - 5rem)", minHeight: "520px" }}
+        style={{ height: "100dvh" }}
       >
         <div className="w-10 h-10 rounded-full border-2 border-cyan-400 border-t-transparent animate-spin" />
         <div className="text-xs font-mono tracking-widest uppercase text-cyan-300/80">

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AppAccessGate } from "@/components/auth/AppAccessGate";
+import { FocusAppBar } from "@/components/FocusAppBar";
 
 export const metadata: Metadata = {
   title: "Apps",
@@ -8,5 +9,10 @@ export const metadata: Metadata = {
 };
 
 export default function AppsLayout({ children }: { children: React.ReactNode }) {
-  return <AppAccessGate>{children}</AppAccessGate>;
+  return (
+    <AppAccessGate>
+      <FocusAppBar />
+      {children}
+    </AppAccessGate>
+  );
 }

@@ -1,12 +1,24 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { PricingClient } from "./PricingClient";
+import { QuantumLoader } from "@/components/ui";
 
 export const metadata: Metadata = {
-  title: "Free & Pro Plans",
+  title: "Free, Pro & Max Plans",
   description:
-    "Compare Free and Pro account tiers. All existing apps are free today, with seamless Pro gating ready for upcoming specialised modules.",
+    "Compare Explorer Free, Observatory Pro (£10/mo or £60/yr), and Observatory Max (£20/mo or £120/yr). Upgrade via Stripe, buy a gift code, or redeem a promotion code.",
 };
 
 export default function PricingPage() {
-  return <PricingClient />;
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-[70vh] flex items-center justify-center">
+          <QuantumLoader />
+        </div>
+      }
+    >
+      <PricingClient />
+    </Suspense>
+  );
 }

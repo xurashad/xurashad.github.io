@@ -8,10 +8,12 @@
 -- 1. Enums -------------------------------------------------------------------
 do $$
 begin
-  create type public.account_tier as enum ('free', 'pro');
+  create type public.account_tier as enum ('free', 'pro', 'max');
 exception
   when duplicate_object then null;
 end $$;
+
+alter type public.account_tier add value if not exists 'max';
 
 do $$
 begin
@@ -73,9 +75,21 @@ alter table public.profiles add column if not exists has_password boolean not nu
 alter table public.profiles add column if not exists password_updated_at timestamptz;
 alter table public.profiles add column if not exists auth_provider text not null default 'email';
 alter table public.profiles add column if not exists last_sign_in_at timestamptz;
+alter table public.profiles add column if not exists stripe_customer_id text;
+alter table public.profiles add column if not exists stripe_subscription_id text;
+alter table public.profiles add column if not exists billing_cycle text;
+alter table public.profiles add column if not exists cancel_at_period_end boolean not null default false;
 
 create index if not exists profiles_email_lower_idx
   on public.profiles (lower(email));
+
+create index if not exists profiles_stripe_customer_idx
+  on public.profiles (stripe_customer_id)
+  where stripe_customer_id is not null;
+
+create index if not exists profiles_stripe_subscription_idx
+  on public.profiles (stripe_subscription_id)
+  where stripe_subscription_id is not null;
 
 comment on table public.profiles is 'Per-user observatory profile, tier, customisation, and safe auth metadata (protected by strict RLS).';
 comment on column public.profiles.id is 'Auth user UID (matches auth.users.id).';
@@ -119,9 +133,12 @@ begin
     alter table public.profiles add constraint profiles_favorite_apps_len_chk
       check (coalesce(array_length(favorite_apps, 1), 0) <= 24);
   end if;
-  if not exists (select 1 from pg_constraint where conname = 'profiles_plan_source_chk') then
-    alter table public.profiles add constraint profiles_plan_source_chk
-      check (plan_source in ('default', 'promo_code', 'owner_grant', 'subscription'));
+  alter table public.profiles drop constraint if exists profiles_plan_source_chk;
+  alter table public.profiles add constraint profiles_plan_source_chk
+    check (plan_source in ('default', 'promo_code', 'gift_code', 'owner_grant', 'subscription', 'stripe_checkout'));
+  if not exists (select 1 from pg_constraint where conname = 'profiles_billing_cycle_chk') then
+    alter table public.profiles add constraint profiles_billing_cycle_chk
+      check (billing_cycle is null or billing_cycle in ('monthly', 'annual', 'lifetime'));
   end if;
   if not exists (select 1 from pg_constraint where conname = 'profiles_plan_notes_len_chk') then
     alter table public.profiles add constraint profiles_plan_notes_len_chk
@@ -174,6 +191,10 @@ begin
        or new.plan_expires_at is distinct from old.plan_expires_at
        or new.plan_source is distinct from old.plan_source
        or new.plan_notes is distinct from old.plan_notes
+       or new.stripe_customer_id is distinct from old.stripe_customer_id
+       or new.stripe_subscription_id is distinct from old.stripe_subscription_id
+       or new.billing_cycle is distinct from old.billing_cycle
+       or new.cancel_at_period_end is distinct from old.cancel_at_period_end
        or new.role is distinct from old.role
        or new.created_at is distinct from old.created_at
        or new.last_seen_at is distinct from old.last_seen_at then
@@ -277,10 +298,15 @@ begin
       new.username,
       new.email,
       'plan_changed',
-      case when new.plan = 'pro' then 'Account upgraded to Observatory Pro' else 'Account changed to Free tier' end,
+      case
+        when new.plan::text = 'max' then 'Account upgraded to Observatory Max'
+        when new.plan::text = 'pro' then 'Account upgraded to Observatory Pro'
+        else 'Account changed to Free tier'
+      end,
       jsonb_build_object(
         'plan', new.plan,
         'plan_source', new.plan_source,
+        'billing_cycle', new.billing_cycle,
         'plan_expires_at', new.plan_expires_at
       )
     );
@@ -543,7 +569,7 @@ alter table public.app_entitlements add column if not exists is_featured boolean
 alter table public.app_entitlements add column if not exists min_account_required boolean not null default false;
 alter table public.app_entitlements add column if not exists route_path text;
 
-comment on column public.app_entitlements.required_plan is 'Minimum tier required to open this app: free or pro.';
+comment on column public.app_entitlements.required_plan is 'Minimum tier required to open this app: free, pro, or max.';
 comment on column public.app_entitlements.min_account_required is 'When true, even Free apps require the user to sign in first.';
 
 alter table public.app_entitlements enable row level security;
@@ -667,6 +693,16 @@ create unique index if not exists promo_codes_code_upper_uidx
 
 alter table public.promo_codes add column if not exists notes text;
 alter table public.promo_codes add column if not exists last_redeemed_at timestamptz;
+alter table public.promo_codes add column if not exists target_plan public.account_tier not null default 'pro';
+alter table public.promo_codes add column if not exists is_gift boolean not null default false;
+alter table public.promo_codes add column if not exists purchased_by_user_id uuid references auth.users(id) on delete set null;
+alter table public.promo_codes add column if not exists purchased_by_email text;
+alter table public.promo_codes add column if not exists stripe_session_id text;
+alter table public.promo_codes add column if not exists amount_gbp_pence integer;
+
+create unique index if not exists promo_codes_stripe_session_uidx
+  on public.promo_codes (stripe_session_id)
+  where stripe_session_id is not null;
 
 do $$
 begin
@@ -674,9 +710,19 @@ begin
     alter table public.promo_codes add constraint promo_codes_notes_len_chk
       check (notes is null or char_length(notes) <= 200);
   end if;
+  if not exists (select 1 from pg_constraint where conname = 'promo_codes_target_plan_chk') then
+    alter table public.promo_codes add constraint promo_codes_target_plan_chk
+      check (target_plan::text in ('pro', 'max'));
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'promo_codes_amount_chk') then
+    alter table public.promo_codes add constraint promo_codes_amount_chk
+      check (amount_gbp_pence is null or amount_gbp_pence >= 0);
+  end if;
 end $$;
 
-comment on column public.promo_codes.duration_days is 'Days of Pro granted on redemption; NULL means Lifetime Pro.';
+comment on column public.promo_codes.duration_days is 'Days of Pro or Max granted on redemption; NULL means Lifetime.';
+comment on column public.promo_codes.target_plan is 'Tier unlocked by this code: pro or max.';
+comment on column public.promo_codes.is_gift is 'True when generated as a purchasable gift promotion code.';
 comment on column public.promo_codes.max_redemptions is 'Maximum total uses allowed; NULL means unlimited.';
 comment on column public.promo_codes.expires_at is 'Deadline after which this promo code can no longer be redeemed.';
 
@@ -722,6 +768,7 @@ alter table public.promo_code_redemptions add column if not exists username text
 alter table public.promo_code_redemptions add column if not exists user_email text;
 alter table public.promo_code_redemptions add column if not exists duration_days integer;
 alter table public.promo_code_redemptions add column if not exists description text;
+alter table public.promo_code_redemptions add column if not exists granted_plan public.account_tier not null default 'pro';
 
 alter table public.promo_code_redemptions enable row level security;
 alter table public.promo_code_redemptions force row level security;
@@ -756,6 +803,96 @@ create index if not exists promo_attempts_user_time_idx
 alter table public.promo_redemption_attempts enable row level security;
 alter table public.promo_redemption_attempts force row level security;
 
+-- 8b. Stripe Orders & Gift Code Purchases (Strict RLS, Webhook Fulfilled) --
+create table if not exists public.stripe_orders (
+  id uuid primary key default gen_random_uuid(),
+  stripe_session_id text unique,
+  stripe_event_id text,
+  stripe_customer_id text,
+  stripe_subscription_id text,
+  stripe_payment_intent_id text,
+  stripe_payment_link_id text,
+  order_type text not null check (order_type in ('subscription', 'gift_code')),
+  target_plan public.account_tier not null,
+  billing_cycle text not null check (billing_cycle in ('monthly', 'annual')),
+  duration_days integer not null check (duration_days > 0),
+  amount_gbp_pence integer not null check (amount_gbp_pence >= 0),
+  currency text not null default 'gbp',
+  user_id uuid references auth.users(id) on delete set null,
+  customer_email text,
+  client_reference_id text,
+  claim_token text,
+  gift_promo_code_id uuid references public.promo_codes(id) on delete set null,
+  gift_code text,
+  status text not null default 'completed' check (status in ('completed', 'refunded', 'cancelled', 'failed')),
+  metadata jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists stripe_orders_user_time_idx
+  on public.stripe_orders (user_id, created_at desc);
+
+create index if not exists stripe_orders_claim_token_idx
+  on public.stripe_orders (claim_token)
+  where claim_token is not null;
+
+create index if not exists stripe_orders_subscription_idx
+  on public.stripe_orders (stripe_subscription_id)
+  where stripe_subscription_id is not null;
+
+alter table public.stripe_orders enable row level security;
+alter table public.stripe_orders force row level security;
+
+drop policy if exists "stripe_orders_select_own" on public.stripe_orders;
+create policy "stripe_orders_select_own"
+  on public.stripe_orders
+  for select
+  to authenticated
+  using (auth.uid() = user_id);
+
+-- Internal helper: generate collision-free gift promotion codes
+create or replace function public.generate_unique_gift_code(
+  p_target_plan public.account_tier,
+  p_duration_days integer
+)
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_alphabet constant text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  v_plan_tag text := case when p_target_plan::text = 'max' then 'MAX' else 'PRO' end;
+  v_dur_tag text := case
+    when p_duration_days is null then 'LIFE'
+    when p_duration_days >= 360 then '1Y'
+    else '1M'
+  end;
+  v_seed text;
+  v_rand text;
+  v_candidate text;
+  v_i integer;
+  v_idx integer;
+begin
+  loop
+    v_seed := md5(gen_random_uuid()::text || clock_timestamp()::text);
+    v_rand := '';
+    for v_i in 1..8 loop
+      v_idx := (get_byte(decode(substr(v_seed, ((v_i - 1) * 2) + 1, 2), 'hex'), 0) % 32) + 1;
+      v_rand := v_rand || substr(v_alphabet, v_idx, 1);
+    end loop;
+    v_candidate := 'GIFT-' || v_plan_tag || '-' || v_dur_tag || '-' || substr(v_rand, 1, 4) || '-' || substr(v_rand, 5, 4);
+    exit when not exists (
+      select 1 from public.promo_codes where upper(code) = upper(v_candidate)
+    );
+  end loop;
+  return v_candidate;
+end;
+$$;
+
+revoke all on function public.generate_unique_gift_code(public.account_tier, integer) from public, anon, authenticated;
+
 create or replace function public.redeem_promo_code(raw_code text)
 returns jsonb
 language plpgsql
@@ -770,7 +907,11 @@ declare
   v_profile public.profiles%rowtype;
   v_username text;
   v_email text;
+  v_target_plan public.account_tier;
+  v_target_text text;
+  v_current_active_text text;
   v_new_expires_at timestamptz;
+  v_new_billing_cycle text;
 begin
   if v_uid is null then
     raise exception 'Not authenticated';
@@ -860,7 +1001,37 @@ begin
     );
   end if;
 
-  if v_profile.plan = 'pro' and v_profile.plan_expires_at is null then
+  v_target_text := case when v_promo.target_plan::text = 'max' then 'max' else 'pro' end;
+  v_target_plan := v_target_text::public.account_tier;
+
+  v_current_active_text := case
+    when v_profile.plan::text in ('pro', 'max')
+         and (v_profile.plan_expires_at is null or v_profile.plan_expires_at > now())
+      then v_profile.plan::text
+    else 'free'
+  end;
+
+  if v_current_active_text = 'max' and v_profile.plan_expires_at is null then
+    insert into public.promo_redemption_attempts (user_id, username, user_email, attempted_code, succeeded, failure_reason)
+    values (v_uid, v_profile.username, coalesce(v_profile.email, v_email), v_promo.code, false, 'already_lifetime_max');
+
+    return jsonb_build_object(
+      'ok', false,
+      'error', 'Your account already has lifetime Max access.'
+    );
+  end if;
+
+  if v_current_active_text = 'max' and v_target_text = 'pro' then
+    insert into public.promo_redemption_attempts (user_id, username, user_email, attempted_code, succeeded, failure_reason)
+    values (v_uid, v_profile.username, coalesce(v_profile.email, v_email), v_promo.code, false, 'higher_tier_active');
+
+    return jsonb_build_object(
+      'ok', false,
+      'error', 'Your account already has an active Max plan, which includes all Pro benefits.'
+    );
+  end if;
+
+  if v_current_active_text = 'pro' and v_profile.plan_expires_at is null and v_target_text = 'pro' then
     insert into public.promo_redemption_attempts (user_id, username, user_email, attempted_code, succeeded, failure_reason)
     values (v_uid, v_profile.username, coalesce(v_profile.email, v_email), v_promo.code, false, 'already_lifetime_pro');
 
@@ -872,10 +1043,21 @@ begin
 
   if v_promo.duration_days is null then
     v_new_expires_at := null;
+    v_new_billing_cycle := 'lifetime';
   else
-    v_new_expires_at :=
-      greatest(coalesce(v_profile.plan_expires_at, now()), now())
-      + make_interval(days => v_promo.duration_days);
+    v_new_billing_cycle := case when v_promo.duration_days >= 360 then 'annual' else 'monthly' end;
+    if v_current_active_text = v_target_text then
+      v_new_expires_at :=
+        greatest(coalesce(v_profile.plan_expires_at, now()), now())
+        + make_interval(days => v_promo.duration_days);
+    elsif v_current_active_text = 'pro' and v_target_text = 'max' then
+      v_new_expires_at := greatest(
+        now() + make_interval(days => v_promo.duration_days),
+        coalesce(v_profile.plan_expires_at, now())
+      );
+    else
+      v_new_expires_at := now() + make_interval(days => v_promo.duration_days);
+    end if;
   end if;
 
   insert into public.promo_redemption_attempts (user_id, username, user_email, attempted_code, succeeded, failure_reason)
@@ -888,6 +1070,7 @@ begin
     username,
     user_email,
     duration_days,
+    granted_plan,
     description,
     granted_expires_at
   )
@@ -898,6 +1081,7 @@ begin
     v_profile.username,
     coalesce(v_profile.email, v_email),
     v_promo.duration_days,
+    v_target_plan,
     v_promo.description,
     v_new_expires_at
   );
@@ -909,9 +1093,10 @@ begin
   where id = v_promo.id;
 
   update public.profiles
-  set plan = 'pro',
+  set plan = v_target_plan,
       plan_expires_at = v_new_expires_at,
-      plan_source = 'promo_code'
+      plan_source = case when v_promo.is_gift then 'gift_code' else 'promo_code' end,
+      billing_cycle = v_new_billing_cycle
   where id = v_uid
   returning * into v_profile;
 
@@ -922,11 +1107,13 @@ begin
     coalesce(v_profile.email, v_email),
     'promo_redeemed',
     case
-      when v_new_expires_at is null then 'Redeemed promotion code for Lifetime Pro'
-      else 'Redeemed promotion code for +' || v_promo.duration_days || ' days of Pro'
+      when v_new_expires_at is null then 'Redeemed ' || case when v_promo.is_gift then 'gift' else 'promotion' end || ' code for Lifetime ' || initcap(v_target_text)
+      else 'Redeemed ' || case when v_promo.is_gift then 'gift' else 'promotion' end || ' code for +' || v_promo.duration_days || ' days of ' || initcap(v_target_text)
     end,
     jsonb_build_object(
       'promo_code', v_promo.code,
+      'target_plan', v_target_text,
+      'is_gift', v_promo.is_gift,
       'duration_days', v_promo.duration_days,
       'granted_expires_at', v_new_expires_at,
       'description', v_promo.description
@@ -935,7 +1122,8 @@ begin
 
   return jsonb_build_object(
     'ok', true,
-    'plan', 'pro',
+    'plan', v_target_text,
+    'target_plan', v_target_text,
     'plan_expires_at', v_new_expires_at,
     'duration_days', v_promo.duration_days,
     'description', v_promo.description,
@@ -963,11 +1151,14 @@ begin
       'plan', v_profile.plan,
       'plan_expires_at', v_profile.plan_expires_at,
       'plan_source', v_profile.plan_source,
+      'billing_cycle', v_profile.billing_cycle,
+      'cancel_at_period_end', v_profile.cancel_at_period_end,
+      'has_stripe_customer', (v_profile.stripe_customer_id is not null),
       'role', v_profile.role,
       'created_at', v_profile.created_at,
       'updated_at', v_profile.updated_at,
       'last_seen_at', v_profile.last_seen_at,
-      'effective_plan', 'pro'
+      'effective_plan', v_target_text
     )
   );
 end;
@@ -1043,12 +1234,12 @@ begin
     returning * into v_profile;
   end if;
 
-  v_effective_plan := case
-    when v_profile.plan = 'pro'
+  v_effective_plan := (case
+    when v_profile.plan::text in ('pro', 'max')
          and (v_profile.plan_expires_at is null or v_profile.plan_expires_at > now())
-      then 'pro'::public.account_tier
-    else 'free'::public.account_tier
-  end;
+      then v_profile.plan::text
+    else 'free'
+  end)::public.account_tier;
 
   return jsonb_build_object(
     'id', v_profile.id,
@@ -1073,6 +1264,9 @@ begin
     'plan', v_profile.plan,
     'plan_expires_at', v_profile.plan_expires_at,
     'plan_source', v_profile.plan_source,
+    'billing_cycle', v_profile.billing_cycle,
+    'cancel_at_period_end', v_profile.cancel_at_period_end,
+    'has_stripe_customer', (v_profile.stripe_customer_id is not null),
     'role', v_profile.role,
     'created_at', v_profile.created_at,
     'updated_at', v_profile.updated_at,
@@ -1107,6 +1301,8 @@ begin
         'redeemed_at', r.redeemed_at,
         'granted_expires_at', r.granted_expires_at,
         'duration_days', c.duration_days,
+        'granted_plan', coalesce(r.granted_plan, c.target_plan),
+        'is_gift', c.is_gift,
         'description', c.description
       )
       order by r.redeemed_at desc
@@ -1166,6 +1362,624 @@ $$;
 revoke all on function public.get_my_activity(integer) from public;
 grant execute on function public.get_my_activity(integer) to authenticated;
 
+-- 9a. Stripe Fulfillment, Subscription Sync & Gift Code RPCs -----------------
+create or replace function public.fulfill_stripe_checkout(
+  p_stripe_session_id text,
+  p_stripe_event_id text,
+  p_order_type text,
+  p_target_plan public.account_tier,
+  p_billing_cycle text,
+  p_duration_days integer,
+  p_amount_gbp_pence integer,
+  p_currency text default 'gbp',
+  p_user_id uuid default null,
+  p_customer_email text default null,
+  p_stripe_customer_id text default null,
+  p_stripe_subscription_id text default null,
+  p_stripe_payment_intent_id text default null,
+  p_stripe_payment_link_id text default null,
+  p_client_reference_id text default null,
+  p_claim_token text default null,
+  p_period_end timestamptz default null,
+  p_metadata jsonb default '{}'::jsonb
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+declare
+  v_existing public.stripe_orders%rowtype;
+  v_resolved_user_id uuid;
+  v_profile public.profiles%rowtype;
+  v_target_text text := case when p_target_plan::text = 'max' then 'max' else 'pro' end;
+  v_target_enum public.account_tier := v_target_text::public.account_tier;
+  v_gift_code text;
+  v_gift_promo_id uuid;
+  v_gift_desc text;
+  v_new_expires_at timestamptz;
+  v_current_active_text text;
+  v_order_id uuid;
+begin
+  if coalesce(trim(p_stripe_session_id), '') = '' then
+    raise exception 'stripe_session_id is required';
+  end if;
+
+  select *
+  into v_existing
+  from public.stripe_orders
+  where stripe_session_id = p_stripe_session_id
+  for update;
+
+  if found then
+    return jsonb_build_object(
+      'ok', true,
+      'idempotent', true,
+      'order_id', v_existing.id,
+      'order_type', v_existing.order_type,
+      'gift_code', v_existing.gift_code,
+      'target_plan', v_existing.target_plan
+    );
+  end if;
+
+  if p_user_id is not null then
+    select id into v_resolved_user_id from public.profiles where id = p_user_id;
+  end if;
+
+  if v_resolved_user_id is null and coalesce(trim(p_customer_email), '') <> '' then
+    select id
+    into v_resolved_user_id
+    from public.profiles
+    where lower(email) = lower(trim(p_customer_email))
+    limit 1;
+  end if;
+
+  if p_order_type = 'gift_code' then
+    v_gift_code := public.generate_unique_gift_code(v_target_enum, p_duration_days);
+    v_gift_desc := 'Gift ' || initcap(v_target_text) || ' Pass (' ||
+      case when p_duration_days >= 360 then '1 Year' else '1 Month' end || ')';
+
+    insert into public.promo_codes (
+      code,
+      description,
+      target_plan,
+      duration_days,
+      max_redemptions,
+      is_gift,
+      purchased_by_user_id,
+      purchased_by_email,
+      stripe_session_id,
+      amount_gbp_pence,
+      notes
+    )
+    values (
+      v_gift_code,
+      v_gift_desc,
+      v_target_enum,
+      p_duration_days,
+      1,
+      true,
+      v_resolved_user_id,
+      nullif(trim(coalesce(p_customer_email, '')), ''),
+      p_stripe_session_id,
+      p_amount_gbp_pence,
+      'Stripe gift purchase (' || p_billing_cycle || ')'
+    )
+    returning id into v_gift_promo_id;
+
+    insert into public.stripe_orders (
+      stripe_session_id,
+      stripe_event_id,
+      stripe_customer_id,
+      stripe_subscription_id,
+      stripe_payment_intent_id,
+      stripe_payment_link_id,
+      order_type,
+      target_plan,
+      billing_cycle,
+      duration_days,
+      amount_gbp_pence,
+      currency,
+      user_id,
+      customer_email,
+      client_reference_id,
+      claim_token,
+      gift_promo_code_id,
+      gift_code,
+      status,
+      metadata
+    )
+    values (
+      p_stripe_session_id,
+      p_stripe_event_id,
+      p_stripe_customer_id,
+      p_stripe_subscription_id,
+      p_stripe_payment_intent_id,
+      p_stripe_payment_link_id,
+      'gift_code',
+      v_target_enum,
+      p_billing_cycle,
+      p_duration_days,
+      p_amount_gbp_pence,
+      lower(coalesce(nullif(p_currency, ''), 'gbp')),
+      v_resolved_user_id,
+      nullif(trim(coalesce(p_customer_email, '')), ''),
+      p_client_reference_id,
+      nullif(trim(coalesce(p_claim_token, '')), ''),
+      v_gift_promo_id,
+      v_gift_code,
+      'completed',
+      coalesce(p_metadata, '{}'::jsonb)
+    )
+    returning id into v_order_id;
+
+    if v_resolved_user_id is not null then
+      select * into v_profile from public.profiles where id = v_resolved_user_id;
+      insert into public.account_activity_logs (user_id, username, user_email, event_type, summary, metadata)
+      values (
+        v_resolved_user_id,
+        v_profile.username,
+        coalesce(v_profile.email, p_customer_email),
+        'gift_code_purchased',
+        'Purchased gift code ' || v_gift_code || ' (' || initcap(v_target_text) || ', ' ||
+          case when p_duration_days >= 360 then '1 Year' else '1 Month' end || ')',
+        jsonb_build_object(
+          'gift_code', v_gift_code,
+          'target_plan', v_target_text,
+          'billing_cycle', p_billing_cycle,
+          'duration_days', p_duration_days,
+          'amount_gbp_pence', p_amount_gbp_pence,
+          'stripe_session_id', p_stripe_session_id
+        )
+      );
+    end if;
+
+    return jsonb_build_object(
+      'ok', true,
+      'idempotent', false,
+      'order_id', v_order_id,
+      'order_type', 'gift_code',
+      'gift_code', v_gift_code,
+      'target_plan', v_target_text
+    );
+  end if;
+
+  -- Direct Subscription / Plan Upgrade
+  if v_resolved_user_id is not null then
+    select *
+    into v_profile
+    from public.profiles
+    where id = v_resolved_user_id
+    for update;
+
+    if found then
+      v_current_active_text := case
+        when v_profile.plan::text in ('pro', 'max')
+             and (v_profile.plan_expires_at is null or v_profile.plan_expires_at > now())
+          then v_profile.plan::text
+        else 'free'
+      end;
+
+      if p_period_end is not null and p_period_end > now() then
+        if v_current_active_text = v_target_text and v_profile.plan_expires_at is not null then
+          v_new_expires_at := greatest(v_profile.plan_expires_at, p_period_end);
+        else
+          v_new_expires_at := p_period_end;
+        end if;
+      elsif v_current_active_text = v_target_text and v_profile.plan_expires_at is not null then
+        v_new_expires_at := greatest(v_profile.plan_expires_at, now()) + make_interval(days => p_duration_days);
+      else
+        v_new_expires_at := now() + make_interval(days => p_duration_days);
+      end if;
+
+      -- Never accidentally shorten a lifetime owner grant
+      if v_profile.plan_source = 'owner_grant' and v_profile.plan_expires_at is null and v_profile.plan::text = v_target_text then
+        v_new_expires_at := null;
+      end if;
+
+      update public.profiles
+      set plan = v_target_enum,
+          plan_expires_at = v_new_expires_at,
+          plan_source = 'subscription',
+          billing_cycle = p_billing_cycle,
+          stripe_customer_id = coalesce(nullif(p_stripe_customer_id, ''), stripe_customer_id),
+          stripe_subscription_id = coalesce(nullif(p_stripe_subscription_id, ''), stripe_subscription_id),
+          cancel_at_period_end = false
+      where id = v_resolved_user_id
+      returning * into v_profile;
+
+      insert into public.account_activity_logs (user_id, username, user_email, event_type, summary, metadata)
+      values (
+        v_resolved_user_id,
+        v_profile.username,
+        coalesce(v_profile.email, p_customer_email),
+        'stripe_upgrade',
+        'Upgraded via Stripe to Observatory ' || initcap(v_target_text) || ' (' || p_billing_cycle || ')',
+        jsonb_build_object(
+          'target_plan', v_target_text,
+          'billing_cycle', p_billing_cycle,
+          'amount_gbp_pence', p_amount_gbp_pence,
+          'stripe_session_id', p_stripe_session_id,
+          'plan_expires_at', v_new_expires_at
+        )
+      );
+    end if;
+  end if;
+
+  insert into public.stripe_orders (
+    stripe_session_id,
+    stripe_event_id,
+    stripe_customer_id,
+    stripe_subscription_id,
+    stripe_payment_intent_id,
+    stripe_payment_link_id,
+    order_type,
+    target_plan,
+    billing_cycle,
+    duration_days,
+    amount_gbp_pence,
+    currency,
+    user_id,
+    customer_email,
+    client_reference_id,
+    claim_token,
+    status,
+    metadata
+  )
+  values (
+    p_stripe_session_id,
+    p_stripe_event_id,
+    p_stripe_customer_id,
+    p_stripe_subscription_id,
+    p_stripe_payment_intent_id,
+    p_stripe_payment_link_id,
+    'subscription',
+    v_target_enum,
+    p_billing_cycle,
+    p_duration_days,
+    p_amount_gbp_pence,
+    lower(coalesce(nullif(p_currency, ''), 'gbp')),
+    v_resolved_user_id,
+    nullif(trim(coalesce(p_customer_email, '')), ''),
+    p_client_reference_id,
+    nullif(trim(coalesce(p_claim_token, '')), ''),
+    'completed',
+    coalesce(p_metadata, '{}'::jsonb)
+  )
+  returning id into v_order_id;
+
+  return jsonb_build_object(
+    'ok', true,
+    'idempotent', false,
+    'order_id', v_order_id,
+    'order_type', 'subscription',
+    'user_id', v_resolved_user_id,
+    'target_plan', v_target_text
+  );
+end;
+$$;
+
+revoke all on function public.fulfill_stripe_checkout(text, text, text, public.account_tier, text, integer, integer, text, uuid, text, text, text, text, text, text, text, timestamptz, jsonb) from public, anon, authenticated;
+grant execute on function public.fulfill_stripe_checkout(text, text, text, public.account_tier, text, integer, integer, text, uuid, text, text, text, text, text, text, text, timestamptz, jsonb) to service_role;
+
+create or replace function public.sync_stripe_subscription(
+  p_stripe_subscription_id text,
+  p_stripe_customer_id text default null,
+  p_status text default 'active',
+  p_target_plan public.account_tier default null,
+  p_billing_cycle text default null,
+  p_period_end timestamptz default null,
+  p_cancel_at_period_end boolean default false
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_profile public.profiles%rowtype;
+  v_is_gift_sub boolean := false;
+begin
+  if coalesce(trim(p_stripe_subscription_id), '') = '' then
+    return jsonb_build_object('ok', false, 'reason', 'missing_subscription_id');
+  end if;
+
+  select exists (
+    select 1
+    from public.stripe_orders
+    where stripe_subscription_id = p_stripe_subscription_id
+      and order_type = 'gift_code'
+  )
+  into v_is_gift_sub;
+
+  if v_is_gift_sub then
+    return jsonb_build_object('ok', true, 'skipped', 'gift_subscription');
+  end if;
+
+  select *
+  into v_profile
+  from public.profiles
+  where stripe_subscription_id = p_stripe_subscription_id
+     or (p_stripe_customer_id is not null and stripe_customer_id = p_stripe_customer_id)
+  limit 1
+  for update;
+
+  if not found then
+    return jsonb_build_object('ok', false, 'reason', 'profile_not_found');
+  end if;
+
+  if v_profile.plan_source = 'owner_grant' and v_profile.plan_expires_at is null then
+    return jsonb_build_object('ok', true, 'skipped', 'owner_grant_lifetime');
+  end if;
+
+  if lower(coalesce(p_status, '')) in ('active', 'trialing') then
+    update public.profiles
+    set plan = coalesce(p_target_plan, plan),
+        billing_cycle = coalesce(nullif(p_billing_cycle, ''), billing_cycle),
+        plan_source = 'subscription',
+        plan_expires_at = coalesce(p_period_end, plan_expires_at),
+        stripe_customer_id = coalesce(nullif(p_stripe_customer_id, ''), stripe_customer_id),
+        stripe_subscription_id = p_stripe_subscription_id,
+        cancel_at_period_end = coalesce(p_cancel_at_period_end, false)
+    where id = v_profile.id;
+  elsif lower(coalesce(p_status, '')) in ('canceled', 'cancelled', 'unpaid', 'incomplete_expired') then
+    if p_period_end is not null and p_period_end > now() then
+      update public.profiles
+      set cancel_at_period_end = true,
+          plan_expires_at = p_period_end
+      where id = v_profile.id;
+    else
+      update public.profiles
+      set plan = 'free'::public.account_tier,
+          plan_expires_at = null,
+          plan_source = 'default',
+          billing_cycle = null,
+          cancel_at_period_end = false
+      where id = v_profile.id;
+    end if;
+  end if;
+
+  return jsonb_build_object('ok', true, 'user_id', v_profile.id, 'status', p_status);
+end;
+$$;
+
+revoke all on function public.sync_stripe_subscription(text, text, text, public.account_tier, text, timestamptz, boolean) from public, anon, authenticated;
+grant execute on function public.sync_stripe_subscription(text, text, text, public.account_tier, text, timestamptz, boolean) to service_role;
+
+create or replace function public.get_my_gift_codes()
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_email text;
+  v_rows jsonb;
+begin
+  if v_uid is null then
+    return '[]'::jsonb;
+  end if;
+
+  select coalesce(p.email, u.email)
+  into v_email
+  from auth.users u
+  left join public.profiles p on p.id = u.id
+  where u.id = v_uid;
+
+  select coalesce(
+    jsonb_agg(
+      jsonb_build_object(
+        'id', o.id,
+        'code', coalesce(c.code, o.gift_code),
+        'target_plan', o.target_plan,
+        'duration_days', o.duration_days,
+        'billing_cycle', o.billing_cycle,
+        'amount_gbp_pence', o.amount_gbp_pence,
+        'created_at', o.created_at,
+        'is_active', coalesce(c.is_active, true),
+        'is_redeemed', coalesce(c.redemption_count >= coalesce(c.max_redemptions, 1), false),
+        'redeemed_at', c.last_redeemed_at,
+        'description', c.description
+      )
+      order by o.created_at desc
+    ),
+    '[]'::jsonb
+  )
+  into v_rows
+  from public.stripe_orders o
+  left join public.promo_codes c on c.id = o.gift_promo_code_id
+  where o.order_type = 'gift_code'
+    and (
+      o.user_id = v_uid
+      or (v_email is not null and lower(o.customer_email) = lower(v_email))
+    );
+
+  return v_rows;
+end;
+$$;
+
+revoke all on function public.get_my_gift_codes() from public;
+grant execute on function public.get_my_gift_codes() to authenticated;
+
+create or replace function public.get_my_orders()
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_rows jsonb;
+begin
+  if v_uid is null then
+    return '[]'::jsonb;
+  end if;
+
+  select coalesce(
+    jsonb_agg(item order by (item->>'created_at') desc),
+    '[]'::jsonb
+  )
+  into v_rows
+  from (
+    select jsonb_build_object(
+      'id', o.id,
+      'order_type', o.order_type,
+      'target_plan', o.target_plan,
+      'billing_cycle', o.billing_cycle,
+      'duration_days', o.duration_days,
+      'amount_gbp_pence', o.amount_gbp_pence,
+      'currency', o.currency,
+      'gift_code', o.gift_code,
+      'status', o.status,
+      'created_at', o.created_at
+    ) as item
+    from public.stripe_orders o
+    where o.user_id = v_uid
+    order by o.created_at desc
+    limit 30
+  ) sub;
+
+  return v_rows;
+end;
+$$;
+
+revoke all on function public.get_my_orders() from public;
+grant execute on function public.get_my_orders() to authenticated;
+
+create or replace function public.claim_gift_code(
+  p_session_id text default null,
+  p_claim_token text default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_session text := nullif(trim(coalesce(p_session_id, '')), '');
+  v_token text := nullif(trim(coalesce(p_claim_token, '')), '');
+  v_order public.stripe_orders%rowtype;
+  v_promo public.promo_codes%rowtype;
+begin
+  if (v_session is null or char_length(v_session) < 16)
+     and (v_token is null or char_length(v_token) < 16) then
+    return jsonb_build_object(
+      'ok', false,
+      'found', false,
+      'error', 'A valid checkout session or claim token is required.'
+    );
+  end if;
+
+  select *
+  into v_order
+  from public.stripe_orders
+  where (v_session is not null and stripe_session_id = v_session)
+     or (v_token is not null and claim_token = v_token)
+  order by created_at desc
+  limit 1;
+
+  if not found then
+    return jsonb_build_object('ok', true, 'found', false);
+  end if;
+
+  if v_order.gift_promo_code_id is not null then
+    select * into v_promo from public.promo_codes where id = v_order.gift_promo_code_id;
+  end if;
+
+  return jsonb_build_object(
+    'ok', true,
+    'found', true,
+    'order_type', v_order.order_type,
+    'code', coalesce(v_promo.code, v_order.gift_code),
+    'target_plan', v_order.target_plan,
+    'duration_days', v_order.duration_days,
+    'billing_cycle', v_order.billing_cycle,
+    'amount_gbp_pence', v_order.amount_gbp_pence,
+    'is_redeemed', coalesce(v_promo.redemption_count >= coalesce(v_promo.max_redemptions, 1), false)
+  );
+end;
+$$;
+
+revoke all on function public.claim_gift_code(text, text) from public;
+grant execute on function public.claim_gift_code(text, text) to anon, authenticated;
+
+create or replace function public.admin_generate_gift_code(
+  p_target_plan public.account_tier,
+  p_duration_days integer default 30,
+  p_description text default null,
+  p_max_redemptions integer default 1
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_role text;
+  v_target_text text := case when p_target_plan::text = 'max' then 'max' else 'pro' end;
+  v_target_enum public.account_tier := v_target_text::public.account_tier;
+  v_max integer := greatest(coalesce(p_max_redemptions, 1), 1);
+  v_days integer := case when p_duration_days is null then null else greatest(p_duration_days, 1) end;
+  v_code text;
+  v_desc text;
+begin
+  if v_uid is null then
+    raise exception 'Not authenticated';
+  end if;
+
+  select role::text into v_role from public.profiles where id = v_uid;
+  if v_role <> 'admin' then
+    raise exception 'Admin privileges required';
+  end if;
+
+  v_code := public.generate_unique_gift_code(v_target_enum, v_days);
+  v_desc := coalesce(
+    nullif(left(trim(coalesce(p_description, '')), 140), ''),
+    'Gift ' || initcap(v_target_text) || ' Pass (' ||
+      case
+        when v_days is null then 'Lifetime'
+        when v_days >= 360 then '1 Year'
+        else v_days || ' Days'
+      end || ')'
+  );
+
+  insert into public.promo_codes (
+    code,
+    description,
+    target_plan,
+    duration_days,
+    max_redemptions,
+    is_gift,
+    purchased_by_user_id,
+    notes
+  )
+  values (
+    v_code,
+    v_desc,
+    v_target_enum,
+    v_days,
+    v_max,
+    true,
+    v_uid,
+    'Generated via Admin Portal'
+  );
+
+  return jsonb_build_object(
+    'ok', true,
+    'code', v_code,
+    'target_plan', v_target_text,
+    'duration_days', v_days,
+    'max_redemptions', v_max,
+    'description', v_desc
+  );
+end;
+$$;
+
+revoke all on function public.admin_generate_gift_code(public.account_tier, integer, text, integer) from public;
+grant execute on function public.admin_generate_gift_code(public.account_tier, integer, text, integer) to authenticated;
+
 -- 9b. Idempotent Backfills for Existing Rows --------------------------------
 update public.profiles p
 set
@@ -1207,6 +2021,7 @@ set
   username = coalesce(r.username, p.username),
   user_email = coalesce(r.user_email, p.email, u.email),
   duration_days = coalesce(r.duration_days, c.duration_days),
+  granted_plan = coalesce(r.granted_plan, c.target_plan),
   description = coalesce(r.description, c.description)
 from public.promo_codes c,
      auth.users u
@@ -1218,6 +2033,7 @@ where r.promo_code_id = c.id
     or r.username is null
     or r.user_email is null
     or (r.duration_days is null and c.duration_days is not null)
+    or r.granted_plan is distinct from c.target_plan
     or (r.description is null and c.description is not null)
   );
 
@@ -1257,12 +2073,15 @@ select
   coalesce(nullif(u.raw_app_meta_data->>'provider', ''), 'email') as auth_provider,
   p.plan,
   case
-    when p.plan = 'pro' and (p.plan_expires_at is null or p.plan_expires_at > now())
-      then 'pro'::public.account_tier
-    else 'free'::public.account_tier
+    when p.plan::text in ('pro', 'max') and (p.plan_expires_at is null or p.plan_expires_at > now())
+      then p.plan::text
+    else 'free'
   end as effective_plan,
   p.plan_source,
+  p.billing_cycle,
   p.plan_expires_at,
+  p.cancel_at_period_end,
+  p.stripe_customer_id,
   p.plan_notes,
   p.role,
   p.title_badge,
@@ -1286,16 +2105,22 @@ select
   count(*) filter (where u.email_confirmed_at is not null) as verified_users,
   count(*) filter (where coalesce(u.encrypted_password, '') <> '') as password_enabled_users,
   count(*) filter (
-    where p.plan = 'pro' and (p.plan_expires_at is null or p.plan_expires_at > now())
+    where p.plan::text = 'max' and (p.plan_expires_at is null or p.plan_expires_at > now())
+  ) as active_max_users,
+  count(*) filter (
+    where p.plan::text = 'pro' and (p.plan_expires_at is null or p.plan_expires_at > now())
   ) as active_pro_users,
   count(*) filter (
-    where p.plan = 'free' or (p.plan_expires_at is not null and p.plan_expires_at <= now())
+    where p.plan::text = 'free' or (p.plan_expires_at is not null and p.plan_expires_at <= now())
   ) as free_users,
   (select count(*) from public.promo_codes where is_active = true and (expires_at is null or expires_at > now())) as active_promo_codes,
   (select count(*) from public.promo_code_redemptions) as total_redemptions,
   (select count(*) from public.promo_redemption_attempts where not succeeded and attempted_at > now() - interval '24 hours') as failed_promo_attempts_24h,
   (select count(*) from public.app_entitlements) as total_apps,
-  (select count(*) from public.app_entitlements where required_plan = 'pro') as pro_only_apps
+  (select count(*) from public.app_entitlements where required_plan::text = 'pro') as pro_only_apps,
+  (select count(*) from public.app_entitlements where required_plan::text = 'max') as max_only_apps,
+  (select count(*) from public.stripe_orders where order_type = 'gift_code' and status = 'completed') as total_gift_codes_sold,
+  (select round(coalesce(sum(amount_gbp_pence), 0) / 100.0, 2) from public.stripe_orders where status = 'completed') as total_stripe_revenue_gbp
 from public.profiles p
 join auth.users u on u.id = p.id;
 
@@ -1304,6 +2129,8 @@ create view private.promo_overview as
 select
   c.id,
   c.code,
+  c.target_plan,
+  c.is_gift,
   c.description,
   c.duration_days,
   c.redemption_count,
@@ -1319,15 +2146,38 @@ select
     and (c.expires_at is null or c.expires_at > now())
     and (c.max_redemptions is null or c.redemption_count < c.max_redemptions)
   ) as currently_redeemable,
+  c.purchased_by_email,
+  c.amount_gbp_pence,
   c.last_redeemed_at,
   c.notes,
   c.created_at,
   c.updated_at
 from public.promo_codes c;
 
+drop view if exists private.stripe_revenue_overview;
+create view private.stripe_revenue_overview as
+select
+  o.id,
+  o.order_type,
+  o.target_plan,
+  o.billing_cycle,
+  o.duration_days,
+  round(o.amount_gbp_pence / 100.0, 2) as amount_gbp,
+  o.currency,
+  o.customer_email,
+  p.username,
+  o.gift_code,
+  o.status,
+  o.stripe_session_id,
+  o.stripe_subscription_id,
+  o.created_at
+from public.stripe_orders o
+left join public.profiles p on p.id = o.user_id;
+
 revoke all on private.user_directory from public, anon, authenticated;
 revoke all on private.tier_summary from public, anon, authenticated;
 revoke all on private.promo_overview from public, anon, authenticated;
+revoke all on private.stripe_revenue_overview from public, anon, authenticated;
 
 -- 11. Explicit Schema & Table Grants -----------------------------------------
 grant usage on schema public to anon, authenticated;
@@ -1335,6 +2185,7 @@ grant select, update on public.profiles to authenticated;
 grant select on public.app_entitlements to anon, authenticated;
 grant select on public.promo_code_redemptions to authenticated;
 grant select on public.account_activity_logs to authenticated;
+grant select on public.stripe_orders to authenticated;
 
 notify pgrst, 'reload schema';
 
@@ -1342,21 +2193,30 @@ notify pgrst, 'reload schema';
 -- OWNER CHEAT SHEET (Run manually in Supabase SQL Editor when needed)
 -- ============================================================================
 --
--- 1) Upgrade a user to PRO by email:
+-- 1) Upgrade a user to PRO or MAX by email:
 -- update public.profiles p
--- set plan = 'pro', plan_expires_at = null, plan_source = 'owner_grant'
+-- set plan = 'pro', plan_expires_at = null, plan_source = 'owner_grant', billing_cycle = 'lifetime'
+-- from auth.users u
+-- where p.id = u.id and lower(u.email) = lower('user@example.com');
+--
+-- update public.profiles p
+-- set plan = 'max', plan_expires_at = null, plan_source = 'owner_grant', billing_cycle = 'lifetime'
 -- from auth.users u
 -- where p.id = u.id and lower(u.email) = lower('user@example.com');
 --
 -- 2) Downgrade a user back to FREE by email:
 -- update public.profiles p
--- set plan = 'free', plan_expires_at = null, plan_source = 'default'
+-- set plan = 'free', plan_expires_at = null, plan_source = 'default', billing_cycle = null
 -- from auth.users u
 -- where p.id = u.id and lower(u.email) = lower('user@example.com');
 --
--- 3) Make a specific app PRO-only (e.g., 'wetex'):
+-- 3) Make a specific app PRO-only or MAX-only (e.g., 'wetex'):
 -- update public.app_entitlements
 -- set required_plan = 'pro', updated_at = now()
+-- where slug = 'wetex';
+--
+-- update public.app_entitlements
+-- set required_plan = 'max', updated_at = now()
 -- where slug = 'wetex';
 --
 -- 4) Return an app to FREE:
@@ -1365,25 +2225,31 @@ notify pgrst, 'reload schema';
 -- where slug = 'wetex';
 --
 -- 5) View user & plan stats:
--- select p.username, u.email, p.plan, p.plan_expires_at, p.role, p.created_at
+-- select p.username, u.email, p.plan, p.billing_cycle, p.plan_expires_at, p.role, p.created_at
 -- from public.profiles p
 -- join auth.users u on u.id = p.id
 -- order by p.created_at desc;
 --
--- 6) Create a LIFETIME Pro promo code (e.g., max 10 users):
--- insert into public.promo_codes (code, description, duration_days, max_redemptions)
--- values ('QUANTUM-VIP', 'Lifetime Observatory Pro invitation', null, 10);
+-- 6) Create a LIFETIME Pro or Max promo code (e.g., max 10 users):
+-- insert into public.promo_codes (code, target_plan, description, duration_days, max_redemptions)
+-- values ('QUANTUM-VIP', 'pro', 'Lifetime Observatory Pro invitation', null, 10);
 --
--- 7) Create a 30-DAY timed Pro promo code with an expiration deadline:
--- insert into public.promo_codes (code, description, duration_days, max_redemptions, expires_at)
--- values ('SPRING-PRO-30', '30-day Observatory Pro pass', 30, 50, now() + interval '60 days');
+-- insert into public.promo_codes (code, target_plan, description, duration_days, max_redemptions)
+-- values ('COSMOS-MAX-VIP', 'max', 'Lifetime Observatory Max invitation', null, 5);
 --
--- 8) Inspect promo codes & redemptions:
--- select c.code, c.is_active, c.duration_days, c.redemption_count, c.max_redemptions, c.expires_at
+-- 7) Create a 30-DAY or 365-DAY timed Pro/Max gift or promo code:
+-- insert into public.promo_codes (code, target_plan, is_gift, description, duration_days, max_redemptions, expires_at)
+-- values ('SPRING-PRO-30', 'pro', false, '30-day Observatory Pro pass', 30, 50, now() + interval '60 days');
+--
+-- insert into public.promo_codes (code, target_plan, is_gift, description, duration_days, max_redemptions)
+-- values ('GIFT-MAX-1Y-DEMO', 'max', true, '1-Year Observatory Max Gift Pass', 365, 1);
+--
+-- 8) Inspect promo codes, gift sales & redemptions:
+-- select c.code, c.target_plan, c.is_gift, c.is_active, c.duration_days, c.redemption_count, c.max_redemptions, c.expires_at
 -- from public.promo_codes c
 -- order by c.created_at desc;
 --
--- select c.code, p.username, u.email, r.redeemed_at, r.granted_expires_at
+-- select c.code, r.granted_plan, p.username, u.email, r.redeemed_at, r.granted_expires_at
 -- from public.promo_code_redemptions r
 -- join public.promo_codes c on c.id = r.promo_code_id
 -- join public.profiles p on p.id = r.user_id
@@ -1413,3 +2279,4 @@ set max_redemptions = excluded.max_redemptions,
 -- select * from private.tier_summary;
 -- select * from private.user_directory order by created_at desc;
 -- select * from private.promo_overview order by created_at desc;
+-- select * from private.stripe_revenue_overview order by created_at desc;

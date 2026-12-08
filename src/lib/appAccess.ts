@@ -1,5 +1,6 @@
-export type AccountTier = "free" | "pro";
+export type AccountTier = "free" | "pro" | "max";
 export type AccountRole = "user" | "admin";
+export type BillingCycle = "monthly" | "annual" | "lifetime";
 
 export type AvatarPreset =
   | "nebula"
@@ -22,8 +23,22 @@ export type AccentColor =
 export type PlanSource =
   | "default"
   | "promo_code"
+  | "gift_code"
   | "owner_grant"
-  | "subscription";
+  | "subscription"
+  | "stripe_checkout";
+
+export const TIER_RANK: Record<AccountTier, number> = {
+  free: 0,
+  pro: 1,
+  max: 2,
+};
+
+export const TIER_LABELS: Record<AccountTier, string> = {
+  free: "Explorer Free",
+  pro: "Observatory Pro",
+  max: "Observatory Max",
+};
 
 export interface UserPreferences {
   defaultAppsView?: "grid" | "list";
@@ -36,7 +51,36 @@ export interface PromoRedemptionRecord {
   redeemed_at: string;
   granted_expires_at: string | null;
   duration_days: number | null;
+  granted_plan?: AccountTier | null;
+  is_gift?: boolean | null;
   description: string | null;
+}
+
+export interface GiftPromoOrder {
+  id: string;
+  code: string;
+  target_plan: AccountTier;
+  duration_days: number | null;
+  billing_cycle: "monthly" | "annual";
+  amount_gbp_pence: number;
+  created_at: string;
+  is_active: boolean;
+  is_redeemed: boolean;
+  redeemed_at: string | null;
+  description: string | null;
+}
+
+export interface StripeOrderRecord {
+  id: string;
+  order_type: "subscription" | "gift_code";
+  target_plan: AccountTier;
+  billing_cycle: "monthly" | "annual";
+  duration_days: number;
+  amount_gbp_pence: number;
+  currency: string;
+  gift_code: string | null;
+  status: string;
+  created_at: string;
 }
 
 export interface AccountActivityItem {
@@ -70,6 +114,9 @@ export interface UserProfile {
   plan: AccountTier;
   plan_expires_at: string | null;
   plan_source?: PlanSource | null;
+  billing_cycle?: BillingCycle | null;
+  cancel_at_period_end?: boolean;
+  has_stripe_customer?: boolean;
   role: AccountRole;
   created_at: string;
   updated_at: string;
@@ -253,8 +300,10 @@ export const COSMIC_EMOJIS: string[] = [
 export const PLAN_SOURCE_LABELS: Record<PlanSource, string> = {
   default: "Standard Free",
   promo_code: "Promotion Code",
+  gift_code: "Gift Code",
   owner_grant: "Owner Grant",
-  subscription: "Subscription",
+  subscription: "Stripe Subscription",
+  stripe_checkout: "Stripe Checkout",
 };
 
 /**
@@ -421,11 +470,15 @@ export function getEffectivePlan(
   serverNowMs?: number | null,
 ): AccountTier {
   if (!profile) return "free";
-  if (profile.effective_plan === "pro" || profile.effective_plan === "free") {
+  if (
+    profile.effective_plan === "max" ||
+    profile.effective_plan === "pro" ||
+    profile.effective_plan === "free"
+  ) {
     return profile.effective_plan;
   }
   const normalizedPlan = String(profile.plan ?? "").trim().toLowerCase();
-  if (normalizedPlan !== "pro") return "free";
+  if (normalizedPlan !== "pro" && normalizedPlan !== "max") return "free";
   if (profile.plan_expires_at) {
     const expiry = Date.parse(profile.plan_expires_at);
     const nowMs = serverNowMs ?? Date.now();
@@ -433,15 +486,14 @@ export function getEffectivePlan(
       return "free";
     }
   }
-  return "pro";
+  return normalizedPlan === "max" ? "max" : "pro";
 }
 
 export function hasTierAccess(
   userPlan: AccountTier,
   requiredPlan: AccountTier,
 ): boolean {
-  if (requiredPlan === "free") return true;
-  return userPlan === "pro";
+  return TIER_RANK[userPlan] >= TIER_RANK[requiredPlan];
 }
 
 export const FREE_PLAN_FEATURES: string[] = [
@@ -456,4 +508,11 @@ export const PRO_PLAN_FEATURES: string[] = [
   "Instant access to Pro-designated apps & specialised research tools",
   "Priority access to upcoming premium scientific & AI studio modules",
   "Pro badge across your account portal and navigation menu",
+];
+
+export const MAX_PLAN_FEATURES: string[] = [
+  "Everything in Observatory Pro, fully unlocked",
+  "Exclusive access to Max-tier heavy compute, AI & research modules",
+  "Highest priority queue, extended export quotas & early experimental builds",
+  "Cosmic Max emblem across your avatar, account portal & navigation",
 ];

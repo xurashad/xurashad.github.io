@@ -16,7 +16,7 @@ import { CelestialCard3D } from "@/components/celestial/CelestialCard3D";
 import { CelestialRelic3D } from "@/components/celestial/CelestialRelic3D";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { TierBadge } from "@/components/auth/TierBadge";
-import { getAppSlugFromPathname, type AccountTier } from "@/lib/appAccess";
+import { getAppSlugFromPathname, hasTierAccess, type AccountTier } from "@/lib/appAccess";
 
 /* ─── Types ───────────────────────────────────────────────────────────────── */
 type Category =
@@ -59,7 +59,7 @@ const APPS: App[] = [
     featured: true,
     tags: ["WebGL2 GPU", "10 Fractals", "3D Lighting", "Deep Zoom", "Mathematics"],
     mine: true,
-    links: [{ label: "Open App", href: "/apps/fractal-explorer" }],
+    links: [{ label: "Open App", href: "/apps/fractal-explorer", newTab: true }],
   },
   {
     id: "particle-physics-visualizer",
@@ -72,7 +72,7 @@ const APPS: App[] = [
     featured: true,
     tags: ["Physics", "Standard Model", "Particles", "Science", "Visualizer"],
     mine: true,
-    links: [{ label: "Open App", href: "/apps/particle-physics" }],
+    links: [{ label: "Open App", href: "/apps/particle-physics", newTab: true }],
   },
   {
     id: "interactive-periodic-table",
@@ -85,7 +85,7 @@ const APPS: App[] = [
     featured: true,
     tags: ["Chemistry", "3D Quantum", "Spectroscopy", "Trends", "Science"],
     mine: true,
-    links: [{ label: "Open App", href: "/apps/periodic-table" }],
+    links: [{ label: "Open App", href: "/apps/periodic-table", newTab: true }],
   },
 
   {
@@ -99,7 +99,7 @@ const APPS: App[] = [
     featured: true,
     tags: ["Physics", "QFT", "LaTeX", "SVG", "Diagrams"],
     mine: true,
-    links: [{ label: "Open App", href: "/apps/feynman-diagram" }],
+    links: [{ label: "Open App", href: "/apps/feynman-diagram", newTab: true }],
   },
   {
     id: "earth-explorer",
@@ -112,7 +112,7 @@ const APPS: App[] = [
     featured: true,
     tags: ["3D Globe", "Maps", "Geography", "CesiumJS", "OpenStreetMap"],
     mine: true,
-    links: [{ label: "Open App", href: "/apps/earth-explorer" }],
+    links: [{ label: "Open App", href: "/apps/earth-explorer", newTab: true }],
   },
 
 
@@ -128,7 +128,7 @@ const APPS: App[] = [
     featured: true,
     tags: ["Fibonacci", "Primes", "Irrational Constants", "OEIS", "Web Worker"],
     mine: true,
-    links: [{ label: "Open App", href: "/apps/sequences" }],
+    links: [{ label: "Open App", href: "/apps/sequences", newTab: true }],
   },
 
   /* ── Professional ────────────────────────────────── */
@@ -188,7 +188,7 @@ const APPS: App[] = [
     featured: true,
     tags: ["Image Editing", "Filters", "Crop", "Photo", "Canvas"],
     mine: true,
-    links: [{ label: "Open App", href: "/apps/image-editor" }],
+    links: [{ label: "Open App", href: "/apps/image-editor", newTab: true }],
   },
 
   /* ── AI ──────────────────────────────────────────── */
@@ -203,7 +203,7 @@ const APPS: App[] = [
     featured: true,
     tags: ["AI", "Image Generation", "Art", "Anime", "Text-to-Image"],
     mine: true,
-    links: [{ label: "Open App", href: "/apps/imgen" }],
+    links: [{ label: "Open App", href: "/apps/imgen", newTab: true }],
   },
   {
     id: "ai-chatbot",
@@ -216,7 +216,7 @@ const APPS: App[] = [
     featured: true,
     tags: ["AI", "LLM", "Chatbot", "Multi-modal", "Vision", "Image Gen"],
     mine: true,
-    links: [{ label: "Open App", href: "/apps/ai-chatbot" }],
+    links: [{ label: "Open App", href: "/apps/ai-chatbot", newTab: true }],
   },
 
   /* ── Utilities ───────────────────────────────────── */
@@ -230,7 +230,7 @@ const APPS: App[] = [
     accent: "olive",
     tags: ["Arabic", "Abjad", "Gematria", "History", "Linguistics", "Poetry"],
     mine: true,
-    links: [{ label: "Open App", href: "/apps/hisab-jummal" }],
+    links: [{ label: "Open App", href: "/apps/hisab-jummal", newTab: true }],
   },
   {
     id: "plagiarism-checker",
@@ -242,7 +242,7 @@ const APPS: App[] = [
     accent: "olive",
     tags: ["Text Analysis", "Writing", "Academic", "NLP"],
     mine: true,
-    links: [{ label: "Open App", href: "/apps/plagiarism" }],
+    links: [{ label: "Open App", href: "/apps/plagiarism", newTab: true }],
   },
   {
     id: "unicode-explorer",
@@ -254,7 +254,7 @@ const APPS: App[] = [
     accent: "quantum",
     tags: ["Unicode", "Characters", "Typography", "Database"],
     mine: true,
-    links: [{ label: "Open App", href: "/apps/unicode" }],
+    links: [{ label: "Open App", href: "/apps/unicode", newTab: true }],
   },
   {
     id: "pdf-tools",
@@ -266,7 +266,7 @@ const APPS: App[] = [
     accent: "olive",
     tags: ["PDF", "Converter", "Images", "Documents"],
     mine: true,
-    links: [{ label: "Open App", href: "/apps/pdf-tools" }],
+    links: [{ label: "Open App", href: "/apps/pdf-tools", newTab: true }],
   },
   {
     id: "base64-converter",
@@ -278,7 +278,7 @@ const APPS: App[] = [
     accent: "olive",
     tags: ["Encoding", "Base64", "Files", "Converter"],
     mine: true,
-    links: [{ label: "Open App", href: "/apps/base64" }],
+    links: [{ label: "Open App", href: "/apps/base64", newTab: true }],
   },
   {
     id: "unicode-font-generator",
@@ -290,7 +290,7 @@ const APPS: App[] = [
     accent: "quantum",
     tags: ["Unicode", "Typography", "Fonts", "Text"],
     mine: true,
-    links: [{ label: "Open App", href: "/apps/font-generator" }],
+    links: [{ label: "Open App", href: "/apps/font-generator", newTab: true }],
   },
   {
     id: "qr-code-generator",
@@ -302,7 +302,7 @@ const APPS: App[] = [
     accent: "olive",
     tags: ["QR Code", "Generator", "Utility", "Encoding"],
     mine: true,
-    links: [{ label: "Open App", href: "/apps/qr-generator" }],
+    links: [{ label: "Open App", href: "/apps/qr-generator", newTab: true }],
   },
   {
     id: "graphing-calculator",
@@ -314,7 +314,7 @@ const APPS: App[] = [
     accent: "quantum",
     tags: ["Graphing", "Mathematics", "Calculator", "Equations", "Visualizer"],
     mine: true,
-    links: [{ label: "Open App", href: "/apps/graphing-calculator" }],
+    links: [{ label: "Open App", href: "/apps/graphing-calculator", newTab: true }],
   },
 
   /* ── Games ───────────────────────────────────────── */
@@ -329,7 +329,7 @@ const APPS: App[] = [
     featured: true,
     tags: ["Game", "Puzzle", "Expectimax AI", "Daily Challenge", "Fibonacci"],
     mine: true,
-    links: [{ label: "Play", href: "/apps/2048" }],
+    links: [{ label: "Play", href: "/apps/2048", newTab: true }],
   },
   {
     id: "celestial-chess",
@@ -342,7 +342,7 @@ const APPS: App[] = [
     featured: true,
     tags: ["Chess", "Game", "Strategy", "Celestial"],
     mine: true,
-    links: [{ label: "Play", href: "/apps/chess" }],
+    links: [{ label: "Play", href: "/apps/chess", newTab: true }],
   },
 
   /* ── External ─────────────────────────────────────── */
@@ -657,10 +657,10 @@ function AppRow({
 
 /* ─── Page ────────────────────────────────────────────────────────────────── */
 export default function AppsPage() {
-  const { user, profile, entitlements, isPro, toggleFavoriteApp } = useAuth();
+  const { user, profile, entitlements, effectivePlan, toggleFavoriteApp } = useAuth();
   const [viewOverride, setViewOverride] = useState<"grid" | "list" | null>(null);
   const [category, setCategory] = useState<Category>("All");
-  const [tierFilter, setTierFilter] = useState<"all" | "free" | "pro" | "pinned">("all");
+  const [tierFilter, setTierFilter] = useState<"all" | "free" | "pro" | "max" | "pinned">("all");
   const [search, setSearch] = useState("");
 
   const view = viewOverride ?? profile?.preferences?.defaultAppsView ?? "grid";
@@ -792,16 +792,18 @@ export default function AppsPage() {
           </div>
           <div className="flex items-center justify-between sm:justify-start gap-2.5">
             <div className="flex items-center gap-1 glass rounded-xl p-1 border border-white/8 max-w-full overflow-x-auto no-scrollbar">
-              {(["all", "free", "pro", ...(user ? ["pinned" as const] : [])] as const).map((tier) => (
+              {(["all", "free", "pro", "max", ...(user ? ["pinned" as const] : [])] as const).map((tier) => (
                 <button
                   key={tier}
                   type="button"
                   onClick={() => setTierFilter(tier)}
                   className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-mono uppercase transition-all cursor-pointer ${
                     tierFilter === tier
-                      ? tier === "pro"
-                        ? "bg-solar-400/20 text-solar-300"
-                        : "bg-quantum/20 text-quantum"
+                      ? tier === "max"
+                        ? "bg-nebula-500/22 text-nebula-200"
+                        : tier === "pro"
+                          ? "bg-solar-400/20 text-solar-300"
+                          : "bg-quantum/20 text-quantum"
                       : "text-foreground/45 hover:text-foreground/75"
                   }`}
                 >
@@ -863,7 +865,7 @@ export default function AppsPage() {
                       app={app}
                       index={i}
                       requiredPlan={tier}
-                      locked={tier === "pro" && !isPro}
+                      locked={!hasTierAccess(effectivePlan, tier)}
                       compact={compact}
                       canPin={Boolean(user && slug)}
                       pinned={Boolean(slug && pinnedSlugs.includes(slug))}
@@ -906,7 +908,7 @@ export default function AppsPage() {
               {filtered.map((app, i) => {
                 const slug = getAppSlug(app);
                 const tier = getAppTier(app);
-                const locked = tier === "pro" && !isPro;
+                const locked = !hasTierAccess(effectivePlan, tier);
                 const canPin = Boolean(user && slug);
                 const pinned = Boolean(slug && pinnedSlugs.includes(slug));
                 const onTogglePin = slug ? () => void toggleFavoriteApp(slug) : undefined;

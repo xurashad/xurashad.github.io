@@ -1,6 +1,6 @@
-# Authentication, Database & Free/Pro Tiers Guide
+# Authentication, Database & Free/Pro/Max Tiers Guide
 
-This guide explains **how your authentication, user database, security, and Free/Pro account system was developed** and **how you can set up, monitor, and manage your database** for [`https://xurashad.github.io/`](https://xurashad.github.io/).
+This guide explains **how your authentication, user database, security, Stripe direct upgrades, gift promotion codes, and Free/Pro/Max account system was developed** and **how you can set up, monitor, and manage your database** for [`https://xurashad.github.io/`](https://xurashad.github.io/).
 
 ---
 
@@ -196,22 +196,96 @@ If you already ran an earlier version of `supabase/schema.sql`, re-run the updat
 
 ---
 
+## 4b. Stripe Direct Upgrades, Max Tier & Gift Promotion Codes Setup
+
+Your site supports three tiers (`free`, `pro`, `max`), direct Stripe Payment Link upgrades, and Stripe-backed gift promotion code generation:
+
+| Plan / Pass | Price (GBP) | Duration | Stripe Payment Link |
+| --- | --- | --- | --- |
+| **Observatory Pro (Monthly)** | £10 / month | 30 days | `https://buy.stripe.com/eVqfZh8v67eQeNfeYXcMM00` |
+| **Observatory Pro (Annual)** | £60 / year | 365 days | `https://buy.stripe.com/14A7sLeTugPqdJb7wvcMM02` |
+| **Observatory Max (Monthly)** | £20 / month | 30 days | `https://buy.stripe.com/dRmbJ13aMbv6bB34kjcMM01` |
+| **Observatory Max (Annual)** | £120 / year | 365 days | `https://buy.stripe.com/fZu6oH5iUgPq5cF6srcMM03` |
+
+### Step 1: Re-run `supabase/schema.sql`
+Run the updated [`supabase/schema.sql`](../supabase/schema.sql) in the Supabase **SQL Editor** (it is idempotent). It adds:
+- `'max'` to `public.account_tier`
+- Stripe tracking columns on `public.profiles` (`stripe_customer_id`, `stripe_subscription_id`, `billing_cycle`, `cancel_at_period_end`)
+- Gift metadata on `public.promo_codes` (`target_plan`, `is_gift`, `purchased_by_user_id`, `purchased_by_email`, `stripe_session_id`, `amount_gbp_pence`)
+- `public.stripe_orders` table (strict RLS)
+- RPCs: `fulfill_stripe_checkout`, `sync_stripe_subscription`, `get_my_gift_codes`, `get_my_orders`, `claim_gift_code`, and `admin_generate_gift_code`
+- Analytics views: `private.stripe_revenue_overview` and updated `private.tier_summary`, `private.user_directory`, `private.promo_overview`
+
+### Step 2: Deploy the `stripe-webhook` Edge Function
+Using the [Supabase CLI](https://supabase.com/docs/guides/cli):
+
+```bash
+supabase login
+supabase link --project-ref <your-project-ref>
+supabase functions deploy stripe-webhook --no-verify-jwt
+```
+
+### Step 3: Set Stripe Secrets in Supabase (Never in GitHub or `.env.local`)
+```bash
+# Required: Signing secret from Stripe Dashboard -> Developers -> Webhooks
+supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_...
+
+# Strongly recommended: Lets the webhook cancel gift subscriptions at period end
+# (so gift buyers are charged once) and read exact subscription period_end dates
+supabase secrets set STRIPE_SECRET_KEY=sk_live_...
+```
+
+### Step 4: Configure Stripe Webhook & Payment Link Redirects
+1. In **Stripe Dashboard -> Developers -> Webhooks -> Add endpoint**:
+   - **Endpoint URL**: `https://<your-project-ref>.supabase.co/functions/v1/stripe-webhook`
+   - **Events to listen for**:
+     - `checkout.session.completed`
+     - `invoice.paid`
+     - `customer.subscription.updated`
+     - `customer.subscription.deleted`
+2. In **Stripe Dashboard -> Payment Links** (for each of the 4 links above), under **After payment -> Confirmation page**, set **Redirect customers to your website**:
+   ```text
+   https://xurashad.github.io/account?checkout=success&session_id={CHECKOUT_SESSION_ID}
+   ```
+   (Or `https://xurashad.github.io/pricing?checkout=success&session_id={CHECKOUT_SESSION_ID}` so guest gift buyers immediately see their generated gift code.)
+
+### Step 5: SQL Cheat Sheet for Max, Pro & Gift Codes
+```sql
+-- Upgrade a user to Max by email:
+update public.profiles p
+set plan = 'max', plan_expires_at = null, plan_source = 'owner_grant', billing_cycle = 'lifetime'
+from auth.users u
+where p.id = u.id and lower(u.email) = lower('user@example.com');
+
+-- Make an app Max-only (or Pro-only):
+update public.app_entitlements
+set required_plan = 'max', updated_at = now()
+where slug = 'wetex';
+
+-- Inspect Stripe orders & revenue:
+select * from private.stripe_revenue_overview order by created_at desc;
+```
+
+---
+
 ## 5. How This System Was Developed (Architecture Overview)
 
 | File | Responsibility |
 | --- | --- |
-| `supabase/schema.sql` | PostgreSQL schema, RLS policies, triggers, RPCs, and 24 seeded app entitlements |
+| `supabase/schema.sql` | PostgreSQL schema (`free`/`pro`/`max`), `stripe_orders`, RLS policies, triggers, RPCs, and 24 seeded app entitlements |
+| `supabase/functions/stripe-webhook/index.ts` | Verified Stripe webhook handler fulfilling Pro/Max upgrades, renewals, cancellations, and single-use gift codes |
+| `src/lib/stripePlans.ts` | Stripe Payment Links, GBP pricing matrix (`£10/mo`, `£60/yr`, `£20/mo`, `£120/yr`), and gift claim helpers |
 | `.env.example` & `.github/workflows/nextjs.yml` | Public Supabase env var documentation and GitHub Actions injection |
 | `src/lib/supabase/client.ts` | Browser singleton Supabase client (PKCE) & safe unconfigured fallback |
 | `src/lib/authValidation.ts` | Email, username, password-strength, error-mapping, and redirect sanitization |
-| `src/lib/appAccess.ts` | `AccountTier`, `UserProfile`, `DEFAULT_APP_ENTITLEMENTS`, and `getEffectivePlan()` |
-| `src/components/auth/AuthProvider.tsx` | React context syncing session, private profile, live entitlements, and auth actions |
+| `src/lib/appAccess.ts` | `AccountTier` (`free`/`pro`/`max`), `UserProfile`, `DEFAULT_APP_ENTITLEMENTS`, and `hasTierAccess()` |
+| `src/components/auth/AuthProvider.tsx` | React context syncing session, private profile, live entitlements, gift code claims, and auth actions |
 | `src/components/auth/AccountMenu.tsx` | Desktop navbar account pill/dropdown & mobile drawer auth controls |
 | `src/components/auth/AppAccessGate.tsx` | Route-level `AppAccessGate` (in `/apps/layout.tsx`) and inline `ProFeatureGate` |
-| `src/components/auth/TierBadge.tsx`, `UserAvatar.tsx` & `SupabaseSetupNotice.tsx` | Free/Pro badges, cosmic avatar renderer, and unconfigured database notice |
-| `src/components/auth/PromoCodeRedeemCard.tsx` | Reusable promo code redemption widget used on `/account`, `/pricing`, and `<AppAccessGate />` |
+| `src/components/auth/TierBadge.tsx`, `UserAvatar.tsx` & `SupabaseSetupNotice.tsx` | Free/Pro/Max badges, cosmic avatar renderer, and unconfigured database notice |
+| `src/components/auth/PromoCodeRedeemCard.tsx` & `GiftPromoSection.tsx` | Promo/gift code redemption and Stripe gift code checkout/claim widgets |
 | `src/app/login/` | Email + password login, Magic Link passwordless sign-in, verification resend, and password reset |
 | `src/app/signup/` | Registration with live `@username` availability check, cosmic avatar picker, and password strength meter |
-| `src/app/account/` | 5-tab Account Portal (Profile, Customise, Plan & Access + Redemption History, Security & Activity + JSON Export, Danger Zone) |
-| `src/app/pricing/` | Free vs Pro comparison page and live app tier directory |
-| `src/app/apps/page.tsx`, `src/components/Navbar.tsx`, `Footer.tsx`, `CommandPalette.tsx` | Integrated tier badges, pinned apps, Free/Pro filtering, navigation links, and keyboard shortcuts |
+| `src/app/account/` | 5-tab Account Portal (Profile, Customise, Plan & Access + Stripe Upgrades + Gift Codes + Admin Generator, Security & Activity, Danger Zone) |
+| `src/app/pricing/` | Free vs Pro vs Max comparison page, Monthly/Annual toggle, Stripe checkout, Gift code purchase, and live app tier directory |
+| `src/app/apps/page.tsx`, `src/components/Navbar.tsx`, `Footer.tsx`, `CommandPalette.tsx` | Integrated tier badges, pinned apps, Free/Pro/Max filtering, navigation links, and keyboard shortcuts |

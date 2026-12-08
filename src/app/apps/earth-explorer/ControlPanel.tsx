@@ -134,7 +134,7 @@ export default function ControlPanel({
       animate={{ opacity: 1, x: 0 }}
       transition={{ delay: 0.3, duration: 0.5 }}
       className={`ee-panel p-3.5 flex flex-col gap-3 ${className}`}
-      style={{ width: 330, maxHeight: "calc(100vh - 120px)", overflowY: "auto" }}
+      style={{ width: 330, maxHeight: "calc(100dvh - 36px)", overflowY: "auto" }}
     >
       {/* ── Camera Telemetry ── */}
       <div>

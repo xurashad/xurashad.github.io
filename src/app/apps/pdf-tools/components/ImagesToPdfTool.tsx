@@ -81,7 +81,7 @@ export function ImagesToPdfTool({ onBack }: Props) {
   return (
     <div className="flex flex-col gap-0">
       {/* Toolbar */}
-      <div className="sticky top-0 z-20 glass border-b border-white/8 px-4 py-3">
+      <div className="sticky top-11 z-20 glass border-b border-white/8 px-4 py-3">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 flex-wrap">
           <div className="text-sm font-bold text-quantum shrink-0">
             {images.length} image{images.length !== 1 ? "s" : ""} — drag to reorder

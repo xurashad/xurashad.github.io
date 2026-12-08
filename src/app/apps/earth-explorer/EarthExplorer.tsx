@@ -1,9 +1,11 @@
 "use client";
 
 import { useState, useCallback, useRef, useEffect } from "react";
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import dynamic from "next/dynamic";
 import {
+  ArrowLeft,
   X,
   Maximize,
   Minimize,
@@ -176,6 +178,14 @@ export default function EarthExplorer() {
     }
   }, []);
 
+  /* Lock outer viewport in Focus Mode */
+  useEffect(() => {
+    document.documentElement.classList.add("focus-viewport-lock");
+    return () => {
+      document.documentElement.classList.remove("focus-viewport-lock");
+    };
+  }, []);
+
   /* Keep isFullscreen in sync with Esc or native change */
   useEffect(() => {
     const onFsChange = () => {
@@ -254,6 +264,14 @@ export default function EarthExplorer() {
         <>
           {/* Search Panel - Top Left */}
           <div className="ee-search-wrapper">
+            <Link
+              href="/apps"
+              title="Back to Apps"
+              aria-label="Back to Apps"
+              className="ee-panel flex items-center justify-center w-10 h-10 shrink-0 text-white/80 hover:text-[#00c3f5] transition-colors"
+            >
+              <ArrowLeft size={16} />
+            </Link>
             <SearchPanel onSelect={handleSearchSelect} />
           </div>
 
@@ -332,6 +350,15 @@ export default function EarthExplorer() {
         <>
           {/* 1. Mobile Top Floating Bar */}
           <div className="ee-mob-top-bar">
+            <Link
+              href="/apps"
+              className="ee-mob-icon-btn"
+              title="Back to Apps"
+              aria-label="Back to Apps"
+            >
+              <ArrowLeft size={16} />
+            </Link>
+
             {/* Search Pill */}
             <button
               className="ee-mob-search-pill"

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useCallback, useEffect, useRef } from "react";
-import Link from "next/link";
 import {
   Download,
   Trash2,
@@ -396,19 +395,11 @@ export function FeynmanApp() {
 
   return (
     <div className="min-h-screen celestial-bg flex flex-col justify-between">
-      <div className="section-container pt-1 pb-4 flex-1 flex flex-col min-h-0">
+      <div className="section-container pt-3 pb-4 flex-1 flex flex-col min-h-0">
         {/* Header & Feature Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 mb-2.5">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <Link
-                href="/apps"
-                className="inline-flex items-center gap-1 text-xs font-mono text-quantum/70 hover:text-quantum transition-colors group mr-2"
-              >
-                <span className="transition-transform group-hover:-translate-x-1">←</span>
-                <span>Apps</span>
-              </Link>
-              <span className="text-white/20">/</span>
               <span className="text-[11px] font-mono text-quantum/60 uppercase tracking-widest">
                 QFT & Particle Physics
               </span>
@@ -620,7 +611,7 @@ export function FeynmanApp() {
         </div>
 
         {/* ── Main Workspace ─────────────────────────────────────────────────── */}
-        <div className="w-full flex flex-col h-[calc(100vh-215px)] min-h-[480px] max-h-[860px] border border-white/10 rounded-2xl overflow-hidden glass shadow-2xl relative">
+        <div className="w-full flex flex-col h-[calc(100dvh-185px)] min-h-[480px] max-h-[860px] border border-white/10 rounded-2xl overflow-hidden glass shadow-2xl relative">
           <div className="flex-1 flex min-h-0 relative overflow-hidden">
             {/* Palette: visible on desktop, or when mobileTab === 'palette' on mobile */}
             <Palette

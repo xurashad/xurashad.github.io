@@ -1,12 +1,14 @@
 /* Scoped styles for Fractal Explorer Observatory */
 
 .fe-root {
-  position: relative;
+  position: fixed;
+  inset: 0;
+  z-index: 20;
   display: flex;
   flex-direction: column;
-  width: 100%;
-  height: calc(100dvh - 5rem);
-  min-height: 520px;
+  width: 100vw;
+  height: 100dvh;
+  min-height: 0;
   overflow: hidden;
   background: #050510;
   color: #f1f5f9;

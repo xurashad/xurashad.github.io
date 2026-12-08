@@ -1,0 +1,68 @@
+export const OVERVIEW_APP_SLUGS = new Set<string>([
+  "wetex",
+  "markdown-studio",
+  "website-builder",
+]);
+
+export const EXTERNAL_APP_SLUGS = new Set<string>([
+  "celestia",
+  "stellarium",
+]);
+
+export const FULL_VIEWPORT_FOCUS_SLUGS = new Set<string>([
+  "fractal-explorer",
+  "earth-explorer",
+  "ai-chatbot",
+]);
+
+export function normalizePathname(pathname: string | null | undefined): string {
+  if (!pathname) return "";
+  const clean = pathname.split("?")[0].split("#")[0];
+  if (clean.length > 1 && clean.endsWith("/")) {
+    return clean.slice(0, -1);
+  }
+  return clean;
+}
+
+function parseAppsPath(
+  pathname: string | null | undefined,
+): { slug: string; subPath: string } | null {
+  const normalized = normalizePathname(pathname);
+  if (!normalized.startsWith("/apps/")) return null;
+  const rest = normalized.slice("/apps/".length);
+  if (!rest) return null;
+  const slashIdx = rest.indexOf("/");
+  const slug = slashIdx === -1 ? rest : rest.slice(0, slashIdx);
+  const subPath = slashIdx === -1 ? "" : rest.slice(slashIdx);
+  if (!slug) return null;
+  return { slug, subPath };
+}
+
+export function isFocusModePath(pathname: string | null | undefined): boolean {
+  const parsed = parseAppsPath(pathname);
+  if (!parsed) return false;
+  const { slug, subPath } = parsed;
+  if (EXTERNAL_APP_SLUGS.has(slug)) return false;
+  if (OVERVIEW_APP_SLUGS.has(slug)) {
+    return subPath === "/editor" || subPath.startsWith("/editor/");
+  }
+  return true;
+}
+
+export function usesSharedFocusBar(
+  pathname: string | null | undefined,
+): boolean {
+  if (!isFocusModePath(pathname)) return false;
+  const parsed = parseAppsPath(pathname);
+  if (!parsed) return false;
+  return (
+    !OVERVIEW_APP_SLUGS.has(parsed.slug) &&
+    !FULL_VIEWPORT_FOCUS_SLUGS.has(parsed.slug)
+  );
+}
+
+export function isAppSlugFocusMode(slug: string | null | undefined): boolean {
+  return Boolean(
+    slug && !OVERVIEW_APP_SLUGS.has(slug) && !EXTERNAL_APP_SLUGS.has(slug),
+  );
+}

@@ -4,11 +4,10 @@ import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useCelestialQuality } from "@/lib/celestialPerformance";
+import { isFocusModePath } from "@/lib/focusMode";
 
 /* ── Route Exclusions ──────────────────────────────────────────────────────── */
 const EXCLUDED_EXACT_PREFIXES = [
-  "/apps/fractal-explorer",
-  "/apps/earth-explorer",
   "/apps/celestia",
   "/apps/stellarium",
   "/palestine",
@@ -16,11 +15,7 @@ const EXCLUDED_EXACT_PREFIXES = [
 
 function isBackdropExcluded(pathname: string | null): boolean {
   if (!pathname) return false;
-  if (
-    pathname.includes("/website-builder/editor") ||
-    pathname.includes("/wetex/editor") ||
-    pathname.includes("/markdown-studio/editor")
-  ) {
+  if (isFocusModePath(pathname)) {
     return true;
   }
   return EXCLUDED_EXACT_PREFIXES.some((prefix) => pathname.startsWith(prefix));

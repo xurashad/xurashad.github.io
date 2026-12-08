@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, Crown, Lock, LogIn, Sparkles } from "lucide-react";
+import { ArrowLeft, Crown, Lock, LogIn, Sparkles, Zap } from "lucide-react";
 import { useAuth } from "./AuthProvider";
 import { getAppSlugFromPathname, hasTierAccess } from "@/lib/appAccess";
 import { QuantumLoader } from "@/components/ui";
@@ -12,7 +12,7 @@ import { PromoCodeRedeemCard } from "./PromoCodeRedeemCard";
 
 export function AppAccessGate({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const { user, effectivePlan, isPro, loading, entitlements } = useAuth();
+  const { user, effectivePlan, loading, entitlements } = useAuth();
 
   const slug = getAppSlugFromPathname(pathname);
   const entitlement = slug ? entitlements[slug] : undefined;
@@ -29,7 +29,11 @@ export function AppAccessGate({ children }: { children: ReactNode }) {
       <div className="min-h-[60vh] flex flex-col items-center justify-center px-4 text-center">
         <QuantumLoader />
         <p className="text-xs font-mono text-foreground/45 mt-2">
-          {requiredPlan === "pro" ? "Verifying Pro membership…" : "Checking member session…"}
+          {requiredPlan === "max"
+            ? "Verifying Max membership…"
+            : requiredPlan === "pro"
+              ? "Verifying Pro membership…"
+              : "Checking member session…"}
         </p>
       </div>
     );
@@ -39,7 +43,7 @@ export function AppAccessGate({ children }: { children: ReactNode }) {
     return <>{children}</>;
   }
 
-  if (requiredPlan === "pro" && hasTierAccess(effectivePlan, requiredPlan) && isPro) {
+  if (requiredPlan !== "free" && hasTierAccess(effectivePlan, requiredPlan)) {
     return <>{children}</>;
   }
 
@@ -93,23 +97,37 @@ export function AppAccessGate({ children }: { children: ReactNode }) {
     );
   }
 
+  const isMaxGate = requiredPlan === "max";
+
   return (
     <div className="min-h-[75vh] celestial-bg flex items-center justify-center px-4 py-16">
-      <div className="max-w-lg w-full glass-card border border-solar-400/35 p-7 sm:p-9 text-center space-y-6">
-        <div className="mx-auto w-14 h-14 rounded-2xl bg-solar-400/15 border border-solar-300/35 flex items-center justify-center text-solar-300 shadow-[0_0_28px_rgba(251,191,36,0.2)]">
+      <div
+        className={`max-w-lg w-full glass-card p-7 sm:p-9 text-center space-y-6 ${
+          isMaxGate ? "border border-nebula-400/40" : "border border-solar-400/35"
+        }`}
+      >
+        <div
+          className={`mx-auto w-14 h-14 rounded-2xl flex items-center justify-center ${
+            isMaxGate
+              ? "bg-nebula-500/15 border border-nebula-400/40 text-nebula-300 shadow-[0_0_28px_rgba(168,85,247,0.24)]"
+              : "bg-solar-400/15 border border-solar-300/35 text-solar-300 shadow-[0_0_28px_rgba(251,191,36,0.2)]"
+          }`}
+        >
           <Lock size={26} />
         </div>
 
         <div className="space-y-2">
           <div className="flex justify-center">
-            <TierBadge tier="pro" locked size="sm" />
+            <TierBadge tier={requiredPlan} locked size="sm" />
           </div>
           <h1 className="text-2xl sm:text-3xl font-serif font-bold text-foreground">
-            {entitlement?.title ?? "Pro Application"}
+            {entitlement?.title ?? (isMaxGate ? "Max Application" : "Pro Application")}
           </h1>
           <p className="text-sm text-foreground/60 leading-relaxed">
             {entitlement?.proPitch ||
-              "This application is reserved for Pro members. Upgrade your account to unlock full access."}
+              (isMaxGate
+                ? "This application is reserved for Observatory Max members. Upgrade to Max (£20/mo or £120/yr) or redeem a Max code."
+                : "This application is reserved for Observatory Pro and Max members. Upgrade directly via Stripe or redeem a promotion code.")}
           </p>
         </div>
 
@@ -124,19 +142,23 @@ export function AppAccessGate({ children }: { children: ReactNode }) {
             </Link>
           ) : (
             <Link
-              href="/account"
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-solar-400/20 hover:bg-solar-400/30 border border-solar-300/45 text-sm font-medium text-solar-300 transition-all"
+              href="/pricing"
+              className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                isMaxGate
+                  ? "bg-nebula-500/20 hover:bg-nebula-500/30 border border-nebula-400/45 text-nebula-200"
+                  : "bg-solar-400/20 hover:bg-solar-400/30 border border-solar-300/45 text-solar-300"
+              }`}
             >
-              <Crown size={15} />
-              Manage Account Tier
+              {isMaxGate ? <Zap size={15} /> : <Crown size={15} />}
+              {isMaxGate ? "Upgrade to Max — £20/mo" : "Upgrade to Pro — £10/mo"}
             </Link>
           )}
           <Link
-            href="/pricing"
+            href={user ? "/account" : "/pricing"}
             className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl glass border border-foreground/15 dark:border-white/15 hover:border-solar-300/45 text-sm font-medium text-foreground/85 transition-all"
           >
-            <Sparkles size={15} className="text-solar-300" />
-            Compare Free &amp; Pro
+            <Sparkles size={15} className={isMaxGate ? "text-nebula-300" : "text-solar-300"} />
+            {user ? "Manage Account" : "View Plans & Pricing"}
           </Link>
         </div>
 
@@ -159,26 +181,28 @@ export function AppAccessGate({ children }: { children: ReactNode }) {
 interface ProFeatureGateProps {
   featureName: string;
   description?: string;
+  requiredTier?: "pro" | "max";
   children: ReactNode;
   fallback?: ReactNode;
 }
 
 /**
- * Reusable inline gate for locking individual Pro-only features inside an otherwise Free app.
+ * Reusable inline gate for locking individual Pro-only or Max-only features inside an otherwise Free app.
  */
 export function ProFeatureGate({
   featureName,
   description,
+  requiredTier = "pro",
   children,
   fallback,
 }: ProFeatureGateProps) {
-  const { user, isPro, loading } = useAuth();
+  const { user, effectivePlan, loading } = useAuth();
 
   if (loading) {
     return null;
   }
 
-  if (isPro) {
+  if (hasTierAccess(effectivePlan, requiredTier)) {
     return <>{children}</>;
   }
 
@@ -186,11 +210,19 @@ export function ProFeatureGate({
     return <>{fallback}</>;
   }
 
+  const isMaxGate = requiredTier === "max";
+
   return (
-    <div className="rounded-xl border border-solar-400/30 bg-solar-500/[0.06] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div
+      className={`rounded-xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+        isMaxGate
+          ? "border-nebula-400/35 bg-nebula-500/[0.06]"
+          : "border-solar-400/30 bg-solar-500/[0.06]"
+      }`}
+    >
       <div className="space-y-1">
         <div className="flex items-center gap-2">
-          <TierBadge tier="pro" locked />
+          <TierBadge tier={requiredTier} locked />
           <span className="text-sm font-semibold text-foreground">{featureName}</span>
         </div>
         {description && (
@@ -199,10 +231,14 @@ export function ProFeatureGate({
       </div>
       <Link
         href={user ? "/pricing" : "/login"}
-        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-solar-400/20 hover:bg-solar-400/30 border border-solar-300/40 text-xs font-mono text-solar-300 flex-shrink-0 transition-colors"
+        className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-mono flex-shrink-0 transition-colors ${
+          isMaxGate
+            ? "bg-nebula-500/20 hover:bg-nebula-500/30 border border-nebula-400/45 text-nebula-200"
+            : "bg-solar-400/20 hover:bg-solar-400/30 border border-solar-300/40 text-solar-300"
+        }`}
       >
-        <Crown size={12} />
-        {user ? "Upgrade to Pro" : "Sign In"}
+        {isMaxGate ? <Zap size={12} /> : <Crown size={12} />}
+        {user ? (isMaxGate ? "Upgrade to Max" : "Upgrade to Pro") : "Sign In"}
       </Link>
     </div>
   );

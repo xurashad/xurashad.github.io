@@ -1,6 +1,6 @@
 "use client";
 
-import { Crown, Lock, Sparkles } from "lucide-react";
+import { Crown, Lock, Sparkles, Zap } from "lucide-react";
 import type { AccountTier } from "@/lib/appAccess";
 
 interface TierBadgeProps {
@@ -18,6 +18,21 @@ export function TierBadge({
 }: TierBadgeProps) {
   const padding = size === "sm" ? "px-2.5 py-1 text-[11px]" : "px-2 py-0.5 text-[9px]";
   const iconSize = size === "sm" ? 12 : 10;
+
+  if (tier === "max") {
+    return (
+      <span
+        className={`inline-flex items-center gap-1 rounded-full font-mono uppercase tracking-widest font-semibold border backdrop-blur-md ${padding} ${
+          locked
+            ? "bg-nebula-500/20 text-nebula-200 border-nebula-400/50 shadow-[0_0_14px_rgba(168,85,247,0.28)]"
+            : "bg-gradient-to-r from-nebula-500/25 via-aurora-500/20 to-fluor-orchid/20 text-nebula-200 border-nebula-400/55 shadow-[0_0_14px_rgba(168,85,247,0.22)]"
+        } ${className}`}
+      >
+        {locked ? <Lock size={iconSize} /> : <Zap size={iconSize} />}
+        <span>Max</span>
+      </span>
+    );
+  }
 
   if (tier === "pro") {
     return (

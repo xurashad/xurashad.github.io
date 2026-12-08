@@ -503,7 +503,7 @@ export function QRGeneratorApp() {
 
       {/* ── RIGHT COLUMN: Preview ── */}
       <div className="lg:col-span-5">
-        <div className="sticky top-20 space-y-4">
+        <div className="sticky top-16 space-y-4">
           <div ref={previewRef} className="glass-card p-6 flex flex-col items-center gap-4">
             <h3 className="text-xs font-mono text-foreground/35 uppercase tracking-widest self-start">Preview</h3>
             <div className="rounded-2xl overflow-hidden shadow-[0_0_40px_rgba(0,0,0,0.4)]">

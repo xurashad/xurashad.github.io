@@ -13,6 +13,7 @@ import {
   Sparkles,
   User as UserIcon,
   ChevronDown,
+  Zap,
 } from "lucide-react";
 import { ACCENT_COLOR_OPTIONS } from "@/lib/appAccess";
 import { useAuth } from "./AuthProvider";
@@ -130,9 +131,11 @@ export function AccountMenu() {
           </span>
           <span
             className={`text-[9px] font-mono uppercase px-1.5 py-0.5 rounded-full border ${
-              effectivePlan === "pro"
-                ? "bg-solar-400/20 text-solar-300 border-solar-300/40"
-                : accent.badge
+              effectivePlan === "max"
+                ? "bg-nebula-500/20 text-nebula-200 border-nebula-400/45"
+                : effectivePlan === "pro"
+                  ? "bg-solar-400/20 text-solar-300 border-solar-300/40"
+                  : accent.badge
             }`}
           >
             {effectivePlan}
@@ -220,8 +223,14 @@ export function AccountMenu() {
                     onClick={() => setOpen(false)}
                     className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs text-foreground/80 hover:text-solar-300 hover:bg-foreground/[0.04] dark:hover:bg-white/5 transition-colors"
                   >
-                    {effectivePlan === "pro" ? <Crown size={14} /> : <Sparkles size={14} />}
-                    <span>Free &amp; Pro Plans</span>
+                    {effectivePlan === "max" ? (
+                      <Zap size={14} className="text-nebula-300" />
+                    ) : effectivePlan === "pro" ? (
+                      <Crown size={14} />
+                    ) : (
+                      <Sparkles size={14} />
+                    )}
+                    <span>Plans (Free · Pro · Max)</span>
                   </Link>
                 </div>
 

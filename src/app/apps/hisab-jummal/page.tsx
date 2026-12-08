@@ -12,7 +12,6 @@ import {
   History,
   FileText,
 } from "lucide-react";
-import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "حساب الجُمَّل — Abjad Calculator & Gematria Analyzer | Rashad Hamidi",
@@ -58,16 +57,11 @@ const FEATURES = [
 export default function HisabJummalPage() {
   return (
     <div className="min-h-screen celestial-bg">
-      <div className="section-container py-14 pb-32">
+      <div className="section-container py-8 sm:py-10 pb-20">
         {/* ── Header ──────────────────────────────────────────────────────── */}
         <div className="mb-12">
-          {/* Breadcrumb badge */}
-          <div className="flex items-center gap-2 mb-3 text-xs font-mono text-quantum/65 tracking-widest uppercase">
-            <Link href="/apps" className="hover:text-quantum transition-colors">
-              Apps
-            </Link>
-            <span>/</span>
-            <span>Heritage & Linguistics</span>
+          <div className="text-xs font-mono text-quantum/65 tracking-widest uppercase mb-3">
+            {"// Heritage & Linguistics"}
           </div>
 
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-serif font-bold mb-4 tracking-tight leading-tight">

@@ -9,6 +9,7 @@ import { Footer } from "@/components/Footer";
 import { KitsuneLoader } from "@/components/KitsuneLoader";
 import { CustomCursor } from "@/components/CustomCursor";
 import { CosmicBackdrop } from "@/components/CosmicBackdrop";
+import { MainShell } from "@/components/MainShell";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -97,7 +98,7 @@ export default function RootLayout({
             <CustomCursor />
             <Navbar />
             <KitsuneLoader />
-            <main className="flex-1 pt-20">{children}</main>
+            <MainShell>{children}</MainShell>
             <Footer />
           </AuthProvider>
         </ThemeProvider>

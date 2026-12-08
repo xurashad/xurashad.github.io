@@ -6,7 +6,7 @@ import { QuantumLoader } from "@/components/ui";
 export const metadata: Metadata = {
   title: "Account & Profile",
   description:
-    "Manage your customisable username, private email, Free/Pro membership plan, security settings, or permanently delete your account.",
+    "Manage your customisable username, private email, Free/Pro/Max membership plan, Stripe upgrades, gift codes, and security settings.",
 };
 
 export default function AccountPage() {

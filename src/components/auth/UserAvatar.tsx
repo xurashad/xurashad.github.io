@@ -1,6 +1,6 @@
 "use client";
 
-import { Crown } from "lucide-react";
+import { Crown, Zap } from "lucide-react";
 import {
   AVATAR_PRESETS,
   type AccountTier,
@@ -72,9 +72,11 @@ export function UserAvatar({
     <div className={`relative inline-flex flex-shrink-0 ${className}`}>
       <div
         className={`${dims.box} bg-gradient-to-br ${style.gradient} border ${
-          tier === "pro"
-            ? "border-solar-300/65 shadow-[0_0_18px_rgba(251,191,36,0.22)]"
-            : style.border
+          tier === "max"
+            ? "border-nebula-400/75 shadow-[0_0_20px_rgba(168,85,247,0.32)]"
+            : tier === "pro"
+              ? "border-solar-300/65 shadow-[0_0_18px_rgba(251,191,36,0.22)]"
+              : style.border
         } flex items-center justify-center font-mono font-bold ${style.text} select-none overflow-hidden`}
       >
         {cleanEmoji ? (
@@ -83,6 +85,15 @@ export function UserAvatar({
           <span className={dims.text}>{initial}</span>
         )}
       </div>
+
+      {tier === "max" && (
+        <span
+          title="Observatory Max"
+          className={`absolute ${dims.crownBox} rounded-full bg-void border border-nebula-400/80 text-nebula-300 flex items-center justify-center shadow-[0_0_10px_rgba(168,85,247,0.4)]`}
+        >
+          <Zap size={dims.crownIcon} />
+        </span>
+      )}
 
       {tier === "pro" && (
         <span

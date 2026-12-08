@@ -13,11 +13,13 @@ import {
   Check,
   CheckCircle2,
   Copy,
+  CreditCard,
   Crown,
   Download,
   ExternalLink,
   Eye,
   EyeOff,
+  Gift,
   Globe,
   History,
   KeyRound,
@@ -31,6 +33,7 @@ import {
   Moon,
   Palette,
   Pin,
+  Receipt,
   RefreshCw,
   Save,
   ShieldCheck,
@@ -40,11 +43,13 @@ import {
   User as UserIcon,
   UserPlus,
   X,
+  Zap,
 } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { SupabaseSetupNotice } from "@/components/auth/SupabaseSetupNotice";
 import { TierBadge } from "@/components/auth/TierBadge";
 import { PromoCodeRedeemCard } from "@/components/auth/PromoCodeRedeemCard";
+import { GiftPromoSection } from "@/components/auth/GiftPromoSection";
 import { UserAvatar } from "@/components/auth/UserAvatar";
 import { QuantumLoader } from "@/components/ui";
 import {
@@ -55,10 +60,19 @@ import {
   type AccentColor,
   type AccountActivityItem,
   type AvatarPreset,
+  type GiftPromoOrder,
   type PlanSource,
   type PromoRedemptionRecord,
+  type StripeOrderRecord,
 } from "@/lib/appAccess";
 import { evaluatePasswordStrength, validateUsername } from "@/lib/authValidation";
+import {
+  buildStripeCheckoutUrl,
+  formatGbp,
+  PLAN_PRICING,
+  type BillingInterval,
+} from "@/lib/stripePlans";
+import { getSiteOrigin } from "@/lib/supabase/client";
 
 type AccountTab = "profile" | "customise" | "plan" | "security" | "danger";
 
@@ -66,6 +80,10 @@ export function AccountClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const modeParam = searchParams.get("mode");
+  const tabParam = searchParams.get("tab");
+  const checkoutParam = searchParams.get("checkout");
+  const sessionIdParam = searchParams.get("session_id");
+  const codeParam = searchParams.get("code");
   const { setTheme } = useTheme();
 
   const {
@@ -74,6 +92,7 @@ export function AccountClient() {
     profileError,
     effectivePlan,
     isPro,
+    isMax,
     loading,
     isConfigured,
     isRecoveryMode,
@@ -88,13 +107,20 @@ export function AccountClient() {
     checkUsernameAvailable,
     deleteAccount,
     getMyRedemptions,
+    getMyGiftCodes,
+    getMyOrders,
+    adminGenerateGiftCode,
     getMyActivity,
     refreshProfile,
     refreshEntitlements,
     clearRecoveryMode,
   } = useAuth();
 
-  const [activeTab, setActiveTab] = useState<AccountTab>("profile");
+  const [activeTab, setActiveTab] = useState<AccountTab>(() =>
+    tabParam === "plan" || checkoutParam === "success" || Boolean(codeParam)
+      ? "plan"
+      : "profile",
+  );
   const [clockMs, setClockMs] = useState<number | null>(null);
 
   // Profile form state
@@ -127,12 +153,26 @@ export function AccountClient() {
     text: string;
   } | null>(null);
 
-  // Plan, redemptions & activity state
+  // Plan, redemptions, gift codes, orders & activity state
   const [refreshingPlan, setRefreshingPlan] = useState(false);
+  const [upgradeInterval, setUpgradeInterval] = useState<BillingInterval>("monthly");
   const [redemptions, setRedemptions] = useState<PromoRedemptionRecord[]>([]);
   const [redemptionsLoading, setRedemptionsLoading] = useState(false);
+  const [giftCodes, setGiftCodes] = useState<GiftPromoOrder[]>([]);
+  const [giftCodesLoading, setGiftCodesLoading] = useState(false);
+  const [orders, setOrders] = useState<StripeOrderRecord[]>([]);
+  const [copiedGiftKey, setCopiedGiftKey] = useState<string | null>(null);
   const [activityLogs, setActivityLogs] = useState<AccountActivityItem[]>([]);
   const [activityLoading, setActivityLoading] = useState(false);
+
+  // Admin gift/promo generator state (visible only to role === 'admin')
+  const [adminTier, setAdminTier] = useState<"pro" | "max">("pro");
+  const [adminDuration, setAdminDuration] = useState<"30" | "365" | "lifetime">("30");
+  const [adminMaxUses, setAdminMaxUses] = useState("1");
+  const [adminDesc, setAdminDesc] = useState("");
+  const [adminGenerating, setAdminGenerating] = useState(false);
+  const [adminGeneratedCode, setAdminGeneratedCode] = useState<string | null>(null);
+  const [adminError, setAdminError] = useState<string | null>(null);
 
   // Security: email + password + global sign out
   const [newEmail, setNewEmail] = useState("");
@@ -208,23 +248,40 @@ export function AccountClient() {
     }
   }, [user?.email]);
 
-  // Fetch redemption history when viewing Plan tab
+  // Fetch redemption history, purchased gift codes & Stripe orders when viewing Plan tab
   useEffect(() => {
     if (!user || activeTab !== "plan") return;
     let cancelled = false;
     const load = async () => {
       setRedemptionsLoading(true);
-      const rows = await getMyRedemptions();
+      setGiftCodesLoading(true);
+      const [redRows, giftRows, orderRows] = await Promise.all([
+        getMyRedemptions(),
+        getMyGiftCodes(),
+        getMyOrders(),
+      ]);
       if (!cancelled) {
-        setRedemptions(rows);
+        setRedemptions(redRows);
+        setGiftCodes(giftRows);
+        setOrders(orderRows);
         setRedemptionsLoading(false);
+        setGiftCodesLoading(false);
       }
     };
     void load();
     return () => {
       cancelled = true;
     };
-  }, [user, activeTab, getMyRedemptions]);
+  }, [user, activeTab, getMyRedemptions, getMyGiftCodes, getMyOrders]);
+
+  // Refresh profile after returning from Stripe Checkout
+  useEffect(() => {
+    if (checkoutParam !== "success" || !user) return;
+    const timer = setTimeout(() => {
+      void Promise.all([refreshProfile(), getMyGiftCodes().then(setGiftCodes), getMyOrders().then(setOrders)]);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [checkoutParam, user, refreshProfile, getMyGiftCodes, getMyOrders]);
 
   // Fetch activity log when viewing Security tab
   useEffect(() => {
@@ -298,9 +355,10 @@ export function AccountClient() {
 
   const entitlementStats = useMemo(() => {
     const list = Object.values(entitlements);
+    const maxApps = list.filter((e) => e.requiredPlan === "max");
     const proApps = list.filter((e) => e.requiredPlan === "pro");
     const freeApps = list.filter((e) => e.requiredPlan === "free");
-    return { total: list.length, freeApps, proApps };
+    return { total: list.length, freeApps, proApps, maxApps };
   }, [entitlements]);
 
   const activeAccent = useMemo(() => {
@@ -1328,144 +1386,567 @@ export function AccountClient() {
 
         {/* 3. PLAN & ACCESS TAB */}
         {activeTab === "plan" && (
-          <div className="glass-card border border-foreground/10 dark:border-white/12 p-6 sm:p-8 space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <h2 className="text-xl font-serif font-bold text-foreground">
-                  Membership Tier &amp; App Entitlements
-                </h2>
-                <p className="text-xs text-foreground/55 mt-1">
-                  All existing applications are Free. Any app later promoted to Pro automatically unlocks for Pro members.
-                </p>
-              </div>
-              <TierBadge tier={effectivePlan} size="sm" />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="rounded-xl border border-foreground/10 dark:border-white/10 bg-foreground/[0.02] dark:bg-white/[0.02] p-4 space-y-1">
-                <div className="text-[11px] font-mono uppercase text-foreground/45">
-                  Current Plan
-                </div>
-                <div className="text-lg font-bold text-foreground capitalize">
-                  {isPro ? "Pro Member" : "Free Tier"}
-                </div>
-                <div className="text-[11px] font-mono text-foreground/55">
-                  Source: {PLAN_SOURCE_LABELS[planSourceKey]}
-                </div>
-                {isPro && !profile?.plan_expires_at && (
-                  <div className="text-[11px] font-mono text-solar-300/85">
-                    Lifetime access
+          <div className="space-y-6">
+            {checkoutParam === "success" && (
+              <div className="rounded-2xl border border-olive/45 bg-olive/10 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                <div className="flex items-start gap-2.5 text-olive-200">
+                  <CheckCircle2 size={16} className="text-olive-400 shrink-0 mt-0.5" />
+                  <div className="space-y-0.5">
+                    <div className="font-semibold text-foreground">
+                      Stripe Checkout Complete
+                    </div>
+                    <p className="text-foreground/70">
+                      Your membership or gift code is fulfilled automatically via Stripe webhook. Click Refresh Plan Status if it is still syncing.
+                    </p>
                   </div>
-                )}
-                {profile?.plan_expires_at && (
+                </div>
+                <button
+                  type="button"
+                  disabled={refreshingPlan}
+                  onClick={async () => {
+                    setRefreshingPlan(true);
+                    await Promise.all([
+                      refreshProfile(),
+                      refreshEntitlements(),
+                      getMyRedemptions().then(setRedemptions),
+                      getMyGiftCodes().then(setGiftCodes),
+                      getMyOrders().then(setOrders),
+                    ]);
+                    setRefreshingPlan(false);
+                  }}
+                  className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-olive/45 bg-olive/15 hover:bg-olive/25 font-mono text-olive-300 cursor-pointer shrink-0"
+                >
+                  <RefreshCw size={12} className={refreshingPlan ? "animate-spin" : ""} />
+                  Refresh Now
+                </button>
+              </div>
+            )}
+
+            <div className="glass-card border border-foreground/10 dark:border-white/12 p-6 sm:p-8 space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-xl font-serif font-bold text-foreground">
+                    Membership Tier &amp; App Entitlements
+                  </h2>
+                  <p className="text-xs text-foreground/55 mt-1">
+                    Upgrade directly via Stripe (Pro £10/mo or £60/yr · Max £20/mo or £120/yr), redeem a code, or gift a pass.
+                  </p>
+                </div>
+                <TierBadge tier={effectivePlan} size="sm" />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="rounded-xl border border-foreground/10 dark:border-white/10 bg-foreground/[0.02] dark:bg-white/[0.02] p-4 space-y-1">
+                  <div className="text-[11px] font-mono uppercase text-foreground/45">
+                    Current Plan
+                  </div>
+                  <div className="text-lg font-bold text-foreground capitalize">
+                    {isMax ? "Max Member" : isPro ? "Pro Member" : "Free Tier"}
+                  </div>
                   <div className="text-[11px] font-mono text-foreground/55">
-                    Valid until {new Date(profile.plan_expires_at).toLocaleDateString()}
-                    {daysRemaining !== null ? ` (${daysRemaining}d left)` : ""}
+                    Source: {PLAN_SOURCE_LABELS[planSourceKey]}
+                    {profile?.billing_cycle ? ` · ${profile.billing_cycle}` : ""}
                   </div>
-                )}
+                  {isPro && !profile?.plan_expires_at && (
+                    <div className="text-[11px] font-mono text-solar-300/85">
+                      Lifetime access
+                    </div>
+                  )}
+                  {profile?.plan_expires_at && (
+                    <div className="text-[11px] font-mono text-foreground/55">
+                      {profile.cancel_at_period_end ? "Ends " : "Valid until "}
+                      {new Date(profile.plan_expires_at).toLocaleDateString()}
+                      {daysRemaining !== null ? ` (${daysRemaining}d left)` : ""}
+                    </div>
+                  )}
+                  {profile?.cancel_at_period_end && (
+                    <div className="text-[10px] font-mono text-solar-300">
+                      Auto-renewal cancelled
+                    </div>
+                  )}
+                </div>
+
+                <div className="rounded-xl border border-foreground/10 dark:border-white/10 bg-foreground/[0.02] dark:bg-white/[0.02] p-4 space-y-1">
+                  <div className="text-[11px] font-mono uppercase text-foreground/45">
+                    Free Apps Available
+                  </div>
+                  <div className="text-lg font-bold text-quantum">
+                    {entitlementStats.freeApps.length} / {entitlementStats.total}
+                  </div>
+                  <div className="text-[11px] text-foreground/50">
+                    Open to all visitors &amp; members
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-foreground/10 dark:border-white/10 bg-foreground/[0.02] dark:bg-white/[0.02] p-4 space-y-1">
+                  <div className="text-[11px] font-mono uppercase text-foreground/45">
+                    Pro &amp; Max Apps
+                  </div>
+                  <div className="text-lg font-bold text-solar-300">
+                    {entitlementStats.proApps.length + entitlementStats.maxApps.length}
+                  </div>
+                  <div className="text-[11px] text-foreground/50">
+                    {entitlementStats.proApps.length + entitlementStats.maxApps.length === 0
+                      ? "All current apps are free"
+                      : isMax
+                        ? "All Pro & Max modules unlocked"
+                        : isPro
+                          ? `${entitlementStats.proApps.length} Pro unlocked · ${entitlementStats.maxApps.length} Max`
+                          : "Upgrade to unlock"}
+                  </div>
+                </div>
               </div>
 
-              <div className="rounded-xl border border-foreground/10 dark:border-white/10 bg-foreground/[0.02] dark:bg-white/[0.02] p-4 space-y-1">
-                <div className="text-[11px] font-mono uppercase text-foreground/45">
-                  Free Apps Available
-                </div>
-                <div className="text-lg font-bold text-quantum">
-                  {entitlementStats.freeApps.length} / {entitlementStats.total}
-                </div>
-                <div className="text-[11px] text-foreground/50">
-                  Open to all visitors &amp; members
-                </div>
-              </div>
-
-              <div className="rounded-xl border border-foreground/10 dark:border-white/10 bg-foreground/[0.02] dark:bg-white/[0.02] p-4 space-y-1">
-                <div className="text-[11px] font-mono uppercase text-foreground/45">
-                  Pro Apps
-                </div>
-                <div className="text-lg font-bold text-solar-300">
-                  {entitlementStats.proApps.length}
-                </div>
-                <div className="text-[11px] text-foreground/50">
-                  {entitlementStats.proApps.length === 0
-                    ? "All current apps are free"
-                    : isPro
-                      ? "Unlocked on your Pro plan"
-                      : "Requires Pro upgrade"}
-                </div>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <button
-                type="button"
-                disabled={refreshingPlan}
-                onClick={async () => {
-                  setRefreshingPlan(true);
-                  await Promise.all([refreshProfile(), refreshEntitlements()]);
-                  const rows = await getMyRedemptions();
-                  setRedemptions(rows);
-                  setRefreshingPlan(false);
-                }}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl glass border border-foreground/15 dark:border-white/15 hover:border-quantum/40 text-xs font-mono text-foreground/80 transition-colors cursor-pointer"
-              >
-                <RefreshCw
-                  size={13}
-                  className={refreshingPlan ? "animate-spin" : ""}
-                />
-                Refresh Plan Status
-              </button>
-
-              <Link
-                href="/pricing"
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-solar-400/18 hover:bg-solar-400/28 border border-solar-300/40 text-xs font-mono text-solar-300 transition-colors"
-              >
-                <Sparkles size={13} />
-                Compare Free &amp; Pro Plans
-              </Link>
-            </div>
-
-            <PromoCodeRedeemCard
-              returnPath="/account"
-              onSuccess={() => {
-                void getMyRedemptions().then(setRedemptions);
-              }}
-            />
-
-            {/* Redemption History */}
-            <div className="pt-2 space-y-3">
-              <h3 className="text-sm font-semibold text-foreground flex items-center gap-2 font-sans">
-                <History size={14} className="text-solar-300" />
-                Promotion Redemption History
-              </h3>
-              {redemptionsLoading ? (
-                <div className="text-xs font-mono text-foreground/45">
-                  Loading redemptions…
-                </div>
-              ) : redemptions.length === 0 ? (
-                <p className="text-xs font-mono text-foreground/45">
-                  No promotion codes redeemed yet.
-                </p>
-              ) : (
-                <div className="space-y-2">
-                  {redemptions.map((item) => (
-                    <div
-                      key={item.id}
-                      className="rounded-xl border border-foreground/10 dark:border-white/10 px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+              {/* Direct Stripe Upgrade Panel */}
+              <div className="rounded-2xl border border-foreground/12 dark:border-white/12 bg-foreground/[0.02] dark:bg-white/[0.02] p-4 sm:p-5 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+                      <CreditCard size={15} className="text-quantum" />
+                      Direct Upgrade via Stripe
+                    </h3>
+                    <p className="text-xs text-foreground/55 mt-0.5">
+                      Instant activation linked to <span className="font-mono text-quantum">{user.email}</span>
+                    </p>
+                  </div>
+                  <div className="inline-flex items-center p-1 rounded-xl glass border border-foreground/15 dark:border-white/15 self-start">
+                    <button
+                      type="button"
+                      onClick={() => setUpgradeInterval("monthly")}
+                      className={`px-3 py-1.5 rounded-lg text-[11px] font-mono cursor-pointer ${
+                        upgradeInterval === "monthly"
+                          ? "bg-quantum/20 text-quantum"
+                          : "text-foreground/55 hover:text-foreground"
+                      }`}
                     >
-                      <div>
-                        <div className="font-medium text-foreground">
-                          {item.description || "Observatory Pro Promotion"}
-                        </div>
-                        <div className="text-[11px] font-mono text-foreground/50">
-                          Redeemed {new Date(item.redeemed_at).toLocaleString()}
-                        </div>
-                      </div>
-                      <span className="text-[11px] font-mono text-solar-300">
-                        {item.granted_expires_at
-                          ? `Expires ${new Date(item.granted_expires_at).toLocaleDateString()}`
-                          : "Lifetime Pro"}
+                      Monthly
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setUpgradeInterval("annual")}
+                      className={`px-3 py-1.5 rounded-lg text-[11px] font-mono cursor-pointer ${
+                        upgradeInterval === "annual"
+                          ? "bg-solar-400/20 text-solar-300"
+                          : "text-foreground/55 hover:text-foreground"
+                      }`}
+                    >
+                      Annual (-50%)
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div className="rounded-xl border border-solar-400/35 bg-solar-500/[0.04] p-4 flex flex-col justify-between gap-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <TierBadge tier="pro" />
+                      <span className="text-sm font-mono font-bold text-solar-300">
+                        {PLAN_PRICING.pro[upgradeInterval].shortPriceLabel}
                       </span>
                     </div>
-                  ))}
+                    <p className="text-xs text-foreground/65">
+                      {upgradeInterval === "annual"
+                        ? "£60/year (£5/mo equivalent) — full Pro access."
+                        : "£10/month — unlock all Observatory Pro modules."}
+                    </p>
+                    <a
+                      href={buildStripeCheckoutUrl({
+                        tier: "pro",
+                        interval: upgradeInterval,
+                        mode: "subscription",
+                        userId: user.id,
+                        email: user.email,
+                      })}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-solar-400/20 hover:bg-solar-400/30 border border-solar-300/45 text-xs font-mono font-medium text-solar-300 transition-colors"
+                    >
+                      <Crown size={13} />
+                      {effectivePlan === "pro"
+                        ? `Renew Pro (${PLAN_PRICING.pro[upgradeInterval].shortPriceLabel})`
+                        : isMax
+                          ? `Pro (${PLAN_PRICING.pro[upgradeInterval].shortPriceLabel})`
+                          : `Upgrade to Pro (${PLAN_PRICING.pro[upgradeInterval].shortPriceLabel})`}
+                      <ExternalLink size={11} />
+                    </a>
+                  </div>
+
+                  <div className="rounded-xl border border-nebula-400/45 bg-nebula-500/[0.06] p-4 flex flex-col justify-between gap-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <TierBadge tier="max" />
+                      <span className="text-sm font-mono font-bold text-nebula-200">
+                        {PLAN_PRICING.max[upgradeInterval].shortPriceLabel}
+                      </span>
+                    </div>
+                    <p className="text-xs text-foreground/65">
+                      {upgradeInterval === "annual"
+                        ? "£120/year (£10/mo equivalent) — 2× Pro tier, everything unlocked."
+                        : "£20/month — 2× Pro tier with full Max & Pro access."}
+                    </p>
+                    <a
+                      href={buildStripeCheckoutUrl({
+                        tier: "max",
+                        interval: upgradeInterval,
+                        mode: "subscription",
+                        userId: user.id,
+                        email: user.email,
+                      })}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-nebula-500/22 hover:bg-nebula-500/32 border border-nebula-400/50 text-xs font-mono font-medium text-nebula-200 transition-colors"
+                    >
+                      <Zap size={13} />
+                      {isMax
+                        ? `Renew Max (${PLAN_PRICING.max[upgradeInterval].shortPriceLabel})`
+                        : `Upgrade to Max (${PLAN_PRICING.max[upgradeInterval].shortPriceLabel})`}
+                      <ExternalLink size={11} />
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <button
+                  type="button"
+                  disabled={refreshingPlan}
+                  onClick={async () => {
+                    setRefreshingPlan(true);
+                    await Promise.all([refreshProfile(), refreshEntitlements()]);
+                    const [redRows, giftRows, orderRows] = await Promise.all([
+                      getMyRedemptions(),
+                      getMyGiftCodes(),
+                      getMyOrders(),
+                    ]);
+                    setRedemptions(redRows);
+                    setGiftCodes(giftRows);
+                    setOrders(orderRows);
+                    setRefreshingPlan(false);
+                  }}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl glass border border-foreground/15 dark:border-white/15 hover:border-quantum/40 text-xs font-mono text-foreground/80 transition-colors cursor-pointer"
+                >
+                  <RefreshCw
+                    size={13}
+                    className={refreshingPlan ? "animate-spin" : ""}
+                  />
+                  Refresh Plan Status
+                </button>
+
+                <Link
+                  href="/pricing"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-solar-400/18 hover:bg-solar-400/28 border border-solar-300/40 text-xs font-mono text-solar-300 transition-colors"
+                >
+                  <Sparkles size={13} />
+                  Compare Free, Pro &amp; Max
+                </Link>
+              </div>
+
+              <PromoCodeRedeemCard
+                returnPath="/account"
+                initialCode={codeParam}
+                onSuccess={() => {
+                  void getMyRedemptions().then(setRedemptions);
+                }}
+              />
+
+              <GiftPromoSection
+                compact
+                sessionId={sessionIdParam}
+                onClaimed={() => {
+                  void Promise.all([
+                    getMyGiftCodes().then(setGiftCodes),
+                    getMyOrders().then(setOrders),
+                  ]);
+                }}
+              />
+
+              {/* Purchased Gift Codes */}
+              <div className="pt-2 space-y-3">
+                <h3 className="text-sm font-semibold text-foreground flex items-center gap-2 font-sans">
+                  <Gift size={14} className="text-nebula-300" />
+                  Purchased Gift Promotion Codes
+                </h3>
+                {giftCodesLoading ? (
+                  <div className="text-xs font-mono text-foreground/45">
+                    Loading gift codes…
+                  </div>
+                ) : giftCodes.length === 0 ? (
+                  <p className="text-xs font-mono text-foreground/45">
+                    No gift promotion codes purchased yet.
+                  </p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {giftCodes.map((gift) => {
+                      const giftUrl = `${getSiteOrigin()}/pricing?code=${encodeURIComponent(gift.code)}`;
+                      return (
+                        <div
+                          key={gift.id}
+                          className="rounded-xl border border-nebula-400/25 bg-nebula-500/[0.04] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                        >
+                          <div className="space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <code className="font-mono font-semibold text-quantum tracking-wider select-all">
+                                {gift.code}
+                              </code>
+                              <TierBadge tier={gift.target_plan} />
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-mono border ${
+                                  gift.is_redeemed
+                                    ? "border-foreground/15 bg-foreground/5 text-foreground/50"
+                                    : "border-olive/40 bg-olive/15 text-olive-300"
+                                }`}
+                              >
+                                {gift.is_redeemed ? "Redeemed" : "Available"}
+                              </span>
+                            </div>
+                            <div className="text-[11px] font-mono text-foreground/50">
+                              {gift.duration_days && gift.duration_days >= 360
+                                ? "1 Year"
+                                : "1 Month"}{" "}
+                              · {formatGbp(gift.amount_gbp_pence)} · Purchased{" "}
+                              {new Date(gift.created_at).toLocaleDateString()}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (typeof navigator !== "undefined" && navigator.clipboard) {
+                                  void navigator.clipboard.writeText(gift.code).then(() => {
+                                    setCopiedGiftKey(`c-${gift.id}`);
+                                    setTimeout(() => setCopiedGiftKey(null), 1600);
+                                  });
+                                }
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg glass border border-foreground/12 dark:border-white/12 text-[11px] font-mono text-foreground/80 hover:border-quantum/45 cursor-pointer"
+                            >
+                              {copiedGiftKey === `c-${gift.id}` ? (
+                                <Check size={11} className="text-olive-400" />
+                              ) : (
+                                <Copy size={11} />
+                              )}
+                              {copiedGiftKey === `c-${gift.id}` ? "Copied" : "Code"}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (typeof navigator !== "undefined" && navigator.clipboard) {
+                                  void navigator.clipboard.writeText(giftUrl).then(() => {
+                                    setCopiedGiftKey(`l-${gift.id}`);
+                                    setTimeout(() => setCopiedGiftKey(null), 1600);
+                                  });
+                                }
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg glass border border-foreground/12 dark:border-white/12 text-[11px] font-mono text-foreground/80 hover:border-nebula-400/45 cursor-pointer"
+                            >
+                              {copiedGiftKey === `l-${gift.id}` ? (
+                                <Check size={11} className="text-olive-400" />
+                              ) : (
+                                <Copy size={11} />
+                              )}
+                              {copiedGiftKey === `l-${gift.id}` ? "Copied" : "Link"}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Recent Stripe Payments */}
+              {orders.length > 0 && (
+                <div className="pt-2 space-y-3">
+                  <h3 className="text-sm font-semibold text-foreground flex items-center gap-2 font-sans">
+                    <Receipt size={14} className="text-quantum" />
+                    Recent Stripe Payments
+                  </h3>
+                  <div className="space-y-2">
+                    {orders.map((ord) => (
+                      <div
+                        key={ord.id}
+                        className="rounded-xl border border-foreground/10 dark:border-white/10 px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <TierBadge tier={ord.target_plan} />
+                          <div>
+                            <div className="font-medium text-foreground">
+                              {ord.order_type === "gift_code"
+                                ? "Gift Promotion Code"
+                                : `Direct ${ord.billing_cycle === "annual" ? "Annual" : "Monthly"} Plan`}
+                            </div>
+                            <div className="text-[11px] font-mono text-foreground/50">
+                              {new Date(ord.created_at).toLocaleString()}
+                              {ord.gift_code ? ` · ${ord.gift_code}` : ""}
+                            </div>
+                          </div>
+                        </div>
+                        <span className="text-xs font-mono text-foreground/80">
+                          {formatGbp(ord.amount_gbp_pence)} · {ord.status}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Redemption History */}
+              <div className="pt-2 space-y-3">
+                <h3 className="text-sm font-semibold text-foreground flex items-center gap-2 font-sans">
+                  <History size={14} className="text-solar-300" />
+                  Promotion Redemption History
+                </h3>
+                {redemptionsLoading ? (
+                  <div className="text-xs font-mono text-foreground/45">
+                    Loading redemptions…
+                  </div>
+                ) : redemptions.length === 0 ? (
+                  <p className="text-xs font-mono text-foreground/45">
+                    No promotion codes redeemed yet.
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {redemptions.map((item) => (
+                      <div
+                        key={item.id}
+                        className="rounded-xl border border-foreground/10 dark:border-white/10 px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <TierBadge tier={item.granted_plan ?? "pro"} />
+                          <div>
+                            <div className="font-medium text-foreground">
+                              {item.description || "Observatory Promotion"}
+                            </div>
+                            <div className="text-[11px] font-mono text-foreground/50">
+                              Redeemed {new Date(item.redeemed_at).toLocaleString()}
+                            </div>
+                          </div>
+                        </div>
+                        <span className="text-[11px] font-mono text-solar-300">
+                          {item.granted_expires_at
+                            ? `Expires ${new Date(item.granted_expires_at).toLocaleDateString()}`
+                            : `Lifetime ${(item.granted_plan ?? "pro").toUpperCase()}`}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Admin Gift & Promo Code Generator */}
+              {profile?.role === "admin" && (
+                <div className="rounded-2xl border border-quantum/35 bg-quantum/[0.04] p-5 space-y-4">
+                  <div>
+                    <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+                      <ShieldCheck size={15} className="text-quantum" />
+                      Admin Gift &amp; Promo Code Generator
+                    </h3>
+                    <p className="text-xs text-foreground/55 mt-0.5">
+                      Generate a custom Pro or Max promotion code directly in Supabase.
+                    </p>
+                  </div>
+
+                  {adminError && (
+                    <div className="rounded-xl border border-crimson/40 bg-crimson/10 px-3.5 py-2 text-xs text-crimson">
+                      {adminError}
+                    </div>
+                  )}
+
+                  {adminGeneratedCode && (
+                    <div className="rounded-xl border border-olive/40 bg-olive/10 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="font-mono text-olive-300">
+                        Created: <strong className="select-all">{adminGeneratedCode}</strong>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (typeof navigator !== "undefined" && navigator.clipboard) {
+                            void navigator.clipboard.writeText(adminGeneratedCode);
+                          }
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-olive/40 text-[11px] font-mono text-olive-200 cursor-pointer"
+                      >
+                        <Copy size={11} />
+                        Copy
+                      </button>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                    <select
+                      value={adminTier}
+                      onChange={(e) => setAdminTier(e.target.value as "pro" | "max")}
+                      aria-label="Admin gift tier"
+                      className="px-3 py-2 rounded-xl bg-void border border-foreground/15 dark:border-white/15 text-xs font-mono text-foreground"
+                    >
+                      <option value="pro">Pro</option>
+                      <option value="max">Max</option>
+                    </select>
+                    <select
+                      value={adminDuration}
+                      onChange={(e) =>
+                        setAdminDuration(e.target.value as "30" | "365" | "lifetime")
+                      }
+                      aria-label="Admin gift duration"
+                      className="px-3 py-2 rounded-xl bg-void border border-foreground/15 dark:border-white/15 text-xs font-mono text-foreground"
+                    >
+                      <option value="30">1 Month (30d)</option>
+                      <option value="365">1 Year (365d)</option>
+                      <option value="lifetime">Lifetime</option>
+                    </select>
+                    <input
+                      type="number"
+                      min={1}
+                      max={1000}
+                      value={adminMaxUses}
+                      onChange={(e) => setAdminMaxUses(e.target.value)}
+                      placeholder="Max uses"
+                      aria-label="Max redemptions"
+                      className="px-3 py-2 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-xs font-mono text-foreground"
+                    />
+                    <input
+                      type="text"
+                      maxLength={140}
+                      value={adminDesc}
+                      onChange={(e) => setAdminDesc(e.target.value)}
+                      placeholder="Optional description"
+                      aria-label="Promo description"
+                      className="px-3 py-2 rounded-xl bg-transparent border border-foreground/15 dark:border-white/15 text-xs text-foreground"
+                    />
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={adminGenerating}
+                    onClick={async () => {
+                      setAdminError(null);
+                      setAdminGeneratedCode(null);
+                      setAdminGenerating(true);
+                      try {
+                        const res = await adminGenerateGiftCode({
+                          targetPlan: adminTier,
+                          durationDays:
+                            adminDuration === "lifetime" ? null : Number(adminDuration),
+                          description: adminDesc,
+                          maxRedemptions: Math.max(1, Number(adminMaxUses) || 1),
+                        });
+                        if (!res.ok || !res.code) {
+                          setAdminError(res.error ?? "Failed to generate code.");
+                        } else {
+                          setAdminGeneratedCode(res.code);
+                          setAdminDesc("");
+                        }
+                      } finally {
+                        setAdminGenerating(false);
+                      }
+                    }}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-quantum/20 hover:bg-quantum/30 border border-quantum/40 text-xs font-mono text-quantum cursor-pointer disabled:opacity-50"
+                  >
+                    {adminGenerating ? (
+                      <Loader2 size={13} className="animate-spin" />
+                    ) : (
+                      <Gift size={13} />
+                    )}
+                    Generate Code
+                  </button>
                 </div>
               )}
             </div>

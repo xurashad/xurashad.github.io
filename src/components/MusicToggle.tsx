@@ -4,6 +4,7 @@ import { useEffect, useCallback, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { VolumeX } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { isFocusModePath } from "@/lib/focusMode";
 
 const TRACKS = [
   { src: "/music/1 Levantine Mirage.mp3", title: "Levantine Mirage" },
@@ -15,15 +16,6 @@ const TRACKS = [
 const DISABLED_STORAGE_KEY = "quantum-music-disabled";
 const PREF_EVENT_NAME = "quantum-music-change";
 const emptySubscribe = () => () => {};
-
-function isEditorPath(pathname: string | null | undefined): boolean {
-  if (!pathname) return false;
-  return (
-    pathname.includes("/website-builder/editor") ||
-    pathname.includes("/wetex/editor") ||
-    pathname.includes("/markdown-studio/editor")
-  );
-}
 
 /* ─── External Store: Music Preference (Defaults ON unless user toggles OFF) ─ */
 function subscribePreference(callback: () => void): () => void {
@@ -141,7 +133,7 @@ function getAudio(): HTMLAudioElement {
         _audio.src = encodeURI(TRACKS[_trackIndex].src);
         _currentTrackTitle = TRACKS[_trackIndex].title;
         notifyPlayback();
-        if (getPreferenceSnapshot() && !isEditorPath(window.location.pathname)) {
+        if (getPreferenceSnapshot() && !isFocusModePath(window.location.pathname)) {
           _audio.play().catch(() => {});
         }
       }
@@ -152,7 +144,7 @@ function getAudio(): HTMLAudioElement {
 
 export function MusicToggle() {
   const pathname = usePathname();
-  const isBuilderEditor = isEditorPath(pathname);
+  const isFocusMode = isFocusModePath(pathname);
 
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const enabled = useSyncExternalStore(
@@ -173,7 +165,7 @@ export function MusicToggle() {
 
   /* Race-free autoplay attempt + mobile/desktop first-gesture unlock */
   useEffect(() => {
-    if (isBuilderEditor || !enabled) {
+    if (isFocusMode || !enabled) {
       pauseAmbientMusic();
       return;
     }
@@ -195,7 +187,7 @@ export function MusicToggle() {
     };
 
     const tryPlayAudio = (fromGesture: boolean) => {
-      if (disposed || !getPreferenceSnapshot() || isEditorPath(window.location.pathname)) {
+      if (disposed || !getPreferenceSnapshot() || isFocusModePath(window.location.pathname)) {
         cleanup();
         return;
       }
@@ -256,7 +248,7 @@ export function MusicToggle() {
       disposed = true;
       cleanup();
     };
-  }, [isBuilderEditor, enabled]);
+  }, [isFocusMode, enabled]);
 
   /* Manual toggle via button */
   const toggleMusic = useCallback(() => {
@@ -268,7 +260,7 @@ export function MusicToggle() {
       writeStoredEnabled(false);
     } else {
       writeStoredEnabled(true);
-      if (!isEditorPath(window.location.pathname)) {
+      if (!isFocusModePath(window.location.pathname)) {
         _playInFlight = true;
         audio
           .play()

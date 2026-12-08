@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useCallback, useEffect } from "react";
+import Link from "next/link";
 import {
   MODELS,
   MODEL_GROUPS,
@@ -105,6 +106,14 @@ export default function ChatbotApp() {
   useEffect(() => {
     scrollToBottom();
   }, [currentChat?.messages?.length, scrollToBottom]);
+
+  /* ── Lock outer viewport in Focus Mode ── */
+  useEffect(() => {
+    document.documentElement.classList.add("focus-viewport-lock");
+    return () => {
+      document.documentElement.classList.remove("focus-viewport-lock");
+    };
+  }, []);
 
   /* ── Textarea auto-resize ── */
   useEffect(() => {
@@ -314,6 +323,17 @@ export default function ChatbotApp() {
         {/* Header */}
         <header className="cb-header">
           <div className="cb-header-left">
+            <Link
+              href="/apps"
+              className="cb-icon-btn"
+              title="Back to Apps"
+              aria-label="Back to Apps"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="19" y1="12" x2="5" y2="12" />
+                <polyline points="12 19 5 12 12 5" />
+              </svg>
+            </Link>
             <button
               className="cb-icon-btn cb-mobile-only"
               onClick={() => setSidebarOpen(true)}

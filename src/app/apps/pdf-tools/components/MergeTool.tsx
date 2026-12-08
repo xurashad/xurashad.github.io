@@ -76,7 +76,7 @@ export function MergeTool({ onBack }: Props) {
   return (
     <div className="flex flex-col gap-0">
       {/* Toolbar */}
-      <div className="sticky top-0 z-20 glass border-b border-white/8 px-4 py-3">
+      <div className="sticky top-11 z-20 glass border-b border-white/8 px-4 py-3">
         <div className="max-w-4xl mx-auto flex items-center justify-between gap-3 flex-wrap">
           <p className="text-sm font-bold text-quantum shrink-0">
             {pdfFiles.length} PDF{pdfFiles.length !== 1 ? "s" : ""} — drag to reorder

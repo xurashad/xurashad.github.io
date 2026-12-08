@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useRef, useCallback, useEffect } from "react";
-import Link from "next/link";
 import "./imgen.css";
 
 const API_BASE = "https://image.pollinations.ai/prompt";
@@ -489,16 +488,7 @@ export default function ImgenApp() {
 
   return (
     <div className="af-root min-h-screen celestial-bg">
-      <div className="section-container pt-8 pb-32">
-        {/* Back Link */}
-        <Link
-          href="/apps"
-          className="inline-flex items-center gap-1.5 text-xs font-mono text-quantum/70 hover:text-quantum mb-4 transition-colors group"
-        >
-          <span className="transition-transform group-hover:-translate-x-1">←</span>
-          <span>Back to Apps</span>
-        </Link>
-
+      <div className="section-container pt-6 pb-20">
         {/* Header */}
         <header className="mb-6 sm:mb-8 flex flex-col sm:flex-row items-start justify-between gap-4">
           <div>
