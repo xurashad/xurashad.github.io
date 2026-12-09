@@ -1,27 +1,14 @@
 import type { Metadata } from "next";
 import { ChessGame } from "./ChessGame";
+import { AppJsonLd } from "@/components/seo/AppJsonLd";
+import { buildAppMetadata } from "@/lib/appSeo";
 
-export const metadata: Metadata = {
-  title: "Celestial Chess",
-  description:
-    "A luxury celestial-themed 3D and 2D chess game with sculpted Staunton pieces, four artisanal themes, tactical hints, move replay, chess clocks, PGN export, and Web Audio soundscape.",
-  keywords: [
-    "chess",
-    "celestial chess",
-    "3D chess",
-    "online chess",
-    "chess game",
-    "browser chess",
-    "en passant",
-    "castling",
-    "pawn promotion",
-    "chess AI",
-  ],
-};
+export const metadata: Metadata = buildAppMetadata("chess");
 
 export default function ChessPage() {
   return (
     <div className="min-h-screen celestial-bg">
+      <AppJsonLd slug="chess" />
       <div className="section-container pt-6 sm:pt-8 pb-16">
         {/* Header */}
         <div className="mb-6 flex flex-col md:flex-row md:items-end justify-between gap-3 border-b border-quantum/15 pb-4">

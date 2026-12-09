@@ -1,29 +1,15 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { SequencesStudio } from "./SequencesStudio";
+import { AppJsonLd } from "@/components/seo/AppJsonLd";
+import { buildAppMetadata } from "@/lib/appSeo";
 
-export const metadata: Metadata = {
-  title: "Sequences & Constants Studio",
-  description:
-    "Compute 19 famous mathematical sequences (Fibonacci, Lucas, Segmented-Sieve Primes, Mersenne, Catalan, Partitions, Recamán) and 15 arbitrary-precision irrational constants (π, τ, e, φ, √2, ln 2, ζ(3), G, γ) locally via Web Worker BigInt algorithms.",
-  keywords: [
-    "Fibonacci",
-    "Prime numbers",
-    "Segmented Sieve",
-    "Pi generator",
-    "Golden ratio",
-    "Euler number",
-    "Irrational constants",
-    "OEIS sequences",
-    "Ulam spiral",
-    "Continued fractions",
-    "Number theory",
-  ],
-};
+export const metadata: Metadata = buildAppMetadata("sequences");
 
 export default function SequencesPage() {
   return (
     <div className="min-h-screen celestial-bg">
+      <AppJsonLd slug="sequences" />
       <div className="section-container py-8 sm:py-10 pb-20">
         {/* Header */}
         <div className="mb-10">

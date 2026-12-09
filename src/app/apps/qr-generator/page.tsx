@@ -1,19 +1,14 @@
 import type { Metadata } from "next";
 import { QRGeneratorApp } from "./QRGeneratorApp";
+import { AppJsonLd } from "@/components/seo/AppJsonLd";
+import { buildAppMetadata } from "@/lib/appSeo";
 
-export const metadata: Metadata = {
-  title: "OmniQR – QR Code Generator",
-  description:
-    "Generate beautiful, fully customisable QR codes for URLs, plain text, WiFi, email, and contacts. Choose pixel styles, gradient colours, eye shapes, logo overlays, and frame styles. Export as SVG, PNG, or JPEG — all locally in your browser.",
-  keywords: [
-    "QR code generator", "custom QR code", "WiFi QR code",
-    "vCard QR", "logo QR code", "SVG QR code", "OmniQR",
-  ],
-};
+export const metadata: Metadata = buildAppMetadata("qr-generator");
 
 export default function QRGeneratorPage() {
   return (
     <div className="min-h-screen celestial-bg">
+      <AppJsonLd slug="qr-generator" />
       <div className="section-container py-8 sm:py-10 pb-20">
         <div className="mb-12">
           <div className="text-xs font-mono text-quantum/55 tracking-widest uppercase mb-3">{"// Utilities"}</div>

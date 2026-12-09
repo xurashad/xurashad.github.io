@@ -2,20 +2,10 @@ import type { Metadata } from "next";
 import Script from "next/script";
 import { PlagiarismApp } from "./PlagiarismApp";
 import { Search, Globe, BookOpen, ShieldCheck, Zap } from "lucide-react";
+import { AppJsonLd } from "@/components/seo/AppJsonLd";
+import { buildAppMetadata } from "@/lib/appSeo";
 
-export const metadata: Metadata = {
-  title: "Plagiarism Checker",
-  description:
-    "Multi-engine plagiarism checker that queries Wikipedia, OpenAlex academic journals, and the global web via SearXNG. All processing happens locally in your browser — no text is uploaded.",
-  keywords: [
-    "plagiarism checker",
-    "plagiarism detector",
-    "academic integrity",
-    "text similarity",
-    "Wikipedia search",
-    "OpenAlex",
-  ],
-};
+export const metadata: Metadata = buildAppMetadata("plagiarism");
 
 const FEATURES = [
   {
@@ -43,6 +33,7 @@ const FEATURES = [
 export default function PlagiarismPage() {
   return (
     <>
+      <AppJsonLd slug="plagiarism" />
       {/* Load PDF.js and Mammoth asynchronously after page becomes interactive */}
       <Script
         src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"

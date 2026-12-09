@@ -1,13 +1,10 @@
 import type { Metadata } from "next";
 import { Base64App } from "./Base64App";
 import { Shuffle, Zap, FileSearch, Lock } from "lucide-react";
+import { AppJsonLd } from "@/components/seo/AppJsonLd";
+import { buildAppMetadata } from "@/lib/appSeo";
 
-export const metadata: Metadata = {
-  title: "Multimedia Base64 Converter",
-  description:
-    "Encode files and text to Base64, decode Base64 data URLs back to files. Drag-and-drop interface supporting images, audio, video, and text. All processing happens in the browser.",
-  keywords: ["Base64", "encoder", "decoder", "multimedia", "file converter", "data URL"],
-};
+export const metadata: Metadata = buildAppMetadata("base64");
 
 const FEATURES = [
   {
@@ -35,6 +32,7 @@ const FEATURES = [
 export default function Base64Page() {
   return (
     <div className="min-h-screen celestial-bg">
+      <AppJsonLd slug="base64" />
       <div className="section-container py-8 sm:py-10 pb-20">
 
         {/* ── Header ─────────────────────────────────────────────────────── */}

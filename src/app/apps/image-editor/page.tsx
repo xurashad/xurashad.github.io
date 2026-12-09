@@ -1,25 +1,14 @@
 import type { Metadata } from "next";
 import { ImageEditorApp } from "./ImageEditorApp";
+import { AppJsonLd } from "@/components/seo/AppJsonLd";
+import { buildAppMetadata } from "@/lib/appSeo";
 
-export const metadata: Metadata = {
-  title: "Image Editor — Professional Browser-Based Editing",
-  description:
-    "A powerful, fully client-side image editor with crop, resize, rotate, flip, 12 professional filters, 10 adjustment sliders, drawing tools, text overlays, and multi-format export. All processing happens locally in your browser.",
-  keywords: [
-    "image editor",
-    "photo editor",
-    "crop image",
-    "resize image",
-    "photo filters",
-    "image adjustments",
-    "browser image editor",
-    "online photo editor",
-  ],
-};
+export const metadata: Metadata = buildAppMetadata("image-editor");
 
 export default function ImageEditorPage() {
   return (
     <div className="min-h-screen celestial-bg">
+      <AppJsonLd slug="image-editor" />
       <div className="section-container py-4 sm:py-8 pb-10 sm:pb-16">
         <div className="mb-3 sm:mb-6">
           <div className="text-[10px] sm:text-xs font-mono text-quantum/60 tracking-widest uppercase mb-1 sm:mb-2">

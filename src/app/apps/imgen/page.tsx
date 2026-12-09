@@ -1,22 +1,15 @@
 import type { Metadata } from "next";
 import ImgenClient from "./ImgenClient";
+import { AppJsonLd } from "@/components/seo/AppJsonLd";
+import { buildAppMetadata } from "@/lib/appSeo";
 
-export const metadata: Metadata = {
-  title: "ArtForge AI — Image Generator | Rashad Hamidi",
-  description:
-    "Generate stunning AI images with advanced controls. Anime, realistic, fantasy and more styles powered by cutting-edge AI models via Pollinations.ai — 100% free, no sign-up.",
-  keywords: [
-    "AI",
-    "image generator",
-    "art",
-    "anime",
-    "Pollinations",
-    "Flux",
-    "text to image",
-    "free",
-  ],
-};
+export const metadata: Metadata = buildAppMetadata("imgen");
 
 export default function ImgenPage() {
-  return <ImgenClient />;
+  return (
+    <>
+      <AppJsonLd slug="imgen" />
+      <ImgenClient />
+    </>
+  );
 }

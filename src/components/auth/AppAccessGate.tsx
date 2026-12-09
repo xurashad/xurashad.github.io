@@ -34,6 +34,12 @@ export function AppAccessGate({ children }: { children: ReactNode }) {
     return <>{children}</>;
   }
 
+  // Render free, public apps immediately during SSR/static export;
+  // live Supabase overrides still take effect once entitlements load on the client.
+  if (requiredPlan === "free" && !requiresAccount) {
+    return <>{children}</>;
+  }
+
   if (isConfigured && !entitlementsLoaded) {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center px-4 text-center">
@@ -43,11 +49,6 @@ export function AppAccessGate({ children }: { children: ReactNode }) {
         </p>
       </div>
     );
-  }
-
-  // All free, public apps render immediately once entitlements are resolved
-  if (requiredPlan === "free" && !requiresAccount) {
-    return <>{children}</>;
   }
 
   if (loading) {

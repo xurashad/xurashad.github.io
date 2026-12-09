@@ -1,24 +1,14 @@
 import type { Metadata } from "next";
 import { Game2048Client } from "./Game2048Client";
+import { AppJsonLd } from "@/components/seo/AppJsonLd";
+import { buildAppMetadata } from "@/lib/appSeo";
 
-export const metadata: Metadata = {
-  title: "2048 Studio — Astro-Celestial",
-  description:
-    "An enhanced 2048 puzzle studio featuring 3×3 to 6×6 boards, Classic, Fibonacci, Zen, and Singularity variants, seeded Daily Challenges, Expectimax AI Coach & Auto-Play, Swap & Smash power-ups, 5 artisanal themes, Web Audio harmonics, and persistent achievements.",
-  keywords: [
-    "2048",
-    "2048 game",
-    "fibonacci 2048",
-    "tile puzzle",
-    "expectimax AI",
-    "daily puzzle",
-    "browser game",
-  ],
-};
+export const metadata: Metadata = buildAppMetadata("2048");
 
 export default function Page2048() {
   return (
     <div className="min-h-screen celestial-bg">
+      <AppJsonLd slug="2048" />
       <div className="section-container pt-6 sm:pt-8 pb-20 flex flex-col items-center">
         {/* Editorial Header */}
         <div className="w-full max-w-[920px] mb-6 flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-quantum/15 pb-4">

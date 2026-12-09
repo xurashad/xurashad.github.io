@@ -9,24 +9,10 @@ import {
   HelpCircle,
   History,
 } from "lucide-react";
+import { AppJsonLd } from "@/components/seo/AppJsonLd";
+import { buildAppMetadata } from "@/lib/appSeo";
 
-export const metadata: Metadata = {
-  title: "حساب الجُمَّل — Abjad Calculator & Gematria Analyzer | Rashad Hamidi",
-  description:
-    "حاسبة حساب الجُمَّل للكلمات والجمل العربية وفق الترتيبين المشرقي والمغربي، مع تفصيل الحروف والكلمات، الجُمّل الصغير واللفظي، الجذور الرقمية، ومساعد التأريخ الشعري ودليل شامل لتاريخ الحساب.",
-  keywords: [
-    "حساب الجمل",
-    "Hisab al-Jummal",
-    "Abjad numerals",
-    "Arabic gematria",
-    "أبجد هوز",
-    "التأريخ الشعري",
-    "الجمل الكبير والصغير",
-    "بسط الحروف",
-    "حساب الكلمات العربية",
-    "Rashad Hamidi",
-  ],
-};
+export const metadata: Metadata = buildAppMetadata("hisab-jummal");
 
 const FEATURES = [
   {
@@ -54,6 +40,7 @@ const FEATURES = [
 export default function HisabJummalPage() {
   return (
     <div className="min-h-screen celestial-bg">
+      <AppJsonLd slug="hisab-jummal" />
       <div className="section-container py-8 sm:py-10 pb-20">
         {/* ── Header ──────────────────────────────────────────────────────── */}
         <div className="mb-12">

@@ -7,6 +7,14 @@ import { ArrowLeft, ArrowRight, Calendar, Clock } from "lucide-react";
 import { TagBadge, WaveDivider } from "@/components/ui";
 import { BlogTableViewer } from "@/components/BlogTableViewer";
 import { BlogArticleEnhancements } from "@/components/BlogArticleEnhancements";
+import { JsonLd } from "@/components/seo/JsonLd";
+import {
+  canonicalUrl,
+  DEFAULT_OG_IMAGE,
+  DEFAULT_ROBOTS,
+  getBlogPostJsonLd,
+  SITE_NAME,
+} from "@/lib/seo";
 import katex from "katex";
 import "katex/dist/katex.min.css";
 
@@ -26,20 +34,47 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   if (!post) {
     return {
-      title: "Post Not Found | Rashad Hamidi",
+      title: "Post Not Found",
+      robots: { index: false, follow: false },
     };
   }
 
+  const url = canonicalUrl(`/blog/${post.id}`);
+  const ogTitle = `${post.title} | ${SITE_NAME}`;
+  const ogImage = post.coverImage?.src ?? DEFAULT_OG_IMAGE;
+  const ogImageAlt = post.coverImage?.alt ?? post.title;
+
   return {
-    title: `${post.title} | Rashad Hamidi`,
+    title: post.title,
     description: post.excerpt,
+    keywords: post.tags,
+    authors: [{ name: SITE_NAME, url: canonicalUrl("/") }],
+    robots: DEFAULT_ROBOTS,
+    alternates: {
+      canonical: url,
+    },
     openGraph: {
-      title: post.title,
+      title: ogTitle,
       description: post.excerpt,
+      url,
+      siteName: SITE_NAME,
+      locale: "en_US",
       type: "article",
       publishedTime: post.date,
-      authors: ["Rashad Hamidi"],
+      authors: [SITE_NAME],
       tags: post.tags,
+      images: [
+        {
+          url: ogImage,
+          alt: ogImageAlt,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: ogTitle,
+      description: post.excerpt,
+      images: [ogImage],
     },
   };
 }
@@ -186,6 +221,7 @@ export default async function BlogPostPage({ params }: PageProps) {
 
   return (
     <article className="min-h-screen celestial-bg">
+      <JsonLd data={getBlogPostJsonLd(post)} />
       <div className="section-container py-16 pb-32 max-w-4xl">
         {/* Back navigation */}
         <div className="mb-10">

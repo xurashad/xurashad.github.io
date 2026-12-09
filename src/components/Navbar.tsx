@@ -30,7 +30,7 @@ const CommandPalette = dynamic(
 import { useAuth } from "./auth/AuthProvider";
 import { ACCENT_COLOR_OPTIONS } from "@/lib/appAccess";
 import { toggleKitsuneGlobal, useKitsuneEnabled } from "@/lib/kitsuneState";
-import { isFocusModePath } from "@/lib/focusMode";
+import { isFocusModePath, normalizePathname } from "@/lib/focusMode";
 
 interface NavChild {
   href: string;
@@ -100,11 +100,12 @@ const NAV_LINKS: NavItem[] = [
 ];
 
 function isPathMatching(pathname: string | null, href: string, prefixes?: string[]): boolean {
-  if (!pathname) return false;
-  if (href === "/") return pathname === "/";
-  if (pathname === href) return true;
+  const normalized = normalizePathname(pathname);
+  if (!normalized) return false;
+  if (href === "/") return normalized === "/";
+  if (normalized === href) return true;
   if (!prefixes) return false;
-  return prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  return prefixes.some((p) => normalized === p || normalized.startsWith(`${p}/`));
 }
 
 const menuVariants: Variants = {

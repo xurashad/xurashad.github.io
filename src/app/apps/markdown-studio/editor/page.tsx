@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import { MarkdownClient } from "../MarkdownClient";
+import { AppJsonLd } from "@/components/seo/AppJsonLd";
+import { buildAppMetadata } from "@/lib/appSeo";
 
-export const metadata: Metadata = {
-  title: "Markdown Studio — Focus Editor",
-  description:
-    "Distraction-free cosmic Markdown IDE with live GFM preview, KaTeX math, Mermaid & chart diagrams, slide deck presentation mode, visual wizards, and HTML/PDF/ZIP export.",
-};
+export const metadata: Metadata = buildAppMetadata("markdown-studio/editor");
 
 export default function MarkdownStudioEditorPage() {
-  return <MarkdownClient />;
+  return (
+    <>
+      <AppJsonLd slug="markdown-studio/editor" />
+      <MarkdownClient />
+    </>
+  );
 }

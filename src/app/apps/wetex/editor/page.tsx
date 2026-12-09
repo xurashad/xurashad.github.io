@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import { WeTeXClient } from "../WeTeXClient";
+import { AppJsonLd } from "@/components/seo/AppJsonLd";
+import { buildAppMetadata } from "@/lib/appSeo";
 
-export const metadata: Metadata = {
-  title: "WeTeX Studio — Focus Editor",
-  description:
-    "Distraction-free online LaTeX compiler and multi-file IDE with Real TeX Live 2026 PDF output, instant KaTeX & TikZ preview, BibTeX, SyncTeX navigation, and ZIP/PDF export.",
-};
+export const metadata: Metadata = buildAppMetadata("wetex/editor");
 
 export default function WeTeXEditorPage() {
-  return <WeTeXClient />;
+  return (
+    <>
+      <AppJsonLd slug="wetex/editor" />
+      <WeTeXClient />
+    </>
+  );
 }

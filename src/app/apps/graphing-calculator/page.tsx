@@ -1,19 +1,14 @@
 import type { Metadata } from "next";
 import { GraphingCalculator } from "./GraphingCalculator";
+import { AppJsonLd } from "@/components/seo/AppJsonLd";
+import { buildAppMetadata } from "@/lib/appSeo";
 
-export const metadata: Metadata = {
-  title: "Graphing Calculator · Desmos-Grade Function Plotter",
-  description:
-    "Desmos-grade graphing calculator for plotting explicit functions, implicit curves, inequalities, vertical lines, and points. Features interactive sliders, curve tracing, virtual math keypad, and high-resolution export.",
-  keywords: [
-    "graphing calculator", "desmos alternative", "equation plotter",
-    "implicit equations", "math calculator", "function plotter", "online calculator",
-  ],
-};
+export const metadata: Metadata = buildAppMetadata("graphing-calculator");
 
 export default function GraphingCalculatorPage() {
   return (
     <div className="min-h-screen celestial-bg">
+      <AppJsonLd slug="graphing-calculator" />
       <div className="section-container py-8 sm:py-10 pb-20">
         {/* Header */}
         <div className="mb-6 sm:mb-8">

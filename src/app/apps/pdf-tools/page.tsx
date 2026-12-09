@@ -2,20 +2,10 @@ import type { Metadata } from "next";
 import Script from "next/script";
 import { PdfToolsApp } from "./PdfToolsApp";
 import { FileText, Images, FileDown, Combine, ShieldCheck } from "lucide-react";
+import { AppJsonLd } from "@/components/seo/AppJsonLd";
+import { buildAppMetadata } from "@/lib/appSeo";
 
-export const metadata: Metadata = {
-  title: "PDF & Image Toolkit",
-  description:
-    "All-in-one browser-based PDF toolkit. Extract pages, convert images to PDF, export PDF pages as images, and merge multiple PDFs — all processed locally on your device.",
-  keywords: [
-    "PDF tools",
-    "extract PDF pages",
-    "images to PDF",
-    "PDF to images",
-    "merge PDF",
-    "PDF converter",
-  ],
-};
+export const metadata: Metadata = buildAppMetadata("pdf-tools");
 
 const FEATURES = [
   { icon: FileText,   label: "Extract pages",     desc: "Pull specific pages into a new PDF." },
@@ -28,6 +18,7 @@ const FEATURES = [
 export default function PdfToolsPage() {
   return (
     <>
+      <AppJsonLd slug="pdf-tools" />
       {/* PDF.js loaded after interactive */}
       <Script
         src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"

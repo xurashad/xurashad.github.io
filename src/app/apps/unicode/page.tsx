@@ -1,22 +1,10 @@
 import type { Metadata } from "next";
 import { UnicodeApp } from "./UnicodeApp";
 import { BookOpen, Search, Filter, Copy } from "lucide-react";
+import { AppJsonLd } from "@/components/seo/AppJsonLd";
+import { buildAppMetadata } from "@/lib/appSeo";
 
-export const metadata: Metadata = {
-  title: "Unicode Explorer",
-  description:
-    "Explore the complete Unicode database — over 140,000 characters. Search by name or code point, filter by category and script block, and copy characters instantly.",
-  keywords: [
-    "Unicode",
-    "character database",
-    "code points",
-    "Unicode explorer",
-    "emoji",
-    "symbols",
-    "scripts",
-    "UTF-8",
-  ],
-};
+export const metadata: Metadata = buildAppMetadata("unicode");
 
 const FEATURES = [
   {
@@ -44,6 +32,7 @@ const FEATURES = [
 export default function UnicodePage() {
   return (
     <div className="min-h-screen celestial-bg">
+      <AppJsonLd slug="unicode" />
       <div className="section-container py-8 sm:py-10 pb-20">
 
         {/* ── Header ───────────────────────────────────────────────────── */}

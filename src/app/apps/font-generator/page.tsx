@@ -1,21 +1,10 @@
 import type { Metadata } from "next";
 import { FontGeneratorApp } from "./FontGeneratorApp";
 import { Type, Copy, Globe, Zap } from "lucide-react";
+import { AppJsonLd } from "@/components/seo/AppJsonLd";
+import { buildAppMetadata } from "@/lib/appSeo";
 
-export const metadata: Metadata = {
-  title: "Unicode Font Generator",
-  description:
-    "Transform your text into 17+ Unicode font styles — bold, italic, script, fraktur, monospace, double-struck, circled, and more. Works everywhere: Twitter, Instagram, Discord, WhatsApp, and any Unicode-capable app.",
-  keywords: [
-    "Unicode font generator",
-    "fancy text generator",
-    "bold text generator",
-    "cursive text",
-    "fraktur text",
-    "Unicode fonts",
-    "stylish text",
-  ],
-};
+export const metadata: Metadata = buildAppMetadata("font-generator");
 
 const FEATURES = [
   {
@@ -43,6 +32,7 @@ const FEATURES = [
 export default function FontGeneratorPage() {
   return (
     <div className="min-h-screen celestial-bg">
+      <AppJsonLd slug="font-generator" />
       <div className="section-container py-8 sm:py-10 pb-20">
 
         {/* ── Header ── */}

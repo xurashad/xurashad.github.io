@@ -1,67 +1,67 @@
 import type { MetadataRoute } from "next";
 import { POSTS } from "@/lib/blogData";
+import { APP_SEO_CATALOG } from "@/lib/appSeo";
+import { absoluteUrl, canonicalUrl, SITE_LAST_UPDATED } from "@/lib/seo";
 
 export const dynamic = "force-static";
 
-const BASE_URL = "https://xurashad.github.io";
-
-const STATIC_ROUTES = [
-  "",
-  "/apps",
-  "/resources",
-  "/datasets",
-  "/documents",
-  "/personal",
-  "/blog",
-  "/art",
-  "/art/ai-images",
-  "/art/ai-music",
-  "/cv",
-  "/pricing",
-  "/contact",
-  "/palestine",
-];
-
-const APP_ROUTES = [
-  "/apps/2048",
-  "/apps/ai-chatbot",
-  "/apps/base64",
-  "/apps/celestia",
-  "/apps/chess",
-  "/apps/earth-explorer",
-  "/apps/feynman-diagram",
-  "/apps/font-generator",
-  "/apps/fractal-explorer",
-  "/apps/graphing-calculator",
-  "/apps/hisab-jummal",
-  "/apps/image-editor",
-  "/apps/imgen",
-  "/apps/markdown-studio",
-  "/apps/markdown-studio/editor",
-  "/apps/particle-physics",
-  "/apps/pdf-tools",
-  "/apps/periodic-table",
-  "/apps/plagiarism",
-  "/apps/qr-generator",
-  "/apps/sequences",
-  "/apps/stellarium",
-  "/apps/unicode",
-  "/apps/website-builder",
-  "/apps/website-builder/editor",
-  "/apps/wetex",
-  "/apps/wetex/editor",
+const STATIC_ROUTES: Array<{
+  path: string;
+  changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"];
+  priority: number;
+  images?: string[];
+}> = [
+  {
+    path: "",
+    changeFrequency: "weekly",
+    priority: 1.0,
+    images: [absoluteUrl("/images/logo.png")],
+  },
+  { path: "/apps", changeFrequency: "weekly", priority: 0.9 },
+  { path: "/blog", changeFrequency: "weekly", priority: 0.9 },
+  { path: "/cv", changeFrequency: "monthly", priority: 0.9 },
+  { path: "/resources", changeFrequency: "monthly", priority: 0.8 },
+  { path: "/datasets", changeFrequency: "monthly", priority: 0.8 },
+  { path: "/documents", changeFrequency: "monthly", priority: 0.8 },
+  { path: "/personal", changeFrequency: "monthly", priority: 0.8 },
+  { path: "/art", changeFrequency: "monthly", priority: 0.8 },
+  { path: "/pricing", changeFrequency: "monthly", priority: 0.8 },
+  { path: "/contact", changeFrequency: "monthly", priority: 0.8 },
+  { path: "/palestine", changeFrequency: "monthly", priority: 0.8 },
+  { path: "/art/ai-images", changeFrequency: "monthly", priority: 0.7 },
+  { path: "/art/ai-music", changeFrequency: "monthly", priority: 0.7 },
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const now = new Date();
-  const blogRoutes = POSTS.map((post) => `/blog/${post.id}`);
+  const staticLastModified = new Date(SITE_LAST_UPDATED);
 
-  const allRoutes = [...STATIC_ROUTES, ...APP_ROUTES, ...blogRoutes];
-
-  return allRoutes.map((route) => ({
-    url: `${BASE_URL}${route || "/"}`,
-    lastModified: now,
-    changeFrequency: route === "" ? "weekly" : "monthly",
-    priority: route === "" ? 1.0 : route.startsWith("/apps/") || route.startsWith("/blog/") ? 0.7 : 0.8,
+  const staticEntries: MetadataRoute.Sitemap = STATIC_ROUTES.map((route) => ({
+    url: canonicalUrl(route.path),
+    lastModified: staticLastModified,
+    changeFrequency: route.changeFrequency,
+    priority: route.priority,
+    ...(route.images ? { images: route.images } : {}),
   }));
+
+  const appEntries: MetadataRoute.Sitemap = Object.values(APP_SEO_CATALOG).map(
+    (app) => ({
+      url: canonicalUrl(app.path),
+      lastModified: staticLastModified,
+      changeFrequency: "monthly",
+      priority: app.isEditorSubroute ? 0.7 : 0.8,
+      images: [absoluteUrl(app.image)],
+    }),
+  );
+
+  const blogEntries: MetadataRoute.Sitemap = POSTS.map((post) => ({
+    url: canonicalUrl(`/blog/${post.id}`),
+    lastModified: new Date(post.date),
+    changeFrequency: "monthly",
+    priority: 0.7,
+    ...(post.coverImage
+      ? { images: [absoluteUrl(post.coverImage.src)] }
+      : {}),
+  }));
+
+  return [...staticEntries, ...appEntries, ...blogEntries];
 }

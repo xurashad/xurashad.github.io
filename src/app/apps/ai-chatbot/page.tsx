@@ -1,25 +1,15 @@
 import type { Metadata } from "next";
 import ChatbotClient from "./ChatbotClient";
+import { AppJsonLd } from "@/components/seo/AppJsonLd";
+import { buildAppMetadata } from "@/lib/appSeo";
 
-export const metadata: Metadata = {
-  title: "AI Chatbot | Rashad Hamidi",
-  description:
-    "Multi-model AI chatbot supporting 20+ LLMs for reasoning, coding, and writing, plus vision models for image understanding and Pixazo AI for image generation. Free and open-source.",
-  keywords: [
-    "AI",
-    "chatbot",
-    "LLM",
-    "multi-model",
-    "OpenRouter",
-    "Pixazo",
-    "image generation",
-    "GPT",
-    "Llama",
-    "Gemma",
-    "vision",
-  ],
-};
+export const metadata: Metadata = buildAppMetadata("ai-chatbot");
 
 export default function ChatbotPage() {
-  return <ChatbotClient />;
+  return (
+    <>
+      <AppJsonLd slug="ai-chatbot" />
+      <ChatbotClient />
+    </>
+  );
 }

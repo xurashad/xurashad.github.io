@@ -1,19 +1,14 @@
 import type { Metadata } from "next";
 import { ParticleVisualizer } from "./ParticleVisualizer";
+import { AppJsonLd } from "@/components/seo/AppJsonLd";
+import { buildAppMetadata } from "@/lib/appSeo";
 
-export const metadata: Metadata = {
-  title: "Particle Physics Visualizer",
-  description:
-    "Explore the fundamental and composite building blocks of the universe in an interactive 3D Quantum Chamber, force-coupling Standard Model matrix, QCD hadron confinement visualizer, and logarithmic mass spectrum.",
-  keywords: [
-    "particle physics", "standard model", "supersymmetry", "hadrons",
-    "quarks", "leptons", "bosons", "fermions", "3D physics visualizer", "QCD confinement",
-  ],
-};
+export const metadata: Metadata = buildAppMetadata("particle-physics");
 
 export default function ParticlePhysicsPage() {
   return (
     <div className="min-h-screen celestial-bg">
+      <AppJsonLd slug="particle-physics" />
       <div className="section-container py-8 sm:py-10 pb-20">
         {/* Header */}
         <div className="mb-10">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
@@ -38,11 +38,39 @@ import {
   type BillingInterval,
 } from "@/lib/stripePlans";
 
-export function PricingClient() {
+interface PricingQueryParams {
+  codeParam: string | null;
+  checkoutParam: string | null;
+  sessionIdParam: string | null;
+}
+
+function PricingSearchParamsSync({
+  onChange,
+}: {
+  onChange: (params: PricingQueryParams) => void;
+}) {
   const searchParams = useSearchParams();
   const codeParam = searchParams.get("code");
   const checkoutParam = searchParams.get("checkout");
   const sessionIdParam = searchParams.get("session_id");
+
+  useEffect(() => {
+    onChange({ codeParam, checkoutParam, sessionIdParam });
+  }, [codeParam, checkoutParam, sessionIdParam, onChange]);
+
+  return null;
+}
+
+export function PricingClient() {
+  const [{ codeParam, checkoutParam, sessionIdParam }, setQueryParams] =
+    useState<PricingQueryParams>({
+      codeParam: null,
+      checkoutParam: null,
+      sessionIdParam: null,
+    });
+  const handleQueryParamsChange = useCallback((next: PricingQueryParams) => {
+    setQueryParams(next);
+  }, []);
 
   const {
     user,
@@ -117,6 +145,9 @@ export function PricingClient() {
 
   return (
     <div className="min-h-screen celestial-bg">
+      <Suspense fallback={null}>
+        <PricingSearchParamsSync onChange={handleQueryParamsChange} />
+      </Suspense>
       <div className="section-container py-10 sm:py-16 pb-24 max-w-6xl">
         {/* Header */}
         <motion.div

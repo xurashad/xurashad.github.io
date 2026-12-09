@@ -17,6 +17,8 @@ import { CelestialRelic3D } from "@/components/celestial/CelestialRelic3D";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { TierBadge } from "@/components/auth/TierBadge";
 import { getAppSlugFromPathname, hasTierAccess, type AccountTier } from "@/lib/appAccess";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { getAppsCollectionJsonLd } from "@/lib/appSeo";
 
 /* ─── Types ───────────────────────────────────────────────────────────────── */
 type Category =
@@ -701,6 +703,7 @@ export default function AppsPage() {
 
   return (
     <div className="min-h-screen celestial-bg">
+      <JsonLd data={getAppsCollectionJsonLd()} />
       <div className="section-container py-10 sm:py-16 pb-24">
 
         {/* ── Header ───────────────────────────────────────────────────── */}

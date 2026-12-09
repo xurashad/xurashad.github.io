@@ -1,28 +1,14 @@
 import type { Metadata } from "next";
 import { PeriodicTableApp } from "./PeriodicTableApp";
+import { AppJsonLd } from "@/components/seo/AppJsonLd";
+import { buildAppMetadata } from "@/lib/appSeo";
 
-export const metadata: Metadata = {
-  title: "Interactive Periodic Table with 3D Atom & Orbital Models | Rashad Hamidi",
-  description:
-    "Explore all 118 elements with packed 3D Bohr nuclei, 3D quantum orbital clouds, live temperature state simulation, optical emission spectra, cosmic origins, discovery timeline, periodic trends, and side-by-side comparison.",
-  keywords: [
-    "periodic table",
-    "chemistry",
-    "elements",
-    "3D atom model",
-    "quantum orbitals",
-    "electron configuration",
-    "emission spectrum",
-    "temperature simulator",
-    "periodic trends",
-    "element comparison",
-    "heatmap",
-  ],
-};
+export const metadata: Metadata = buildAppMetadata("periodic-table");
 
 export default function PeriodicTablePage() {
   return (
     <div className="min-h-screen celestial-bg">
+      <AppJsonLd slug="periodic-table" />
       <div className="section-container py-8 sm:py-10 pb-20">
         {/* Header */}
         <div className="mb-8">

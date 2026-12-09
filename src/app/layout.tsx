@@ -10,6 +10,15 @@ import { KitsuneLoader } from "@/components/KitsuneLoader";
 import { CustomCursor } from "@/components/CustomCursor";
 import { CosmicBackdrop } from "@/components/CosmicBackdrop";
 import { MainShell } from "@/components/MainShell";
+import { JsonLd } from "@/components/seo/JsonLd";
+import {
+  canonicalUrl,
+  DEFAULT_OG_IMAGE,
+  DEFAULT_ROBOTS,
+  getSiteGraphJsonLd,
+  SITE_NAME,
+  SITE_URL,
+} from "@/lib/seo";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -34,14 +43,17 @@ export const viewport: Viewport = {
   themeColor: "#020309",
 };
 
+const googleVerification = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
+const bingVerification = process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION;
+
 export const metadata: Metadata = {
-  metadataBase: new URL("https://xurashad.github.io"),
+  metadataBase: new URL(SITE_URL),
   alternates: {
-    canonical: "./",
+    canonical: canonicalUrl("/"),
   },
   title: {
-    default: "Rashad Hamidi",
-    template: "%s | Rashad Hamidi",
+    default: SITE_NAME,
+    template: `%s | ${SITE_NAME}`,
   },
   description:
     "Personal website and research portfolio of Rashad Hamidi — PhD researcher in Mathematical and Theoretical Physics at Durham University, specialising in integrable sigma models, string theory, and quantum field theories.",
@@ -56,19 +68,32 @@ export const metadata: Metadata = {
     "Yang-Baxter",
     "sigma models",
   ],
-  authors: [{ name: "Rashad Hamidi", url: "https://xurashad.github.io/" }],
+  authors: [{ name: SITE_NAME, url: canonicalUrl("/") }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
   referrer: "strict-origin-when-cross-origin",
+  robots: DEFAULT_ROBOTS,
+  ...(googleVerification || bingVerification
+    ? {
+        verification: {
+          ...(googleVerification ? { google: googleVerification } : {}),
+          ...(bingVerification
+            ? { other: { "msvalidate.01": bingVerification } }
+            : {}),
+        },
+      }
+    : {}),
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: "https://xurashad.github.io/",
-    title: "Rashad Hamidi",
+    url: canonicalUrl("/"),
+    title: SITE_NAME,
     description:
       "PhD researcher at Durham University specialising in integrable sigma models, string theory, and quantum field theories.",
-    siteName: "Rashad Hamidi",
+    siteName: SITE_NAME,
     images: [
       {
-        url: "/images/logo.png",
+        url: DEFAULT_OG_IMAGE,
         width: 512,
         height: 512,
         alt: "Rashad Hamidi — Theoretical Physics Portfolio",
@@ -77,9 +102,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Rashad Hamidi",
+    title: SITE_NAME,
     description: "Integrable models, string theory, quantum field theories.",
-    images: ["/images/logo.png"],
+    images: [DEFAULT_OG_IMAGE],
   },
 };
 
@@ -116,6 +141,7 @@ export default function RootLayout({
             gtag('config', 'G-NYNSX08KYK');
           `}
         </Script>
+        <JsonLd data={getSiteGraphJsonLd()} />
         <ThemeProvider>
           <AuthProvider>
             <CosmicBackdrop />
