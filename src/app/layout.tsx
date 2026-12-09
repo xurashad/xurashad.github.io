@@ -43,7 +43,9 @@ export const viewport: Viewport = {
   themeColor: "#020309",
 };
 
-const googleVerification = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
+const googleVerification =
+  process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ||
+  "ptTVJ27tZjtmTu0BQVY9oqHngSk_ExU91O3VQl0wabU";
 const bingVerification = process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION;
 
 export const metadata: Metadata = {
