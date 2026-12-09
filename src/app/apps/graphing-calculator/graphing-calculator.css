@@ -10,10 +10,12 @@
   height: 100dvh;
   min-height: 0;
   overflow: hidden;
+  overscroll-behavior: none;
   background: var(--gc-bg);
   color: var(--gc-text);
   user-select: none;
   -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .gc-root[data-canvas-theme="dark"] {
@@ -21,14 +23,21 @@
   --gc-bg: #050510;
   --gc-toolbar-bg: rgba(8, 9, 22, 0.92);
   --gc-sidebar-bg: rgba(9, 10, 24, 0.96);
-  --gc-panel-bg: rgba(10, 12, 28, 0.88);
+  --gc-panel-bg: rgba(10, 12, 28, 0.9);
   --gc-card-bg: rgba(255, 255, 255, 0.035);
   --gc-card-active: rgba(0, 195, 245, 0.11);
   --gc-border: rgba(148, 163, 184, 0.16);
   --gc-border-strong: rgba(148, 163, 184, 0.28);
   --gc-text: #f1f5f9;
   --gc-text-muted: rgba(226, 232, 240, 0.58);
-  --gc-accent: #00c3f5;
+  --gc-accent: #22d3ee;
+  --gc-accent-bg: rgba(6, 182, 212, 0.16);
+  --gc-accent-border: rgba(34, 211, 238, 0.38);
+  --gc-var-text: #38bdf8;
+  --gc-fn-text: #d8b4fe;
+  --gc-op-text: #fcd34d;
+  --gc-const-text: #6ee7b7;
+  --gc-danger-text: #fda4af;
   --gc-input-bg: rgba(255, 255, 255, 0.05);
   --gc-hover: rgba(255, 255, 255, 0.09);
   --gc-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
@@ -37,17 +46,24 @@
 .gc-root[data-canvas-theme="light"] {
   color-scheme: light;
   --gc-bg: #fafcff;
-  --gc-toolbar-bg: rgba(255, 255, 255, 0.94);
+  --gc-toolbar-bg: rgba(255, 255, 255, 0.95);
   --gc-sidebar-bg: rgba(248, 250, 254, 0.98);
-  --gc-panel-bg: rgba(255, 255, 255, 0.92);
-  --gc-card-bg: rgba(15, 23, 42, 0.03);
-  --gc-card-active: rgba(2, 132, 199, 0.09);
-  --gc-border: rgba(15, 23, 42, 0.12);
-  --gc-border-strong: rgba(15, 23, 42, 0.22);
+  --gc-panel-bg: rgba(255, 255, 255, 0.94);
+  --gc-card-bg: rgba(15, 23, 42, 0.035);
+  --gc-card-active: rgba(2, 132, 199, 0.1);
+  --gc-border: rgba(15, 23, 42, 0.13);
+  --gc-border-strong: rgba(15, 23, 42, 0.24);
   --gc-text: #0f172a;
-  --gc-text-muted: rgba(15, 23, 42, 0.58);
-  --gc-accent: #0284c7;
-  --gc-input-bg: rgba(15, 23, 42, 0.04);
+  --gc-text-muted: rgba(15, 23, 42, 0.62);
+  --gc-accent: #0369a1;
+  --gc-accent-bg: rgba(2, 132, 199, 0.12);
+  --gc-accent-border: rgba(2, 132, 199, 0.38);
+  --gc-var-text: #0369a1;
+  --gc-fn-text: #6d28d9;
+  --gc-op-text: #b45309;
+  --gc-const-text: #047857;
+  --gc-danger-text: #be123c;
+  --gc-input-bg: rgba(15, 23, 42, 0.045);
   --gc-hover: rgba(15, 23, 42, 0.07);
   --gc-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
 }
@@ -58,13 +74,20 @@
   --gc-toolbar-bg: #050505;
   --gc-sidebar-bg: #050505;
   --gc-panel-bg: rgba(5, 5, 5, 0.96);
-  --gc-card-bg: rgba(255, 255, 255, 0.05);
-  --gc-card-active: rgba(56, 189, 248, 0.18);
+  --gc-card-bg: rgba(255, 255, 255, 0.06);
+  --gc-card-active: rgba(56, 189, 248, 0.22);
   --gc-border: rgba(255, 255, 255, 0.28);
-  --gc-border-strong: rgba(255, 255, 255, 0.45);
+  --gc-border-strong: rgba(255, 255, 255, 0.48);
   --gc-text: #ffffff;
-  --gc-text-muted: rgba(255, 255, 255, 0.72);
+  --gc-text-muted: rgba(255, 255, 255, 0.78);
   --gc-accent: #38bdf8;
+  --gc-accent-bg: rgba(56, 189, 248, 0.22);
+  --gc-accent-border: rgba(56, 189, 248, 0.55);
+  --gc-var-text: #7dd3fc;
+  --gc-fn-text: #e9d5ff;
+  --gc-op-text: #fde68a;
+  --gc-const-text: #6ee7b7;
+  --gc-danger-text: #fecdd3;
   --gc-input-bg: rgba(255, 255, 255, 0.08);
   --gc-hover: rgba(255, 255, 255, 0.14);
   --gc-shadow: 0 14px 40px rgba(0, 0, 0, 0.85);
@@ -82,6 +105,14 @@
   z-index: 9000 !important;
   margin: 0 !important;
   padding: 0 !important;
+}
+
+.gc-safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.gc-safe-bottom {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
 }
 
 .gc-toolbar {
@@ -117,6 +148,13 @@
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   padding: 1rem;
+}
+
+.gc-sheet-handle {
+  width: 38px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--gc-border-strong);
 }
 
 .gc-scroll {
@@ -172,6 +210,29 @@
   background: var(--gc-accent);
   border: 2px solid var(--gc-bg);
   cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .gc-range {
+    height: 6px;
+  }
+
+  .gc-range::-webkit-slider-thumb {
+    width: 22px;
+    height: 22px;
+  }
+
+  .gc-range::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+@media (max-width: 767px) {
+  .gc-mobile-input {
+    font-size: 16px !important;
+    line-height: 1.35;
+  }
 }
 
 .gc-katex {

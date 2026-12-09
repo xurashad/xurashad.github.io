@@ -20,11 +20,14 @@ import {
   HelpCircle,
   Home,
   Keyboard,
+  Layers,
   Maximize2,
   Minimize2,
   Moon,
+  MoreVertical,
   PanelLeftClose,
   PanelLeftOpen,
+  Plus,
   Redo2,
   ScanSearch,
   Share2,
@@ -36,7 +39,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
-import { EquationSidebar } from "./EquationSidebar";
+import { EquationSidebar, type MobileSheetMode } from "./EquationSidebar";
 import { GraphCanvas } from "./GraphCanvas";
 import { GraphSettingsPopover } from "./GraphSettingsPopover";
 import { MathKeypad } from "./MathKeypad";
@@ -89,6 +92,17 @@ const getMountedSnapshot = () => true;
 const getServerFalse = () => false;
 const getCanFullscreenSnapshot = () =>
   typeof document !== "undefined" && Boolean(document.fullscreenEnabled);
+
+const subscribeMobile = (cb: () => void) => {
+  if (typeof window === "undefined") return () => {};
+  const mq = window.matchMedia("(max-width: 767px)");
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+};
+const getMobileSnapshot = () =>
+  typeof window !== "undefined"
+    ? window.matchMedia("(max-width: 767px)").matches
+    : false;
 
 function ToolbarBtn({
   onClick,
@@ -151,6 +165,11 @@ export function GraphingCalculator() {
     getCanFullscreenSnapshot,
     getServerFalse,
   );
+  const isMobile = useSyncExternalStore(
+    subscribeMobile,
+    getMobileSnapshot,
+    getServerFalse,
+  );
 
   const [history, setHistory] = useState<HistoryState>(() => ({
     past: [],
@@ -164,9 +183,10 @@ export function GraphingCalculator() {
   const [activeEqId, setActiveEqId] = useState<number | null>(
     () => equations[0]?.id ?? null,
   );
-  const [sidebarOpen, setSidebarOpen] = useState(() =>
-    typeof window !== "undefined" ? window.innerWidth >= 768 : true,
-  );
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [mobileSheetMode, setMobileSheetMode] = useState<MobileSheetMode>("collapsed");
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
+  const [useSystemKeyboard, setUseSystemKeyboard] = useState(false);
   const [stageDims, setStageDims] = useState({ width: 0, height: 0 });
   const [tool, setTool] = useState<ToolMode>("pan");
   const [keypadOpen, setKeypadOpen] = useState(false);
@@ -183,11 +203,6 @@ export function GraphingCalculator() {
   const stageRef = useRef<HTMLDivElement>(null);
   const activeInputRef = useRef<HTMLInputElement | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const isMobile =
-    typeof window !== "undefined" && stageDims.width > 0
-      ? window.innerWidth < 768
-      : false;
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -287,7 +302,7 @@ export function GraphingCalculator() {
       for (const entry of entries) {
         const w = Math.round(entry.contentRect.width);
         const h = Math.round(entry.contentRect.height);
-        if (w > 0 && h > 0) {
+        if (w > 10 && h > 10) {
           setStageDims((prev) =>
             prev.width === w && prev.height === h ? prev : { width: w, height: h },
           );
@@ -995,6 +1010,7 @@ export function GraphingCalculator() {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setSettingsOpen(false);
+        setMobileMoreOpen(false);
         setExportOpen(false);
         setScenesOpen(false);
         setHelpOpen(false);
@@ -1078,6 +1094,10 @@ export function GraphingCalculator() {
   }, [viewBox]);
 
   const isDarkGlobal = mounted ? appTheme !== "light" : true;
+  const activeEquation =
+    equations.find((e) => e.id === activeEqId && e.itemKind === "expression") ??
+    equations.find((e) => e.itemKind === "expression") ??
+    null;
 
   return (
     <div
@@ -1086,148 +1106,417 @@ export function GraphingCalculator() {
       className={`gc-root ${isFullscreen ? "gc-fullscreen-active" : ""}`}
       onClick={() => {
         if (settingsOpen) setSettingsOpen(false);
+        if (mobileMoreOpen) setMobileMoreOpen(false);
       }}
     >
-      {/* Integrated Slim Full-Viewport Studio Header */}
-      <header className="gc-toolbar h-11 shrink-0 px-2.5 sm:px-3 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar z-30">
-        <div className="flex items-center gap-1.5 shrink-0">
-          <Link
-            href="/apps"
-            title="Back to Apps"
-            aria-label="Back to Apps"
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-mono border hover:border-cyan-400/50 transition-colors"
-            style={{
-              borderColor: "var(--gc-border)",
-              background: "var(--gc-card-bg)",
-            }}
-          >
-            <ArrowLeft size={13} />
-            <span className="hidden sm:inline">Apps</span>
-          </Link>
+      {/* Top Studio Header (Dedicated Mobile vs Desktop) */}
+      {isMobile ? (
+        <header className="gc-toolbar min-h-12 gc-safe-top shrink-0 px-2.5 py-1 flex items-center justify-between gap-2 z-30">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <Link
+              href="/apps"
+              title="Back to Apps"
+              aria-label="Back to Apps"
+              className="w-9 h-9 rounded-xl border flex items-center justify-center shrink-0"
+              style={{
+                borderColor: "var(--gc-border)",
+                background: "var(--gc-card-bg)",
+              }}
+            >
+              <ArrowLeft size={15} />
+            </Link>
 
-          <ToolbarBtn
-            onClick={() => setSidebarOpen((o) => !o)}
-            active={sidebarOpen}
-            title={sidebarOpen ? "Hide expressions panel" : "Show expressions panel"}
-          >
-            {sidebarOpen ? <PanelLeftClose size={14} /> : <PanelLeftOpen size={14} />}
-          </ToolbarBtn>
+            <button
+              type="button"
+              onClick={() =>
+                setMobileSheetMode((m) => (m === "collapsed" ? "half" : "collapsed"))
+              }
+              className="h-9 px-2.5 rounded-xl border inline-flex items-center gap-1.5 text-xs font-medium cursor-pointer touch-manipulation"
+              style={{
+                borderColor:
+                  mobileSheetMode !== "collapsed"
+                    ? "var(--gc-accent-border)"
+                    : "var(--gc-border)",
+                background:
+                  mobileSheetMode !== "collapsed"
+                    ? "var(--gc-accent-bg)"
+                    : "var(--gc-card-bg)",
+                color:
+                  mobileSheetMode !== "collapsed" ? "var(--gc-accent)" : undefined,
+              }}
+            >
+              <Layers size={14} />
+              <span>Expr</span>
+              <span
+                className="text-[10px] font-mono px-1.5 py-0.2 rounded-full"
+                style={{ background: "var(--gc-input-bg)" }}
+              >
+                {equations.length}
+              </span>
+            </button>
 
-          <div className="flex items-center gap-1.5 px-1.5">
-            <TrendingUp size={15} className="text-cyan-400" />
-            <span className="font-serif font-bold text-sm tracking-tight hidden sm:inline">
-              Graphing Studio
-            </span>
+            <button
+              type="button"
+              onClick={() =>
+                updateSettings({
+                  angleMode: settings.angleMode === "rad" ? "deg" : "rad",
+                })
+              }
+              className="h-9 px-2 rounded-xl text-[11px] font-mono uppercase border cursor-pointer touch-manipulation"
+              style={{
+                borderColor: "var(--gc-accent-border)",
+                background: "var(--gc-accent-bg)",
+                color: "var(--gc-accent)",
+              }}
+              title="Toggle RAD / DEG"
+            >
+              {settings.angleMode}
+            </button>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setScenesOpen(true)}
+              className="w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer touch-manipulation"
+              style={{
+                borderColor: "var(--gc-border)",
+                background: "var(--gc-card-bg)",
+                color: "var(--gc-fn-text)",
+              }}
+              aria-label="Showcase Scenes"
+            >
+              <Sparkles size={15} />
+            </button>
+
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setMobileMoreOpen(false);
+                setSettingsOpen((o) => !o);
+              }}
+              className="w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer touch-manipulation"
+              style={{
+                borderColor: settingsOpen
+                  ? "var(--gc-accent-border)"
+                  : "var(--gc-border)",
+                background: settingsOpen ? "var(--gc-accent-bg)" : "var(--gc-card-bg)",
+                color: settingsOpen ? "var(--gc-accent)" : undefined,
+              }}
+              aria-label="Graph Settings"
+            >
+              <SlidersHorizontal size={15} />
+            </button>
+
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setSettingsOpen(false);
+                setMobileMoreOpen((o) => !o);
+              }}
+              className="w-9 h-9 rounded-xl border flex items-center justify-center cursor-pointer touch-manipulation"
+              style={{
+                borderColor: mobileMoreOpen
+                  ? "var(--gc-accent-border)"
+                  : "var(--gc-border)",
+                background: mobileMoreOpen ? "var(--gc-accent-bg)" : "var(--gc-card-bg)",
+                color: mobileMoreOpen ? "var(--gc-accent)" : undefined,
+              }}
+              aria-label="More studio actions"
+            >
+              <MoreVertical size={15} />
+            </button>
+          </div>
+        </header>
+      ) : (
+        <header className="gc-toolbar h-11 shrink-0 px-3 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar z-30">
+          <div className="flex items-center gap-1.5 shrink-0">
+            <Link
+              href="/apps"
+              title="Back to Apps"
+              aria-label="Back to Apps"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-mono border hover:border-cyan-400/50 transition-colors"
+              style={{
+                borderColor: "var(--gc-border)",
+                background: "var(--gc-card-bg)",
+              }}
+            >
+              <ArrowLeft size={13} />
+              <span>Apps</span>
+            </Link>
+
+            <ToolbarBtn
+              onClick={() => setSidebarOpen((o) => !o)}
+              active={sidebarOpen}
+              title={sidebarOpen ? "Hide expressions panel" : "Show expressions panel"}
+            >
+              {sidebarOpen ? <PanelLeftClose size={14} /> : <PanelLeftOpen size={14} />}
+            </ToolbarBtn>
+
+            <div className="flex items-center gap-1.5 px-1.5">
+              <TrendingUp size={15} style={{ color: "var(--gc-accent)" }} />
+              <span className="font-serif font-bold text-sm tracking-tight">
+                Graphing Studio
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() =>
+                updateSettings({
+                  angleMode: settings.angleMode === "rad" ? "deg" : "rad",
+                })
+              }
+              className="px-2 py-0.5 rounded-md text-[10px] font-mono uppercase border cursor-pointer"
+              style={{
+                borderColor: "var(--gc-accent-border)",
+                background: "var(--gc-accent-bg)",
+                color: "var(--gc-accent)",
+              }}
+              title="Toggle RAD / DEG"
+            >
+              {settings.angleMode}
+            </button>
+          </div>
+
+          {/* Center Studio Tools */}
+          <div className="flex items-center gap-1 shrink-0">
+            <ToolbarBtn
+              active={tool === "pan"}
+              onClick={() => setTool("pan")}
+              title="Pan & Trace Tool"
+            >
+              <Hand size={13} />
+              <span>Pan</span>
+            </ToolbarBtn>
+            <ToolbarBtn
+              active={tool === "box-zoom"}
+              onClick={() => setTool((t) => (t === "box-zoom" ? "pan" : "box-zoom"))}
+              title="Box Zoom (B or Shift+Drag)"
+            >
+              <BoxSelect size={13} />
+              <span>Box</span>
+            </ToolbarBtn>
+            <ToolbarBtn
+              active={tool === "tangent"}
+              onClick={() => setTool((t) => (t === "tangent" ? "pan" : "tangent"))}
+              title="Live Tangent & Derivative Probe (T)"
+            >
+              <Compass size={13} />
+              <span>Tangent</span>
+            </ToolbarBtn>
+
+            <div className="h-4 w-px mx-0.5 opacity-20 bg-current" />
+
+            <ToolbarBtn
+              onClick={undo}
+              disabled={history.past.length === 0}
+              title="Undo (Ctrl+Z)"
+            >
+              <Undo2 size={13} />
+            </ToolbarBtn>
+            <ToolbarBtn
+              onClick={redo}
+              disabled={history.future.length === 0}
+              title="Redo (Ctrl+Y)"
+            >
+              <Redo2 size={13} />
+            </ToolbarBtn>
+
+            <ToolbarBtn
+              onClick={() => setScenesOpen(true)}
+              title="Showcase Scenes & Formula Gallery"
+            >
+              <Sparkles size={13} style={{ color: "var(--gc-fn-text)" }} />
+              <span className="hidden lg:inline">Scenes</span>
+            </ToolbarBtn>
+          </div>
+
+          {/* Right Actions */}
+          <div className="flex items-center gap-1 shrink-0">
+            <ToolbarBtn
+              active={settingsOpen}
+              onClick={(e?: never) => {
+                void e;
+                setSettingsOpen((o) => !o);
+              }}
+              title="Graph Settings & Bounds"
+            >
+              <SlidersHorizontal size={13} />
+            </ToolbarBtn>
+            <ToolbarBtn onClick={handleShareUrl} title="Copy Shareable Permalink">
+              <Share2 size={13} />
+              <span className="hidden lg:inline">Share</span>
+            </ToolbarBtn>
+            <ToolbarBtn onClick={() => setExportOpen(true)} title="Export PNG / SVG / JSON">
+              <Download size={13} />
+              <span>Export</span>
+            </ToolbarBtn>
+            <ToolbarBtn onClick={() => setHelpOpen(true)} title="Syntax & Shortcuts (?)">
+              <HelpCircle size={13} />
+            </ToolbarBtn>
+            {mounted && (
+              <ToolbarBtn
+                onClick={() => setTheme(isDarkGlobal ? "light" : "dark")}
+                title={isDarkGlobal ? "Switch to Light Mode" : "Switch to Dark Mode"}
+              >
+                {isDarkGlobal ? <Sun size={13} /> : <Moon size={13} />}
+              </ToolbarBtn>
+            )}
+            <ToolbarBtn
+              active={isFullscreen}
+              onClick={toggleFullscreen}
+              title={isFullscreen ? "Exit Fullscreen (F)" : "Fullscreen (F)"}
+            >
+              {isFullscreen ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
+            </ToolbarBtn>
+          </div>
+        </header>
+      )}
+
+      {/* Mobile Overflow Menu */}
+      {isMobile && mobileMoreOpen && (
+        <div
+          className="gc-glass absolute top-14 right-2.5 z-50 w-64 rounded-2xl p-2.5 space-y-2 text-xs"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                undo();
+                setMobileMoreOpen(false);
+              }}
+              disabled={history.past.length === 0}
+              className="py-2 rounded-xl border inline-flex items-center justify-center gap-1.5 disabled:opacity-30 cursor-pointer"
+              style={{ borderColor: "var(--gc-border)" }}
+            >
+              <Undo2 size={13} />
+              <span>Undo</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                redo();
+                setMobileMoreOpen(false);
+              }}
+              disabled={history.future.length === 0}
+              className="py-2 rounded-xl border inline-flex items-center justify-center gap-1.5 disabled:opacity-30 cursor-pointer"
+              style={{ borderColor: "var(--gc-border)" }}
+            >
+              <Redo2 size={13} />
+              <span>Redo</span>
+            </button>
+          </div>
+
+          <div className="space-y-1">
+            <div className="text-[10px] font-mono uppercase opacity-55 px-1">
+              Touch Tool
+            </div>
+            <div className="grid grid-cols-3 gap-1">
+              {(
+                [
+                  ["pan", "Pan"],
+                  ["box-zoom", "Box"],
+                  ["tangent", "Tangent"],
+                ] as [ToolMode, string][]
+              ).map(([tId, label]) => (
+                <button
+                  key={tId}
+                  type="button"
+                  onClick={() => {
+                    setTool(tId);
+                    setMobileMoreOpen(false);
+                  }}
+                  className="py-1.5 rounded-lg border font-mono text-[11px] cursor-pointer"
+                  style={{
+                    borderColor:
+                      tool === tId ? "var(--gc-accent-border)" : "var(--gc-border)",
+                    background: tool === tId ? "var(--gc-accent-bg)" : undefined,
+                    color: tool === tId ? "var(--gc-accent)" : undefined,
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-1.5 pt-1 border-t" style={{ borderColor: "var(--gc-border)" }}>
+            <button
+              type="button"
+              onClick={() => {
+                handleShareUrl();
+                setMobileMoreOpen(false);
+              }}
+              className="py-2 px-2.5 rounded-xl border inline-flex items-center gap-1.5 cursor-pointer"
+              style={{ borderColor: "var(--gc-border)" }}
+            >
+              <Share2 size={13} />
+              <span>Share Link</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setExportOpen(true);
+                setMobileMoreOpen(false);
+              }}
+              className="py-2 px-2.5 rounded-xl border inline-flex items-center gap-1.5 cursor-pointer"
+              style={{ borderColor: "var(--gc-border)" }}
+            >
+              <Download size={13} />
+              <span>Export</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setHelpOpen(true);
+                setMobileMoreOpen(false);
+              }}
+              className="py-2 px-2.5 rounded-xl border inline-flex items-center gap-1.5 cursor-pointer"
+              style={{ borderColor: "var(--gc-border)" }}
+            >
+              <HelpCircle size={13} />
+              <span>Syntax Help</span>
+            </button>
+            {mounted && (
+              <button
+                type="button"
+                onClick={() => {
+                  setTheme(isDarkGlobal ? "light" : "dark");
+                  setMobileMoreOpen(false);
+                }}
+                className="py-2 px-2.5 rounded-xl border inline-flex items-center gap-1.5 cursor-pointer"
+                style={{ borderColor: "var(--gc-border)" }}
+              >
+                {isDarkGlobal ? <Sun size={13} /> : <Moon size={13} />}
+                <span>{isDarkGlobal ? "Light" : "Dark"}</span>
+              </button>
+            )}
           </div>
 
           <button
             type="button"
-            onClick={() =>
-              updateSettings({
-                angleMode: settings.angleMode === "rad" ? "deg" : "rad",
-              })
-            }
-            className="px-2 py-0.5 rounded-md text-[10px] font-mono uppercase border border-cyan-400/35 bg-cyan-500/15 text-cyan-400 cursor-pointer"
-            title="Toggle RAD / DEG"
-          >
-            {settings.angleMode}
-          </button>
-        </div>
-
-        {/* Center Studio Tools */}
-        <div className="flex items-center gap-1 shrink-0">
-          <ToolbarBtn
-            active={tool === "pan"}
-            onClick={() => setTool("pan")}
-            title="Pan & Trace Tool"
-          >
-            <Hand size={13} />
-            <span className="hidden md:inline">Pan</span>
-          </ToolbarBtn>
-          <ToolbarBtn
-            active={tool === "box-zoom"}
-            onClick={() => setTool((t) => (t === "box-zoom" ? "pan" : "box-zoom"))}
-            title="Box Zoom (B or Shift+Drag)"
-          >
-            <BoxSelect size={13} />
-            <span className="hidden md:inline">Box</span>
-          </ToolbarBtn>
-          <ToolbarBtn
-            active={tool === "tangent"}
-            onClick={() => setTool((t) => (t === "tangent" ? "pan" : "tangent"))}
-            title="Live Tangent & Derivative Probe (T)"
-          >
-            <Compass size={13} />
-            <span className="hidden md:inline">Tangent</span>
-          </ToolbarBtn>
-
-          <div className="h-4 w-px mx-0.5 opacity-20 bg-current hidden sm:block" />
-
-          <ToolbarBtn
-            onClick={undo}
-            disabled={history.past.length === 0}
-            title="Undo (Ctrl+Z)"
-          >
-            <Undo2 size={13} />
-          </ToolbarBtn>
-          <ToolbarBtn
-            onClick={redo}
-            disabled={history.future.length === 0}
-            title="Redo (Ctrl+Y)"
-          >
-            <Redo2 size={13} />
-          </ToolbarBtn>
-
-          <ToolbarBtn
-            onClick={() => setScenesOpen(true)}
-            title="Showcase Scenes & Formula Gallery"
-          >
-            <Sparkles size={13} className="text-purple-400" />
-            <span className="hidden lg:inline">Scenes</span>
-          </ToolbarBtn>
-        </div>
-
-        {/* Right Actions */}
-        <div className="flex items-center gap-1 shrink-0">
-          <ToolbarBtn
-            active={settingsOpen}
-            onClick={() => setSettingsOpen((o) => !o)}
-            title="Graph Settings & Bounds"
-          >
-            <SlidersHorizontal size={13} />
-          </ToolbarBtn>
-          <ToolbarBtn onClick={handleShareUrl} title="Copy Shareable Permalink">
-            <Share2 size={13} />
-            <span className="hidden lg:inline">Share</span>
-          </ToolbarBtn>
-          <ToolbarBtn onClick={() => setExportOpen(true)} title="Export PNG / SVG / JSON">
-            <Download size={13} />
-            <span className="hidden md:inline">Export</span>
-          </ToolbarBtn>
-          <ToolbarBtn onClick={() => setHelpOpen(true)} title="Syntax & Shortcuts (?)">
-            <HelpCircle size={13} />
-          </ToolbarBtn>
-          {mounted && (
-            <ToolbarBtn
-              onClick={() => setTheme(isDarkGlobal ? "light" : "dark")}
-              title={isDarkGlobal ? "Switch to Light Mode" : "Switch to Dark Mode"}
-            >
-              {isDarkGlobal ? <Sun size={13} /> : <Moon size={13} />}
-            </ToolbarBtn>
-          )}
-          <ToolbarBtn
-            active={isFullscreen}
-            onClick={toggleFullscreen}
-            title={isFullscreen ? "Exit Fullscreen (F)" : "Fullscreen (F)"}
+            onClick={() => {
+              toggleFullscreen();
+              setMobileMoreOpen(false);
+            }}
+            className="w-full py-2 rounded-xl border inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            style={{ borderColor: "var(--gc-border)" }}
           >
             {isFullscreen ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
-          </ToolbarBtn>
+            <span>{isFullscreen ? "Exit Fullscreen" : "Fullscreen"}</span>
+          </button>
         </div>
-      </header>
+      )}
 
-      {/* Settings Popover */}
+      {/* Settings Popover / Mobile Sheet */}
       <GraphSettingsPopover
         isOpen={settingsOpen}
+        isMobile={isMobile}
+        onClose={() => setSettingsOpen(false)}
         settings={settings}
         viewBox={viewBox}
         onUpdateSettings={updateSettings}
@@ -1238,36 +1527,57 @@ export function GraphingCalculator() {
         onZoomToFit={zoomToFit}
       />
 
-      {/* Main Flex Workspace */}
-      <div className="flex-1 flex min-h-0 relative overflow-hidden">
-        <EquationSidebar
-          equations={equations}
-          runtime={runtime}
-          activeEqId={activeEqId}
-          onSetActiveEqId={setActiveEqId}
-          onAddExpression={handleAddExpression}
-          onAddSlider={handleAddSlider}
-          onAddTable={handleAddTable}
-          onAddNote={handleAddNote}
-          onGenerateTableFromEq={handleGenerateTableFromEq}
-          onRemove={handleRemoveEquation}
-          onDuplicate={handleDuplicateEquation}
-          onMove={handleMoveEquation}
-          onUpdateEquation={handleUpdateEquation}
-          onClearAll={() =>
-            commitSnapshot((prev) => ({ ...prev, equations: [] }))
-          }
-          onOpenScenes={() => setScenesOpen(true)}
-          onRegisterActiveInput={(el) => {
-            activeInputRef.current = el;
-          }}
-          isOpen={sidebarOpen}
-          onToggle={() => setSidebarOpen((o) => !o)}
-          isMobile={isMobile}
-        />
+      {/* Main Flex Workspace (Desktop: horizontal split; Mobile: vertical split + bottom dock) */}
+      <div
+        className={
+          isMobile
+            ? "flex-1 flex flex-col min-h-0 relative overflow-hidden"
+            : "flex-1 flex min-h-0 relative overflow-hidden"
+        }
+      >
+        {/* Desktop Left Sidebar */}
+        {!isMobile && (
+          <EquationSidebar
+            equations={equations}
+            runtime={runtime}
+            activeEqId={activeEqId}
+            onSetActiveEqId={setActiveEqId}
+            onAddExpression={handleAddExpression}
+            onAddSlider={handleAddSlider}
+            onAddTable={handleAddTable}
+            onAddNote={handleAddNote}
+            onGenerateTableFromEq={handleGenerateTableFromEq}
+            onRemove={handleRemoveEquation}
+            onDuplicate={handleDuplicateEquation}
+            onMove={handleMoveEquation}
+            onUpdateEquation={handleUpdateEquation}
+            onClearAll={() =>
+              commitSnapshot((prev) => ({ ...prev, equations: [] }))
+            }
+            onOpenScenes={() => setScenesOpen(true)}
+            onRegisterActiveInput={(el) => {
+              activeInputRef.current = el;
+            }}
+            isOpen={sidebarOpen}
+            onToggle={() => setSidebarOpen((o) => !o)}
+            isMobile={false}
+            mobileSheetMode={mobileSheetMode}
+            onSetMobileSheetMode={setMobileSheetMode}
+            keypadOpen={keypadOpen}
+            onToggleKeypad={() => setKeypadOpen((k) => !k)}
+            suppressNativeKeyboard={false}
+          />
+        )}
 
         {/* Canvas Viewport Stage */}
-        <div ref={stageRef} className="flex-1 min-w-0 h-full relative overflow-hidden">
+        <div
+          ref={stageRef}
+          className={
+            isMobile && mobileSheetMode === "full"
+              ? "flex-none h-0 overflow-hidden pointer-events-none opacity-0"
+              : "flex-1 min-w-0 min-h-0 h-full relative overflow-hidden"
+          }
+        >
           <GraphCanvas
             runtime={runtime}
             viewBox={viewBox}
@@ -1280,16 +1590,33 @@ export function GraphingCalculator() {
             activeEqId={activeEqId}
             width={stageDims.width}
             height={stageDims.height}
+            isMobile={isMobile}
             onViewBoxChange={(vb: ViewBox) =>
               liveSnapshot((prev) => ({ ...prev, viewBox: vb }))
             }
             onCursorWorldChange={setCursorWorld}
           />
 
+          {/* Mobile Active Tool Mode Banner (Box-Zoom / Tangent Probe) */}
+          {isMobile && tool !== "pan" && (
+            <div className="gc-glass absolute top-2.5 left-2.5 z-20 px-2.5 py-1 rounded-xl text-[11px] font-mono flex items-center gap-2">
+              <span style={{ color: "var(--gc-accent)" }}>
+                {tool === "tangent" ? "Tangent · Drag curve" : "Box Zoom · Drag box"}
+              </span>
+              <button
+                type="button"
+                onClick={() => setTool("pan")}
+                className="px-1.5 py-0.5 rounded bg-cyan-500 text-black font-semibold text-[10px] cursor-pointer"
+              >
+                Done
+              </button>
+            </div>
+          )}
+
           {/* Compact Bottom-Left Telemetry HUD */}
           <div
-            className="gc-glass absolute left-3 z-20 px-2.5 py-1 rounded-xl text-[10.5px] font-mono flex items-center gap-2.5 transition-all"
-            style={{ bottom: keypadOpen ? 186 : 12 }}
+            className="gc-glass absolute left-2.5 sm:left-3 z-20 px-2.5 py-1 rounded-xl text-[10.5px] font-mono flex items-center gap-2 transition-all"
+            style={{ bottom: !isMobile && keypadOpen ? 186 : 10 }}
           >
             {cursorWorld ? (
               <>
@@ -1310,10 +1637,10 @@ export function GraphingCalculator() {
                   </span>
                 )}
               </>
-            ) : (
+            ) : !isMobile ? (
               <span className="opacity-65">Hover canvas to trace</span>
-            )}
-            <span className="opacity-40">|</span>
+            ) : null}
+            {(!isMobile || cursorWorld) && <span className="opacity-40">|</span>}
             <span className="opacity-75">{zoomScaleLabel}</span>
             {pinnedPointIds.length > 0 && (
               <>
@@ -1321,7 +1648,8 @@ export function GraphingCalculator() {
                 <button
                   type="button"
                   onClick={() => setPinnedPointIds([])}
-                  className="text-cyan-400 hover:underline cursor-pointer"
+                  className="hover:underline cursor-pointer"
+                  style={{ color: "var(--gc-accent)" }}
                 >
                   Clear {pinnedPointIds.length} pin
                   {pinnedPointIds.length > 1 ? "s" : ""}
@@ -1330,15 +1658,19 @@ export function GraphingCalculator() {
             )}
           </div>
 
-          {/* Floating Bottom-Right Quick Controls */}
+          {/* Floating Quick Controls (Desktop: bottom-right; Mobile: top-right away from bottom sheet) */}
           <div
-            className="gc-glass absolute right-3 z-20 p-1 rounded-2xl flex flex-col gap-1 transition-all"
-            style={{ bottom: keypadOpen ? 186 : 12 }}
+            className={
+              isMobile
+                ? "gc-glass absolute top-2.5 right-2.5 z-20 p-1 rounded-2xl flex flex-col gap-1"
+                : "gc-glass absolute right-3 z-20 p-1 rounded-2xl flex flex-col gap-1 transition-all"
+            }
+            style={!isMobile ? { bottom: keypadOpen ? 186 : 12 } : undefined}
           >
             <button
               type="button"
               onClick={() => zoomCenter(0.8)}
-              className="p-2 rounded-xl hover:bg-cyan-500/15 hover:text-cyan-400 transition-colors cursor-pointer"
+              className="w-9 h-9 md:w-auto md:h-auto md:p-2 rounded-xl flex items-center justify-center hover:bg-cyan-500/15 transition-colors cursor-pointer touch-manipulation"
               title="Zoom In (+)"
               aria-label="Zoom in"
             >
@@ -1347,7 +1679,7 @@ export function GraphingCalculator() {
             <button
               type="button"
               onClick={() => zoomCenter(1.25)}
-              className="p-2 rounded-xl hover:bg-cyan-500/15 hover:text-cyan-400 transition-colors cursor-pointer"
+              className="w-9 h-9 md:w-auto md:h-auto md:p-2 rounded-xl flex items-center justify-center hover:bg-cyan-500/15 transition-colors cursor-pointer touch-manipulation"
               title="Zoom Out (-)"
               aria-label="Zoom out"
             >
@@ -1356,7 +1688,7 @@ export function GraphingCalculator() {
             <button
               type="button"
               onClick={resetView}
-              className="p-2 rounded-xl hover:bg-cyan-500/15 hover:text-cyan-400 transition-colors cursor-pointer"
+              className="w-9 h-9 md:w-auto md:h-auto md:p-2 rounded-xl flex items-center justify-center hover:bg-cyan-500/15 transition-colors cursor-pointer touch-manipulation"
               title="Reset Origin (0)"
               aria-label="Reset origin"
             >
@@ -1365,13 +1697,126 @@ export function GraphingCalculator() {
             <button
               type="button"
               onClick={zoomToFit}
-              className="p-2 rounded-xl hover:bg-cyan-500/15 hover:text-cyan-400 transition-colors cursor-pointer"
+              className="w-9 h-9 md:w-auto md:h-auto md:p-2 rounded-xl flex items-center justify-center hover:bg-cyan-500/15 transition-colors cursor-pointer touch-manipulation"
               title="Zoom to Fit Content"
               aria-label="Zoom to fit"
             >
               <ScanSearch size={16} />
             </button>
-            <div className="h-px w-full opacity-20 bg-current my-0.5" />
+            {!isMobile && (
+              <>
+                <div className="h-px w-full opacity-20 bg-current my-0.5" />
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateSettings({
+                      gridMode: settings.gridMode === "off" ? "cartesian" : "off",
+                    })
+                  }
+                  className="p-2 rounded-xl transition-colors cursor-pointer"
+                  style={
+                    settings.gridMode !== "off"
+                      ? { background: "var(--gc-accent-bg)", color: "var(--gc-accent)" }
+                      : { opacity: 0.7 }
+                  }
+                  title="Toggle Grid (G)"
+                  aria-label="Toggle grid"
+                >
+                  <Grid size={16} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setKeypadOpen((k) => !k)}
+                  className={`p-2 rounded-xl transition-colors cursor-pointer ${
+                    keypadOpen
+                      ? "bg-cyan-500 text-black font-semibold"
+                      : "opacity-75 hover:opacity-100"
+                  }`}
+                  title="Virtual Math Keypad (K)"
+                  aria-label="Toggle math keypad"
+                >
+                  <Keyboard size={16} />
+                </button>
+              </>
+            )}
+          </div>
+
+          {/* Desktop Dockable Virtual Math Keypad */}
+          {!isMobile && (
+            <MathKeypad
+              isOpen={keypadOpen}
+              onClose={() => setKeypadOpen(false)}
+              onInsert={handleKeypadInsert}
+              onBackspace={handleKeypadBackspace}
+              onClear={handleKeypadClear}
+              isMobile={false}
+            />
+          )}
+        </div>
+
+        {/* Mobile Split / Full Expressions Sheet */}
+        {isMobile && (
+          <EquationSidebar
+            equations={equations}
+            runtime={runtime}
+            activeEqId={activeEqId}
+            onSetActiveEqId={setActiveEqId}
+            onAddExpression={handleAddExpression}
+            onAddSlider={handleAddSlider}
+            onAddTable={handleAddTable}
+            onAddNote={handleAddNote}
+            onGenerateTableFromEq={handleGenerateTableFromEq}
+            onRemove={handleRemoveEquation}
+            onDuplicate={handleDuplicateEquation}
+            onMove={handleMoveEquation}
+            onUpdateEquation={handleUpdateEquation}
+            onClearAll={() =>
+              commitSnapshot((prev) => ({ ...prev, equations: [] }))
+            }
+            onOpenScenes={() => setScenesOpen(true)}
+            onRegisterActiveInput={(el) => {
+              activeInputRef.current = el;
+            }}
+            isOpen={sidebarOpen}
+            onToggle={() => setSidebarOpen((o) => !o)}
+            isMobile={true}
+            mobileSheetMode={mobileSheetMode}
+            onSetMobileSheetMode={setMobileSheetMode}
+            keypadOpen={keypadOpen}
+            onToggleKeypad={() => setKeypadOpen((k) => !k)}
+            suppressNativeKeyboard={keypadOpen && !useSystemKeyboard}
+          />
+        )}
+
+        {/* Mobile Bottom Action Bar (when sheet & keypad are collapsed) */}
+        {isMobile && mobileSheetMode === "collapsed" && !keypadOpen && (
+          <div className="gc-toolbar border-t border-b-0 gc-safe-bottom px-2.5 py-1.5 flex items-center justify-between gap-1.5 shrink-0 z-20">
+            <button
+              type="button"
+              onClick={() => setMobileSheetMode("half")}
+              className="flex-1 h-10 px-3 rounded-xl border inline-flex items-center justify-center gap-2 text-xs font-medium cursor-pointer touch-manipulation"
+              style={{
+                borderColor: "var(--gc-border)",
+                background: "var(--gc-card-bg)",
+              }}
+            >
+              <Layers size={15} style={{ color: "var(--gc-accent)" }} />
+              <span>Expressions ({equations.length})</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                handleAddExpression("");
+                setMobileSheetMode("half");
+                setKeypadOpen(true);
+              }}
+              className="h-10 px-3 rounded-xl bg-cyan-500 text-black font-semibold inline-flex items-center gap-1 text-xs cursor-pointer touch-manipulation"
+            >
+              <Plus size={15} />
+              <span>Add</span>
+            </button>
+
             <button
               type="button"
               onClick={() =>
@@ -1379,40 +1824,60 @@ export function GraphingCalculator() {
                   gridMode: settings.gridMode === "off" ? "cartesian" : "off",
                 })
               }
-              className={`p-2 rounded-xl transition-colors cursor-pointer ${
-                settings.gridMode !== "off"
-                  ? "bg-cyan-500/20 text-cyan-400"
-                  : "opacity-65 hover:opacity-100"
-              }`}
-              title="Toggle Grid (G)"
+              className="w-10 h-10 rounded-xl border flex items-center justify-center cursor-pointer touch-manipulation"
+              style={{
+                borderColor:
+                  settings.gridMode !== "off"
+                    ? "var(--gc-accent-border)"
+                    : "var(--gc-border)",
+                background:
+                  settings.gridMode !== "off"
+                    ? "var(--gc-accent-bg)"
+                    : "var(--gc-card-bg)",
+                color: settings.gridMode !== "off" ? "var(--gc-accent)" : undefined,
+              }}
               aria-label="Toggle grid"
             >
               <Grid size={16} />
             </button>
+
             <button
               type="button"
-              onClick={() => setKeypadOpen((k) => !k)}
-              className={`p-2 rounded-xl transition-colors cursor-pointer ${
-                keypadOpen
-                  ? "bg-cyan-500 text-black font-semibold"
-                  : "opacity-75 hover:opacity-100"
-              }`}
-              title="Virtual Math Keypad (K)"
-              aria-label="Toggle math keypad"
+              onClick={() => setKeypadOpen(true)}
+              className="w-10 h-10 rounded-xl border flex items-center justify-center cursor-pointer touch-manipulation"
+              style={{
+                borderColor: "var(--gc-border)",
+                background: "var(--gc-card-bg)",
+              }}
+              aria-label="Open math keypad"
             >
               <Keyboard size={16} />
             </button>
           </div>
+        )}
 
-          {/* Dockable Virtual Math Keypad */}
+        {/* Mobile Flex-Docked Virtual Math Keypad (never overlaps sheet!) */}
+        {isMobile && (
           <MathKeypad
             isOpen={keypadOpen}
             onClose={() => setKeypadOpen(false)}
             onInsert={handleKeypadInsert}
             onBackspace={handleKeypadBackspace}
             onClear={handleKeypadClear}
+            isMobile={true}
+            showInlineBar={mobileSheetMode === "collapsed"}
+            activeExpressionText={activeEquation?.text ?? ""}
+            onActiveExpressionChange={(text) => {
+              if (activeEquation) {
+                handleUpdateEquation(activeEquation.id, { text });
+              } else {
+                handleAddExpression(text);
+              }
+            }}
+            useSystemKeyboard={useSystemKeyboard}
+            onToggleSystemKeyboard={() => setUseSystemKeyboard((s) => !s)}
           />
-        </div>
+        )}
       </div>
 
       {/* Toast Notification */}

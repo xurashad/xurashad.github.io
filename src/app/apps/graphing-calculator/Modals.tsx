@@ -105,9 +105,9 @@ export function ExportModal({
   };
 
   return (
-    <div className="gc-modal-backdrop" onClick={onClose}>
+    <div className="gc-modal-backdrop items-end sm:items-center p-0 sm:p-4" onClick={onClose}>
       <div
-        className="gc-glass w-full max-w-md rounded-2xl p-5 space-y-4"
+        className="gc-glass w-full max-w-md max-h-[88dvh] overflow-y-auto gc-scroll rounded-t-2xl sm:rounded-2xl p-4 sm:p-5 gc-safe-bottom space-y-4"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
@@ -115,7 +115,7 @@ export function ExportModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded-lg opacity-60 hover:opacity-100 cursor-pointer"
+            className="p-1.5 rounded-lg opacity-65 hover:opacity-100 cursor-pointer"
           >
             <X size={16} />
           </button>
@@ -130,14 +130,19 @@ export function ExportModal({
                   key={s}
                   type="button"
                   onClick={() => setScale(s)}
-                  className={`py-1.5 rounded-lg border cursor-pointer ${
-                    scale === s
-                      ? "border-cyan-400 bg-cyan-500/20 text-cyan-400 font-semibold"
-                      : "opacity-70"
+                  className={`py-2 px-1 rounded-lg border flex flex-col items-center leading-tight cursor-pointer ${
+                    scale === s ? "font-semibold" : "opacity-75"
                   }`}
-                  style={{ borderColor: scale === s ? undefined : "var(--gc-border)" }}
+                  style={{
+                    borderColor: scale === s ? "var(--gc-accent-border)" : "var(--gc-border)",
+                    background: scale === s ? "var(--gc-accent-bg)" : undefined,
+                    color: scale === s ? "var(--gc-accent)" : undefined,
+                  }}
                 >
-                  {s}× ({exportW * s}×{exportH * s})
+                  <span>{s}×</span>
+                  <span className="text-[9.5px] opacity-70 mt-0.5">
+                    {exportW * s}×{exportH * s}
+                  </span>
                 </button>
               ))}
             </div>
@@ -159,11 +164,14 @@ export function ExportModal({
                   type="button"
                   onClick={() => setBgMode(val)}
                   className={`py-1.5 rounded-lg border cursor-pointer ${
-                    bgMode === val
-                      ? "border-cyan-400 bg-cyan-500/20 text-cyan-400 font-semibold"
-                      : "opacity-70"
+                    bgMode === val ? "font-semibold" : "opacity-75"
                   }`}
-                  style={{ borderColor: bgMode === val ? undefined : "var(--gc-border)" }}
+                  style={{
+                    borderColor:
+                      bgMode === val ? "var(--gc-accent-border)" : "var(--gc-border)",
+                    background: bgMode === val ? "var(--gc-accent-bg)" : undefined,
+                    color: bgMode === val ? "var(--gc-accent)" : undefined,
+                  }}
                 >
                   {label}
                 </button>
@@ -261,56 +269,78 @@ export function PresetsModal({
   if (!isOpen) return null;
 
   return (
-    <div className="gc-modal-backdrop" onClick={onClose}>
+    <div className="gc-modal-backdrop items-end sm:items-center p-0 sm:p-4" onClick={onClose}>
       <div
-        className="gc-glass w-full max-w-3xl max-h-[84dvh] rounded-2xl flex flex-col overflow-hidden"
+        className="gc-glass w-full max-w-3xl max-h-[88dvh] rounded-t-2xl sm:rounded-2xl flex flex-col overflow-hidden gc-safe-bottom"
         onClick={(e) => e.stopPropagation()}
       >
         <div
-          className="px-5 py-3.5 border-b flex items-center justify-between"
+          className="px-4 sm:px-5 py-3 border-b flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5"
           style={{ borderColor: "var(--gc-border)" }}
         >
-          <div className="flex items-center gap-3">
-            <Sparkles size={16} className="text-cyan-400" />
-            <h2 className="text-base font-serif font-bold">
-              Showcase Scenes & Formula Gallery
-            </h2>
-            <div className="flex gap-1 ml-2">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <Sparkles size={16} style={{ color: "var(--gc-accent)" }} className="shrink-0" />
+              <h2 className="text-sm sm:text-base font-serif font-bold truncate">
+                Showcase Scenes & Gallery
+              </h2>
+            </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="sm:hidden p-1.5 rounded-lg opacity-65 hover:opacity-100 cursor-pointer shrink-0"
+              aria-label="Close scenes"
+            >
+              <X size={16} />
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between sm:justify-end gap-2">
+            <div className="flex gap-1.5">
               <button
                 type="button"
                 onClick={() => setTab("scenes")}
-                className={`px-2.5 py-1 rounded-lg text-xs font-mono cursor-pointer ${
-                  tab === "scenes"
-                    ? "bg-cyan-500/20 text-cyan-400 font-semibold"
-                    : "opacity-65"
+                className={`px-3 py-1 rounded-lg text-xs font-mono cursor-pointer border ${
+                  tab === "scenes" ? "font-semibold" : "opacity-70"
                 }`}
+                style={{
+                  borderColor: tab === "scenes" ? "var(--gc-accent-border)" : "var(--gc-border)",
+                  background: tab === "scenes" ? "var(--gc-accent-bg)" : undefined,
+                  color: tab === "scenes" ? "var(--gc-accent)" : undefined,
+                }}
               >
                 Scenes ({SHOWCASE_SCENES.length})
               </button>
               <button
                 type="button"
                 onClick={() => setTab("snippets")}
-                className={`px-2.5 py-1 rounded-lg text-xs font-mono cursor-pointer ${
-                  tab === "snippets"
-                    ? "bg-cyan-500/20 text-cyan-400 font-semibold"
-                    : "opacity-65"
+                className={`px-3 py-1 rounded-lg text-xs font-mono cursor-pointer border ${
+                  tab === "snippets" ? "font-semibold" : "opacity-70"
                 }`}
+                style={{
+                  borderColor:
+                    tab === "snippets" ? "var(--gc-accent-border)" : "var(--gc-border)",
+                  background: tab === "snippets" ? "var(--gc-accent-bg)" : undefined,
+                  color: tab === "snippets" ? "var(--gc-accent)" : undefined,
+                }}
               >
                 Snippets
               </button>
             </div>
-          </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1 rounded-lg opacity-60 hover:opacity-100 cursor-pointer"
-          >
-            <X size={16} />
-          </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="hidden sm:inline-flex p-1.5 rounded-lg opacity-65 hover:opacity-100 cursor-pointer"
+              aria-label="Close scenes"
+            >
+              <X size={16} />
+            </button>
+          </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-5 gc-scroll">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5 gc-scroll">
           {tab === "scenes" ? (
             <div className="grid sm:grid-cols-2 gap-3">
               {SHOWCASE_SCENES.map((scene) => (
@@ -321,7 +351,7 @@ export function PresetsModal({
                     onLoadScene(scene);
                     onClose();
                   }}
-                  className="text-left p-4 rounded-xl border transition-all hover:border-cyan-400/50 cursor-pointer space-y-1.5"
+                  className="text-left p-3.5 sm:p-4 rounded-xl border transition-all hover:border-cyan-400/50 cursor-pointer space-y-1.5"
                   style={{
                     background: "var(--gc-card-bg)",
                     borderColor: "var(--gc-border)",
@@ -329,7 +359,14 @@ export function PresetsModal({
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold text-sm">{scene.title}</span>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-400 border border-cyan-400/30">
+                    <span
+                      className="text-[10px] font-mono px-2 py-0.5 rounded-full border shrink-0"
+                      style={{
+                        background: "var(--gc-accent-bg)",
+                        color: "var(--gc-accent)",
+                        borderColor: "var(--gc-accent-border)",
+                      }}
+                    >
                       {scene.badge}
                     </span>
                   </div>
@@ -348,7 +385,10 @@ export function PresetsModal({
                     borderColor: "var(--gc-border)",
                   }}
                 >
-                  <div className="text-[11px] font-mono uppercase tracking-wider text-cyan-400">
+                  <div
+                    className="text-[11px] font-mono uppercase tracking-wider font-semibold"
+                    style={{ color: "var(--gc-accent)" }}
+                  >
                     {cat.category}
                   </div>
                   <div className="space-y-1">
@@ -360,10 +400,10 @@ export function PresetsModal({
                           onAddSnippet(item.equation);
                           onClose();
                         }}
-                        className="w-full text-left px-2.5 py-1.5 rounded-lg border flex items-center justify-between gap-2 hover:border-cyan-400/50 cursor-pointer"
+                        className="w-full text-left px-2.5 py-2 sm:py-1.5 rounded-lg border flex items-center justify-between gap-2 hover:border-cyan-400/50 cursor-pointer"
                         style={{ borderColor: "var(--gc-border)" }}
                       >
-                        <span className="text-xs font-medium">{item.name}</span>
+                        <span className="text-xs font-medium shrink-0">{item.name}</span>
                         <span className="text-[10px] font-mono opacity-60 truncate max-w-[170px]">
                           {item.equation}
                         </span>
@@ -432,9 +472,9 @@ export function HelpModal({
   ];
 
   return (
-    <div className="gc-modal-backdrop" onClick={onClose}>
+    <div className="gc-modal-backdrop items-end sm:items-center p-0 sm:p-4" onClick={onClose}>
       <div
-        className="gc-glass w-full max-w-2xl max-h-[84dvh] rounded-2xl p-5 flex flex-col gap-4 overflow-y-auto gc-scroll"
+        className="gc-glass w-full max-w-2xl max-h-[88dvh] rounded-t-2xl sm:rounded-2xl p-4 sm:p-5 gc-safe-bottom flex flex-col gap-4 overflow-y-auto gc-scroll"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
@@ -444,7 +484,7 @@ export function HelpModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded-lg opacity-60 hover:opacity-100 cursor-pointer"
+            className="p-1.5 rounded-lg opacity-65 hover:opacity-100 cursor-pointer"
           >
             <X size={16} />
           </button>
@@ -460,7 +500,10 @@ export function HelpModal({
                 borderColor: "var(--gc-border)",
               }}
             >
-              <div className="text-[10.5px] font-mono uppercase tracking-wider text-cyan-400 font-semibold">
+              <div
+                className="text-[10.5px] font-mono uppercase tracking-wider font-semibold"
+                style={{ color: "var(--gc-accent)" }}
+              >
                 {sec.title}
               </div>
               {sec.items.map((item) => (

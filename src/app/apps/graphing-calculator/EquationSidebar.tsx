@@ -6,9 +6,12 @@ import "katex/dist/katex.min.css";
 import {
   ArrowDown,
   ArrowUp,
+  ChevronDown,
+  ChevronUp,
   Copy,
   EyeOff,
   FileText,
+  Keyboard,
   Palette,
   Pause,
   Play,
@@ -39,6 +42,8 @@ import {
   type SliderPlayMode,
 } from "./lib/types";
 
+export type MobileSheetMode = "collapsed" | "half" | "full";
+
 interface Props {
   equations: Equation[];
   runtime: WorkspaceRuntime;
@@ -59,6 +64,11 @@ interface Props {
   isOpen: boolean;
   onToggle: () => void;
   isMobile: boolean;
+  mobileSheetMode: MobileSheetMode;
+  onSetMobileSheetMode: (mode: MobileSheetMode) => void;
+  keypadOpen: boolean;
+  onToggleKeypad: () => void;
+  suppressNativeKeyboard: boolean;
 }
 
 function renderKatexHtml(tex: string): string {
@@ -131,6 +141,11 @@ export function EquationSidebar({
   isOpen,
   onToggle,
   isMobile,
+  mobileSheetMode,
+  onSetMobileSheetMode,
+  keypadOpen,
+  onToggleKeypad,
+  suppressNativeKeyboard,
 }: Props) {
   const [quickInput, setQuickInput] = useState("");
   const [styleMenuEqId, setStyleMenuEqId] = useState<number | null>(null);
@@ -139,6 +154,7 @@ export function EquationSidebar({
   const [csvDraft, setCsvDraft] = useState("");
   const [snippetCatIdx, setSnippetCatIdx] = useState(0);
   const quickInputRef = useRef<HTMLInputElement>(null);
+  const sheetDragStartYRef = useRef<number | null>(null);
 
   const itemMap = useMemo(() => {
     const m = new Map<number, (typeof runtime.items)[number]>();
@@ -177,22 +193,86 @@ export function EquationSidebar({
     setCsvDraft("");
   };
 
-  if (!isOpen && !isMobile) {
+  if (!isMobile && !isOpen) {
+    return null;
+  }
+  if (isMobile && mobileSheetMode === "collapsed") {
     return null;
   }
 
+  const handleSheetTouchStart = (e: React.TouchEvent) => {
+    sheetDragStartYRef.current = e.touches[0].clientY;
+  };
+
+  const handleSheetTouchEnd = (e: React.TouchEvent) => {
+    if (sheetDragStartYRef.current === null) return;
+    const dy = e.changedTouches[0].clientY - sheetDragStartYRef.current;
+    sheetDragStartYRef.current = null;
+    if (dy < -36) {
+      if (mobileSheetMode === "half") onSetMobileSheetMode("full");
+    } else if (dy > 36) {
+      if (mobileSheetMode === "full") onSetMobileSheetMode("half");
+      else if (mobileSheetMode === "half") onSetMobileSheetMode("collapsed");
+    }
+  };
+
+  const mobileHeightClass =
+    mobileSheetMode === "full"
+      ? "flex-1 min-h-0"
+      : keypadOpen
+        ? "h-[31dvh] min-h-[168px]"
+        : "h-[45dvh] min-h-[220px]";
+
   return (
     <aside
-      className={`gc-sidebar flex flex-col shrink-0 transition-all duration-300 ease-in-out ${
+      className={`gc-sidebar flex flex-col shrink-0 transition-all duration-200 ease-out ${
         isMobile
-          ? `fixed inset-0 top-11 z-40 ${
-              isOpen
-                ? "translate-x-0 opacity-100 pointer-events-auto"
-                : "-translate-x-full opacity-0 pointer-events-none"
-            }`
+          ? `w-full ${mobileHeightClass} rounded-t-2xl border-t border-r-0 relative z-20 shadow-[0_-10px_30px_rgba(0,0,0,0.35)]`
           : "w-[360px] h-full relative z-20"
       }`}
     >
+      {/* Mobile Draggable Sheet Handle */}
+      {isMobile && (
+        <div
+          onTouchStart={handleSheetTouchStart}
+          onTouchEnd={handleSheetTouchEnd}
+          className="pt-2 pb-1 px-3 flex items-center justify-between cursor-grab active:cursor-grabbing touch-none"
+        >
+          <span className="text-[10px] font-mono uppercase opacity-55">
+            Expressions ({equations.length})
+          </span>
+          <div className="gc-sheet-handle" />
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() =>
+                onSetMobileSheetMode(mobileSheetMode === "full" ? "half" : "full")
+              }
+              className="p-1 rounded-md border opacity-75 hover:opacity-100 cursor-pointer touch-manipulation"
+              style={{ borderColor: "var(--gc-border)" }}
+              aria-label={mobileSheetMode === "full" ? "Split view" : "Expand expressions"}
+              title={mobileSheetMode === "full" ? "Split view" : "Expand expressions"}
+            >
+              {mobileSheetMode === "full" ? (
+                <ChevronDown size={14} />
+              ) : (
+                <ChevronUp size={14} />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => onSetMobileSheetMode("collapsed")}
+              className="p-1 rounded-md border opacity-75 hover:opacity-100 cursor-pointer touch-manipulation"
+              style={{ borderColor: "var(--gc-border)" }}
+              aria-label="Minimize expressions sheet"
+              title="Back to graph"
+            >
+              <X size={14} />
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Top Action Strip */}
       <div
         className="px-3 py-2 border-b flex items-center justify-between gap-1.5"
@@ -202,7 +282,12 @@ export function EquationSidebar({
           <button
             type="button"
             onClick={() => onAddExpression("")}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium bg-cyan-500/15 text-cyan-400 border border-cyan-400/30 hover:bg-cyan-500/25 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 md:px-2 md:py-1 rounded-lg text-[11px] font-medium border transition-colors cursor-pointer touch-manipulation"
+            style={{
+              background: "var(--gc-accent-bg)",
+              color: "var(--gc-accent)",
+              borderColor: "var(--gc-accent-border)",
+            }}
             title="Add expression"
           >
             <Plus size={12} />
@@ -211,7 +296,7 @@ export function EquationSidebar({
           <button
             type="button"
             onClick={onAddTable}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium border hover:opacity-90 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 md:px-2 md:py-1 rounded-lg text-[11px] font-medium border hover:opacity-90 transition-colors cursor-pointer touch-manipulation"
             style={{
               background: "var(--gc-card-bg)",
               borderColor: "var(--gc-border)",
@@ -224,7 +309,7 @@ export function EquationSidebar({
           <button
             type="button"
             onClick={onAddNote}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium border hover:opacity-90 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 md:px-2 md:py-1 rounded-lg text-[11px] font-medium border hover:opacity-90 transition-colors cursor-pointer touch-manipulation"
             style={{
               background: "var(--gc-card-bg)",
               borderColor: "var(--gc-border)",
@@ -237,10 +322,32 @@ export function EquationSidebar({
         </div>
 
         <div className="flex items-center gap-1">
+          {isMobile && (
+            <button
+              type="button"
+              onClick={onToggleKeypad}
+              className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-mono border transition-colors cursor-pointer touch-manipulation"
+              style={{
+                background: keypadOpen ? "var(--gc-accent-bg)" : "var(--gc-card-bg)",
+                color: keypadOpen ? "var(--gc-accent)" : undefined,
+                borderColor: keypadOpen
+                  ? "var(--gc-accent-border)"
+                  : "var(--gc-border)",
+              }}
+              title="Toggle Math Keypad"
+            >
+              <Keyboard size={13} />
+            </button>
+          )}
           <button
             type="button"
             onClick={onOpenScenes}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-mono border border-purple-400/30 bg-purple-500/15 text-purple-300 hover:bg-purple-500/25 transition-colors cursor-pointer"
+            className="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-mono border transition-colors cursor-pointer"
+            style={{
+              background: "rgba(168, 85, 247, 0.14)",
+              color: "var(--gc-fn-text)",
+              borderColor: "rgba(168, 85, 247, 0.32)",
+            }}
             title="Browse interactive showcase scenes & snippets"
           >
             <Sparkles size={11} />
@@ -250,17 +357,17 @@ export function EquationSidebar({
             <button
               type="button"
               onClick={onClearAll}
-              className="px-2 py-1 rounded-lg text-[11px] font-mono opacity-60 hover:opacity-100 hover:text-rose-400 transition-colors cursor-pointer"
+              className="px-2 py-1 rounded-lg text-[11px] font-mono opacity-65 hover:opacity-100 hover:text-rose-500 transition-colors cursor-pointer touch-manipulation"
               title="Clear all items"
             >
               Clear
             </button>
           )}
-          {isMobile && (
+          {!isMobile && (
             <button
               type="button"
               onClick={onToggle}
-              className="p-1 rounded-lg border cursor-pointer"
+              className="hidden p-1 rounded-lg border cursor-pointer"
               style={{ borderColor: "var(--gc-border)" }}
               aria-label="Close expressions drawer"
             >
@@ -349,7 +456,7 @@ export function EquationSidebar({
                     onChange={(e) => onUpdateEquation(eq.id, { text: e.target.value })}
                     placeholder="Write a mathematical note or observation..."
                     rows={2}
-                    className="flex-1 min-w-0 bg-transparent text-xs leading-relaxed resize-y focus:outline-none gc-selectable"
+                    className="gc-mobile-input flex-1 min-w-0 bg-transparent text-xs leading-relaxed resize-y focus:outline-none gc-selectable"
                   />
                   <button
                     type="button"
@@ -441,7 +548,7 @@ export function EquationSidebar({
                               );
                               onUpdateEquation(eq.id, { tableRows: nextRows });
                             }}
-                            className="px-2 py-1 text-xs font-mono bg-transparent focus:outline-none border-r gc-selectable"
+                            className="gc-mobile-input px-2 py-1 text-xs font-mono bg-transparent focus:outline-none border-r gc-selectable"
                             style={{ borderColor: "var(--gc-border)" }}
                           />
                           <input
@@ -453,7 +560,7 @@ export function EquationSidebar({
                               );
                               onUpdateEquation(eq.id, { tableRows: nextRows });
                             }}
-                            className="px-2 py-1 text-xs font-mono bg-transparent focus:outline-none gc-selectable"
+                            className="gc-mobile-input px-2 py-1 text-xs font-mono bg-transparent focus:outline-none gc-selectable"
                           />
                           <button
                             type="button"
@@ -614,7 +721,7 @@ export function EquationSidebar({
                           e.stopPropagation();
                           onUpdateEquation(eq.id, { visible: !eq.visible });
                         }}
-                        className="w-5 h-5 rounded-full flex items-center justify-center transition-transform hover:scale-110 cursor-pointer"
+                        className="w-7 h-7 md:w-5 md:h-5 rounded-full flex items-center justify-center transition-transform hover:scale-110 cursor-pointer touch-manipulation"
                         style={{
                           backgroundColor: eq.visible ? eq.color : "transparent",
                           border: `2px solid ${eq.color}`,
@@ -622,7 +729,7 @@ export function EquationSidebar({
                         title={eq.visible ? "Hide" : "Show"}
                         aria-label={`Toggle visibility ${index + 1}`}
                       >
-                        {!eq.visible && <EyeOff size={10} />}
+                        {!eq.visible && <EyeOff size={11} />}
                       </button>
                     </div>
 
@@ -630,6 +737,7 @@ export function EquationSidebar({
                       <input
                         type="text"
                         value={eq.text}
+                        inputMode={suppressNativeKeyboard ? "none" : "text"}
                         onFocus={(e) => {
                           onSetActiveEqId(eq.id);
                           onRegisterActiveInput(e.currentTarget);
@@ -637,9 +745,9 @@ export function EquationSidebar({
                         onClick={(e) => onRegisterActiveInput(e.currentTarget)}
                         onChange={(e) => onUpdateEquation(eq.id, { text: e.target.value })}
                         placeholder="e.g. y = sin(x), r = 4cos(3theta), a = 2"
-                        className="w-full bg-transparent text-xs sm:text-sm font-mono focus:outline-none gc-selectable"
+                        className="gc-mobile-input w-full bg-transparent text-base md:text-sm font-mono focus:outline-none gc-selectable"
                         style={{
-                          color: compiled?.error ? "#fb7185" : "var(--gc-text)",
+                          color: compiled?.error ? "var(--gc-danger-text)" : "var(--gc-text)",
                         }}
                         spellCheck={false}
                       />
@@ -664,7 +772,11 @@ export function EquationSidebar({
                                 }
                               }}
                               title={fractionStr ? "Click to toggle decimal/fraction" : undefined}
-                              className="px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-400 font-mono text-[11px] font-semibold shrink-0 cursor-pointer"
+                              className="px-1.5 py-0.5 rounded font-mono text-[11px] font-semibold shrink-0 cursor-pointer"
+                              style={{
+                                background: "var(--gc-accent-bg)",
+                                color: "var(--gc-accent)",
+                              }}
                             >
                               = {showFraction ? fractionStr : formatCoordinate(scalarVal, 6)}
                             </button>
@@ -674,11 +786,14 @@ export function EquationSidebar({
 
                       {/* Type Badge / Error */}
                       <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                        <span className="text-[9.5px] font-mono uppercase opacity-45">
+                        <span className="text-[9.5px] font-mono uppercase opacity-50">
                           {getTypeLabel(compiled?.type ?? "explicit", compiled?.inequalityOp)}
                         </span>
                         {compiled?.error && (
-                          <span className="text-[10px] font-mono text-rose-400 truncate">
+                          <span
+                            className="text-[10px] font-mono truncate"
+                            style={{ color: "var(--gc-danger-text)" }}
+                          >
                             · {compiled.error}
                           </span>
                         )}
@@ -693,10 +808,10 @@ export function EquationSidebar({
                           e.stopPropagation();
                           setStyleMenuEqId(styleMenuEqId === eq.id ? null : eq.id);
                         }}
-                        className="p-1 rounded opacity-45 hover:opacity-100 cursor-pointer"
+                        className="p-2 md:p-1 rounded-lg opacity-60 hover:opacity-100 cursor-pointer touch-manipulation"
                         title="Style & Calculus tools"
                       >
-                        <Palette size={13} />
+                        <Palette size={14} />
                       </button>
                       <button
                         type="button"
@@ -705,7 +820,7 @@ export function EquationSidebar({
                           onMove(eq.id, -1);
                         }}
                         disabled={index === 0}
-                        className="p-1 rounded opacity-35 hover:opacity-100 disabled:opacity-15 cursor-pointer"
+                        className="hidden md:inline-flex p-1 rounded opacity-35 hover:opacity-100 disabled:opacity-15 cursor-pointer"
                         title="Move up"
                       >
                         <ArrowUp size={12} />
@@ -717,7 +832,7 @@ export function EquationSidebar({
                           onMove(eq.id, 1);
                         }}
                         disabled={index === equations.length - 1}
-                        className="p-1 rounded opacity-35 hover:opacity-100 disabled:opacity-15 cursor-pointer"
+                        className="hidden md:inline-flex p-1 rounded opacity-35 hover:opacity-100 disabled:opacity-15 cursor-pointer"
                         title="Move down"
                       >
                         <ArrowDown size={12} />
@@ -728,7 +843,7 @@ export function EquationSidebar({
                           e.stopPropagation();
                           onDuplicate(eq.id);
                         }}
-                        className="p-1 rounded opacity-40 hover:opacity-100 cursor-pointer"
+                        className="hidden md:inline-flex p-1 rounded opacity-40 hover:opacity-100 cursor-pointer"
                         title="Duplicate"
                       >
                         <Copy size={12} />
@@ -739,10 +854,10 @@ export function EquationSidebar({
                           e.stopPropagation();
                           onRemove(eq.id);
                         }}
-                        className="p-1 rounded opacity-40 hover:opacity-100 hover:text-rose-400 cursor-pointer"
+                        className="p-2 md:p-1 rounded-lg opacity-55 hover:opacity-100 hover:text-rose-500 cursor-pointer touch-manipulation"
                         title="Delete"
                       >
-                        <Trash2 size={13} />
+                        <Trash2 size={14} />
                       </button>
                     </div>
                   </div>
@@ -763,7 +878,12 @@ export function EquationSidebar({
                           key={p}
                           type="button"
                           onClick={() => onAddSlider(p)}
-                          className="px-2 py-0.5 rounded-md bg-cyan-500/20 text-cyan-400 border border-cyan-400/35 font-mono font-semibold hover:bg-cyan-500/30 cursor-pointer"
+                          className="px-2 py-0.5 rounded-md border font-mono font-semibold cursor-pointer"
+                          style={{
+                            background: "var(--gc-accent-bg)",
+                            color: "var(--gc-accent)",
+                            borderColor: "var(--gc-accent-border)",
+                          }}
                         >
                           {p}
                         </button>
@@ -772,7 +892,12 @@ export function EquationSidebar({
                         <button
                           type="button"
                           onClick={() => compiled.missingParams.forEach((p) => onAddSlider(p))}
-                          className="px-2 py-0.5 rounded-md bg-purple-500/20 text-purple-300 border border-purple-400/35 font-mono hover:bg-purple-500/30 cursor-pointer"
+                          className="px-2 py-0.5 rounded-md border font-mono cursor-pointer"
+                          style={{
+                            background: "rgba(168, 85, 247, 0.14)",
+                            color: "var(--gc-fn-text)",
+                            borderColor: "rgba(168, 85, 247, 0.32)",
+                          }}
                         >
                           all
                         </button>
@@ -908,8 +1033,8 @@ export function EquationSidebar({
                       }}
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <div className="flex items-center justify-between gap-2 text-xs font-mono">
-                        <span className="font-semibold text-cyan-400">
+                      <div className="flex items-center justify-between gap-2 flex-wrap text-xs font-mono">
+                        <span className="font-semibold" style={{ color: "var(--gc-accent)" }}>
                           {eq.slider.name} = {formatCoordinate(eq.slider.value, 3)}
                         </span>
                         <div className="flex items-center gap-1">
@@ -923,7 +1048,7 @@ export function EquationSidebar({
                                 slider: { ...eq.slider!, playMode: next },
                               });
                             }}
-                            className="px-1.5 py-0.5 rounded border text-[10px] opacity-75 hover:opacity-100 cursor-pointer"
+                            className="px-1.5 py-1 md:py-0.5 rounded border text-[10px] opacity-80 hover:opacity-100 cursor-pointer"
                             style={{ borderColor: "var(--gc-border)" }}
                             title="Cycle animation mode (Bounce / Loop / Once)"
                           >
@@ -943,7 +1068,7 @@ export function EquationSidebar({
                                 slider: { ...eq.slider!, speed: next },
                               });
                             }}
-                            className="px-1.5 py-0.5 rounded border text-[10px] opacity-75 hover:opacity-100 cursor-pointer"
+                            className="px-1.5 py-1 md:py-0.5 rounded border text-[10px] opacity-80 hover:opacity-100 cursor-pointer"
                             style={{ borderColor: "var(--gc-border)" }}
                             title="Animation speed"
                           >
@@ -959,11 +1084,18 @@ export function EquationSidebar({
                                 },
                               })
                             }
-                            className={`px-2 py-0.5 rounded border flex items-center gap-1 text-[10px] cursor-pointer ${
-                              eq.slider.isPlaying
-                                ? "border-amber-400/50 bg-amber-400/15 text-amber-300"
-                                : "border-cyan-400/35 bg-cyan-500/15 text-cyan-400"
-                            }`}
+                            className="px-2 py-1 md:py-0.5 rounded border flex items-center gap-1 text-[10px] cursor-pointer"
+                            style={{
+                              background: eq.slider.isPlaying
+                                ? "rgba(245, 158, 11, 0.16)"
+                                : "var(--gc-accent-bg)",
+                              color: eq.slider.isPlaying
+                                ? "var(--gc-op-text)"
+                                : "var(--gc-accent)",
+                              borderColor: eq.slider.isPlaying
+                                ? "rgba(245, 158, 11, 0.45)"
+                                : "var(--gc-accent-border)",
+                            }}
                           >
                             {eq.slider.isPlaying ? <Pause size={10} /> : <Play size={10} />}
                             <span>{eq.slider.isPlaying ? "Pause" : "Play"}</span>
@@ -1001,7 +1133,7 @@ export function EquationSidebar({
                                 });
                               }
                             }}
-                            className="w-full px-1 py-0.5 rounded border bg-transparent focus:outline-none"
+                            className="gc-mobile-input w-full px-1 py-0.5 rounded border bg-transparent focus:outline-none"
                             style={{ borderColor: "var(--gc-border)" }}
                           />
                         </label>
@@ -1018,7 +1150,7 @@ export function EquationSidebar({
                                 });
                               }
                             }}
-                            className="w-full px-1 py-0.5 rounded border bg-transparent focus:outline-none"
+                            className="gc-mobile-input w-full px-1 py-0.5 rounded border bg-transparent focus:outline-none"
                             style={{ borderColor: "var(--gc-border)" }}
                           />
                         </label>
@@ -1037,7 +1169,7 @@ export function EquationSidebar({
                                 });
                               }
                             }}
-                            className="w-full px-1 py-0.5 rounded border bg-transparent focus:outline-none"
+                            className="gc-mobile-input w-full px-1 py-0.5 rounded border bg-transparent focus:outline-none"
                             style={{ borderColor: "var(--gc-border)" }}
                           />
                         </label>
@@ -1174,6 +1306,45 @@ export function EquationSidebar({
                       )}
                     </>
                   )}
+
+                  {/* Mobile-only reorder & duplicate actions inside Style tray */}
+                  <div
+                    className="flex md:hidden items-center justify-between gap-1.5 pt-2 border-t"
+                    style={{ borderColor: "var(--gc-border)" }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => onMove(eq.id, -1)}
+                      disabled={index === 0}
+                      className="flex-1 py-1.5 rounded-lg border text-[11px] font-mono inline-flex items-center justify-center gap-1 disabled:opacity-30 cursor-pointer"
+                      style={{ borderColor: "var(--gc-border)" }}
+                    >
+                      <ArrowUp size={12} />
+                      <span>Up</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onMove(eq.id, 1)}
+                      disabled={index === equations.length - 1}
+                      className="flex-1 py-1.5 rounded-lg border text-[11px] font-mono inline-flex items-center justify-center gap-1 disabled:opacity-30 cursor-pointer"
+                      style={{ borderColor: "var(--gc-border)" }}
+                    >
+                      <ArrowDown size={12} />
+                      <span>Down</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onDuplicate(eq.id);
+                        setStyleMenuEqId(null);
+                      }}
+                      className="flex-1 py-1.5 rounded-lg border text-[11px] font-mono inline-flex items-center justify-center gap-1 cursor-pointer"
+                      style={{ borderColor: "var(--gc-border)" }}
+                    >
+                      <Copy size={12} />
+                      <span>Copy</span>
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
@@ -1187,71 +1358,79 @@ export function EquationSidebar({
         )}
       </div>
 
-      {/* Footer Quick Add + Snippets */}
-      <div
-        className="border-t p-2.5 space-y-2"
-        style={{ borderColor: "var(--gc-border)" }}
-      >
-        <form onSubmit={handleQuickAdd} className="flex gap-1.5">
-          <input
-            ref={quickInputRef}
-            type="text"
-            value={quickInput}
-            onFocus={(e) => onRegisterActiveInput(e.currentTarget)}
-            onChange={(e) => setQuickInput(e.target.value)}
-            placeholder="Type equation & press Enter..."
-            className="flex-1 min-w-0 px-2.5 py-1.5 text-xs font-mono rounded-lg border focus:outline-none gc-selectable"
-            style={{
-              background: "var(--gc-input-bg)",
-              borderColor: "var(--gc-border)",
-            }}
-            spellCheck={false}
-          />
-          <button
-            type="submit"
-            disabled={!quickInput.trim()}
-            className="px-3 py-1.5 rounded-lg bg-cyan-500 text-black font-semibold text-xs hover:bg-cyan-400 disabled:opacity-35 cursor-pointer"
-          >
-            Add
-          </button>
-        </form>
+      {/* Footer Quick Add + Snippets (collapsed on mobile when keypad is open for vertical room) */}
+      {!(isMobile && keypadOpen) && (
+        <div
+          className="border-t p-2.5 space-y-2"
+          style={{ borderColor: "var(--gc-border)" }}
+        >
+          <form onSubmit={handleQuickAdd} className="flex gap-1.5">
+            <input
+              ref={quickInputRef}
+              type="text"
+              value={quickInput}
+              onFocus={(e) => onRegisterActiveInput(e.currentTarget)}
+              onChange={(e) => setQuickInput(e.target.value)}
+              placeholder="Type equation & press Enter..."
+              className="gc-mobile-input flex-1 min-w-0 px-2.5 py-1.5 text-xs font-mono rounded-lg border focus:outline-none gc-selectable"
+              style={{
+                background: "var(--gc-input-bg)",
+                borderColor: "var(--gc-border)",
+              }}
+              spellCheck={false}
+            />
+            <button
+              type="submit"
+              disabled={!quickInput.trim()}
+              className="px-3 py-1.5 rounded-lg bg-cyan-500 text-black font-semibold text-xs hover:bg-cyan-400 disabled:opacity-35 cursor-pointer"
+            >
+              Add
+            </button>
+          </form>
 
-        <div className="space-y-1">
-          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
-            {PRESET_CATEGORIES.map((cat, idx) => (
-              <button
-                key={cat.category}
-                type="button"
-                onClick={() => setSnippetCatIdx(idx)}
-                className={`text-[10px] font-mono px-1.5 py-0.5 rounded shrink-0 cursor-pointer ${
-                  snippetCatIdx === idx
-                    ? "bg-cyan-500/20 text-cyan-400 font-semibold"
-                    : "opacity-55 hover:opacity-90"
-                }`}
-              >
-                {cat.category}
-              </button>
-            ))}
-          </div>
-          <div className="flex gap-1 overflow-x-auto no-scrollbar pb-0.5">
-            {PRESET_CATEGORIES[snippetCatIdx].items.map((item) => (
-              <button
-                key={item.name}
-                type="button"
-                onClick={() => onAddExpression(item.equation)}
-                title={item.equation}
-                className="text-[10px] font-mono px-2 py-0.5 rounded-md border shrink-0 hover:border-cyan-400/50 hover:text-cyan-400 transition-colors cursor-pointer"
-                style={{
-                  background: "var(--gc-card-bg)",
-                  borderColor: "var(--gc-border)",
-                }}
-              >
-                {item.name}
-              </button>
-            ))}
+          <div className="space-y-1">
+            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+              {PRESET_CATEGORIES.map((cat, idx) => (
+                <button
+                  key={cat.category}
+                  type="button"
+                  onClick={() => setSnippetCatIdx(idx)}
+                  className={`text-[10px] font-mono px-1.5 py-0.5 rounded shrink-0 cursor-pointer ${
+                    snippetCatIdx === idx ? "font-semibold" : "opacity-60 hover:opacity-95"
+                  }`}
+                  style={
+                    snippetCatIdx === idx
+                      ? {
+                          background: "var(--gc-accent-bg)",
+                          color: "var(--gc-accent)",
+                        }
+                      : undefined
+                  }
+                >
+                  {cat.category}
+                </button>
+              ))}
+            </div>
+            <div className="flex gap-1 overflow-x-auto no-scrollbar pb-0.5">
+              {PRESET_CATEGORIES[snippetCatIdx].items.map((item) => (
+                <button
+                  key={item.name}
+                  type="button"
+                  onClick={() => onAddExpression(item.equation)}
+                  title={item.equation}
+                  className="text-[10px] font-mono px-2 py-0.5 rounded-md border shrink-0 hover:border-cyan-400/50 transition-colors cursor-pointer"
+                  style={{
+                    background: "var(--gc-card-bg)",
+                    borderColor: "var(--gc-border)",
+                  }}
+                >
+                  {item.name}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
-      </div>
+      )}
     </aside>
   );
 }

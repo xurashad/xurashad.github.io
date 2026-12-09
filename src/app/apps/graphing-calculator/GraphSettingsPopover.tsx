@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { RotateCcw, Maximize2 } from "lucide-react";
+import { RotateCcw, Maximize2, X } from "lucide-react";
 import {
   formatCoordinate,
   type AngleMode,
@@ -13,6 +13,8 @@ import {
 
 interface Props {
   isOpen: boolean;
+  isMobile?: boolean;
+  onClose?: () => void;
   settings: GraphSettings;
   viewBox: ViewBox;
   onUpdateSettings: (patch: Partial<GraphSettings>) => void;
@@ -23,6 +25,8 @@ interface Props {
 
 export function GraphSettingsPopover({
   isOpen,
+  isMobile = false,
+  onClose,
   settings,
   viewBox,
   onUpdateSettings,
@@ -64,30 +68,53 @@ export function GraphSettingsPopover({
     }
   };
 
-  return (
+  const content = (
     <div
-      className="gc-glass absolute top-12 right-3 z-50 w-80 max-w-[calc(100vw-24px)] rounded-2xl p-3.5 space-y-3.5 text-xs"
+      className={
+        isMobile
+          ? "gc-glass w-full max-w-md max-h-[84dvh] overflow-y-auto gc-scroll rounded-t-2xl p-4 gc-safe-bottom space-y-3.5 text-xs"
+          : "gc-glass absolute top-12 right-3 z-50 w-80 max-w-[calc(100vw-24px)] max-h-[calc(100dvh-64px)] overflow-y-auto gc-scroll rounded-2xl p-3.5 space-y-3.5 text-xs"
+      }
       onClick={(e) => e.stopPropagation()}
     >
+      {isMobile && (
+        <div
+          className="flex items-center justify-between pb-2 border-b"
+          style={{ borderColor: "var(--gc-border)" }}
+        >
+          <h2 className="text-sm font-serif font-bold">Graph Settings</h2>
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-1.5 rounded-lg opacity-70 hover:opacity-100 cursor-pointer touch-manipulation"
+              aria-label="Close settings"
+            >
+              <X size={16} />
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Grid Mode */}
       <div className="space-y-1.5">
         <div className="text-[10px] font-mono uppercase tracking-wider opacity-60">
           Coordinate Grid
         </div>
-        <div className="grid grid-cols-3 gap-1">
+        <div className="grid grid-cols-3 gap-1.5">
           {(["cartesian", "polar", "off"] as GridMode[]).map((mode) => (
             <button
               key={mode}
               type="button"
               onClick={() => onUpdateSettings({ gridMode: mode })}
-              className={`py-1.5 rounded-lg border font-mono capitalize cursor-pointer ${
-                settings.gridMode === mode
-                  ? "border-cyan-400 bg-cyan-500/20 text-cyan-400 font-semibold"
-                  : "opacity-70 hover:opacity-100"
+              className={`py-2 md:py-1.5 rounded-lg border font-mono capitalize cursor-pointer ${
+                settings.gridMode === mode ? "font-semibold" : "opacity-75 hover:opacity-100"
               }`}
               style={{
                 borderColor:
-                  settings.gridMode === mode ? undefined : "var(--gc-border)",
+                  settings.gridMode === mode ? "var(--gc-accent-border)" : "var(--gc-border)",
+                background: settings.gridMode === mode ? "var(--gc-accent-bg)" : undefined,
+                color: settings.gridMode === mode ? "var(--gc-accent)" : undefined,
               }}
             >
               {mode}
@@ -108,13 +135,14 @@ export function GraphSettingsPopover({
                 key={m}
                 type="button"
                 onClick={() => onUpdateSettings({ angleMode: m })}
-                className={`py-1 rounded-lg border font-mono uppercase cursor-pointer ${
-                  settings.angleMode === m
-                    ? "border-cyan-400 bg-cyan-500/20 text-cyan-400 font-semibold"
-                    : "opacity-70"
+                className={`py-1.5 md:py-1 rounded-lg border font-mono uppercase cursor-pointer ${
+                  settings.angleMode === m ? "font-semibold" : "opacity-75"
                 }`}
                 style={{
-                  borderColor: settings.angleMode === m ? undefined : "var(--gc-border)",
+                  borderColor:
+                    settings.angleMode === m ? "var(--gc-accent-border)" : "var(--gc-border)",
+                  background: settings.angleMode === m ? "var(--gc-accent-bg)" : undefined,
+                  color: settings.angleMode === m ? "var(--gc-accent)" : undefined,
                 }}
               >
                 {m}
@@ -132,7 +160,7 @@ export function GraphSettingsPopover({
             onChange={(e) =>
               onUpdateSettings({ canvasTheme: e.target.value as CanvasThemeMode })
             }
-            className="w-full px-2 py-1 rounded-lg border font-mono text-[11px] bg-transparent cursor-pointer focus:outline-none"
+            className="w-full px-2 py-1.5 md:py-1 rounded-lg border font-mono text-[11px] bg-transparent cursor-pointer focus:outline-none"
             style={{
               borderColor: "var(--gc-border)",
               background: "var(--gc-sidebar-bg)",
@@ -147,7 +175,7 @@ export function GraphSettingsPopover({
       </div>
 
       {/* Feature Toggles */}
-      <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 pt-0.5">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-2 pt-0.5">
         {(
           [
             ["showMinorGrid", "Minor Grid"],
@@ -162,13 +190,13 @@ export function GraphSettingsPopover({
         ).map(([key, label]) => (
           <label
             key={key}
-            className="flex items-center gap-2 cursor-pointer text-[11px] opacity-85 hover:opacity-100"
+            className="flex items-center gap-2 cursor-pointer text-[11px] py-0.5 opacity-85 hover:opacity-100"
           >
             <input
               type="checkbox"
               checked={Boolean(settings[key])}
               onChange={(e) => onUpdateSettings({ [key]: e.target.checked })}
-              className="accent-cyan-400"
+              className="accent-cyan-500 w-4 h-4 md:w-3.5 md:h-3.5"
             />
             <span>{label}</span>
           </label>
@@ -178,7 +206,7 @@ export function GraphSettingsPopover({
       {/* Viewport Window Bounds */}
       <form
         onSubmit={handleApplyBounds}
-        className="pt-2 border-t space-y-2"
+        className="pt-2.5 border-t space-y-2"
         style={{ borderColor: "var(--gc-border)" }}
       >
         <div className="flex items-center justify-between">
@@ -189,7 +217,7 @@ export function GraphSettingsPopover({
             <button
               type="button"
               onClick={onZoomToFit}
-              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-mono opacity-80 hover:opacity-100 cursor-pointer"
+              className="inline-flex items-center gap-1 px-2 py-1 md:px-1.5 md:py-0.5 rounded border text-[10px] font-mono opacity-80 hover:opacity-100 cursor-pointer"
               style={{ borderColor: "var(--gc-border)" }}
             >
               <Maximize2 size={10} />
@@ -198,7 +226,7 @@ export function GraphSettingsPopover({
             <button
               type="button"
               onClick={onResetOrigin}
-              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-mono opacity-80 hover:opacity-100 cursor-pointer"
+              className="inline-flex items-center gap-1 px-2 py-1 md:px-1.5 md:py-0.5 rounded border text-[10px] font-mono opacity-80 hover:opacity-100 cursor-pointer"
               style={{ borderColor: "var(--gc-border)" }}
             >
               <RotateCcw size={10} />
@@ -214,7 +242,7 @@ export function GraphSettingsPopover({
               type="text"
               value={xMinStr}
               onChange={(e) => setXMinStr(e.target.value)}
-              className="w-full px-1.5 py-1 rounded border bg-transparent focus:outline-none"
+              className="gc-mobile-input w-full px-1.5 py-1 rounded border bg-transparent focus:outline-none"
               style={{ borderColor: "var(--gc-border)" }}
             />
           </label>
@@ -224,7 +252,7 @@ export function GraphSettingsPopover({
               type="text"
               value={xMaxStr}
               onChange={(e) => setXMaxStr(e.target.value)}
-              className="w-full px-1.5 py-1 rounded border bg-transparent focus:outline-none"
+              className="gc-mobile-input w-full px-1.5 py-1 rounded border bg-transparent focus:outline-none"
               style={{ borderColor: "var(--gc-border)" }}
             />
           </label>
@@ -234,7 +262,7 @@ export function GraphSettingsPopover({
               type="text"
               value={yMinStr}
               onChange={(e) => setYMinStr(e.target.value)}
-              className="w-full px-1.5 py-1 rounded border bg-transparent focus:outline-none"
+              className="gc-mobile-input w-full px-1.5 py-1 rounded border bg-transparent focus:outline-none"
               style={{ borderColor: "var(--gc-border)" }}
             />
           </label>
@@ -244,7 +272,7 @@ export function GraphSettingsPopover({
               type="text"
               value={yMaxStr}
               onChange={(e) => setYMaxStr(e.target.value)}
-              className="w-full px-1.5 py-1 rounded border bg-transparent focus:outline-none"
+              className="gc-mobile-input w-full px-1.5 py-1 rounded border bg-transparent focus:outline-none"
               style={{ borderColor: "var(--gc-border)" }}
             />
           </label>
@@ -252,11 +280,32 @@ export function GraphSettingsPopover({
 
         <button
           type="submit"
-          className="w-full py-1.5 rounded-lg bg-cyan-500/20 text-cyan-400 border border-cyan-400/35 font-mono font-semibold hover:bg-cyan-500/30 cursor-pointer"
+          className="w-full py-2 md:py-1.5 rounded-lg border font-mono font-semibold cursor-pointer"
+          style={{
+            background: "var(--gc-accent-bg)",
+            color: "var(--gc-accent)",
+            borderColor: "var(--gc-accent-border)",
+          }}
         >
           Apply Window Bounds
         </button>
       </form>
     </div>
   );
+
+  if (isMobile) {
+    return (
+      <div
+        className="gc-modal-backdrop items-end p-0"
+        onClick={(e) => {
+          e.stopPropagation();
+          onClose?.();
+        }}
+      >
+        {content}
+      </div>
+    );
+  }
+
+  return content;
 }

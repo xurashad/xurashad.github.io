@@ -45,6 +45,7 @@ interface Props {
   activeEqId: number | null;
   width: number;
   height: number;
+  isMobile?: boolean;
   onViewBoxChange: (next: ViewBox) => void;
   onCursorWorldChange: (pt: { x: number; y: number } | null) => void;
 }
@@ -61,6 +62,7 @@ export function GraphCanvas({
   activeEqId,
   width,
   height,
+  isMobile = false,
   onViewBoxChange,
   onCursorWorldChange,
 }: Props) {
@@ -75,6 +77,11 @@ export function GraphCanvas({
   const didDragRef = useRef(false);
   const panStartRef = useRef({ x: 0, y: 0 });
   const pinchRef = useRef<{ dist: number; cx: number; cy: number } | null>(null);
+  const touchStartCoordRef = useRef<{ x: number; y: number } | null>(null);
+  const didTouchDragRef = useRef(false);
+  const lastTapRef = useRef<{ time: number; x: number; y: number } | null>(null);
+  const touchBoxZoomRef = useRef(false);
+  const touchTangentRef = useRef(false);
   const interactionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [isInteracting, setIsInteracting] = useState(false);
@@ -257,7 +264,7 @@ export function GraphCanvas({
 
   // Smart Multi-Curve Snap Search + Key Point Hit-Test
   const updateHoverProbe = useCallback(
-    (clientX: number, clientY: number) => {
+    (clientX: number, clientY: number, isTouch = false) => {
       const canvas = canvasRef.current;
       if (!canvas || width <= 0 || height <= 0) return;
       const rect = canvas.getBoundingClientRect();
@@ -267,10 +274,10 @@ export function GraphCanvas({
       const wy = viewBox.yMin + (1 - sy / height) * rangeY;
       onCursorWorldChange({ x: wx, y: wy });
 
-      // 1. Key point hit-test (12px radius)
+      // 1. Key point hit-test
       if (settings.showKeyPoints) {
         let bestKp: KeyPoint | null = null;
-        let bestDist = 13;
+        let bestDist = isTouch ? 22 : 13;
         for (const kp of keyPoints) {
           const d = Math.hypot(tx(kp.x) - sx, ty(kp.y) - sy);
           if (d < bestDist) {
@@ -287,9 +294,9 @@ export function GraphCanvas({
         setHoverKeyPoint(null);
       }
 
-      // 2. Snap to closest visible curve within 26px
+      // 2. Snap to closest visible curve
       let bestSnap: SnapTarget | null = null;
-      let bestPxDist = 26;
+      let bestPxDist = isTouch ? 30 : 26;
       const { items, ctx } = runtime;
 
       for (const { equation, compiled } of items) {
@@ -526,13 +533,12 @@ export function GraphCanvas({
     updateHoverProbe(e.clientX, e.clientY);
   };
 
-  const handleMouseUp = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    if (boxZoomRect) {
-      const left = Math.min(boxZoomRect.x1, boxZoomRect.x2);
-      const right = Math.max(boxZoomRect.x1, boxZoomRect.x2);
-      const top = Math.min(boxZoomRect.y1, boxZoomRect.y2);
-      const bottom = Math.max(boxZoomRect.y1, boxZoomRect.y2);
-      setBoxZoomRect(null);
+  const applyBoxZoomRect = useCallback(
+    (rectBox: { x1: number; y1: number; x2: number; y2: number }) => {
+      const left = Math.min(rectBox.x1, rectBox.x2);
+      const right = Math.max(rectBox.x1, rectBox.x2);
+      const top = Math.min(rectBox.y1, rectBox.y2);
+      const bottom = Math.max(rectBox.y1, rectBox.y2);
 
       if (right - left > 12 && bottom - top > 12 && width > 0 && height > 0) {
         const v = viewBoxRef.current;
@@ -561,6 +567,14 @@ export function GraphCanvas({
         }
         onViewBoxChange({ xMin: nxMin, xMax: nxMax, yMin: nyMin, yMax: nyMax });
       }
+    },
+    [width, height, settings.squareAspect, onViewBoxChange],
+  );
+
+  const handleMouseUp = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (boxZoomRect) {
+      applyBoxZoomRect(boxZoomRect);
+      setBoxZoomRect(null);
       return;
     }
 
@@ -589,14 +603,39 @@ export function GraphCanvas({
     onCursorWorldChange(null);
   };
 
-  // Touch handlers (1-finger pan, 2-finger pinch zoom)
+  // Touch handlers (1-finger pan/tap/box-zoom/tangent-scrub, 2-finger simultaneous pinch + pan)
   const handleTouchStart = (e: React.TouchEvent<HTMLCanvasElement>) => {
+    const rect = canvasRef.current?.getBoundingClientRect();
     if (e.touches.length === 1) {
-      isPanningRef.current = true;
-      panStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      const t = e.touches[0];
+      didTouchDragRef.current = false;
+      touchStartCoordRef.current = { x: t.clientX, y: t.clientY };
       pinchRef.current = null;
+      touchBoxZoomRef.current = false;
+      touchTangentRef.current = false;
+
+      if (tool === "box-zoom" && rect) {
+        touchBoxZoomRef.current = true;
+        const sx = Math.max(0, Math.min(width, t.clientX - rect.left));
+        const sy = Math.max(0, Math.min(height, t.clientY - rect.top));
+        setBoxZoomRect({ x1: sx, y1: sy, x2: sx, y2: sy });
+        return;
+      }
+
+      if (tool === "tangent") {
+        touchTangentRef.current = true;
+        updateHoverProbe(t.clientX, t.clientY, true);
+        return;
+      }
+
+      isPanningRef.current = true;
+      panStartRef.current = { x: t.clientX, y: t.clientY };
     } else if (e.touches.length === 2) {
       isPanningRef.current = false;
+      touchBoxZoomRef.current = false;
+      touchTangentRef.current = false;
+      setBoxZoomRect(null);
+      didTouchDragRef.current = true;
       const dx = e.touches[0].clientX - e.touches[1].clientX;
       const dy = e.touches[0].clientY - e.touches[1].clientY;
       pinchRef.current = {
@@ -608,37 +647,143 @@ export function GraphCanvas({
   };
 
   const handleTouchMove = (e: React.TouchEvent<HTMLCanvasElement>) => {
-    if (e.touches.length === 1 && isPanningRef.current && width > 0 && height > 0) {
-      const dxPx = e.touches[0].clientX - panStartRef.current.x;
-      const dyPx = e.touches[0].clientY - panStartRef.current.y;
-      panStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-      const v = viewBoxRef.current;
-      const dx = (dxPx / width) * (v.xMax - v.xMin);
-      const dy = (dyPx / height) * (v.yMax - v.yMin);
-      markInteracting();
-      onViewBoxChange({
-        xMin: v.xMin - dx,
-        xMax: v.xMax - dx,
-        yMin: v.yMin + dy,
-        yMax: v.yMax + dy,
-      });
-    } else if (e.touches.length === 2 && pinchRef.current) {
+    if (e.touches.length === 1) {
+      const t = e.touches[0];
+      if (touchStartCoordRef.current) {
+        if (
+          Math.hypot(
+            t.clientX - touchStartCoordRef.current.x,
+            t.clientY - touchStartCoordRef.current.y,
+          ) > 8
+        ) {
+          didTouchDragRef.current = true;
+        }
+      }
+
+      if (touchBoxZoomRef.current) {
+        const rect = canvasRef.current?.getBoundingClientRect();
+        if (rect) {
+          const sx = Math.max(0, Math.min(width, t.clientX - rect.left));
+          const sy = Math.max(0, Math.min(height, t.clientY - rect.top));
+          setBoxZoomRect((prev) => (prev ? { ...prev, x2: sx, y2: sy } : null));
+        }
+        return;
+      }
+
+      if (touchTangentRef.current) {
+        updateHoverProbe(t.clientX, t.clientY, true);
+        return;
+      }
+
+      if (isPanningRef.current && width > 0 && height > 0) {
+        const dxPx = t.clientX - panStartRef.current.x;
+        const dyPx = t.clientY - panStartRef.current.y;
+        panStartRef.current = { x: t.clientX, y: t.clientY };
+        const v = viewBoxRef.current;
+        const dx = (dxPx / width) * (v.xMax - v.xMin);
+        const dy = (dyPx / height) * (v.yMax - v.yMin);
+        markInteracting();
+        onViewBoxChange({
+          xMin: v.xMin - dx,
+          xMax: v.xMax - dx,
+          yMin: v.yMin + dy,
+          yMax: v.yMax + dy,
+        });
+      }
+    } else if (e.touches.length === 2 && pinchRef.current && width > 0 && height > 0) {
       const dx = e.touches[0].clientX - e.touches[1].clientX;
       const dy = e.touches[0].clientY - e.touches[1].clientY;
       const newDist = Math.hypot(dx, dy);
-      if (newDist > 10) {
+      const mx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+      const my = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      const canvas = canvasRef.current;
+      if (newDist > 10 && canvas) {
+        const rect = canvas.getBoundingClientRect();
         const factor = pinchRef.current.dist / newDist;
-        const mx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
-        const my = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+        const shiftPxX = mx - pinchRef.current.cx;
+        const shiftPxY = my - pinchRef.current.cy;
         pinchRef.current = { dist: newDist, cx: mx, cy: my };
-        zoomAt(factor, mx, my);
+
+        const v = viewBoxRef.current;
+        const rx = v.xMax - v.xMin;
+        const ry = v.yMax - v.yMin;
+        const shiftWX = (shiftPxX / rect.width) * rx;
+        const shiftWY = (shiftPxY / rect.height) * ry;
+        const panned = {
+          xMin: v.xMin - shiftWX,
+          xMax: v.xMax - shiftWX,
+          yMin: v.yMin + shiftWY,
+          yMax: v.yMax + shiftWY,
+        };
+        const wx = panned.xMin + ((mx - rect.left) / rect.width) * rx;
+        const wy = panned.yMin + (1 - (my - rect.top) / rect.height) * ry;
+        const nextXR = rx * factor;
+        const nextYR = ry * factor;
+        if (nextXR >= 1e-8 && nextXR <= 1e8 && nextYR >= 1e-8 && nextYR <= 1e8) {
+          markInteracting();
+          onViewBoxChange({
+            xMin: wx - (wx - panned.xMin) * factor,
+            xMax: wx + (panned.xMax - wx) * factor,
+            yMin: wy - (wy - panned.yMin) * factor,
+            yMax: wy + (panned.yMax - wy) * factor,
+          });
+        }
       }
     }
   };
 
-  const handleTouchEnd = () => {
-    isPanningRef.current = false;
-    pinchRef.current = null;
+  const handleTouchEnd = (e: React.TouchEvent<HTMLCanvasElement>) => {
+    if (touchBoxZoomRef.current && boxZoomRect) {
+      applyBoxZoomRect(boxZoomRect);
+      setBoxZoomRect(null);
+      touchBoxZoomRef.current = false;
+      return;
+    }
+
+    if (
+      e.touches.length === 0 &&
+      !didTouchDragRef.current &&
+      touchStartCoordRef.current &&
+      tool === "pan"
+    ) {
+      const { x: cx, y: cy } = touchStartCoordRef.current;
+      const now = Date.now();
+      const prevTap = lastTapRef.current;
+
+      if (
+        prevTap &&
+        now - prevTap.time < 280 &&
+        Math.hypot(cx - prevTap.x, cy - prevTap.y) < 28
+      ) {
+        lastTapRef.current = null;
+        zoomAt(0.6, cx, cy);
+      } else {
+        lastTapRef.current = { time: now, x: cx, y: cy };
+        const rect = canvasRef.current?.getBoundingClientRect();
+        let pinnedHit = false;
+        if (rect && settings.showKeyPoints) {
+          const sx = cx - rect.left;
+          const sy = cy - rect.top;
+          for (const kp of keyPoints) {
+            if (Math.hypot(tx(kp.x) - sx, ty(kp.y) - sy) < 22) {
+              onTogglePinPoint(kp);
+              pinnedHit = true;
+              break;
+            }
+          }
+        }
+        if (!pinnedHit) {
+          updateHoverProbe(cx, cy, true);
+        }
+      }
+    }
+
+    if (e.touches.length === 0) {
+      isPanningRef.current = false;
+      pinchRef.current = null;
+      touchStartCoordRef.current = null;
+      touchTangentRef.current = false;
+    }
   };
 
   // Compute pinned key points + active hover key point badges
@@ -716,9 +861,9 @@ export function GraphCanvas({
             type="button"
             onClick={() => onTogglePinPoint(kp)}
             title={pinned ? "Click to unpin coordinate" : "Click to pin coordinate"}
-            className="gc-glass absolute z-10 -translate-x-1/2 -translate-y-full px-2 py-0.5 rounded-md text-[11px] font-mono whitespace-nowrap flex items-center gap-1.5 transition-transform hover:scale-105 cursor-pointer"
+            className="gc-glass absolute z-10 -translate-x-1/2 -translate-y-full px-2 py-0.5 rounded-md text-[11px] font-mono whitespace-nowrap flex items-center gap-1.5 transition-transform hover:scale-105 cursor-pointer max-w-[calc(100vw-24px)]"
             style={{
-              left: Math.max(54, Math.min(width - 54, sx)),
+              left: Math.max(isMobile ? 70 : 54, Math.min(width - (isMobile ? 70 : 54), sx)),
               top: sy < 34 ? sy + 28 : sy - 10,
               borderColor: pinned ? kp.color : undefined,
             }}
@@ -735,9 +880,9 @@ export function GraphCanvas({
       {/* Snap Probe Coordinate & Calculus Card */}
       {snapTarget && (
         <div
-          className="gc-glass absolute z-10 pointer-events-none -translate-x-1/2 px-2.5 py-1 rounded-lg text-[11px] font-mono whitespace-nowrap"
+          className="gc-glass absolute z-10 pointer-events-none -translate-x-1/2 px-2.5 py-1 rounded-lg text-[11px] font-mono whitespace-nowrap max-w-[calc(100vw-24px)]"
           style={{
-            left: Math.max(76, Math.min(width - 76, snapTarget.sx)),
+            left: Math.max(isMobile ? 86 : 76, Math.min(width - (isMobile ? 86 : 76), snapTarget.sx)),
             top: snapTarget.sy < 58 ? snapTarget.sy + 14 : snapTarget.sy - 36,
             borderColor: snapTarget.color,
           }}
