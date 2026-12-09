@@ -64,7 +64,7 @@ const PAGES_AND_CONTENT: Omit<PaletteItem, "action">[] = [
   { id: "app-base64", title: "Multimedia Base64 Converter", subtitle: "Encode & decode multimedia Base64", group: "Apps", keywords: "base64 encoder decoder files", href: "/apps/base64" },
   { id: "app-font", title: "Unicode Font Generator", subtitle: "Bold, italic, script, fraktur & monospace", group: "Apps", keywords: "unicode font generator typography", href: "/apps/font-generator" },
   { id: "app-qr", title: "QR Code Generator", subtitle: "Customisable QR codes & error correction", group: "Apps", keywords: "qr code generator", href: "/apps/qr-generator" },
-  { id: "app-graph", title: "Graphing Calculator", subtitle: "Real-time explicit & implicit SVG plotter", group: "Apps", keywords: "graphing calculator plot equations math", href: "/apps/graphing-calculator" },
+  { id: "app-graph", title: "Graphing Calculator", subtitle: "Full-viewport Desmos-grade calculus, polar, implicit & regression studio", group: "Apps", keywords: "graphing calculator plot equations polar parametric calculus regression katex math", href: "/apps/graphing-calculator" },
   { id: "app-2048", title: "2048 Tile", subtitle: "Classic sliding tile math puzzle", group: "Apps", keywords: "2048 game puzzle", href: "/apps/2048" },
   { id: "app-chess", title: "Celestial Chess", subtitle: "2D/3D chess with full rules & AI", group: "Apps", keywords: "chess game 3d strategy", href: "/apps/chess" },
   { id: "app-celestia", title: "Celestia", subtitle: "3D space simulation (external viewer)", group: "Apps", keywords: "celestia astronomy 3d space", href: "/apps/celestia" },

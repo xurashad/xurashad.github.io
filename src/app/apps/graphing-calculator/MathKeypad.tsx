@@ -1,16 +1,154 @@
 "use client";
 
-import { Delete, ChevronDown } from "lucide-react";
+import { useState } from "react";
+import { ChevronDown, Delete } from "lucide-react";
+
+type KeypadTab = "main" | "funcs" | "greek";
+
+interface KeypadKey {
+  label: string;
+  insert?: string;
+  cursorBack?: number;
+  action?: "backspace" | "clear" | "close";
+  tone?: "num" | "var" | "fn" | "op" | "const" | "action";
+}
 
 interface Props {
   isOpen: boolean;
   onClose: () => void;
-  onInsert: (char: string) => void;
+  onInsert: (text: string, cursorBack?: number) => void;
   onBackspace: () => void;
   onClear: () => void;
-  isMobile: boolean;
-  isSidebarOpen: boolean;
 }
+
+const MAIN_KEYS: KeypadKey[][] = [
+  [
+    { label: "x", insert: "x", tone: "var" },
+    { label: "y", insert: "y", tone: "var" },
+    { label: "r", insert: "r", tone: "var" },
+    { label: "θ", insert: "theta", tone: "var" },
+    { label: "t", insert: "t", tone: "var" },
+    { label: "x²", insert: "^2", tone: "op" },
+    { label: "aᵇ", insert: "^()", cursorBack: 1, tone: "op" },
+    { label: "√", insert: "sqrt()", cursorBack: 1, tone: "fn" },
+    { label: "|x|", insert: "abs()", cursorBack: 1, tone: "fn" },
+    { label: "{ }", insert: "{}", cursorBack: 1, tone: "op" },
+  ],
+  [
+    { label: "7", insert: "7", tone: "num" },
+    { label: "8", insert: "8", tone: "num" },
+    { label: "9", insert: "9", tone: "num" },
+    { label: "÷", insert: "/", tone: "op" },
+    { label: "×", insert: "*", tone: "op" },
+    { label: "(", insert: "(", tone: "op" },
+    { label: ")", insert: ")", tone: "op" },
+    { label: "<", insert: "<", tone: "op" },
+    { label: ">", insert: ">", tone: "op" },
+    { label: "⌫", action: "backspace", tone: "action" },
+  ],
+  [
+    { label: "4", insert: "4", tone: "num" },
+    { label: "5", insert: "5", tone: "num" },
+    { label: "6", insert: "6", tone: "num" },
+    { label: "−", insert: "-", tone: "op" },
+    { label: "+", insert: "+", tone: "op" },
+    { label: "π", insert: "pi", tone: "const" },
+    { label: "e", insert: "e", tone: "const" },
+    { label: "≤", insert: "<=", tone: "op" },
+    { label: "≥", insert: ">=", tone: "op" },
+    { label: "AC", action: "clear", tone: "action" },
+  ],
+  [
+    { label: "1", insert: "1", tone: "num" },
+    { label: "2", insert: "2", tone: "num" },
+    { label: "3", insert: "3", tone: "num" },
+    { label: "0", insert: "0", tone: "num" },
+    { label: ".", insert: ".", tone: "num" },
+    { label: ",", insert: ", ", tone: "op" },
+    { label: "=", insert: " = ", tone: "op" },
+    { label: "!", insert: "!", tone: "op" },
+    { label: "sin", insert: "sin()", cursorBack: 1, tone: "fn" },
+    { label: "cos", insert: "cos()", cursorBack: 1, tone: "fn" },
+  ],
+];
+
+const FUNC_KEYS: KeypadKey[][] = [
+  [
+    { label: "sin", insert: "sin()", cursorBack: 1, tone: "fn" },
+    { label: "cos", insert: "cos()", cursorBack: 1, tone: "fn" },
+    { label: "tan", insert: "tan()", cursorBack: 1, tone: "fn" },
+    { label: "arcsin", insert: "arcsin()", cursorBack: 1, tone: "fn" },
+    { label: "arccos", insert: "arccos()", cursorBack: 1, tone: "fn" },
+    { label: "arctan", insert: "arctan()", cursorBack: 1, tone: "fn" },
+    { label: "sinh", insert: "sinh()", cursorBack: 1, tone: "fn" },
+    { label: "cosh", insert: "cosh()", cursorBack: 1, tone: "fn" },
+    { label: "tanh", insert: "tanh()", cursorBack: 1, tone: "fn" },
+    { label: "⌫", action: "backspace", tone: "action" },
+  ],
+  [
+    { label: "ln", insert: "ln()", cursorBack: 1, tone: "fn" },
+    { label: "log", insert: "log()", cursorBack: 1, tone: "fn" },
+    { label: "log₂", insert: "log2()", cursorBack: 1, tone: "fn" },
+    { label: "exp", insert: "exp()", cursorBack: 1, tone: "fn" },
+    { label: "cbrt", insert: "cbrt()", cursorBack: 1, tone: "fn" },
+    { label: "floor", insert: "floor()", cursorBack: 1, tone: "fn" },
+    { label: "ceil", insert: "ceil()", cursorBack: 1, tone: "fn" },
+    { label: "sign", insert: "sign()", cursorBack: 1, tone: "fn" },
+    { label: "mod", insert: "mod(, )", cursorBack: 3, tone: "fn" },
+    { label: "AC", action: "clear", tone: "action" },
+  ],
+  [
+    { label: "d/dx", insert: "d/dx()", cursorBack: 1, tone: "op" },
+    { label: "∫", insert: "integral(, 0, x)", cursorBack: 7, tone: "op" },
+    { label: "Σ", insert: "sum(k, 1, 5, )", cursorBack: 1, tone: "op" },
+    { label: "Π", insert: "prod(k, 1, 5, )", cursorBack: 1, tone: "op" },
+    { label: "erf", insert: "erf()", cursorBack: 1, tone: "fn" },
+    { label: "Γ", insert: "gamma()", cursorBack: 1, tone: "fn" },
+    { label: "nCr", insert: "ncr(, )", cursorBack: 3, tone: "fn" },
+    { label: "nPr", insert: "npr(, )", cursorBack: 3, tone: "fn" },
+    { label: "min", insert: "min(, )", cursorBack: 3, tone: "fn" },
+    { label: "max", insert: "max(, )", cursorBack: 3, tone: "fn" },
+  ],
+];
+
+const GREEK_KEYS: KeypadKey[][] = [
+  [
+    { label: "α", insert: "alpha", tone: "var" },
+    { label: "β", insert: "beta", tone: "var" },
+    { label: "γ", insert: "gamma", tone: "var" },
+    { label: "δ", insert: "delta", tone: "var" },
+    { label: "ε", insert: "epsilon", tone: "var" },
+    { label: "θ", insert: "theta", tone: "var" },
+    { label: "λ", insert: "lambda", tone: "var" },
+    { label: "μ", insert: "mu", tone: "var" },
+    { label: "ω", insert: "omega", tone: "var" },
+    { label: "⌫", action: "backspace", tone: "action" },
+  ],
+  [
+    { label: "π", insert: "pi", tone: "const" },
+    { label: "τ", insert: "tau", tone: "const" },
+    { label: "φ", insert: "phi", tone: "const" },
+    { label: "σ", insert: "sigma", tone: "var" },
+    { label: "ρ", insert: "rho", tone: "var" },
+    { label: "a", insert: "a", tone: "var" },
+    { label: "b", insert: "b", tone: "var" },
+    { label: "c", insert: "c", tone: "var" },
+    { label: "k", insert: "k", tone: "var" },
+    { label: "AC", action: "clear", tone: "action" },
+  ],
+  [
+    { label: "f(x)", insert: "f(x) = ", tone: "fn" },
+    { label: "f'(x)", insert: "f'(x)", tone: "fn" },
+    { label: "g(x)", insert: "g(x) = ", tone: "fn" },
+    { label: "n", insert: "n", tone: "var" },
+    { label: "m", insert: "m", tone: "var" },
+    { label: "A", insert: "A", tone: "var" },
+    { label: "N", insert: "N", tone: "var" },
+    { label: "( , )", insert: "(, )", cursorBack: 3, tone: "op" },
+    { label: "{x≥0}", insert: " {x >= 0}", tone: "op" },
+    { label: "Hide", action: "close", tone: "action" },
+  ],
+];
 
 export function MathKeypad({
   isOpen,
@@ -18,135 +156,91 @@ export function MathKeypad({
   onInsert,
   onBackspace,
   onClear,
-  isMobile,
-  isSidebarOpen,
 }: Props) {
+  const [tab, setTab] = useState<KeypadTab>("main");
+
   if (!isOpen) return null;
 
-  const keyGroups = [
-    // Row 1: Common variables, exponents, roots, constants
-    [
-      { label: "x", value: "x", type: "var" },
-      { label: "y", value: "y", type: "var" },
-      { label: "a", value: "a", type: "var" },
-      { label: "b", value: "b", type: "var" },
-      { label: "x²", value: "^2", type: "op" },
-      { label: "aᵇ", value: "^", type: "op" },
-      { label: "√x", value: "sqrt(", type: "fn" },
-      { label: "π", value: "pi", type: "const" },
-      { label: "e", value: "e", type: "const" },
-      { label: "|x|", value: "abs(", type: "fn" },
-    ],
-    // Row 2: Trig, Logs, Parens, Arithmetic
-    [
-      { label: "sin", value: "sin(", type: "fn" },
-      { label: "cos", value: "cos(", type: "fn" },
-      { label: "tan", value: "tan(", type: "fn" },
-      { label: "ln", value: "ln(", type: "fn" },
-      { label: "log", value: "log(", type: "fn" },
-      { label: "(", value: "(", type: "op" },
-      { label: ")", value: ")", type: "op" },
-      { label: "÷", value: "/", type: "op" },
-      { label: "×", value: "*", type: "op" },
-      { label: "⌫", action: "backspace", type: "action" },
-    ],
-    // Row 3: Numbers 7-9, relations, operators
-    [
-      { label: "7", value: "7", type: "num" },
-      { label: "8", value: "8", type: "num" },
-      { label: "9", value: "9", type: "num" },
-      { label: "−", value: "-", type: "op" },
-      { label: "<", value: "<", type: "op" },
-      { label: ">", value: ">", type: "op" },
-      { label: "≤", value: "<=", type: "op" },
-      { label: "≥", value: ">=", type: "op" },
-      { label: "=", value: "=", type: "op" },
-      { label: "AC", action: "clear", type: "action" },
-    ],
-    // Row 4: Numbers 4-6, 1-3, 0, dot, etc.
-    [
-      { label: "4", value: "4", type: "num" },
-      { label: "5", value: "5", type: "num" },
-      { label: "6", value: "6", type: "num" },
-      { label: "+", value: "+", type: "op" },
-      { label: "1", value: "1", type: "num" },
-      { label: "2", value: "2", type: "num" },
-      { label: "3", value: "3", type: "num" },
-      { label: "0", value: "0", type: "num" },
-      { label: ".", value: ".", type: "num" },
-      { label: "Hide", action: "close", type: "action" },
-    ],
-  ];
+  const rows = tab === "main" ? MAIN_KEYS : tab === "funcs" ? FUNC_KEYS : GREEK_KEYS;
 
-  const handleKeyClick = (
-    key: { label: string; value?: string; action?: string; type: string },
-    e: React.MouseEvent,
-  ) => {
-    e.preventDefault();
-    if (key.action === "backspace") {
-      onBackspace();
-    } else if (key.action === "clear") {
-      onClear();
-    } else if (key.action === "close") {
-      onClose();
-    } else if (key.value) {
-      onInsert(key.value);
-    }
+  const handleKeyDown = (k: KeypadKey, e: React.MouseEvent) => {
+    e.preventDefault(); // preserve input focus & caret selection
+    if (k.action === "backspace") onBackspace();
+    else if (k.action === "clear") onClear();
+    else if (k.action === "close") onClose();
+    else if (k.insert) onInsert(k.insert, k.cursorBack);
   };
 
   return (
     <div
       data-testid="math-keypad"
-      className="absolute bottom-0 right-0 z-40 bg-black/92 backdrop-blur-2xl border-t border-white/15 px-2 sm:px-4 py-2 shadow-2xl transition-all duration-300 animate-in fade-in slide-in-from-bottom-5"
-      style={{
-        left: !isMobile && isSidebarOpen ? 320 : 0,
-      }}
+      className="gc-glass absolute bottom-0 left-0 right-0 z-30 border-t px-2 sm:px-4 py-2 rounded-t-2xl"
     >
-      <div className="max-w-2xl mx-auto flex flex-col gap-1.5">
-        {/* Header bar with title & hide button */}
-        <div className="flex items-center justify-between px-1 pb-0.5">
-          <span className="text-[10px] font-mono uppercase tracking-wider text-white/50 flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-quantum" />
-            Desmos Math Keypad
-          </span>
+      <div className="max-w-3xl mx-auto flex flex-col gap-1.5">
+        <div className="flex items-center justify-between gap-2 px-1">
+          <div className="flex items-center gap-1">
+            {(
+              [
+                ["main", "123 · Main"],
+                ["funcs", "f(x) · Calculus"],
+                ["greek", "αβγ · Vars"],
+              ] as [KeypadTab, string][]
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  setTab(id);
+                }}
+                className={`px-2.5 py-0.5 rounded-md text-[11px] font-mono transition-colors cursor-pointer ${
+                  tab === id
+                    ? "bg-cyan-500/20 text-cyan-400 font-semibold border border-cyan-400/35"
+                    : "opacity-65 hover:opacity-100"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
           <button
+            type="button"
             onClick={onClose}
-            className="flex items-center gap-1 text-[11px] font-mono text-white/60 hover:text-white transition-colors px-2 py-0.5 rounded bg-white/5 hover:bg-white/10"
-            aria-label="Hide keypad"
+            className="inline-flex items-center gap-1 text-[11px] font-mono opacity-70 hover:opacity-100 px-2 py-0.5 rounded border cursor-pointer"
+            style={{ borderColor: "var(--gc-border)" }}
           >
-            <span>Close</span>
-            <ChevronDown size={14} />
+            <span>Hide</span>
+            <ChevronDown size={13} />
           </button>
         </div>
 
-        {/* Keypad Grid */}
         <div className="flex flex-col gap-1">
-          {keyGroups.map((row, rIdx) => (
+          {rows.map((row, rIdx) => (
             <div key={rIdx} className="grid grid-cols-10 gap-1">
               {row.map((k, cIdx) => {
-                let colorClass = "bg-white/5 text-foreground/80 hover:bg-white/12 active:bg-white/20";
-
-                if (k.type === "num") {
-                  colorClass = "bg-white/10 text-white font-semibold hover:bg-white/20 active:bg-white/30";
-                } else if (k.type === "var") {
-                  colorClass = "bg-quantum/15 text-quantum font-mono italic hover:bg-quantum/25 active:bg-quantum/35";
-                } else if (k.type === "fn") {
-                  colorClass = "bg-purple-500/15 text-purple-300 font-mono hover:bg-purple-500/25 active:bg-purple-500/35";
-                } else if (k.type === "op") {
-                  colorClass = "bg-amber-500/15 text-amber-300 font-semibold hover:bg-amber-500/25 active:bg-amber-500/35";
-                } else if (k.type === "const") {
-                  colorClass = "bg-emerald-500/15 text-emerald-300 font-serif hover:bg-emerald-500/25 active:bg-emerald-500/35";
+                let toneClass = "bg-white/5 hover:bg-white/15";
+                if (k.tone === "num") {
+                  toneClass = "bg-slate-500/15 font-semibold hover:bg-slate-500/25";
+                } else if (k.tone === "var") {
+                  toneClass = "bg-cyan-500/15 text-cyan-400 font-mono italic hover:bg-cyan-500/25";
+                } else if (k.tone === "fn") {
+                  toneClass = "bg-purple-500/15 text-purple-300 font-mono hover:bg-purple-500/25";
+                } else if (k.tone === "op") {
+                  toneClass = "bg-amber-500/15 text-amber-300 font-semibold hover:bg-amber-500/25";
+                } else if (k.tone === "const") {
+                  toneClass = "bg-emerald-500/15 text-emerald-400 font-serif hover:bg-emerald-500/25";
                 } else if (k.action === "backspace" || k.action === "clear") {
-                  colorClass = "bg-rose-500/20 text-rose-300 hover:bg-rose-500/30 active:bg-rose-500/40";
-                } else if (k.action === "close") {
-                  colorClass = "bg-white/8 text-white/50 hover:bg-white/15 active:bg-white/20";
+                  toneClass = "bg-rose-500/20 text-rose-400 hover:bg-rose-500/30";
                 }
 
                 return (
                   <button
                     key={cIdx}
-                    onMouseDown={(e) => handleKeyClick(k, e)}
-                    className={`h-8 sm:h-9 text-xs sm:text-sm rounded-lg flex items-center justify-center transition-all select-none border border-white/5 shadow-sm active:scale-95 ${colorClass}`}
+                    type="button"
+                    onMouseDown={(e) => handleKeyDown(k, e)}
+                    className={`h-8 text-[11px] sm:text-xs rounded-lg flex items-center justify-center border transition-transform active:scale-95 cursor-pointer ${toneClass}`}
+                    style={{ borderColor: "var(--gc-border)" }}
                     aria-label={k.label}
                   >
                     {k.action === "backspace" ? <Delete size={14} /> : k.label}

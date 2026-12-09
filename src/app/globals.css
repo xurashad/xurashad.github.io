@@ -1628,7 +1628,7 @@ body[data-observatory-fullpage="true"] footer {
   display: none;
 }
 
-/* ── Focus Mode full-viewport lock (fractal-explorer, earth-explorer, ai-chatbot) ── */
+/* ── Focus Mode full-viewport lock (fractal-explorer, earth-explorer, ai-chatbot, graphing-calculator) ── */
 html.focus-viewport-lock,
 html.focus-viewport-lock body {
   overflow: hidden !important;

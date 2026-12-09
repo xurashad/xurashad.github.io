@@ -1,0 +1,200 @@
+/* Scoped styles for Full-Viewport Graphing Calculator Studio */
+
+.gc-root {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--gc-bg);
+  color: var(--gc-text);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.gc-root[data-canvas-theme="dark"] {
+  color-scheme: dark;
+  --gc-bg: #050510;
+  --gc-toolbar-bg: rgba(8, 9, 22, 0.92);
+  --gc-sidebar-bg: rgba(9, 10, 24, 0.96);
+  --gc-panel-bg: rgba(10, 12, 28, 0.88);
+  --gc-card-bg: rgba(255, 255, 255, 0.035);
+  --gc-card-active: rgba(0, 195, 245, 0.11);
+  --gc-border: rgba(148, 163, 184, 0.16);
+  --gc-border-strong: rgba(148, 163, 184, 0.28);
+  --gc-text: #f1f5f9;
+  --gc-text-muted: rgba(226, 232, 240, 0.58);
+  --gc-accent: #00c3f5;
+  --gc-input-bg: rgba(255, 255, 255, 0.05);
+  --gc-hover: rgba(255, 255, 255, 0.09);
+  --gc-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
+}
+
+.gc-root[data-canvas-theme="light"] {
+  color-scheme: light;
+  --gc-bg: #fafcff;
+  --gc-toolbar-bg: rgba(255, 255, 255, 0.94);
+  --gc-sidebar-bg: rgba(248, 250, 254, 0.98);
+  --gc-panel-bg: rgba(255, 255, 255, 0.92);
+  --gc-card-bg: rgba(15, 23, 42, 0.03);
+  --gc-card-active: rgba(2, 132, 199, 0.09);
+  --gc-border: rgba(15, 23, 42, 0.12);
+  --gc-border-strong: rgba(15, 23, 42, 0.22);
+  --gc-text: #0f172a;
+  --gc-text-muted: rgba(15, 23, 42, 0.58);
+  --gc-accent: #0284c7;
+  --gc-input-bg: rgba(15, 23, 42, 0.04);
+  --gc-hover: rgba(15, 23, 42, 0.07);
+  --gc-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
+}
+
+.gc-root[data-canvas-theme="contrast"] {
+  color-scheme: dark;
+  --gc-bg: #000000;
+  --gc-toolbar-bg: #050505;
+  --gc-sidebar-bg: #050505;
+  --gc-panel-bg: rgba(5, 5, 5, 0.96);
+  --gc-card-bg: rgba(255, 255, 255, 0.05);
+  --gc-card-active: rgba(56, 189, 248, 0.18);
+  --gc-border: rgba(255, 255, 255, 0.28);
+  --gc-border-strong: rgba(255, 255, 255, 0.45);
+  --gc-text: #ffffff;
+  --gc-text-muted: rgba(255, 255, 255, 0.72);
+  --gc-accent: #38bdf8;
+  --gc-input-bg: rgba(255, 255, 255, 0.08);
+  --gc-hover: rgba(255, 255, 255, 0.14);
+  --gc-shadow: 0 14px 40px rgba(0, 0, 0, 0.85);
+}
+
+.gc-root.gc-fullscreen-active {
+  position: fixed !important;
+  inset: 0 !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  max-width: 100vw !important;
+  max-height: 100dvh !important;
+  z-index: 9000 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.gc-toolbar {
+  background: var(--gc-toolbar-bg);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border-bottom: 1px solid var(--gc-border);
+}
+
+.gc-sidebar {
+  background: var(--gc-sidebar-bg);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border-right: 1px solid var(--gc-border);
+}
+
+.gc-glass {
+  background: var(--gc-panel-bg);
+  backdrop-filter: blur(20px) saturate(170%);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  border: 1px solid var(--gc-border);
+  box-shadow: var(--gc-shadow);
+}
+
+.gc-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(3, 4, 14, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  padding: 1rem;
+}
+
+.gc-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 195, 245, 0.35) transparent;
+}
+
+.gc-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.gc-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.gc-scroll::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(0, 195, 245, 0.45), rgba(147, 51, 234, 0.45));
+  border-radius: 999px;
+}
+
+.gc-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--gc-border-strong);
+  outline: none;
+}
+
+.gc-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--gc-accent);
+  border: 2px solid var(--gc-bg);
+  box-shadow: 0 0 8px rgba(0, 195, 245, 0.55);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.gc-range::-webkit-slider-thumb:hover {
+  transform: scale(1.16);
+}
+
+.gc-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--gc-accent);
+  border: 2px solid var(--gc-bg);
+  cursor: pointer;
+}
+
+.gc-katex {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  color: inherit;
+}
+
+.gc-katex::-webkit-scrollbar {
+  display: none;
+}
+
+.gc-katex .katex {
+  font-size: 0.88em;
+  color: inherit;
+}
+
+.gc-katex .katex-display {
+  margin: 0;
+}
+
+.gc-selectable {
+  user-select: text;
+  -webkit-user-select: text;
+}

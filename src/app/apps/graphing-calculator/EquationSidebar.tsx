@@ -1,402 +1,1257 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useMemo, useRef, useState } from "react";
+import katex from "katex";
+import "katex/dist/katex.min.css";
 import {
-  Plus, Trash2, ChevronLeft, ChevronRight, EyeOff,
-  Copy, Play, Pause, Sparkles, Check, X,
+  ArrowDown,
+  ArrowUp,
+  Copy,
+  EyeOff,
+  FileText,
+  Palette,
+  Pause,
+  Play,
+  Plus,
+  Sparkles,
+  Table2,
+  Trash2,
+  X,
 } from "lucide-react";
 import {
-  type Equation, COLORS, PRESET_CATEGORIES,
+  evalExplicitAt,
+  evaluateScalar,
+  numericalArcLength,
+  numericalIntegral,
+  type WorkspaceRuntime,
+} from "./lib/analysis";
+import { compileScalarExpression, expressionToLatex } from "./lib/mathEngine";
+import { PRESET_CATEGORIES } from "./lib/presets";
+import {
+  COLORS,
+  DEFAULT_PARAMETRIC_DOMAIN,
+  DEFAULT_POLAR_DOMAIN,
+  formatCoordinate,
+  toFractionString,
+  type Equation,
+  type LineStyle,
+  type RegressionModel,
+  type SliderPlayMode,
 } from "./lib/types";
 
 interface Props {
   equations: Equation[];
+  runtime: WorkspaceRuntime;
   activeEqId: number | null;
   onSetActiveEqId: (id: number | null) => void;
-  onAdd: (text: string) => void;
+  onAddExpression: (text?: string) => void;
+  onAddSlider: (name: string) => void;
+  onAddTable: () => void;
+  onAddNote: () => void;
+  onGenerateTableFromEq: (id: number) => void;
   onRemove: (id: number) => void;
   onDuplicate: (id: number) => void;
-  onUpdateText: (id: number, text: string) => void;
-  onUpdateColor: (id: number, color: string) => void;
-  onToggleVisible: (id: number) => void;
-  onUpdateSlider: (id: number, val: number) => void;
-  onToggleSliderPlay: (id: number) => void;
+  onMove: (id: number, dir: -1 | 1) => void;
+  onUpdateEquation: (id: number, patch: Partial<Equation>) => void;
+  onClearAll: () => void;
+  onOpenScenes: () => void;
+  onRegisterActiveInput: (el: HTMLInputElement | null) => void;
   isOpen: boolean;
   onToggle: () => void;
   isMobile: boolean;
-  onOpenKeypad: () => void;
+}
+
+function renderKatexHtml(tex: string): string {
+  if (!tex) return "";
+  try {
+    return katex.renderToString(tex, {
+      throwOnError: false,
+      displayMode: false,
+      strict: false,
+    });
+  } catch {
+    return "";
+  }
+}
+
+function getTypeLabel(type: string, op?: string): string {
+  switch (type) {
+    case "inequality":
+      return `Inequality (y ${op ?? "<="})`;
+    case "inequality-y":
+      return `Inequality (x ${op ?? "<="})`;
+    case "implicit-inequality":
+      return "2D Region";
+    case "vertical":
+      return "Vertical line";
+    case "horizontal":
+      return "Horizontal line";
+    case "explicit-y":
+      return "Curve x = f(y)";
+    case "polar":
+      return "Polar r(θ)";
+    case "parametric":
+      return "Parametric (x(t), y(t))";
+    case "function":
+      return "Function Def";
+    case "point":
+      return "Point";
+    case "slider":
+      return "Slider";
+    case "constant":
+      return "Evaluate";
+    case "implicit":
+      return "Implicit Curve";
+    case "table":
+      return "Data Table";
+    case "note":
+      return "Note";
+    default:
+      return "y = f(x)";
+  }
 }
 
 export function EquationSidebar({
   equations,
+  runtime,
   activeEqId,
   onSetActiveEqId,
-  onAdd,
+  onAddExpression,
+  onAddSlider,
+  onAddTable,
+  onAddNote,
+  onGenerateTableFromEq,
   onRemove,
   onDuplicate,
-  onUpdateText,
-  onUpdateColor,
-  onToggleVisible,
-  onUpdateSlider,
-  onToggleSliderPlay,
+  onMove,
+  onUpdateEquation,
+  onClearAll,
+  onOpenScenes,
+  onRegisterActiveInput,
   isOpen,
   onToggle,
   isMobile,
-  onOpenKeypad,
 }: Props) {
-  const [inputText, setInputText] = useState("");
-  const [colorPickerEqId, setColorPickerEqId] = useState<number | null>(null);
-  const [selectedCategory, setSelectedCategory] = useState(0);
-  const addInputRef = useRef<HTMLInputElement>(null);
+  const [quickInput, setQuickInput] = useState("");
+  const [styleMenuEqId, setStyleMenuEqId] = useState<number | null>(null);
+  const [fractionMap, setFractionMap] = useState<Record<number, boolean>>({});
+  const [csvOpenId, setCsvOpenId] = useState<number | null>(null);
+  const [csvDraft, setCsvDraft] = useState("");
+  const [snippetCatIdx, setSnippetCatIdx] = useState(0);
+  const quickInputRef = useRef<HTMLInputElement>(null);
 
-  const handleAddSubmit = (e: React.FormEvent) => {
+  const itemMap = useMemo(() => {
+    const m = new Map<number, (typeof runtime.items)[number]>();
+    for (const item of runtime.items) m.set(item.equation.id, item);
+    return m;
+  }, [runtime]);
+
+  const handleQuickAdd = (e: React.FormEvent) => {
     e.preventDefault();
-    const t = inputText.trim();
+    const t = quickInput.trim();
     if (!t) return;
-    onAdd(t);
-    setInputText("");
+    onAddExpression(t);
+    setQuickInput("");
   };
 
-  const handlePresetClick = (eqText: string) => {
-    onAdd(eqText);
+  const handleImportCsv = (eq: Equation) => {
+    const lines = csvDraft
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+    const parsedRows = lines
+      .map((line, idx) => {
+        const parts = line.split(/[,\t;\s]+/).filter(Boolean);
+        if (parts.length < 2) return null;
+        return {
+          id: `csv-${Date.now()}-${idx}`,
+          x: parts[0],
+          y: parts[1],
+        };
+      })
+      .filter((r): r is { id: string; x: string; y: string } => Boolean(r));
+    if (parsedRows.length > 0) {
+      onUpdateEquation(eq.id, { tableRows: parsedRows });
+    }
+    setCsvOpenId(null);
+    setCsvDraft("");
   };
+
+  if (!isOpen && !isMobile) {
+    return null;
+  }
 
   return (
-    <>
-      {/* Desktop collapse toggle button */}
-      {!isMobile && (
-        <button
-          onClick={onToggle}
-          className={`absolute top-3 z-20 p-2 rounded-xl bg-black/70 backdrop-blur-md border border-white/15 text-white/80 hover:text-white hover:bg-black/90 hover:border-white/30 transition-all shadow-lg ${
-            isOpen ? "left-[324px]" : "left-3"
-          }`}
-          aria-label={isOpen ? "Collapse expressions panel" : "Expand expressions panel"}
-          title={isOpen ? "Collapse (Hide panel)" : "Expand (Show panel)"}
-        >
-          {isOpen ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
-        </button>
-      )}
-
-      {/* Main Sidebar / Mobile Drawer */}
-      <aside
-        className={`flex flex-col bg-black/90 backdrop-blur-2xl border-white/10 transition-all duration-300 ease-in-out ${
-          isMobile
-            ? `absolute inset-0 z-30 ${
-                isOpen
-                  ? "translate-y-0 opacity-100 pointer-events-auto"
-                  : "translate-y-full opacity-0 pointer-events-none"
-              }`
-            : `absolute top-0 left-0 bottom-0 z-20 border-r ${
-                isOpen
-                  ? "w-80 opacity-100 pointer-events-auto"
-                  : "w-0 opacity-0 pointer-events-none overflow-hidden"
-              }`
-        }`}
+    <aside
+      className={`gc-sidebar flex flex-col shrink-0 transition-all duration-300 ease-in-out ${
+        isMobile
+          ? `fixed inset-0 top-11 z-40 ${
+              isOpen
+                ? "translate-x-0 opacity-100 pointer-events-auto"
+                : "-translate-x-full opacity-0 pointer-events-none"
+            }`
+          : "w-[360px] h-full relative z-20"
+      }`}
+    >
+      {/* Top Action Strip */}
+      <div
+        className="px-3 py-2 border-b flex items-center justify-between gap-1.5"
+        style={{ borderColor: "var(--gc-border)" }}
       >
-        <div className="flex flex-col h-full w-full min-w-0">
-          {/* Header */}
-          <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between bg-white/[0.03]">
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-quantum animate-pulse" />
-              <h2 className="text-sm font-semibold text-white tracking-wide">
-                Expressions
-              </h2>
-              <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-white/10 text-white/70">
-                {equations.length}
-              </span>
-            </div>
+        <div className="flex items-center gap-1 flex-wrap">
+          <button
+            type="button"
+            onClick={() => onAddExpression("")}
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium bg-cyan-500/15 text-cyan-400 border border-cyan-400/30 hover:bg-cyan-500/25 transition-colors cursor-pointer"
+            title="Add expression"
+          >
+            <Plus size={12} />
+            <span>Expr</span>
+          </button>
+          <button
+            type="button"
+            onClick={onAddTable}
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium border hover:opacity-90 transition-colors cursor-pointer"
+            style={{
+              background: "var(--gc-card-bg)",
+              borderColor: "var(--gc-border)",
+            }}
+            title="Add data table & regression"
+          >
+            <Table2 size={12} />
+            <span>Table</span>
+          </button>
+          <button
+            type="button"
+            onClick={onAddNote}
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium border hover:opacity-90 transition-colors cursor-pointer"
+            style={{
+              background: "var(--gc-card-bg)",
+              borderColor: "var(--gc-border)",
+            }}
+            title="Add annotation note"
+          >
+            <FileText size={12} />
+            <span>Note</span>
+          </button>
+        </div>
 
-            <div className="flex items-center gap-2">
-              <button
-                onClick={onOpenKeypad}
-                className="text-xs font-mono px-2.5 py-1 rounded-lg bg-quantum/15 text-quantum hover:bg-quantum/25 border border-quantum/30 transition-all"
-                title="Open Math Keypad"
-              >
-                Keypad
-              </button>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={onOpenScenes}
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-mono border border-purple-400/30 bg-purple-500/15 text-purple-300 hover:bg-purple-500/25 transition-colors cursor-pointer"
+            title="Browse interactive showcase scenes & snippets"
+          >
+            <Sparkles size={11} />
+            <span>Scenes</span>
+          </button>
+          {equations.length > 0 && (
+            <button
+              type="button"
+              onClick={onClearAll}
+              className="px-2 py-1 rounded-lg text-[11px] font-mono opacity-60 hover:opacity-100 hover:text-rose-400 transition-colors cursor-pointer"
+              title="Clear all items"
+            >
+              Clear
+            </button>
+          )}
+          {isMobile && (
+            <button
+              type="button"
+              onClick={onToggle}
+              className="p-1 rounded-lg border cursor-pointer"
+              style={{ borderColor: "var(--gc-border)" }}
+              aria-label="Close expressions drawer"
+            >
+              <X size={15} />
+            </button>
+          )}
+        </div>
+      </div>
 
-              {isMobile && (
-                <button
-                  onClick={onToggle}
-                  className="p-1.5 rounded-lg bg-white/10 text-white/80 hover:text-white hover:bg-white/20 transition-all"
-                  aria-label="Close expressions"
-                >
-                  <X size={18} />
-                </button>
-              )}
-            </div>
-          </div>
+      {/* Scrollable Expression List */}
+      <div className="flex-1 overflow-y-auto p-2.5 space-y-2 gc-scroll">
+        {equations.map((eq, index) => {
+          const item = itemMap.get(eq.id);
+          const compiled = item?.compiled;
+          const isActive = activeEqId === eq.id;
+          const isExplicitLike =
+            compiled &&
+            !compiled.error &&
+            compiled.missingParams.length === 0 &&
+            (compiled.type === "explicit" ||
+              compiled.type === "function" ||
+              compiled.type === "horizontal");
+          const isDomainCurve =
+            compiled &&
+            !compiled.error &&
+            (compiled.type === "polar" || compiled.type === "parametric");
 
-          {/* Equation list */}
-          <div className="flex-1 overflow-y-auto p-3 space-y-2.5 custom-scrollbar">
-            {equations.map((eq) => {
-              const isActive = activeEqId === eq.id;
-              const isSlider = eq.type === "slider" && eq.slider;
+          const latexHtml =
+            eq.itemKind === "expression" && eq.text.trim()
+              ? renderKatexHtml(expressionToLatex(eq.text))
+              : "";
 
-              return (
-                <div
-                  key={eq.id}
-                  className={`group relative rounded-xl border transition-all ${
-                    eq.error
-                      ? "border-rose-500/40 bg-rose-500/5 shadow-sm"
-                      : isActive
-                      ? "border-quantum/50 bg-quantum/10 shadow-md ring-1 ring-quantum/30"
-                      : "border-white/10 bg-white/[0.03] hover:border-white/20 hover:bg-white/[0.06]"
-                  }`}
-                  onClick={() => onSetActiveEqId(eq.id)}
-                >
-                  {/* Top row: Color circle, visibility, text, actions */}
-                  <div className="flex items-center gap-2 p-2.5">
-                    {/* Visibility toggle & color indicator */}
-                    <div className="relative">
+          const scalarVal =
+            compiled?.type === "constant" && compiled.ast && compiled.missingParams.length === 0
+              ? evaluateScalar(compiled.ast, runtime.ctx)
+              : null;
+          const fractionStr =
+            scalarVal !== null && Number.isFinite(scalarVal)
+              ? toFractionString(scalarVal)
+              : null;
+          const showFraction = Boolean(fractionMap[eq.id] && fractionStr);
+
+          // Integral readout
+          let integralArea: number | null = null;
+          let arcLengthVal: number | null = null;
+          if (isExplicitLike && eq.integral?.enabled && compiled?.ast) {
+            const fnNames = new Set(Object.keys(runtime.ctx.functions));
+            const sliderNames = new Set(Object.keys(runtime.ctx.sliders));
+            const aAst = compileScalarExpression(eq.integral.aText, fnNames, sliderNames).ast;
+            const bAst = compileScalarExpression(eq.integral.bText, fnNames, sliderNames).ast;
+            const aVal = aAst ? evaluateScalar(aAst, runtime.ctx) : NaN;
+            const bVal = bAst ? evaluateScalar(bAst, runtime.ctx) : NaN;
+            if (Number.isFinite(aVal) && Number.isFinite(bVal)) {
+              const fn = (x: number) =>
+                evalExplicitAt(compiled.ast!, runtime.ctx, x, compiled.domainConditions);
+              integralArea = numericalIntegral(fn, aVal, bVal, 16);
+              arcLengthVal = numericalArcLength(fn, aVal, bVal);
+            }
+          }
+
+          const regression = runtime.regressions.get(eq.id);
+          const regLatexHtml = regression ? renderKatexHtml(regression.latex) : "";
+
+          return (
+            <div
+              key={eq.id}
+              onClick={() => onSetActiveEqId(eq.id)}
+              className="rounded-xl border transition-all overflow-hidden"
+              style={{
+                background: isActive ? "var(--gc-card-active)" : "var(--gc-card-bg)",
+                borderColor: compiled?.error
+                  ? "rgba(244, 63, 94, 0.55)"
+                  : isActive
+                    ? "var(--gc-accent)"
+                    : "var(--gc-border)",
+              }}
+            >
+              {/* Note Card */}
+              {eq.itemKind === "note" ? (
+                <div className="p-2.5 flex items-start gap-2">
+                  <span className="text-[10px] font-mono opacity-45 pt-1 w-4 text-right shrink-0">
+                    {index + 1}
+                  </span>
+                  <textarea
+                    value={eq.text}
+                    onChange={(e) => onUpdateEquation(eq.id, { text: e.target.value })}
+                    placeholder="Write a mathematical note or observation..."
+                    rows={2}
+                    className="flex-1 min-w-0 bg-transparent text-xs leading-relaxed resize-y focus:outline-none gc-selectable"
+                  />
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onRemove(eq.id);
+                    }}
+                    className="p-1 rounded opacity-45 hover:opacity-100 hover:text-rose-400 cursor-pointer"
+                    aria-label="Delete note"
+                  >
+                    <Trash2 size={13} />
+                  </button>
+                </div>
+              ) : eq.itemKind === "table" ? (
+                /* Data Table & Regression Card */
+                <div className="p-2.5 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] font-mono opacity-45 w-4 text-right">
+                        {index + 1}
+                      </span>
                       <button
+                        type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          onToggleVisible(eq.id);
+                          onUpdateEquation(eq.id, { visible: !eq.visible });
                         }}
-                        className="w-6 h-6 rounded-full flex items-center justify-center transition-transform hover:scale-110 active:scale-95 shadow-sm"
+                        className="w-5 h-5 rounded-full flex items-center justify-center shrink-0 cursor-pointer"
                         style={{
                           backgroundColor: eq.visible ? eq.color : "transparent",
                           border: `2px solid ${eq.color}`,
                         }}
-                        title={eq.visible ? "Hide curve" : "Show curve"}
-                        aria-label={`Toggle visibility for equation ${eq.id}`}
+                        title={eq.visible ? "Hide table" : "Show table"}
                       >
-                        {eq.visible ? (
-                          <span className="w-1.5 h-1.5 rounded-full bg-black/70" />
-                        ) : (
-                          <EyeOff size={11} className="text-white/40" />
-                        )}
+                        {!eq.visible && <EyeOff size={10} />}
                       </button>
-
-                      {/* Quick color palette trigger */}
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setColorPickerEqId(colorPickerEqId === eq.id ? null : eq.id);
-                        }}
-                        className="absolute -bottom-1 -right-1 w-3 h-3 rounded-full bg-white/20 hover:bg-white/40 border border-black/80 flex items-center justify-center"
-                        title="Change color"
-                      >
-                        <span className="w-1 h-1 rounded-full bg-white" />
-                      </button>
+                      <span className="text-xs font-semibold">Data Table</span>
                     </div>
 
-                    {/* Equation Text Input */}
-                    <div className="flex-1 min-w-0">
-                      <input
-                        type="text"
-                        value={eq.text}
-                        onFocus={() => onSetActiveEqId(eq.id)}
-                        onChange={(e) => onUpdateText(eq.id, e.target.value)}
-                        className={`w-full bg-transparent text-sm font-mono focus:outline-none ${
-                          eq.error ? "text-rose-400" : "text-white"
-                        }`}
-                        placeholder="e.g. sin(x)"
-                        aria-label={`Equation ${eq.id}`}
-                        spellCheck={false}
-                      />
-
-                      {/* Badges / Type display */}
-                      <div className="flex items-center gap-1.5 mt-0.5">
-                        <span className="text-[10px] font-mono text-white/40 uppercase">
-                          {eq.type === "inequality"
-                            ? `Inequality (${eq.inequalityOp})`
-                            : eq.type === "vertical"
-                            ? "Vertical line"
-                            : eq.type === "point"
-                            ? "Point"
-                            : eq.type === "slider"
-                            ? "Variable Slider"
-                            : eq.type === "implicit"
-                            ? "Implicit Curve"
-                            : "Function y = f(x)"}
-                        </span>
-                        {eq.error && (
-                          <span className="text-[10px] font-mono text-rose-400 font-semibold truncate">
-                            · {eq.error}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Actions: Duplicate, Delete */}
                     <div className="flex items-center gap-1">
                       <button
+                        type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          onDuplicate(eq.id);
+                          setStyleMenuEqId(styleMenuEqId === eq.id ? null : eq.id);
                         }}
-                        className="p-1 rounded text-white/30 hover:text-white/80 hover:bg-white/10 transition-colors"
-                        title="Duplicate equation"
-                        aria-label="Duplicate equation"
+                        className="p-1 rounded opacity-60 hover:opacity-100 cursor-pointer"
+                        title="Table color"
                       >
-                        <Copy size={13} />
+                        <Palette size={13} />
                       </button>
                       <button
+                        type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           onRemove(eq.id);
                         }}
-                        className="p-1 rounded text-white/30 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
-                        title="Delete equation"
-                        aria-label="Delete equation"
+                        className="p-1 rounded opacity-55 hover:opacity-100 hover:text-rose-400 cursor-pointer"
+                        title="Delete table"
                       >
                         <Trash2 size={13} />
                       </button>
                     </div>
                   </div>
 
-                  {/* Color Picker Popover */}
-                  {colorPickerEqId === eq.id && (
+                  {/* Table grid */}
+                  <div
+                    className="rounded-lg border overflow-hidden"
+                    style={{ borderColor: "var(--gc-border)" }}
+                    onClick={(e) => e.stopPropagation()}
+                  >
                     <div
-                      className="px-3 pb-2.5 pt-1 border-t border-white/10 flex flex-wrap gap-1.5 bg-black/40"
-                      onClick={(e) => e.stopPropagation()}
+                      className="grid grid-cols-[1fr_1fr_24px] text-[10px] font-mono uppercase opacity-60 px-2 py-1 border-b"
+                      style={{ borderColor: "var(--gc-border)" }}
                     >
-                      {COLORS.map((c) => (
-                        <button
-                          key={c}
-                          onClick={() => {
-                            onUpdateColor(eq.id, c);
-                            setColorPickerEqId(null);
-                          }}
-                          className={`w-5 h-5 rounded-full transition-transform hover:scale-125 border ${
-                            eq.color === c ? "ring-2 ring-white scale-110" : "border-black/50"
-                          }`}
-                          style={{ backgroundColor: c }}
-                          aria-label={`Color ${c}`}
-                        />
+                      <span>x</span>
+                      <span>y</span>
+                      <span />
+                    </div>
+                    <div className="max-h-36 overflow-y-auto gc-scroll divide-y" style={{ borderColor: "var(--gc-border)" }}>
+                      {(eq.tableRows ?? []).map((row, rIdx) => (
+                        <div key={row.id} className="grid grid-cols-[1fr_1fr_24px] items-center">
+                          <input
+                            type="text"
+                            value={row.x}
+                            onChange={(e) => {
+                              const nextRows = (eq.tableRows ?? []).map((r, i) =>
+                                i === rIdx ? { ...r, x: e.target.value } : r,
+                              );
+                              onUpdateEquation(eq.id, { tableRows: nextRows });
+                            }}
+                            className="px-2 py-1 text-xs font-mono bg-transparent focus:outline-none border-r gc-selectable"
+                            style={{ borderColor: "var(--gc-border)" }}
+                          />
+                          <input
+                            type="text"
+                            value={row.y}
+                            onChange={(e) => {
+                              const nextRows = (eq.tableRows ?? []).map((r, i) =>
+                                i === rIdx ? { ...r, y: e.target.value } : r,
+                              );
+                              onUpdateEquation(eq.id, { tableRows: nextRows });
+                            }}
+                            className="px-2 py-1 text-xs font-mono bg-transparent focus:outline-none gc-selectable"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const nextRows = (eq.tableRows ?? []).filter((_, i) => i !== rIdx);
+                              onUpdateEquation(eq.id, { tableRows: nextRows });
+                            }}
+                            className="text-[11px] opacity-40 hover:opacity-100 hover:text-rose-400 flex items-center justify-center cursor-pointer"
+                            title="Remove row"
+                          >
+                            ×
+                          </button>
+                        </div>
                       ))}
                     </div>
-                  )}
+                  </div>
 
-                  {/* Interactive Slider if type == slider */}
-                  {isSlider && (
+                  {/* Table Controls */}
+                  <div
+                    className="flex flex-wrap items-center justify-between gap-1.5 text-[11px]"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onUpdateEquation(eq.id, {
+                            tableRows: [
+                              ...(eq.tableRows ?? []),
+                              { id: `r-${Date.now()}`, x: "", y: "" },
+                            ],
+                          })
+                        }
+                        className="px-2 py-0.5 rounded border text-[10px] font-mono cursor-pointer"
+                        style={{ borderColor: "var(--gc-border)" }}
+                      >
+                        + Row
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCsvOpenId(csvOpenId === eq.id ? null : eq.id)}
+                        className="px-2 py-0.5 rounded border text-[10px] font-mono cursor-pointer"
+                        style={{ borderColor: "var(--gc-border)" }}
+                      >
+                        Paste CSV
+                      </button>
+                      <label className="inline-flex items-center gap-1 text-[10px] font-mono opacity-75 cursor-pointer ml-1">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(eq.tableConnectLines)}
+                          onChange={(e) =>
+                            onUpdateEquation(eq.id, { tableConnectLines: e.target.checked })
+                          }
+                          className="accent-cyan-400"
+                        />
+                        Lines
+                      </label>
+                    </div>
+
+                    <select
+                      value={eq.regressionModel ?? "none"}
+                      onChange={(e) =>
+                        onUpdateEquation(eq.id, {
+                          regressionModel: e.target.value as RegressionModel,
+                        })
+                      }
+                      className="px-1.5 py-0.5 rounded border text-[10px] font-mono bg-transparent cursor-pointer focus:outline-none"
+                      style={{
+                        borderColor: "var(--gc-border)",
+                        background: "var(--gc-sidebar-bg)",
+                      }}
+                      aria-label="Regression model"
+                    >
+                      <option value="none">Fit: None</option>
+                      <option value="linear">Fit: Linear</option>
+                      <option value="quadratic">Fit: Quadratic</option>
+                      <option value="cubic">Fit: Cubic</option>
+                      <option value="exponential">Fit: Exponential</option>
+                      <option value="power">Fit: Power</option>
+                      <option value="logarithmic">Fit: Logarithmic</option>
+                    </select>
+                  </div>
+
+                  {csvOpenId === eq.id && (
                     <div
-                      className="px-3 pb-3 pt-1 border-t border-white/8 bg-white/[0.02] flex flex-col gap-2"
+                      className="space-y-1.5 pt-1"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <div className="flex items-center justify-between text-xs font-mono">
-                        <span className="text-quantum font-semibold">
-                          {eq.slider!.name} = {eq.slider!.value.toFixed(2)}
-                        </span>
+                      <textarea
+                        value={csvDraft}
+                        onChange={(e) => setCsvDraft(e.target.value)}
+                        rows={3}
+                        placeholder="Paste x, y rows (comma/tab/space separated)&#10;0, 1&#10;1, 2.5&#10;2, 4.1"
+                        className="w-full p-2 rounded-lg border text-[11px] font-mono bg-transparent focus:outline-none gc-selectable"
+                        style={{ borderColor: "var(--gc-border)" }}
+                      />
+                      <div className="flex justify-end gap-1.5">
                         <button
-                          onClick={() => onToggleSliderPlay(eq.id)}
-                          className={`p-1 rounded-md border flex items-center gap-1 px-2 text-[11px] transition-all ${
-                            eq.slider!.isPlaying
-                              ? "border-amber-400/40 bg-amber-400/15 text-amber-300"
-                              : "border-white/15 bg-white/5 text-white/60 hover:text-white"
-                          }`}
-                          title={eq.slider!.isPlaying ? "Pause animation" : "Play animation"}
+                          type="button"
+                          onClick={() => setCsvOpenId(null)}
+                          className="px-2 py-0.5 text-[10px] rounded border cursor-pointer"
+                          style={{ borderColor: "var(--gc-border)" }}
                         >
-                          {eq.slider!.isPlaying ? <Pause size={10} /> : <Play size={10} />}
-                          <span>{eq.slider!.isPlaying ? "Stop" : "Animate"}</span>
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleImportCsv(eq)}
+                          className="px-2 py-0.5 text-[10px] rounded bg-cyan-500 text-black font-semibold cursor-pointer"
+                        >
+                          Apply CSV
                         </button>
                       </div>
+                    </div>
+                  )}
 
-                      <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-mono text-white/30">{eq.slider!.min}</span>
-                        <input
-                          type="range"
-                          min={eq.slider!.min}
-                          max={eq.slider!.max}
-                          step={eq.slider!.step}
-                          value={eq.slider!.value}
-                          onChange={(e) => onUpdateSlider(eq.id, parseFloat(e.target.value))}
-                          className="flex-1 accent-quantum cursor-pointer h-1.5 rounded-lg bg-white/20"
+                  {regression && (
+                    <div
+                      className="p-2 rounded-lg border space-y-1"
+                      style={{
+                        borderColor: "var(--gc-border)",
+                        background: "var(--gc-input-bg)",
+                      }}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      {regLatexHtml && (
+                        <div
+                          className="gc-katex text-xs"
+                          dangerouslySetInnerHTML={{ __html: regLatexHtml }}
                         />
-                        <span className="text-[10px] font-mono text-white/30">{eq.slider!.max}</span>
+                      )}
+                      <div className="flex items-center justify-between text-[10px] font-mono opacity-80">
+                        <span>
+                          R² = {regression.r2.toFixed(5)} · RMSE = {regression.rmse.toFixed(4)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => onAddExpression(regression.formulaText)}
+                          className="px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-400 hover:bg-cyan-500/30 cursor-pointer"
+                        >
+                          Plot
+                        </button>
                       </div>
                     </div>
                   )}
                 </div>
-              );
-            })}
+              ) : (
+                /* Standard Expression / Slider Card */
+                <>
+                  <div className="flex items-start gap-2 p-2.5">
+                    <div className="flex flex-col items-center gap-1 pt-0.5 shrink-0">
+                      <span className="text-[10px] font-mono opacity-40 leading-none">
+                        {index + 1}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onUpdateEquation(eq.id, { visible: !eq.visible });
+                        }}
+                        className="w-5 h-5 rounded-full flex items-center justify-center transition-transform hover:scale-110 cursor-pointer"
+                        style={{
+                          backgroundColor: eq.visible ? eq.color : "transparent",
+                          border: `2px solid ${eq.color}`,
+                        }}
+                        title={eq.visible ? "Hide" : "Show"}
+                        aria-label={`Toggle visibility ${index + 1}`}
+                      >
+                        {!eq.visible && <EyeOff size={10} />}
+                      </button>
+                    </div>
 
-            {equations.length === 0 && (
-              <div className="text-center py-8 text-white/30 text-xs font-mono">
-                No equations active. Type an equation below or pick a preset.
-              </div>
-            )}
-          </div>
+                    <div className="flex-1 min-w-0">
+                      <input
+                        type="text"
+                        value={eq.text}
+                        onFocus={(e) => {
+                          onSetActiveEqId(eq.id);
+                          onRegisterActiveInput(e.currentTarget);
+                        }}
+                        onClick={(e) => onRegisterActiveInput(e.currentTarget)}
+                        onChange={(e) => onUpdateEquation(eq.id, { text: e.target.value })}
+                        placeholder="e.g. y = sin(x), r = 4cos(3theta), a = 2"
+                        className="w-full bg-transparent text-xs sm:text-sm font-mono focus:outline-none gc-selectable"
+                        style={{
+                          color: compiled?.error ? "#fb7185" : "var(--gc-text)",
+                        }}
+                        spellCheck={false}
+                      />
 
-          {/* Add Equation & Presets Footer */}
-          <div className="border-t border-white/10 p-3 space-y-3 bg-black/40">
-            {/* Quick add form */}
-            <form onSubmit={handleAddSubmit} className="flex gap-2">
-              <input
-                ref={addInputRef}
-                type="text"
-                value={inputText}
-                onChange={(e) => setInputText(e.target.value)}
-                placeholder="e.g. 2x + 1, x^2 + y^2 = 9, a = 2"
-                className="flex-1 min-w-0 px-3 py-2 text-xs sm:text-sm font-mono rounded-xl bg-white/5 border border-white/15 text-white placeholder:text-white/25 focus:outline-none focus:border-quantum/50 transition-all"
-                aria-label="New equation input"
-                spellCheck={false}
-              />
-              <button
-                type="submit"
-                disabled={!inputText.trim()}
-                className="px-3 py-2 rounded-xl bg-quantum text-black font-semibold hover:bg-quantum/90 disabled:opacity-30 disabled:cursor-not-allowed transition-all flex items-center gap-1 shadow-md text-xs sm:text-sm"
-                aria-label="Add expression"
-              >
-                <Plus size={16} />
-                <span className="hidden sm:inline">Add</span>
-              </button>
-            </form>
+                      {/* Live KaTeX Preview & Scalar Readout */}
+                      {latexHtml && !compiled?.error && eq.text.trim() && (
+                        <div className="mt-1 flex items-center justify-between gap-2">
+                          <div
+                            className="gc-katex opacity-85 flex-1 min-w-0"
+                            dangerouslySetInnerHTML={{ __html: latexHtml }}
+                          />
+                          {scalarVal !== null && Number.isFinite(scalarVal) && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (fractionStr) {
+                                  setFractionMap((prev) => ({
+                                    ...prev,
+                                    [eq.id]: !prev[eq.id],
+                                  }));
+                                }
+                              }}
+                              title={fractionStr ? "Click to toggle decimal/fraction" : undefined}
+                              className="px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-400 font-mono text-[11px] font-semibold shrink-0 cursor-pointer"
+                            >
+                              = {showFraction ? fractionStr : formatCoordinate(scalarVal, 6)}
+                            </button>
+                          )}
+                        </div>
+                      )}
 
-            {/* Presets Gallery */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-mono text-white/40 uppercase tracking-widest flex items-center gap-1">
-                  <Sparkles size={11} className="text-quantum" />
-                  Presets
-                </span>
-                <div className="flex gap-1">
-                  {PRESET_CATEGORIES.map((cat, idx) => (
-                    <button
-                      key={cat.category}
-                      onClick={() => setSelectedCategory(idx)}
-                      className={`text-[9px] font-mono px-1.5 py-0.5 rounded transition-all ${
-                        selectedCategory === idx
-                          ? "bg-white/20 text-white font-medium"
-                          : "text-white/40 hover:text-white/70"
-                      }`}
+                      {/* Type Badge / Error */}
+                      <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                        <span className="text-[9.5px] font-mono uppercase opacity-45">
+                          {getTypeLabel(compiled?.type ?? "explicit", compiled?.inequalityOp)}
+                        </span>
+                        {compiled?.error && (
+                          <span className="text-[10px] font-mono text-rose-400 truncate">
+                            · {compiled.error}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Row Actions */}
+                    <div className="flex items-center gap-0.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setStyleMenuEqId(styleMenuEqId === eq.id ? null : eq.id);
+                        }}
+                        className="p-1 rounded opacity-45 hover:opacity-100 cursor-pointer"
+                        title="Style & Calculus tools"
+                      >
+                        <Palette size={13} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onMove(eq.id, -1);
+                        }}
+                        disabled={index === 0}
+                        className="p-1 rounded opacity-35 hover:opacity-100 disabled:opacity-15 cursor-pointer"
+                        title="Move up"
+                      >
+                        <ArrowUp size={12} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onMove(eq.id, 1);
+                        }}
+                        disabled={index === equations.length - 1}
+                        className="p-1 rounded opacity-35 hover:opacity-100 disabled:opacity-15 cursor-pointer"
+                        title="Move down"
+                      >
+                        <ArrowDown size={12} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onDuplicate(eq.id);
+                        }}
+                        className="p-1 rounded opacity-40 hover:opacity-100 cursor-pointer"
+                        title="Duplicate"
+                      >
+                        <Copy size={12} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onRemove(eq.id);
+                        }}
+                        className="p-1 rounded opacity-40 hover:opacity-100 hover:text-rose-400 cursor-pointer"
+                        title="Delete"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Auto "Add Slider" Bar */}
+                  {compiled && compiled.missingParams.length > 0 && (
+                    <div
+                      className="px-3 py-1.5 border-t flex items-center gap-1.5 flex-wrap text-[11px]"
+                      style={{
+                        borderColor: "var(--gc-border)",
+                        background: "var(--gc-input-bg)",
+                      }}
+                      onClick={(e) => e.stopPropagation()}
                     >
-                      {cat.category.split(" ")[0]}
-                    </button>
-                  ))}
+                      <span className="font-mono opacity-65">Add slider:</span>
+                      {compiled.missingParams.map((p) => (
+                        <button
+                          key={p}
+                          type="button"
+                          onClick={() => onAddSlider(p)}
+                          className="px-2 py-0.5 rounded-md bg-cyan-500/20 text-cyan-400 border border-cyan-400/35 font-mono font-semibold hover:bg-cyan-500/30 cursor-pointer"
+                        >
+                          {p}
+                        </button>
+                      ))}
+                      {compiled.missingParams.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => compiled.missingParams.forEach((p) => onAddSlider(p))}
+                          className="px-2 py-0.5 rounded-md bg-purple-500/20 text-purple-300 border border-purple-400/35 font-mono hover:bg-purple-500/30 cursor-pointer"
+                        >
+                          all
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Polar / Parametric Domain Bounds */}
+                  {isDomainCurve && (
+                    <div
+                      className="px-3 py-1.5 border-t flex items-center gap-1.5 text-[11px] font-mono"
+                      style={{ borderColor: "var(--gc-border)" }}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <span className="opacity-60">
+                        {compiled?.type === "polar" ? "θ ∈" : "t ∈"}
+                      </span>
+                      <input
+                        type="text"
+                        value={
+                          (eq.domain ??
+                            (compiled?.type === "polar"
+                              ? DEFAULT_POLAR_DOMAIN
+                              : DEFAULT_PARAMETRIC_DOMAIN)
+                          ).minText
+                        }
+                        onChange={(e) => {
+                          const base =
+                            eq.domain ??
+                            (compiled?.type === "polar"
+                              ? DEFAULT_POLAR_DOMAIN
+                              : DEFAULT_PARAMETRIC_DOMAIN);
+                          onUpdateEquation(eq.id, {
+                            domain: { ...base, minText: e.target.value },
+                          });
+                        }}
+                        className="w-16 px-1.5 py-0.5 rounded border bg-transparent text-center focus:outline-none"
+                        style={{ borderColor: "var(--gc-border)" }}
+                      />
+                      <span className="opacity-50">to</span>
+                      <input
+                        type="text"
+                        value={
+                          (eq.domain ??
+                            (compiled?.type === "polar"
+                              ? DEFAULT_POLAR_DOMAIN
+                              : DEFAULT_PARAMETRIC_DOMAIN)
+                          ).maxText
+                        }
+                        onChange={(e) => {
+                          const base =
+                            eq.domain ??
+                            (compiled?.type === "polar"
+                              ? DEFAULT_POLAR_DOMAIN
+                              : DEFAULT_PARAMETRIC_DOMAIN);
+                          onUpdateEquation(eq.id, {
+                            domain: { ...base, maxText: e.target.value },
+                          });
+                        }}
+                        className="w-16 px-1.5 py-0.5 rounded border bg-transparent text-center focus:outline-none"
+                        style={{ borderColor: "var(--gc-border)" }}
+                      />
+                    </div>
+                  )}
+
+                  {/* Definite Integral Shading Controls */}
+                  {isExplicitLike && eq.integral?.enabled && (
+                    <div
+                      className="px-3 py-2 border-t space-y-1.5 text-[11px] font-mono"
+                      style={{
+                        borderColor: "var(--gc-border)",
+                        background: "var(--gc-input-bg)",
+                      }}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <div className="flex items-center gap-1.5">
+                        <span className="opacity-70">∫ from</span>
+                        <input
+                          type="text"
+                          value={eq.integral.aText}
+                          onChange={(e) =>
+                            onUpdateEquation(eq.id, {
+                              integral: { ...eq.integral!, aText: e.target.value },
+                            })
+                          }
+                          className="w-14 px-1.5 py-0.5 rounded border bg-transparent text-center focus:outline-none"
+                          style={{ borderColor: "var(--gc-border)" }}
+                        />
+                        <span className="opacity-70">to</span>
+                        <input
+                          type="text"
+                          value={eq.integral.bText}
+                          onChange={(e) =>
+                            onUpdateEquation(eq.id, {
+                              integral: { ...eq.integral!, bText: e.target.value },
+                            })
+                          }
+                          className="w-14 px-1.5 py-0.5 rounded border bg-transparent text-center focus:outline-none"
+                          style={{ borderColor: "var(--gc-border)" }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onUpdateEquation(eq.id, {
+                              integral: { ...eq.integral!, enabled: false },
+                            })
+                          }
+                          className="ml-auto text-[10px] opacity-60 hover:opacity-100 cursor-pointer"
+                        >
+                          Hide
+                        </button>
+                      </div>
+                      {integralArea !== null && Number.isFinite(integralArea) && (
+                        <div className="flex items-center justify-between text-[10.5px] text-cyan-400">
+                          <span>Area = {formatCoordinate(integralArea, 5)}</span>
+                          {arcLengthVal !== null && Number.isFinite(arcLengthVal) && (
+                            <span className="opacity-80">
+                              Arc L = {formatCoordinate(arcLengthVal, 4)}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Interactive Slider Controls */}
+                  {eq.slider && (
+                    <div
+                      className="px-3 pb-2.5 pt-1.5 border-t space-y-2"
+                      style={{
+                        borderColor: "var(--gc-border)",
+                        background: "var(--gc-input-bg)",
+                      }}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <div className="flex items-center justify-between gap-2 text-xs font-mono">
+                        <span className="font-semibold text-cyan-400">
+                          {eq.slider.name} = {formatCoordinate(eq.slider.value, 3)}
+                        </span>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const modes: SliderPlayMode[] = ["bounce", "loop", "once"];
+                              const cur = eq.slider?.playMode ?? "bounce";
+                              const next = modes[(modes.indexOf(cur) + 1) % modes.length];
+                              onUpdateEquation(eq.id, {
+                                slider: { ...eq.slider!, playMode: next },
+                              });
+                            }}
+                            className="px-1.5 py-0.5 rounded border text-[10px] opacity-75 hover:opacity-100 cursor-pointer"
+                            style={{ borderColor: "var(--gc-border)" }}
+                            title="Cycle animation mode (Bounce / Loop / Once)"
+                          >
+                            {eq.slider.playMode === "loop"
+                              ? "Loop →"
+                              : eq.slider.playMode === "once"
+                                ? "Once ⇥"
+                                : "Bounce ↔"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const speeds = [0.5, 1, 2];
+                              const cur = eq.slider?.speed ?? 1;
+                              const next = speeds[(speeds.indexOf(cur) + 1) % speeds.length] ?? 1;
+                              onUpdateEquation(eq.id, {
+                                slider: { ...eq.slider!, speed: next },
+                              });
+                            }}
+                            className="px-1.5 py-0.5 rounded border text-[10px] opacity-75 hover:opacity-100 cursor-pointer"
+                            style={{ borderColor: "var(--gc-border)" }}
+                            title="Animation speed"
+                          >
+                            {eq.slider.speed ?? 1}×
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onUpdateEquation(eq.id, {
+                                slider: {
+                                  ...eq.slider!,
+                                  isPlaying: !eq.slider!.isPlaying,
+                                },
+                              })
+                            }
+                            className={`px-2 py-0.5 rounded border flex items-center gap-1 text-[10px] cursor-pointer ${
+                              eq.slider.isPlaying
+                                ? "border-amber-400/50 bg-amber-400/15 text-amber-300"
+                                : "border-cyan-400/35 bg-cyan-500/15 text-cyan-400"
+                            }`}
+                          >
+                            {eq.slider.isPlaying ? <Pause size={10} /> : <Play size={10} />}
+                            <span>{eq.slider.isPlaying ? "Pause" : "Play"}</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      <input
+                        type="range"
+                        min={eq.slider.min}
+                        max={eq.slider.max}
+                        step={eq.slider.step}
+                        value={eq.slider.value}
+                        onChange={(e) => {
+                          const val = parseFloat(e.target.value);
+                          onUpdateEquation(eq.id, {
+                            text: `${eq.slider!.name} = ${formatCoordinate(val, 4)}`,
+                            slider: { ...eq.slider!, value: val },
+                          });
+                        }}
+                        className="gc-range"
+                      />
+
+                      <div className="grid grid-cols-3 gap-1.5 text-[10px] font-mono">
+                        <label className="flex items-center gap-1 opacity-75">
+                          <span>min</span>
+                          <input
+                            type="number"
+                            value={eq.slider.min}
+                            onChange={(e) => {
+                              const v = parseFloat(e.target.value);
+                              if (Number.isFinite(v)) {
+                                onUpdateEquation(eq.id, {
+                                  slider: { ...eq.slider!, min: v },
+                                });
+                              }
+                            }}
+                            className="w-full px-1 py-0.5 rounded border bg-transparent focus:outline-none"
+                            style={{ borderColor: "var(--gc-border)" }}
+                          />
+                        </label>
+                        <label className="flex items-center gap-1 opacity-75">
+                          <span>max</span>
+                          <input
+                            type="number"
+                            value={eq.slider.max}
+                            onChange={(e) => {
+                              const v = parseFloat(e.target.value);
+                              if (Number.isFinite(v)) {
+                                onUpdateEquation(eq.id, {
+                                  slider: { ...eq.slider!, max: v },
+                                });
+                              }
+                            }}
+                            className="w-full px-1 py-0.5 rounded border bg-transparent focus:outline-none"
+                            style={{ borderColor: "var(--gc-border)" }}
+                          />
+                        </label>
+                        <label className="flex items-center gap-1 opacity-75">
+                          <span>step</span>
+                          <input
+                            type="number"
+                            value={eq.slider.step}
+                            min={0.001}
+                            step="any"
+                            onChange={(e) => {
+                              const v = parseFloat(e.target.value);
+                              if (Number.isFinite(v) && v > 0) {
+                                onUpdateEquation(eq.id, {
+                                  slider: { ...eq.slider!, step: v },
+                                });
+                              }
+                            }}
+                            className="w-full px-1 py-0.5 rounded border bg-transparent focus:outline-none"
+                            style={{ borderColor: "var(--gc-border)" }}
+                          />
+                        </label>
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+
+              {/* Style & Calculus Tools Popover */}
+              {styleMenuEqId === eq.id && eq.itemKind !== "note" && (
+                <div
+                  className="px-3 py-2.5 border-t space-y-2.5 text-[11px]"
+                  style={{
+                    borderColor: "var(--gc-border)",
+                    background: "var(--gc-input-bg)",
+                  }}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div className="flex flex-wrap gap-1.5">
+                    {COLORS.map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        onClick={() => onUpdateEquation(eq.id, { color: c })}
+                        className={`w-5 h-5 rounded-full border transition-transform hover:scale-115 cursor-pointer ${
+                          eq.color === c ? "ring-2 ring-white scale-110" : "border-black/40"
+                        }`}
+                        style={{ backgroundColor: c }}
+                        aria-label={`Color ${c}`}
+                      />
+                    ))}
+                  </div>
+
+                  {eq.itemKind === "expression" && (
+                    <>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex gap-1">
+                          {(["solid", "dashed", "dotted"] as LineStyle[]).map((st) => (
+                            <button
+                              key={st}
+                              type="button"
+                              onClick={() => onUpdateEquation(eq.id, { lineStyle: st })}
+                              className={`px-2 py-0.5 rounded border text-[10px] font-mono capitalize cursor-pointer ${
+                                eq.lineStyle === st
+                                  ? "border-cyan-400 bg-cyan-500/20 text-cyan-400"
+                                  : "opacity-65"
+                              }`}
+                              style={{
+                                borderColor:
+                                  eq.lineStyle === st ? undefined : "var(--gc-border)",
+                              }}
+                            >
+                              {st}
+                            </button>
+                          ))}
+                        </div>
+                        <div className="flex items-center gap-1.5 font-mono text-[10px]">
+                          <span className="opacity-60">W</span>
+                          <input
+                            type="range"
+                            min={1.2}
+                            max={5}
+                            step={0.2}
+                            value={eq.lineWidth}
+                            onChange={(e) =>
+                              onUpdateEquation(eq.id, {
+                                lineWidth: parseFloat(e.target.value),
+                              })
+                            }
+                            className="w-16 gc-range"
+                          />
+                        </div>
+                      </div>
+
+                      {isExplicitLike && (
+                        <div className="flex flex-wrap gap-1.5 pt-0.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onUpdateEquation(eq.id, {
+                                showDerivative: !eq.showDerivative,
+                              })
+                            }
+                            className={`px-2 py-1 rounded border text-[10px] font-mono cursor-pointer ${
+                              eq.showDerivative
+                                ? "border-cyan-400 bg-cyan-500/20 text-cyan-400"
+                                : "opacity-75"
+                            }`}
+                            style={{
+                              borderColor: eq.showDerivative
+                                ? undefined
+                                : "var(--gc-border)",
+                            }}
+                          >
+                            Plot f&apos;(x)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onUpdateEquation(eq.id, {
+                                integral: {
+                                  enabled: !(eq.integral?.enabled ?? false),
+                                  aText: eq.integral?.aText ?? "0",
+                                  bText: eq.integral?.bText ?? "2",
+                                },
+                              })
+                            }
+                            className={`px-2 py-1 rounded border text-[10px] font-mono cursor-pointer ${
+                              eq.integral?.enabled
+                                ? "border-cyan-400 bg-cyan-500/20 text-cyan-400"
+                                : "opacity-75"
+                            }`}
+                            style={{
+                              borderColor: eq.integral?.enabled
+                                ? undefined
+                                : "var(--gc-border)",
+                            }}
+                          >
+                            ∫ Shade Area
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onGenerateTableFromEq(eq.id);
+                              setStyleMenuEqId(null);
+                            }}
+                            className="px-2 py-1 rounded border text-[10px] font-mono opacity-80 hover:opacity-100 cursor-pointer"
+                            style={{ borderColor: "var(--gc-border)" }}
+                          >
+                            Make Table
+                          </button>
+                        </div>
+                      )}
+                    </>
+                  )}
                 </div>
-              </div>
-
-              {/* Preset chips */}
-              <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto custom-scrollbar">
-                {PRESET_CATEGORIES[selectedCategory].items.map((item) => (
-                  <button
-                    key={item.name}
-                    onClick={() => handlePresetClick(item.equation)}
-                    className="text-[11px] font-mono px-2 py-1 rounded-lg border border-white/10 bg-white/5 text-white/70 hover:border-quantum/40 hover:text-quantum hover:bg-quantum/10 transition-all text-left"
-                    title={`Add ${item.equation}`}
-                  >
-                    {item.name}
-                  </button>
-                ))}
-              </div>
+              )}
             </div>
+          );
+        })}
 
-            {/* Mobile Done button */}
-            {isMobile && (
+        {equations.length === 0 && (
+          <div className="text-center py-10 text-xs font-mono opacity-50">
+            Workspace is empty. Type an expression below or open Scenes.
+          </div>
+        )}
+      </div>
+
+      {/* Footer Quick Add + Snippets */}
+      <div
+        className="border-t p-2.5 space-y-2"
+        style={{ borderColor: "var(--gc-border)" }}
+      >
+        <form onSubmit={handleQuickAdd} className="flex gap-1.5">
+          <input
+            ref={quickInputRef}
+            type="text"
+            value={quickInput}
+            onFocus={(e) => onRegisterActiveInput(e.currentTarget)}
+            onChange={(e) => setQuickInput(e.target.value)}
+            placeholder="Type equation & press Enter..."
+            className="flex-1 min-w-0 px-2.5 py-1.5 text-xs font-mono rounded-lg border focus:outline-none gc-selectable"
+            style={{
+              background: "var(--gc-input-bg)",
+              borderColor: "var(--gc-border)",
+            }}
+            spellCheck={false}
+          />
+          <button
+            type="submit"
+            disabled={!quickInput.trim()}
+            className="px-3 py-1.5 rounded-lg bg-cyan-500 text-black font-semibold text-xs hover:bg-cyan-400 disabled:opacity-35 cursor-pointer"
+          >
+            Add
+          </button>
+        </form>
+
+        <div className="space-y-1">
+          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+            {PRESET_CATEGORIES.map((cat, idx) => (
               <button
-                onClick={onToggle}
-                className="w-full py-2.5 rounded-xl bg-quantum text-black font-semibold text-sm shadow-lg flex items-center justify-center gap-2 active:scale-98 transition-all"
+                key={cat.category}
+                type="button"
+                onClick={() => setSnippetCatIdx(idx)}
+                className={`text-[10px] font-mono px-1.5 py-0.5 rounded shrink-0 cursor-pointer ${
+                  snippetCatIdx === idx
+                    ? "bg-cyan-500/20 text-cyan-400 font-semibold"
+                    : "opacity-55 hover:opacity-90"
+                }`}
               >
-                <Check size={16} />
-                <span>Return to Graph</span>
+                {cat.category}
               </button>
-            )}
+            ))}
+          </div>
+          <div className="flex gap-1 overflow-x-auto no-scrollbar pb-0.5">
+            {PRESET_CATEGORIES[snippetCatIdx].items.map((item) => (
+              <button
+                key={item.name}
+                type="button"
+                onClick={() => onAddExpression(item.equation)}
+                title={item.equation}
+                className="text-[10px] font-mono px-2 py-0.5 rounded-md border shrink-0 hover:border-cyan-400/50 hover:text-cyan-400 transition-colors cursor-pointer"
+                style={{
+                  background: "var(--gc-card-bg)",
+                  borderColor: "var(--gc-border)",
+                }}
+              >
+                {item.name}
+              </button>
+            ))}
           </div>
         </div>
-      </aside>
-    </>
+      </div>
+    </aside>
   );
 }

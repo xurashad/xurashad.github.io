@@ -1,719 +1,782 @@
 "use client";
 
-import { useMemo, useState, useCallback, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  getNiceStep,
+  evalExplicitAt,
+  numericalDerivative,
+  numericalSecondDerivative,
+  parseTablePoints,
+  type WorkspaceRuntime,
+} from "./lib/analysis";
+import { getCanvasPalette, renderGraphToCanvas } from "./lib/exportGraph";
+import { compileScalarExpression, evalAst } from "./lib/mathEngine";
+import {
+  DEFAULT_PARAMETRIC_DOMAIN,
+  DEFAULT_POLAR_DOMAIN,
   formatCoordinate,
-  type Equation,
-  type ViewBox,
+  type GraphSettings,
   type KeyPoint,
+  type ResolvedCanvasTheme,
+  type ToolMode,
+  type ViewBox,
 } from "./lib/types";
 
+interface SnapTarget {
+  x: number;
+  y: number;
+  sx: number;
+  sy: number;
+  color: string;
+  eqId: number;
+  label: string;
+  slope?: number;
+  curvature?: number;
+}
+
 interface Props {
-  equations: Equation[];
+  runtime: WorkspaceRuntime;
   viewBox: ViewBox;
-  svgRef: RefObject<SVGSVGElement | null>;
-  isGridVisible: boolean;
+  settings: GraphSettings;
+  resolvedTheme: ResolvedCanvasTheme;
+  keyPoints: KeyPoint[];
+  pinnedPointIds: string[];
+  onTogglePinPoint: (kp: KeyPoint) => void;
+  tool: ToolMode;
+  activeEqId: number | null;
   width: number;
   height: number;
-  onWheel: React.WheelEventHandler<SVGSVGElement>;
-  onMouseDown: React.MouseEventHandler<SVGSVGElement>;
-  onMouseMove: React.MouseEventHandler<SVGSVGElement>;
-  onMouseUp: React.MouseEventHandler<SVGSVGElement>;
-  onMouseLeave: React.MouseEventHandler<SVGSVGElement>;
-  onTouchStart: React.TouchEventHandler<SVGSVGElement>;
-  onTouchMove: React.TouchEventHandler<SVGSVGElement>;
-  onTouchEnd: React.TouchEventHandler<SVGSVGElement>;
-  activeEqId: number | null;
+  onViewBoxChange: (next: ViewBox) => void;
+  onCursorWorldChange: (pt: { x: number; y: number } | null) => void;
 }
 
 export function GraphCanvas({
-  equations,
+  runtime,
   viewBox,
-  svgRef,
-  isGridVisible,
+  settings,
+  resolvedTheme,
+  keyPoints,
+  pinnedPointIds,
+  onTogglePinPoint,
+  tool,
+  activeEqId,
   width,
   height,
-  onWheel,
-  onMouseDown,
-  onMouseMove,
-  onMouseUp,
-  onMouseLeave,
-  onTouchStart,
-  onTouchMove,
-  onTouchEnd,
-  activeEqId,
+  onViewBoxChange,
+  onCursorWorldChange,
 }: Props) {
-  const [hoverCoord, setHoverCoord] = useState<{ x: number; y: number; sx: number; sy: number; color: string } | null>(null);
-  const [selectedKeyPoint, setSelectedKeyPoint] = useState<KeyPoint | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const scratchCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const viewBoxRef = useRef(viewBox);
+  useEffect(() => {
+    viewBoxRef.current = viewBox;
+  }, [viewBox]);
 
-  // Coordinate transforms
+  const isPanningRef = useRef(false);
+  const didDragRef = useRef(false);
+  const panStartRef = useRef({ x: 0, y: 0 });
+  const pinchRef = useRef<{ dist: number; cx: number; cy: number } | null>(null);
+  const interactionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const [isInteracting, setIsInteracting] = useState(false);
+  const [snapTarget, setSnapTarget] = useState<SnapTarget | null>(null);
+  const [hoverKeyPoint, setHoverKeyPoint] = useState<KeyPoint | null>(null);
+  const [boxZoomRect, setBoxZoomRect] = useState<{
+    x1: number;
+    y1: number;
+    x2: number;
+    y2: number;
+  } | null>(null);
+
+  const rangeX = viewBox.xMax - viewBox.xMin;
+  const rangeY = viewBox.yMax - viewBox.yMin;
+
   const tx = useCallback(
-    (x: number) => ((x - viewBox.xMin) / (viewBox.xMax - viewBox.xMin)) * width,
-    [viewBox, width],
+    (x: number) => ((x - viewBox.xMin) / rangeX) * width,
+    [viewBox.xMin, rangeX, width],
   );
   const ty = useCallback(
-    (y: number) => height - ((y - viewBox.yMin) / (viewBox.yMax - viewBox.yMin)) * height,
-    [viewBox, height],
+    (y: number) => height - ((y - viewBox.yMin) / rangeY) * height,
+    [viewBox.yMin, rangeY, height],
   );
 
-  const invTx = useCallback(
-    (sx: number) => viewBox.xMin + (sx / width) * (viewBox.xMax - viewBox.xMin),
-    [viewBox, width],
-  );
+  const markInteracting = useCallback(() => {
+    setIsInteracting(true);
+    if (interactionTimerRef.current) clearTimeout(interactionTimerRef.current);
+    interactionTimerRef.current = setTimeout(() => {
+      setIsInteracting(false);
+    }, 150);
+  }, []);
 
-  // Grid lines & Sticky Labels
-  const { majorLines, minorLines, xLabels, yLabels, origin } = useMemo(() => {
-    if (width === 0 || height === 0) {
-      return { majorLines: [], minorLines: [], xLabels: [], yLabels: [], origin: { x: 0, y: 0 } };
-    }
+  useEffect(() => {
+    return () => {
+      if (interactionTimerRef.current) clearTimeout(interactionTimerRef.current);
+    };
+  }, []);
 
-    const majorLines: { x1: number; y1: number; x2: number; y2: number; isAxis: boolean }[] = [];
-    const minorLines: { x1: number; y1: number; x2: number; y2: number }[] = [];
-    const xLabels: { x: number; y: number; text: string }[] = [];
-    const yLabels: { x: number; y: number; text: string }[] = [];
-
-    const rangeX = viewBox.xMax - viewBox.xMin;
-    const rangeY = viewBox.yMax - viewBox.yMin;
-    const { major: stepX, minor: minorStepX } = getNiceStep(rangeX);
-    const { major: stepY, minor: minorStepY } = getNiceStep(rangeY);
-
-    const x0 = tx(0);
-    const y0 = ty(0);
-
-    // Sticky coordinates for axis labels
-    const stickyY = Math.max(16, Math.min(height - 10, y0 + 14));
-    const stickyX = Math.max(8, Math.min(width - 36, x0 + 6));
-
-    // Minor vertical grid lines
-    if (isGridVisible) {
-      const startMinorX = Math.floor(viewBox.xMin / minorStepX) * minorStepX;
-      for (let x = startMinorX; x <= viewBox.xMax + 1e-9; x += minorStepX) {
-        const sx = tx(x);
-        minorLines.push({ x1: sx, y1: 0, x2: sx, y2: height });
+  const zoomAt = useCallback(
+    (factor: number, clientX?: number, clientY?: number) => {
+      const canvas = canvasRef.current;
+      const v = viewBoxRef.current;
+      let wx = (v.xMin + v.xMax) / 2;
+      let wy = (v.yMin + v.yMax) / 2;
+      if (canvas && clientX !== undefined && clientY !== undefined) {
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          wx = v.xMin + ((clientX - rect.left) / rect.width) * (v.xMax - v.xMin);
+          wy = v.yMin + (1 - (clientY - rect.top) / rect.height) * (v.yMax - v.yMin);
+        }
       }
-      const startMinorY = Math.floor(viewBox.yMin / minorStepY) * minorStepY;
-      for (let y = startMinorY; y <= viewBox.yMax + 1e-9; y += minorStepY) {
-        const sy = ty(y);
-        minorLines.push({ x1: 0, y1: sy, x2: width, y2: sy });
+      const nextXRange = (v.xMax - v.xMin) * factor;
+      const nextYRange = (v.yMax - v.yMin) * factor;
+      if (nextXRange < 1e-8 || nextXRange > 1e8 || nextYRange < 1e-8 || nextYRange > 1e8) {
+        return;
       }
-    }
-
-    // Major vertical lines
-    const startMajorX = Math.floor(viewBox.xMin / stepX) * stepX;
-    for (let x = startMajorX; x <= viewBox.xMax + 1e-9; x += stepX) {
-      const sx = tx(x);
-      const isAxis = Math.abs(x) < stepX * 0.001;
-      majorLines.push({ x1: sx, y1: 0, x2: sx, y2: height, isAxis });
-      if (!isAxis) {
-        xLabels.push({ x: sx, y: stickyY, text: formatCoordinate(x) });
-      }
-    }
-
-    // Major horizontal lines
-    const startMajorY = Math.floor(viewBox.yMin / stepY) * stepY;
-    for (let y = startMajorY; y <= viewBox.yMax + 1e-9; y += stepY) {
-      const sy = ty(y);
-      const isAxis = Math.abs(y) < stepY * 0.001;
-      majorLines.push({ x1: 0, y1: sy, x2: width, y2: sy, isAxis });
-      if (!isAxis) {
-        yLabels.push({ x: stickyX, y: sy - 4, text: formatCoordinate(y) });
-      }
-    }
-
-    return { majorLines, minorLines, xLabels, yLabels, origin: { x: x0, y: y0 } };
-  }, [viewBox, width, height, tx, ty, isGridVisible]);
-
-  // Key Points: Extrema & Intercepts for visible explicit curves
-  const keyPoints = useMemo<KeyPoint[]>(() => {
-    if (width === 0 || height === 0) return [];
-
-    const visibleExplicit = equations.filter(
-      (eq) => eq.visible && eq.fn && (eq.type === "explicit" || eq.type === "inequality"),
-    );
-
-    const points: KeyPoint[] = [];
-
-    // Also include explicit Point items
-    equations.filter((e) => e.visible && e.type === "point" && e.point).forEach((e) => {
-      points.push({
-        x: e.point!.x,
-        y: e.point!.y,
-        type: "point",
-        label: e.point!.label || `(${e.point!.x}, ${e.point!.y})`,
-        equationId: e.id,
-        color: e.color,
+      markInteracting();
+      onViewBoxChange({
+        xMin: wx - (wx - v.xMin) * factor,
+        xMax: wx + (v.xMax - wx) * factor,
+        yMin: wy - (wy - v.yMin) * factor,
+        yMax: wy + (v.yMax - wy) * factor,
       });
+    },
+    [markInteracting, onViewBoxChange],
+  );
+
+  // Native non-passive wheel listener for smooth pointer-centered zoom
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const clampedDelta = Math.max(-120, Math.min(120, e.deltaY));
+      const factor = Math.pow(1.0018, clampedDelta);
+      zoomAt(factor, e.clientX, e.clientY);
+    };
+    canvas.addEventListener("wheel", onWheel, { passive: false });
+    return () => canvas.removeEventListener("wheel", onWheel);
+  }, [zoomAt]);
+
+  // Draw HiDPI canvas frame whenever state updates
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || width <= 0 || height <= 0) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const targetW = Math.round(width * dpr);
+    const targetH = Math.round(height * dpr);
+    if (canvas.width !== targetW) canvas.width = targetW;
+    if (canvas.height !== targetH) canvas.height = targetH;
+
+    const c = canvas.getContext("2d");
+    if (!c) return;
+
+    if (!scratchCanvasRef.current && typeof document !== "undefined") {
+      scratchCanvasRef.current = document.createElement("canvas");
+    }
+
+    c.save();
+    c.scale(dpr, dpr);
+
+    renderGraphToCanvas(c, width, height, {
+      runtime,
+      viewBox,
+      settings,
+      theme: resolvedTheme,
+      keyPoints,
+      activeEqId,
+      isInteracting,
+      scratchCanvas: scratchCanvasRef.current,
     });
 
-    visibleExplicit.forEach((eq) => {
-      const fn = eq.fn as (x: number) => number;
-      const samples = 160;
-      const step = (viewBox.xMax - viewBox.xMin) / samples;
+    const palette = getCanvasPalette(resolvedTheme);
 
-      // 1. Y-intercept (x = 0)
-      if (viewBox.xMin <= 0 && viewBox.xMax >= 0) {
-        try {
-          const yAtZero = fn(0);
-          if (Number.isFinite(yAtZero) && yAtZero >= viewBox.yMin && yAtZero <= viewBox.yMax) {
-            points.push({
-              x: 0,
-              y: yAtZero,
-              type: "intercept",
-              label: `(0, ${formatCoordinate(yAtZero)})`,
-              equationId: eq.id,
-              color: eq.color,
-            });
-          }
-        } catch { /* ignore */ }
+    // Draw Live Tangent Line + Snap Probe
+    if (snapTarget) {
+      c.save();
+      c.strokeStyle = palette.crosshair;
+      c.lineWidth = 1;
+      c.setLineDash([4, 4]);
+      c.beginPath();
+      c.moveTo(snapTarget.sx, 0);
+      c.lineTo(snapTarget.sx, height);
+      c.moveTo(0, snapTarget.sy);
+      c.lineTo(width, snapTarget.sy);
+      c.stroke();
+      c.setLineDash([]);
+
+      // Tangent Line if slope exists & tangent display active
+      if (
+        (tool === "tangent" || settings.showTangentOnTrace) &&
+        snapTarget.slope !== undefined &&
+        Number.isFinite(snapTarget.slope)
+      ) {
+        const m = snapTarget.slope;
+        const x1 = viewBox.xMin;
+        const x2 = viewBox.xMax;
+        const y1 = snapTarget.y + m * (x1 - snapTarget.x);
+        const y2 = snapTarget.y + m * (x2 - snapTarget.x);
+        c.strokeStyle = snapTarget.color;
+        c.globalAlpha = 0.88;
+        c.lineWidth = 1.8;
+        c.setLineDash([6, 4]);
+        c.beginPath();
+        c.moveTo(tx(x1), ty(y1));
+        c.lineTo(tx(x2), ty(y2));
+        c.stroke();
+        c.setLineDash([]);
+        c.globalAlpha = 1;
       }
 
-      // Sample along curve to find roots and extrema
-      let prevX = viewBox.xMin;
-      let prevY = NaN;
-      try { prevY = fn(prevX); } catch { /* ignore */ }
+      // Snap Dot
+      c.fillStyle = snapTarget.color;
+      c.beginPath();
+      c.arc(snapTarget.sx, snapTarget.sy, 6.2, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = "#ffffff";
+      c.lineWidth = 2;
+      c.stroke();
+      c.restore();
+    }
 
-      let prevSlope = NaN;
+    c.restore();
+  }, [
+    runtime,
+    viewBox,
+    settings,
+    resolvedTheme,
+    keyPoints,
+    activeEqId,
+    isInteracting,
+    width,
+    height,
+    snapTarget,
+    tool,
+    tx,
+    ty,
+  ]);
 
-      for (let s = 1; s <= samples; s++) {
-        const curX = viewBox.xMin + s * step;
-        let curY = NaN;
-        try { curY = fn(curX); } catch { /* ignore */ }
+  // Smart Multi-Curve Snap Search + Key Point Hit-Test
+  const updateHoverProbe = useCallback(
+    (clientX: number, clientY: number) => {
+      const canvas = canvasRef.current;
+      if (!canvas || width <= 0 || height <= 0) return;
+      const rect = canvas.getBoundingClientRect();
+      const sx = clientX - rect.left;
+      const sy = clientY - rect.top;
+      const wx = viewBox.xMin + (sx / width) * rangeX;
+      const wy = viewBox.yMin + (1 - sy / height) * rangeY;
+      onCursorWorldChange({ x: wx, y: wy });
 
-        if (!Number.isFinite(curY) || !Number.isFinite(prevY)) {
-          prevX = curX;
-          prevY = curY;
-          prevSlope = NaN;
+      // 1. Key point hit-test (12px radius)
+      if (settings.showKeyPoints) {
+        let bestKp: KeyPoint | null = null;
+        let bestDist = 13;
+        for (const kp of keyPoints) {
+          const d = Math.hypot(tx(kp.x) - sx, ty(kp.y) - sy);
+          if (d < bestDist) {
+            bestDist = d;
+            bestKp = kp;
+          }
+        }
+        setHoverKeyPoint(bestKp);
+        if (bestKp) {
+          setSnapTarget(null);
+          return;
+        }
+      } else {
+        setHoverKeyPoint(null);
+      }
+
+      // 2. Snap to closest visible curve within 26px
+      let bestSnap: SnapTarget | null = null;
+      let bestPxDist = 26;
+      const { items, ctx } = runtime;
+
+      for (const { equation, compiled } of items) {
+        if (!equation.visible || compiled.error || compiled.missingParams.length > 0) continue;
+
+        const priorityBias = equation.id === activeEqId ? -3 : 0;
+
+        // Explicit / Function / Inequality
+        if (
+          (compiled.type === "explicit" ||
+            compiled.type === "function" ||
+            compiled.type === "horizontal" ||
+            compiled.type === "inequality") &&
+          compiled.ast
+        ) {
+          const ast = compiled.ast;
+          const dom = compiled.domainConditions;
+          const fn = (x: number) => evalExplicitAt(ast, ctx, x, dom);
+          const cy = fn(wx);
+          if (Number.isFinite(cy)) {
+            const csy = ty(cy);
+            const dist = Math.abs(csy - sy) + priorityBias;
+            if (dist < bestPxDist && csy >= -4 && csy <= height + 4) {
+              bestPxDist = dist;
+              const slope =
+                tool === "tangent" || settings.showTangentOnTrace
+                  ? numericalDerivative(fn, wx)
+                  : undefined;
+              const curvature =
+                tool === "tangent" || settings.showTangentOnTrace
+                  ? numericalSecondDerivative(fn, wx)
+                  : undefined;
+              bestSnap = {
+                x: wx,
+                y: cy,
+                sx,
+                sy: csy,
+                color: equation.color,
+                eqId: equation.id,
+                label: `(${formatCoordinate(wx)}, ${formatCoordinate(cy)})`,
+                slope,
+                curvature,
+              };
+            }
+          }
           continue;
         }
 
-        // Roots (X-intercepts): sign change
-        if (prevY * curY <= 0 && Math.abs(curY - prevY) < (viewBox.yMax - viewBox.yMin)) {
-          // Bisection root search
-          let a = prevX, b = curX;
-          for (let iter = 0; iter < 8; iter++) {
-            const mid = (a + b) / 2;
-            const yMid = fn(mid);
-            if (prevY * yMid <= 0) { b = mid; } else { a = mid; }
-          }
-          const rootX = (a + b) / 2;
-          const rootY = fn(rootX);
-          if (Number.isFinite(rootX) && Math.abs(rootY) < 0.1) {
-            points.push({
-              x: rootX,
-              y: 0,
-              type: "root",
-              label: `(${formatCoordinate(rootX)}, 0)`,
-              equationId: eq.id,
-              color: eq.color,
-            });
-          }
-        }
-
-        // Extrema: slope sign change
-        const slope = (curY - prevY) / step;
-        if (Number.isFinite(prevSlope) && prevSlope * slope < 0 && Math.abs(slope - prevSlope) < 50) {
-          const extX = (prevX + curX) / 2;
-          const extY = fn(extX);
-          if (Number.isFinite(extY) && extY >= viewBox.yMin && extY <= viewBox.yMax) {
-            points.push({
-              x: extX,
-              y: extY,
-              type: prevSlope > 0 ? "max" : "min",
-              label: `(${formatCoordinate(extX)}, ${formatCoordinate(extY)})`,
-              equationId: eq.id,
-              color: eq.color,
-            });
-          }
-        }
-
-        prevSlope = slope;
-        prevX = curX;
-        prevY = curY;
-      }
-    });
-
-    return points.slice(0, 20); // Limit to avoid screen clutter
-  }, [equations, viewBox, width, height]);
-
-  // Paths rendering
-  const { renderedPaths, inequalityRegions } = useMemo(() => {
-    if (width === 0 || height === 0) return { renderedPaths: [], inequalityRegions: [] };
-
-    const renderedPaths: { id: number; d: string; color: string; isDashed?: boolean }[] = [];
-    const inequalityRegions: { id: number; d: string; color: string }[] = [];
-
-    const rangeX = viewBox.xMax - viewBox.xMin;
-    const rangeY = viewBox.yMax - viewBox.yMin;
-
-    equations.filter((e) => e.visible && !e.error).forEach((eq) => {
-      // 1. Vertical Line x = c
-      if (eq.type === "vertical" && eq.xVal !== undefined) {
-        const sx = tx(eq.xVal);
-        renderedPaths.push({
-          id: eq.id,
-          d: `M ${sx} 0 L ${sx} ${height}`,
-          color: eq.color,
-        });
-        return;
-      }
-
-      // 2. Explicit Function or Inequality curve
-      if ((eq.type === "explicit" || eq.type === "inequality") && eq.fn) {
-        const fn = eq.fn as (x: number) => number;
-        const pts: string[] = [];
-        const ineqPts: { x: number; y: number }[] = [];
-        let cont = false;
-        let prevY = NaN;
-
-        for (let i = 0; i <= width; i++) {
-          const x = viewBox.xMin + (i / width) * rangeX;
-          try {
-            const y = fn(x);
-            if (Number.isFinite(y)) {
-              const sy = ty(y);
-
-              // Asymptote discontinuity check (e.g. tan(x), 1/x)
-              let isAsymptote = false;
-              if (Number.isFinite(prevY) && Math.abs(y - prevY) > rangeY * 0.4) {
-                // Check midpoint
-                const midX = x - (0.5 / width) * rangeX;
-                const midY = fn(midX);
-                if (!Number.isFinite(midY) || Math.abs(midY - prevY) > rangeY * 0.5) {
-                  isAsymptote = true;
-                }
-              }
-
-              if (isAsymptote) {
-                cont = false;
-              }
-
-              if (sy >= -height * 1.5 && sy <= height * 2.5) {
-                pts.push(cont ? `L ${i} ${sy}` : `M ${i} ${sy}`);
-                cont = true;
-                if (eq.type === "inequality") ineqPts.push({ x: i, y: sy });
-              } else {
-                cont = false;
-              }
-              prevY = y;
-            } else {
-              cont = false;
-              prevY = NaN;
+        // Inverse Explicit x = f(y)
+        if ((compiled.type === "explicit-y" || compiled.type === "inequality-y") && compiled.ast) {
+          const cx = evalAst(compiled.ast, { ...ctx, y: wy });
+          if (Number.isFinite(cx)) {
+            const csx = tx(cx);
+            const dist = Math.abs(csx - sx) + priorityBias;
+            if (dist < bestPxDist && csx >= -4 && csx <= width + 4) {
+              bestPxDist = dist;
+              bestSnap = {
+                x: cx,
+                y: wy,
+                sx: csx,
+                sy,
+                color: equation.color,
+                eqId: equation.id,
+                label: `(${formatCoordinate(cx)}, ${formatCoordinate(wy)})`,
+              };
             }
-          } catch {
-            cont = false;
-            prevY = NaN;
           }
+          continue;
         }
 
-        renderedPaths.push({
-          id: eq.id,
-          d: pts.join(" "),
-          color: eq.color,
-          isDashed: eq.inequalityOp === "<" || eq.inequalityOp === ">",
-        });
+        // Polar r = f(theta)
+        if (compiled.type === "polar" && compiled.ast) {
+          const dom = equation.domain ?? DEFAULT_POLAR_DOMAIN;
+          const fnNames = new Set(Object.keys(ctx.functions));
+          const sliderNames = new Set(Object.keys(ctx.sliders));
+          const minAst = compileScalarExpression(dom.minText, fnNames, sliderNames).ast;
+          const maxAst = compileScalarExpression(dom.maxText, fnNames, sliderNames).ast;
+          const thMin = minAst ? evalAst(minAst, ctx) : dom.min;
+          const thMax = maxAst ? evalAst(maxAst, ctx) : dom.max;
+          const degFactor = settings.angleMode === "deg" ? Math.PI / 180 : 1;
 
-        // Generate polygon for inequality shading
-        if (eq.type === "inequality" && ineqPts.length > 1) {
-          const isLess = eq.inequalityOp === "<" || eq.inequalityOp === "<=";
-          const baselineY = isLess ? height : 0;
-          const first = ineqPts[0];
-          const last = ineqPts[ineqPts.length - 1];
-
-          const poly = [
-            `M ${first.x} ${baselineY}`,
-            `L ${first.x} ${first.y}`,
-            ...ineqPts.map((p) => `L ${p.x} ${p.y}`),
-            `L ${last.x} ${baselineY}`,
-            "Z",
-          ].join(" ");
-
-          inequalityRegions.push({ id: eq.id, d: poly, color: eq.color });
-        }
-        return;
-      }
-
-      // 3. Implicit Equation: Marching Squares with smooth 60fps adaptive grid
-      if (eq.type === "implicit" && eq.fn) {
-        const fn = eq.fn as (x: number, y: number) => number;
-        const segs: string[] = [];
-        // Adaptive resolution: 140 grid gives crisp curves with instantaneous evaluations
-        const res = Math.min(140, Math.max(80, Math.floor(width / 6)));
-        const stepX = rangeX / res;
-        const stepY = rangeY / res;
-
-        const v: number[][] = Array.from({ length: res + 1 }, (_, i) =>
-          Array.from({ length: res + 1 }, (__, j) => {
-            try {
-              return fn(viewBox.xMin + i * stepX, viewBox.yMin + j * stepY);
-            } catch {
-              return NaN;
+          for (let i = 0; i <= 180; i += 1) {
+            const theta = thMin + (i / 180) * (thMax - thMin);
+            const r = evalAst(compiled.ast, { ...ctx, theta });
+            if (!Number.isFinite(r)) continue;
+            const a = theta * degFactor;
+            const px = r * Math.cos(a);
+            const py = r * Math.sin(a);
+            const psx = tx(px);
+            const psy = ty(py);
+            const dist = Math.hypot(psx - sx, psy - sy) + priorityBias;
+            if (dist < bestPxDist) {
+              bestPxDist = dist;
+              bestSnap = {
+                x: px,
+                y: py,
+                sx: psx,
+                sy: psy,
+                color: equation.color,
+                eqId: equation.id,
+                label: `(${formatCoordinate(px)}, ${formatCoordinate(py)})`,
+              };
             }
-          }),
-        );
+          }
+          continue;
+        }
 
-        const safeInterp = (a: number, b: number) => {
-          const diff = a - b;
-          if (Math.abs(diff) < 1e-12) return 0.5;
-          const t = a / diff;
-          return Math.max(0, Math.min(1, t));
-        };
+        // Parametric (x(t), y(t))
+        if (compiled.type === "parametric" && compiled.astX && compiled.astY) {
+          const dom = equation.domain ?? DEFAULT_PARAMETRIC_DOMAIN;
+          const fnNames = new Set(Object.keys(ctx.functions));
+          const sliderNames = new Set(Object.keys(ctx.sliders));
+          const minAst = compileScalarExpression(dom.minText, fnNames, sliderNames).ast;
+          const maxAst = compileScalarExpression(dom.maxText, fnNames, sliderNames).ast;
+          const tMin = minAst ? evalAst(minAst, ctx) : dom.min;
+          const tMax = maxAst ? evalAst(maxAst, ctx) : dom.max;
 
-        for (let i = 0; i < res; i++) {
-          for (let j = 0; j < res; j++) {
-            const corners = [v[i][j], v[i + 1][j], v[i + 1][j + 1], v[i][j + 1]];
-            if (corners.some((val) => !Number.isFinite(val))) continue;
-            let idx = 0;
-            if (corners[0] > 0) idx |= 1;
-            if (corners[1] > 0) idx |= 2;
-            if (corners[2] > 0) idx |= 4;
-            if (corners[3] > 0) idx |= 8;
-            if (idx === 0 || idx === 15) continue;
+          for (let i = 0; i <= 180; i += 1) {
+            const tVal = tMin + (i / 180) * (tMax - tMin);
+            const px = evalAst(compiled.astX, { ...ctx, t: tVal });
+            const py = evalAst(compiled.astY, { ...ctx, t: tVal });
+            if (!Number.isFinite(px) || !Number.isFinite(py)) continue;
+            const psx = tx(px);
+            const psy = ty(py);
+            const dist = Math.hypot(psx - sx, psy - sy) + priorityBias;
+            if (dist < bestPxDist) {
+              bestPxDist = dist;
+              bestSnap = {
+                x: px,
+                y: py,
+                sx: psx,
+                sy: psy,
+                color: equation.color,
+                eqId: equation.id,
+                label: `t=${formatCoordinate(tVal, 2)} → (${formatCoordinate(px)}, ${formatCoordinate(py)})`,
+              };
+            }
+          }
+          continue;
+        }
 
-            const x0c = viewBox.xMin + i * stepX;
-            const y0c = viewBox.yMin + j * stepY;
-
-            const p = [
-              { x: x0c + stepX * safeInterp(corners[0], corners[1]), y: y0c },
-              { x: x0c + stepX, y: y0c + stepY * safeInterp(corners[1], corners[2]) },
-              { x: x0c + stepX * (1 - safeInterp(corners[2], corners[3])), y: y0c + stepY },
-              { x: x0c, y: y0c + stepY * safeInterp(corners[0], corners[3]) },
-            ];
-
-            const seg = (a: typeof p[0], b: typeof p[0]) =>
-              `M ${tx(a.x)} ${ty(a.y)} L ${tx(b.x)} ${ty(b.y)}`;
-
-            switch (idx) {
-              case 1: case 14: segs.push(seg(p[3], p[0])); break;
-              case 2: case 13: segs.push(seg(p[0], p[1])); break;
-              case 3: case 12: segs.push(seg(p[3], p[1])); break;
-              case 4: case 11: segs.push(seg(p[1], p[2])); break;
-              case 5: segs.push(seg(p[3], p[0]), seg(p[1], p[2])); break;
-              case 6: case 9: segs.push(seg(p[0], p[2])); break;
-              case 7: case 8: segs.push(seg(p[3], p[2])); break;
-              case 10: segs.push(seg(p[0], p[1]), seg(p[3], p[2])); break;
+        // Table points
+        if (equation.itemKind === "table" && equation.tableRows) {
+          for (const p of parseTablePoints(equation.tableRows)) {
+            const psx = tx(p.x);
+            const psy = ty(p.y);
+            const dist = Math.hypot(psx - sx, psy - sy) + priorityBias;
+            if (dist < bestPxDist) {
+              bestPxDist = dist;
+              bestSnap = {
+                x: p.x,
+                y: p.y,
+                sx: psx,
+                sy: psy,
+                color: equation.color,
+                eqId: equation.id,
+                label: `(${formatCoordinate(p.x)}, ${formatCoordinate(p.y)})`,
+              };
             }
           }
         }
-
-        renderedPaths.push({
-          id: eq.id,
-          d: segs.join(" "),
-          color: eq.color,
-        });
       }
-    });
 
-    return { renderedPaths, inequalityRegions };
-  }, [equations, viewBox, width, height, tx, ty]);
+      setSnapTarget(bestSnap);
+    },
+    [
+      width,
+      height,
+      viewBox.xMin,
+      viewBox.yMin,
+      rangeX,
+      rangeY,
+      onCursorWorldChange,
+      settings.showKeyPoints,
+      settings.showTangentOnTrace,
+      settings.angleMode,
+      keyPoints,
+      tx,
+      ty,
+      runtime,
+      activeEqId,
+      tool,
+    ],
+  );
 
-  // Interactive curve tracing on pointer move
-  const handlePointerMove = (e: React.MouseEvent<SVGSVGElement>) => {
-    onMouseMove(e);
-    if (!svgRef.current) return;
-    const r = svgRef.current.getBoundingClientRect();
-    const sx = e.clientX - r.left;
-    const wx = invTx(sx);
+  // Mouse handlers
+  const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (e.button !== 0) return;
+    didDragRef.current = false;
+    const rect = canvasRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const sx = e.clientX - rect.left;
+    const sy = e.clientY - rect.top;
 
-    // Find active or first visible explicit equation
-    const candidate =
-      equations.find((eq) => eq.id === activeEqId && eq.visible && eq.fn && eq.type === "explicit") ||
-      equations.find((eq) => eq.visible && eq.fn && eq.type === "explicit");
-
-    if (candidate && candidate.fn) {
-      try {
-        const wy = (candidate.fn as (x: number) => number)(wx);
-        if (Number.isFinite(wy)) {
-          const sy = ty(wy);
-          if (sy >= 0 && sy <= height) {
-            setHoverCoord({ x: wx, y: wy, sx, sy, color: candidate.color });
-            return;
-          }
-        }
-      } catch { /* ignore */ }
+    if (tool === "box-zoom" || e.shiftKey) {
+      setBoxZoomRect({ x1: sx, y1: sy, x2: sx, y2: sy });
+      return;
     }
-    setHoverCoord(null);
+
+    isPanningRef.current = true;
+    panStartRef.current = { x: e.clientX, y: e.clientY };
   };
 
-  const handlePointerLeave = (e: React.MouseEvent<SVGSVGElement>) => {
-    onMouseLeave(e);
-    setHoverCoord(null);
-    setSelectedKeyPoint(null);
+  const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const rect = canvasRef.current?.getBoundingClientRect();
+    if (!rect) return;
+
+    if (boxZoomRect) {
+      const sx = Math.max(0, Math.min(width, e.clientX - rect.left));
+      const sy = Math.max(0, Math.min(height, e.clientY - rect.top));
+      setBoxZoomRect((prev) => (prev ? { ...prev, x2: sx, y2: sy } : null));
+      didDragRef.current = true;
+      return;
+    }
+
+    if (isPanningRef.current && width > 0 && height > 0) {
+      const dxPx = e.clientX - panStartRef.current.x;
+      const dyPx = e.clientY - panStartRef.current.y;
+      if (Math.hypot(dxPx, dyPx) > 2) didDragRef.current = true;
+      panStartRef.current = { x: e.clientX, y: e.clientY };
+      const v = viewBoxRef.current;
+      const dx = (dxPx / width) * (v.xMax - v.xMin);
+      const dy = (dyPx / height) * (v.yMax - v.yMin);
+      markInteracting();
+      onViewBoxChange({
+        xMin: v.xMin - dx,
+        xMax: v.xMax - dx,
+        yMin: v.yMin + dy,
+        yMax: v.yMax + dy,
+      });
+      return;
+    }
+
+    updateHoverProbe(e.clientX, e.clientY);
   };
 
-  const visibleEquations = equations.filter((e) => e.visible && !e.error);
+  const handleMouseUp = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (boxZoomRect) {
+      const left = Math.min(boxZoomRect.x1, boxZoomRect.x2);
+      const right = Math.max(boxZoomRect.x1, boxZoomRect.x2);
+      const top = Math.min(boxZoomRect.y1, boxZoomRect.y2);
+      const bottom = Math.max(boxZoomRect.y1, boxZoomRect.y2);
+      setBoxZoomRect(null);
+
+      if (right - left > 12 && bottom - top > 12 && width > 0 && height > 0) {
+        const v = viewBoxRef.current;
+        const rx = v.xMax - v.xMin;
+        const ry = v.yMax - v.yMin;
+        let nxMin = v.xMin + (left / width) * rx;
+        let nxMax = v.xMin + (right / width) * rx;
+        let nyMax = v.yMax - (top / height) * ry;
+        let nyMin = v.yMax - (bottom / height) * ry;
+
+        if (settings.squareAspect) {
+          const targetRatio = width / height;
+          const cx = (nxMin + nxMax) / 2;
+          const cy = (nyMin + nyMax) / 2;
+          const boxW = nxMax - nxMin;
+          const boxH = nyMax - nyMin;
+          if (boxW / boxH > targetRatio) {
+            const adjH = boxW / targetRatio;
+            nyMin = cy - adjH / 2;
+            nyMax = cy + adjH / 2;
+          } else {
+            const adjW = boxH * targetRatio;
+            nxMin = cx - adjW / 2;
+            nxMax = cx + adjW / 2;
+          }
+        }
+        onViewBoxChange({ xMin: nxMin, xMax: nxMax, yMin: nyMin, yMax: nyMax });
+      }
+      return;
+    }
+
+    isPanningRef.current = false;
+
+    if (!didDragRef.current && settings.showKeyPoints) {
+      const rect = canvasRef.current?.getBoundingClientRect();
+      if (rect) {
+        const sx = e.clientX - rect.left;
+        const sy = e.clientY - rect.top;
+        for (const kp of keyPoints) {
+          if (Math.hypot(tx(kp.x) - sx, ty(kp.y) - sy) < 13) {
+            onTogglePinPoint(kp);
+            break;
+          }
+        }
+      }
+    }
+  };
+
+  const handleMouseLeave = () => {
+    isPanningRef.current = false;
+    setBoxZoomRect(null);
+    setSnapTarget(null);
+    setHoverKeyPoint(null);
+    onCursorWorldChange(null);
+  };
+
+  // Touch handlers (1-finger pan, 2-finger pinch zoom)
+  const handleTouchStart = (e: React.TouchEvent<HTMLCanvasElement>) => {
+    if (e.touches.length === 1) {
+      isPanningRef.current = true;
+      panStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      pinchRef.current = null;
+    } else if (e.touches.length === 2) {
+      isPanningRef.current = false;
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      pinchRef.current = {
+        dist: Math.hypot(dx, dy),
+        cx: (e.touches[0].clientX + e.touches[1].clientX) / 2,
+        cy: (e.touches[0].clientY + e.touches[1].clientY) / 2,
+      };
+    }
+  };
+
+  const handleTouchMove = (e: React.TouchEvent<HTMLCanvasElement>) => {
+    if (e.touches.length === 1 && isPanningRef.current && width > 0 && height > 0) {
+      const dxPx = e.touches[0].clientX - panStartRef.current.x;
+      const dyPx = e.touches[0].clientY - panStartRef.current.y;
+      panStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      const v = viewBoxRef.current;
+      const dx = (dxPx / width) * (v.xMax - v.xMin);
+      const dy = (dyPx / height) * (v.yMax - v.yMin);
+      markInteracting();
+      onViewBoxChange({
+        xMin: v.xMin - dx,
+        xMax: v.xMax - dx,
+        yMin: v.yMin + dy,
+        yMax: v.yMax + dy,
+      });
+    } else if (e.touches.length === 2 && pinchRef.current) {
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      const newDist = Math.hypot(dx, dy);
+      if (newDist > 10) {
+        const factor = pinchRef.current.dist / newDist;
+        const mx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+        const my = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+        pinchRef.current = { dist: newDist, cx: mx, cy: my };
+        zoomAt(factor, mx, my);
+      }
+    }
+  };
+
+  const handleTouchEnd = () => {
+    isPanningRef.current = false;
+    pinchRef.current = null;
+  };
+
+  // Compute pinned key points + active hover key point badges
+  const visibleBadges = useMemo(() => {
+    const map = new Map<string, { kp: KeyPoint; pinned: boolean }>();
+    for (const kp of keyPoints) {
+      if (pinnedPointIds.includes(kp.id)) {
+        map.set(kp.id, { kp, pinned: true });
+      }
+    }
+    if (hoverKeyPoint && !map.has(hoverKeyPoint.id)) {
+      map.set(hoverKeyPoint.id, { kp: hoverKeyPoint, pinned: false });
+    }
+    return Array.from(map.values());
+  }, [keyPoints, pinnedPointIds, hoverKeyPoint]);
+
+  const visibleLegendItems = useMemo(
+    () =>
+      runtime.items.filter(
+        ({ equation, compiled }) =>
+          equation.visible &&
+          !compiled.error &&
+          equation.itemKind === "expression" &&
+          equation.text.trim() &&
+          compiled.type !== "slider",
+      ),
+    [runtime.items],
+  );
+
+  const cursorClass =
+    tool === "box-zoom"
+      ? "cursor-zoom-in"
+      : hoverKeyPoint
+        ? "cursor-pointer"
+        : "cursor-crosshair";
 
   return (
     <div className="relative w-full h-full select-none overflow-hidden">
-      <svg
-        ref={svgRef}
-        className="w-full h-full touch-none select-none"
-        style={{ cursor: "crosshair" }}
-        onWheel={onWheel}
-        onMouseDown={onMouseDown}
-        onMouseMove={handlePointerMove}
-        onMouseUp={onMouseUp}
-        onMouseLeave={handlePointerLeave}
-        onTouchStart={onTouchStart}
-        onTouchMove={onTouchMove}
-        onTouchEnd={onTouchEnd}
-      >
-        <defs>
-          {/* Subtle grid pattern / gradients */}
-          <radialGradient id="graphGlow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.08" />
-            <stop offset="100%" stopColor="#38bdf8" stopOpacity="0" />
-          </radialGradient>
-        </defs>
+      <canvas
+        ref={canvasRef}
+        className={`w-full h-full block touch-none ${cursorClass}`}
+        onMouseDown={handleMouseDown}
+        onMouseMove={handleMouseMove}
+        onMouseUp={handleMouseUp}
+        onMouseLeave={handleMouseLeave}
+        onDoubleClick={(e) => {
+          if (tool === "pan") zoomAt(0.6, e.clientX, e.clientY);
+        }}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+      />
 
-        {/* Ambient center background glow */}
-        <rect width={width} height={height} fill="url(#graphGlow)" />
+      {/* Box-Zoom Selection Overlay */}
+      {boxZoomRect && (
+        <div
+          className="absolute pointer-events-none border-2 border-cyan-400 bg-cyan-400/15 rounded-sm z-10"
+          style={{
+            left: Math.min(boxZoomRect.x1, boxZoomRect.x2),
+            top: Math.min(boxZoomRect.y1, boxZoomRect.y2),
+            width: Math.abs(boxZoomRect.x2 - boxZoomRect.x1),
+            height: Math.abs(boxZoomRect.y2 - boxZoomRect.y1),
+          }}
+        />
+      )}
 
-        {/* Minor grid lines */}
-        {isGridVisible &&
-          minorLines.map((l, i) => (
-            <line
-              key={`minor-${i}`}
-              x1={l.x1}
-              y1={l.y1}
-              x2={l.x2}
-              y2={l.y2}
-              stroke="rgba(255, 255, 255, 0.04)"
-              strokeWidth="0.5"
+      {/* Key Point & Intersection Tooltips (Pinned + Hover) */}
+      {visibleBadges.map(({ kp, pinned }) => {
+        const sx = tx(kp.x);
+        const sy = ty(kp.y);
+        if (sx < -20 || sx > width + 20 || sy < -20 || sy > height + 20) return null;
+        return (
+          <button
+            key={kp.id}
+            type="button"
+            onClick={() => onTogglePinPoint(kp)}
+            title={pinned ? "Click to unpin coordinate" : "Click to pin coordinate"}
+            className="gc-glass absolute z-10 -translate-x-1/2 -translate-y-full px-2 py-0.5 rounded-md text-[11px] font-mono whitespace-nowrap flex items-center gap-1.5 transition-transform hover:scale-105 cursor-pointer"
+            style={{
+              left: Math.max(54, Math.min(width - 54, sx)),
+              top: sy < 34 ? sy + 28 : sy - 10,
+              borderColor: pinned ? kp.color : undefined,
+            }}
+          >
+            <span
+              className="w-2 h-2 rounded-full shrink-0"
+              style={{ backgroundColor: kp.color }}
             />
-          ))}
+            <span>{kp.label}</span>
+          </button>
+        );
+      })}
 
-        {/* Major grid lines & Axes */}
-        {isGridVisible &&
-          majorLines.map((l, i) => (
-            <line
-              key={`major-${i}`}
-              x1={l.x1}
-              y1={l.y1}
-              x2={l.x2}
-              y2={l.y2}
-              stroke={l.isAxis ? "rgba(255, 255, 255, 0.45)" : "rgba(255, 255, 255, 0.12)"}
-              strokeWidth={l.isAxis ? 1.5 : 0.8}
+      {/* Snap Probe Coordinate & Calculus Card */}
+      {snapTarget && (
+        <div
+          className="gc-glass absolute z-10 pointer-events-none -translate-x-1/2 px-2.5 py-1 rounded-lg text-[11px] font-mono whitespace-nowrap"
+          style={{
+            left: Math.max(76, Math.min(width - 76, snapTarget.sx)),
+            top: snapTarget.sy < 58 ? snapTarget.sy + 14 : snapTarget.sy - 36,
+            borderColor: snapTarget.color,
+          }}
+        >
+          <div className="font-semibold flex items-center gap-1.5">
+            <span
+              className="w-2 h-2 rounded-full inline-block"
+              style={{ backgroundColor: snapTarget.color }}
             />
-          ))}
-
-        {/* Inequality Shaded Regions */}
-        {inequalityRegions.map((r) => (
-          <path
-            key={`ineq-${r.id}`}
-            d={r.d}
-            fill={r.color}
-            fillOpacity="0.18"
-            stroke="none"
-          />
-        ))}
-
-        {/* Curve Paths */}
-        {renderedPaths.map((p) => (
-          <path
-            key={`path-${p.id}`}
-            d={p.d}
-            fill="none"
-            stroke={p.color}
-            strokeWidth="2.5"
-            strokeDasharray={p.isDashed ? "6 4" : undefined}
-            strokeLinejoin="round"
-            strokeLinecap="round"
-          />
-        ))}
-
-        {/* Key Points: Roots, Y-Intercepts, Extrema, Points */}
-        {keyPoints.map((kp, idx) => {
-          const sx = tx(kp.x);
-          const sy = ty(kp.y);
-          if (sx < -10 || sx > width + 10 || sy < -10 || sy > height + 10) return null;
-
-          const isHovered = selectedKeyPoint === kp;
-
-          return (
-            <g
-              key={`kp-${idx}`}
-              className="cursor-pointer"
-              onMouseEnter={() => setSelectedKeyPoint(kp)}
-              onClick={() => setSelectedKeyPoint(kp)}
-            >
-              {/* Outer halo */}
-              <circle
-                cx={sx}
-                cy={sy}
-                r={isHovered ? 8 : 4.5}
-                fill={kp.color}
-                fillOpacity={isHovered ? 0.35 : 0.2}
-                className="transition-all"
-              />
-              {/* Inner core */}
-              <circle
-                cx={sx}
-                cy={sy}
-                r={isHovered ? 4.5 : 3}
-                fill={kp.color}
-                stroke="#000"
-                strokeWidth="1.5"
-              />
-              {/* Coordinate label tooltip */}
-              {isHovered && (
-                <g transform={`translate(${sx}, ${sy - 12})`}>
-                  <rect
-                    x="-42"
-                    y="-22"
-                    width="84"
-                    height="20"
-                    rx="6"
-                    fill="rgba(10, 10, 15, 0.9)"
-                    stroke={kp.color}
-                    strokeWidth="1"
-                  />
-                  <text
-                    x="0"
-                    y="-8"
-                    textAnchor="middle"
-                    fill="#fff"
-                    fontSize="11"
-                    fontFamily="monospace"
-                  >
-                    {kp.label}
-                  </text>
-                </g>
+            <span>{snapTarget.label}</span>
+          </div>
+          {snapTarget.slope !== undefined && Number.isFinite(snapTarget.slope) && (
+            <div className="text-[10px] opacity-80 mt-0.5 flex items-center gap-2">
+              <span>f&apos;(x) = {formatCoordinate(snapTarget.slope, 4)}</span>
+              {snapTarget.curvature !== undefined && Number.isFinite(snapTarget.curvature) && (
+                <span>f&apos;&apos;(x) = {formatCoordinate(snapTarget.curvature, 3)}</span>
               )}
-            </g>
-          );
-        })}
-
-        {/* Interactive Tracing Crosshair & Glow Point */}
-        {hoverCoord && (
-          <g>
-            {/* Dashed guidelines to axes */}
-            <line
-              x1={hoverCoord.sx}
-              y1={0}
-              x2={hoverCoord.sx}
-              y2={height}
-              stroke="rgba(255, 255, 255, 0.2)"
-              strokeDasharray="4 4"
-            />
-            <line
-              x1={0}
-              y1={hoverCoord.sy}
-              x2={width}
-              y2={hoverCoord.sy}
-              stroke="rgba(255, 255, 255, 0.2)"
-              strokeDasharray="4 4"
-            />
-            {/* Snap point */}
-            <circle
-              cx={hoverCoord.sx}
-              cy={hoverCoord.sy}
-              r="6"
-              fill={hoverCoord.color}
-              stroke="#fff"
-              strokeWidth="2"
-              className="shadow-lg animate-pulse"
-            />
-            {/* Coordinate tooltip */}
-            <g
-              transform={`translate(${Math.max(60, Math.min(width - 60, hoverCoord.sx))}, ${
-                hoverCoord.sy < 40 ? hoverCoord.sy + 28 : hoverCoord.sy - 16
-              })`}
-            >
-              <rect
-                x="-55"
-                y="-14"
-                width="110"
-                height="24"
-                rx="8"
-                fill="rgba(5, 5, 12, 0.92)"
-                stroke={hoverCoord.color}
-                strokeWidth="1.5"
-                className="shadow-xl"
-              />
-              <text
-                x="0"
-                y="2"
-                textAnchor="middle"
-                fill="#ffffff"
-                fontSize="11"
-                fontFamily="monospace"
-                fontWeight="bold"
-              >
-                ({formatCoordinate(hoverCoord.x)}, {formatCoordinate(hoverCoord.y)})
-              </text>
-            </g>
-          </g>
-        )}
-
-        {/* Sticky Grid Tick Labels */}
-        {isGridVisible &&
-          xLabels.map((l, i) => (
-            <text
-              key={`xl-${i}`}
-              x={l.x}
-              y={l.y}
-              textAnchor="middle"
-              fill="rgba(255, 255, 255, 0.65)"
-              fontSize="10"
-              fontFamily="monospace"
-              className="select-none pointer-events-none"
-            >
-              {l.text}
-            </text>
-          ))}
-
-        {isGridVisible &&
-          yLabels.map((l, i) => (
-            <text
-              key={`yl-${i}`}
-              x={l.x}
-              y={l.y}
-              fill="rgba(255, 255, 255, 0.65)"
-              fontSize="10"
-              fontFamily="monospace"
-              className="select-none pointer-events-none"
-            >
-              {l.text}
-            </text>
-          ))}
-
-        {/* Origin (0, 0) indicator */}
-        {isGridVisible &&
-          origin.x >= 0 &&
-          origin.x <= width &&
-          origin.y >= 0 &&
-          origin.y <= height && (
-            <text
-              x={origin.x - 12}
-              y={origin.y + 14}
-              fill="rgba(255, 255, 255, 0.5)"
-              fontSize="10"
-              fontFamily="monospace"
-              className="select-none pointer-events-none"
-            >
-              0
-            </text>
+            </div>
           )}
-      </svg>
+        </div>
+      )}
 
-      {/* Floating Legend in Top-Right (never collides with left sidebar) */}
-      {visibleEquations.length > 0 && (
-        <div className="absolute top-3 right-3 max-w-[220px] pointer-events-none hidden sm:flex flex-col gap-1 p-2 rounded-xl bg-black/60 backdrop-blur-md border border-white/10 shadow-lg">
-          {visibleEquations.slice(0, 5).map((eq) => (
-            <div key={eq.id} className="flex items-center gap-2 overflow-hidden">
+      {/* Floating Legend Top-Right */}
+      {settings.showLegend && visibleLegendItems.length > 0 && (
+        <div className="gc-glass absolute top-3 right-3 max-w-[230px] pointer-events-none hidden sm:flex flex-col gap-1 p-2 rounded-xl z-10">
+          {visibleLegendItems.slice(0, 6).map(({ equation }) => (
+            <div key={equation.id} className="flex items-center gap-2 overflow-hidden">
               <span
-                className="w-3 h-1.5 rounded-full flex-shrink-0"
-                style={{ backgroundColor: eq.color }}
+                className="w-3 h-1 rounded-full shrink-0"
+                style={{ backgroundColor: equation.color }}
               />
-              <span className="text-[11px] font-mono text-white/80 truncate">
-                {eq.text}
+              <span className="text-[11px] font-mono truncate opacity-85">
+                {equation.text}
               </span>
             </div>
           ))}
-          {visibleEquations.length > 5 && (
-            <span className="text-[9px] font-mono text-white/40">
-              +{visibleEquations.length - 5} more
+          {visibleLegendItems.length > 6 && (
+            <span className="text-[9px] font-mono opacity-50">
+              +{visibleLegendItems.length - 6} more
             </span>
           )}
         </div>

@@ -13,6 +13,7 @@ export const FULL_VIEWPORT_FOCUS_SLUGS = new Set<string>([
   "fractal-explorer",
   "earth-explorer",
   "ai-chatbot",
+  "graphing-calculator",
 ]);
 
 export function normalizePathname(pathname: string | null | undefined): string {
