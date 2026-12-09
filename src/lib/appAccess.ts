@@ -408,9 +408,9 @@ export const DEFAULT_APP_ENTITLEMENTS: Record<string, AppEntitlement> = {
   },
   "pdf-tools": {
     slug: "pdf-tools",
-    title: "PDF Tools",
+    title: "PDF & Image Toolkit",
     requiredPlan: "free",
-    proPitch: "Client-side PDF merge, extract, and image conversion.",
+    proPitch: "30 client-side PDF, OCR, Office conversion, editing & security tools.",
   },
   "periodic-table": {
     slug: "periodic-table",

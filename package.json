@@ -12,20 +12,27 @@
     "generate:cv:all": "node scripts/generate-cv-pdf.mjs && node scripts/generate-cv-short-pdf.mjs"
   },
   "dependencies": {
+    "@cantoo/pdf-lib": "^2.11.1",
     "@react-three/drei": "^10.7.7",
     "@react-three/fiber": "^9.6.1",
     "@supabase/supabase-js": "^2.120.0",
+    "docx": "^9.16.2",
     "framer-motion": "^12.38.0",
+    "html-entities": "^2.6.0",
+    "html2canvas-pro": "^2.5.0",
     "jszip": "^3.10.1",
     "katex": "^0.19.1",
     "lucide-react": "^1.8.0",
+    "mammoth": "^1.13.1",
     "next": "^16.5.1",
     "next-themes": "^0.4.6",
     "pdf-lib": "^1.17.1",
     "qrcode": "^1.5.4",
     "react": "19.2.4",
     "react-dom": "19.2.4",
-    "three": "^0.184.0"
+    "tesseract.js": "^7.0.0",
+    "three": "^0.184.0",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

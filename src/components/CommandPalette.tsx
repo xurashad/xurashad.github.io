@@ -60,7 +60,7 @@ const PAGES_AND_CONTENT: Omit<PaletteItem, "action">[] = [
   { id: "app-jummal", title: "Hisab Al-Jummal (حساب الجُمَّل)", subtitle: "Arabic Abjad gematria & chronogram solver", group: "Apps", keywords: "hisab jummal arabic abjad gematria", href: "/apps/hisab-jummal" },
   { id: "app-plag", title: "Plagiarism Checker", subtitle: "Text similarity & originality analysis", group: "Apps", keywords: "plagiarism checker nlp text academic", href: "/apps/plagiarism" },
   { id: "app-unicode", title: "Unicode Explorer", subtitle: "Browse all scripts, symbols & emoji", group: "Apps", keywords: "unicode explorer characters symbols", href: "/apps/unicode" },
-  { id: "app-pdf", title: "PDF Tools", subtitle: "Extract, merge & convert PDF/images", group: "Apps", keywords: "pdf tools merge extract converter", href: "/apps/pdf-tools" },
+  { id: "app-pdf", title: "PDF & Image Toolkit", subtitle: "30 tools: merge, split, OCR, Office ↔ PDF, edit, forms, sign, redact & protect", group: "Apps", keywords: "pdf tools merge split extract organize scan compress repair ocr word powerpoint excel html pdfa rotate watermark crop edit forms unlock protect sign redact compare", href: "/apps/pdf-tools" },
   { id: "app-base64", title: "Multimedia Base64 Converter", subtitle: "Encode & decode multimedia Base64", group: "Apps", keywords: "base64 encoder decoder files", href: "/apps/base64" },
   { id: "app-font", title: "Unicode Font Generator", subtitle: "Bold, italic, script, fraktur & monospace", group: "Apps", keywords: "unicode font generator typography", href: "/apps/font-generator" },
   { id: "app-qr", title: "QR Code Generator", subtitle: "Customisable QR codes & error correction", group: "Apps", keywords: "qr code generator", href: "/apps/qr-generator" },
