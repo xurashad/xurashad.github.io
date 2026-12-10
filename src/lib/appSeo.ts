@@ -22,6 +22,7 @@ export type AppSeoSlug =
   | "imgen"
   | "markdown-studio"
   | "markdown-studio/editor"
+  | "media-tools"
   | "particle-physics"
   | "pdf-tools"
   | "periodic-table"
@@ -581,6 +582,41 @@ export const APP_SEO_CATALOG: Record<AppSeoSlug, AppSeoEntry> = {
       "Real-time GFM, KaTeX, Mermaid, and Chart SVG rendering",
       "Slide deck mode and visual markdown wizards",
       "PDF, HTML, and ZIP export",
+    ],
+    browserRequirements: DEFAULT_BROWSER_REQUIREMENTS,
+  },
+  "media-tools": {
+    slug: "media-tools",
+    path: "/apps/media-tools",
+    name: "MediaForge — All-in-One Media Tools",
+    title: "MediaForge — 108-Tool Online Video, Audio, Image & GIF Studio",
+    description:
+      "108-tool private browser multimedia studio: timeline video editor, screen & webcam recorders, 20+ video effects & LUTs, chroma key, audio EQ/8D/stem splitter, layered image editor, background & watermark remover, GIF optimizer, and media inspector with zero uploads.",
+    image: "/images/apps_backgrounds/media-tools.jfif",
+    imageAlt: "MediaForge All-in-One Multimedia Manipulation Studio",
+    applicationCategory: "MultimediaApplication",
+    applicationSubCategory: "Video, Audio, Image & GIF Manipulation Studio",
+    category: "Multimedia & Creative Production",
+    classification: "All-in-One Multimedia Toolkit",
+    keywords: [
+      "online video editor",
+      "all in one media tools",
+      "browser video converter",
+      "screen recorder with webcam",
+      "chroma key green screen online",
+      "video LUTs and effects",
+      "audio equalizer 8D stem splitter",
+      "image background remover",
+      "animated GIF maker and optimizer",
+      "client-side ffmpeg studio",
+    ],
+    featureList: [
+      "Video Studio: timeline editor, webcam & screen+webcam recorder, trim, split, merge, crop, resize, speed ramp, stabilize, compress & format conversion",
+      "Video Effects: 3D .cube LUTs, color grading, chroma key, PiP, split-screen, transitions, VHS/CRT, glitch, privacy blur, Ken Burns & kaleidoscope",
+      "Audio Studio: voice recorder, waveform trim/split/merge, pitch & speed, 10-band EQ, 8D audio, noise reduction, vocal/stem splitter, visualizer & speech-to-text",
+      "Image Studio: multi-layer canvas editor, smart background & magic object eraser, curves, halftone/oil/sketch, mockups, collage/grid splitter, EXIF stripper & batch processor",
+      "GIF & Utilities: video/images to GIF, GIF resize/compress/reverse/split, binary codec/EXIF inspector, QR & gradient studio, batch renamer & sprite sheet studio",
+      "100% private client-side WebAudio, Canvas2D & lazy single-threaded FFmpeg.wasm processing",
     ],
     browserRequirements: DEFAULT_BROWSER_REQUIREMENTS,
   },
@@ -1146,7 +1182,7 @@ export function getAppsCollectionJsonLd(): Record<string, unknown> {
         name: "Interactive Scientific, AI & Developer Web Apps",
         url: appsUrl,
         description:
-          "24 browser-based applications spanning theoretical physics, chemistry, fractal mathematics, LaTeX typesetting, AI tools, utilities, and strategy games.",
+          "25 browser-based applications spanning theoretical physics, chemistry, fractal mathematics, LaTeX typesetting, multimedia studio, AI tools, utilities, and strategy games.",
         isPartOf: { "@id": `${canonicalUrl("/")}#website` },
         author: { "@id": `${canonicalUrl("/")}#person` },
         mainEntity: {

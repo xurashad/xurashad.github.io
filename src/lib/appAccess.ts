@@ -400,6 +400,12 @@ export const DEFAULT_APP_ENTITLEMENTS: Record<string, AppEntitlement> = {
     requiredPlan: "free",
     proPitch: "Multi-file Markdown IDE with KaTeX, Mermaid & slides.",
   },
+  "media-tools": {
+    slug: "media-tools",
+    title: "MediaForge — All-in-One Media Tools",
+    requiredPlan: "free",
+    proPitch: "108 client-side video, video effects, audio, image, GIF & media utility tools.",
+  },
   "particle-physics": {
     slug: "particle-physics",
     title: "Particle Physics Visualizer",
@@ -506,7 +512,7 @@ export function hasTierAccess(
 }
 
 export const FREE_PLAN_FEATURES: string[] = [
-  "Access to all 24 existing scientific, creative & developer apps",
+  "Access to all 25 existing scientific, creative & developer apps",
   "Private encrypted email authentication & customisable @username",
   "Self-service profile editor, password recovery & account deletion",
   "Open datasets, Mathematica notebooks, essays & research archive",

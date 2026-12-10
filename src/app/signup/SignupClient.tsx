@@ -295,7 +295,7 @@ export function SignupClient() {
             <div className="rounded-xl border border-quantum/25 bg-quantum/[0.06] px-4 py-3 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 text-xs text-foreground/75">
                 <Sparkles size={15} className="text-quantum flex-shrink-0" />
-                <span>Starts on the Free plan — all 24 existing apps unlocked.</span>
+                <span>Starts on the Free plan — all 25 existing apps unlocked.</span>
               </div>
               <TierBadge tier="free" />
             </div>

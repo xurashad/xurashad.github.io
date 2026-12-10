@@ -14,6 +14,7 @@ export const FULL_VIEWPORT_FOCUS_SLUGS = new Set<string>([
   "earth-explorer",
   "ai-chatbot",
   "graphing-calculator",
+  "media-tools",
 ]);
 
 export function normalizePathname(pathname: string | null | undefined): string {

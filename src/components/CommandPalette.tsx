@@ -30,7 +30,7 @@ interface PaletteItem {
 const PAGES_AND_CONTENT: Omit<PaletteItem, "action">[] = [
   // Pages
   { id: "page-home", title: "Home", subtitle: "Portfolio & research overview", group: "Pages", keywords: "home hero physics quantum", href: "/" },
-  { id: "page-apps", title: "Apps & Tools", subtitle: "24 interactive browser applications", group: "Pages", keywords: "apps tools lab software interactive", href: "/apps" },
+  { id: "page-apps", title: "Apps & Tools", subtitle: "25 interactive browser applications", group: "Pages", keywords: "apps tools lab software interactive", href: "/apps" },
   { id: "page-resources", title: "Resources", subtitle: "Hub for open datasets & research documents", group: "Pages", keywords: "resources datasets documents notebooks archive", href: "/resources" },
   { id: "page-datasets", title: "Datasets", subtitle: "Resources · Open scientific datasets (CC0)", group: "Pages", keywords: "resources datasets data json primes particles elements", href: "/datasets" },
   { id: "page-documents", title: "Documents", subtitle: "Resources · Mathematica notebooks & academic papers", group: "Pages", keywords: "resources documents mathematica notebooks pdf papers", href: "/documents" },
@@ -55,6 +55,7 @@ const PAGES_AND_CONTENT: Omit<PaletteItem, "action">[] = [
   { id: "app-sequences", title: "Sequences & Constants Studio", subtitle: "19 OEIS sequences (Fibonacci, Primes, Catalan) & 15 irrational constants (π, φ, e)", group: "Apps", keywords: "fibonacci prime sieve pi phi golden ratio euler irrational constants sequences oeis ulam spiral", href: "/apps/sequences" },
   { id: "app-wb", title: "Website Builder Pro", subtitle: "Visual drag-and-drop builder & ZIP export", group: "Apps", keywords: "website builder wysiwyg no code html", href: "/apps/website-builder" },
   { id: "app-img-edit", title: "Image Editor", subtitle: "Client-side crop, filters, adjustments & drawing", group: "Apps", keywords: "image editor photo filters crop canvas", href: "/apps/image-editor" },
+  { id: "app-media-tools", title: "MediaForge — All-in-One Media Tools", subtitle: "108 tools: video editor, recorders, LUTs, audio EQ/8D/stems, image layers, GIF & inspector", group: "Apps", keywords: "media tools video editor trim merge screen recorder webcam chroma key lut vhs glitch audio equalizer 8d stem splitter vocal remover background remover gif maker exif inspector", href: "/apps/media-tools" },
   { id: "app-imgen", title: "ArtForge AI Image Generator", subtitle: "25+ styles & multi-model text-to-image", group: "Apps", keywords: "ai image generator artforge pollinations", href: "/apps/imgen" },
   { id: "app-chat", title: "AI Chatbot", subtitle: "20+ LLMs, reasoning, vision & markdown", group: "Apps", keywords: "ai chatbot llm coding reasoning", href: "/apps/ai-chatbot" },
   { id: "app-jummal", title: "Hisab Al-Jummal (حساب الجُمَّل)", subtitle: "Arabic Abjad gematria & chronogram solver", group: "Apps", keywords: "hisab jummal arabic abjad gematria", href: "/apps/hisab-jummal" },
@@ -172,43 +173,43 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
       },
       ...(user
         ? [
-            {
-              id: "action-account",
-              title: `Manage Account (@${profile?.username ?? "explorer"} · ${effectivePlan.toUpperCase()})`,
-              subtitle: "Edit username, inspect Free/Pro plan, or update security",
-              group: "Actions" as const,
-              keywords: "account profile username plan pro free settings",
-              href: "/account",
+          {
+            id: "action-account",
+            title: `Manage Account (@${profile?.username ?? "explorer"} · ${effectivePlan.toUpperCase()})`,
+            subtitle: "Edit username, inspect Free/Pro plan, or update security",
+            group: "Actions" as const,
+            keywords: "account profile username plan pro free settings",
+            href: "/account",
+          },
+          {
+            id: "action-signout",
+            title: "Sign Out",
+            subtitle: `End session for ${user.email ?? "current account"}`,
+            group: "Actions" as const,
+            keywords: "sign out logout session",
+            action: () => {
+              void signOut();
             },
-            {
-              id: "action-signout",
-              title: "Sign Out",
-              subtitle: `End session for ${user.email ?? "current account"}`,
-              group: "Actions" as const,
-              keywords: "sign out logout session",
-              action: () => {
-                void signOut();
-              },
-            },
-          ]
+          },
+        ]
         : [
-            {
-              id: "action-signin",
-              title: "Sign In",
-              subtitle: "Log in with your email and password",
-              group: "Actions" as const,
-              keywords: "sign in login account email",
-              href: "/login",
-            },
-            {
-              id: "action-signup",
-              title: "Create Free Account",
-              subtitle: "Sign up with email and a customisable username",
-              group: "Actions" as const,
-              keywords: "sign up register create account username free",
-              href: "/signup",
-            },
-          ]),
+          {
+            id: "action-signin",
+            title: "Sign In",
+            subtitle: "Log in with your email and password",
+            group: "Actions" as const,
+            keywords: "sign in login account email",
+            href: "/login",
+          },
+          {
+            id: "action-signup",
+            title: "Create Free Account",
+            subtitle: "Sign up with email and a customisable username",
+            group: "Actions" as const,
+            keywords: "sign up register create account username free",
+            href: "/signup",
+          },
+        ]),
     ];
     return [...actionItems, ...PAGES_AND_CONTENT];
   }, [resolvedTheme, setTheme, quality, setting, user, profile?.username, effectivePlan, signOut]);

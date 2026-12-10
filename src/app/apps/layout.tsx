@@ -8,7 +8,7 @@ export const metadata: Metadata = buildPageMetadata({
   title: "Apps",
   titleTemplate: `%s | ${SITE_NAME}`,
   description:
-    "24 free browser-based web applications built with physics-grade engineering — Feynman diagram studio, online LaTeX compiler, WebGL2 fractal explorer, 3D periodic table, graphing calculator, AI tools, and games.",
+    "25 free browser-based web applications built with physics-grade engineering — MediaForge 108-tool multimedia studio, Feynman diagram studio, online LaTeX compiler, WebGL2 fractal explorer, 3D periodic table, graphing calculator, AI tools, and games.",
   keywords: [
     "scientific web apps",
     "online physics tools",

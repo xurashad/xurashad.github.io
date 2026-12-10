@@ -9,7 +9,7 @@ import {
   Search, BookOpen, Download, Shuffle, Type,
   QrCode, Gamepad2, Crown, ExternalLink,
   LayoutList, Filter, Sparkles, Braces, Infinity,
-  ImagePlus, Paintbrush, Sigma, Pin,
+  ImagePlus, Paintbrush, Sigma, Pin, Clapperboard,
 } from "lucide-react";
 import { WaveDivider } from "@/components/ui";
 import { CelestialCard3D } from "@/components/celestial/CelestialCard3D";
@@ -191,6 +191,19 @@ const APPS: App[] = [
     tags: ["Image Editing", "Filters", "Crop", "Photo", "Canvas"],
     mine: true,
     links: [{ label: "Open App", href: "/apps/image-editor", newTab: true }],
+  },
+  {
+    id: "media-tools",
+    image: "media-tools.jfif",
+    title: "MediaForge — All-in-One Media Tools",
+    desc: "108-tool browser multimedia studio: timeline video editor, screen + webcam recorder, 20 video effects & LUTs, chroma key, audio EQ/8D/stem splitter, layered image editor, smart cutout, GIF suite & codec inspector. 100% client-side.",
+    icon: Clapperboard,
+    category: "Professional",
+    accent: "quantum",
+    featured: true,
+    tags: ["108 Media Tools", "Video Editor", "Audio Studio", "Image & GIF"],
+    mine: true,
+    links: [{ label: "Open App", href: "/apps/media-tools", newTab: true }],
   },
 
   /* ── AI ──────────────────────────────────────────── */
