@@ -42,3 +42,6 @@ next-env.d.ts
 
 # supabase local cli temp cache
 supabase/.temp/
+
+# docs
+docs/
