@@ -17,9 +17,9 @@ export function Base64App() {
   const [activeTab, setActiveTab] = useState<Tab>("encode");
 
   return (
-    <div className="max-w-3xl mx-auto">
+    <div className="w-full flex-1 flex flex-col">
       {/* Tab bar */}
-      <div className="flex justify-center mb-8 border-b border-white/8">
+      <div className="flex justify-center mb-5 border-b border-white/8">
         {TABS.map(({ id, label, icon: Icon }) => {
           const isActive = activeTab === id;
           return (
@@ -53,7 +53,7 @@ export function Base64App() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -12 }}
           transition={{ duration: 0.25, ease: "easeInOut" }}
-          className="glass-card p-6 sm:p-8"
+          className="glass-card p-6 sm:p-8 flex-1"
         >
           {activeTab === "encode" ? <Encoder /> : <Decoder />}
         </motion.div>

@@ -84,7 +84,7 @@ export function FocusAppBar() {
 
   return (
     <header className="sticky top-0 z-30 h-11 w-full bg-background/85 backdrop-blur-xl border-b border-foreground/10 dark:border-white/10 select-none">
-      <div className="section-container h-full flex items-center justify-between gap-3">
+      <div className="w-full px-3 sm:px-4 h-full flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 min-w-0">
           <Link
             href="/apps"

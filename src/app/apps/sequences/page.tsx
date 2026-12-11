@@ -8,57 +8,17 @@ export const metadata: Metadata = buildAppMetadata("sequences");
 
 export default function SequencesPage() {
   return (
-    <div className="min-h-screen celestial-bg">
+    <div className="min-h-[calc(100dvh-44px)] w-full celestial-bg px-3 sm:px-5 lg:px-6 py-3 sm:py-4">
       <AppJsonLd slug="sequences" />
-      <div className="section-container py-8 sm:py-10 pb-20">
-        {/* Header */}
-        <div className="mb-10">
-          <div className="text-xs font-mono text-quantum/65 tracking-widest uppercase mb-3">
-            {"// Mathematics · Number Theory · Arbitrary Precision"}
+      <Suspense
+        fallback={
+          <div className="p-8 rounded-2xl border border-slate-200 dark:border-white/10 bg-white/70 dark:bg-[#0b0f1c]/70 text-sm font-mono text-slate-500">
+            Loading Sequences &amp; Constants Studio…
           </div>
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-serif font-bold mb-4">
-            <span className="gradient-text-quantum">Sequences &amp; Constants</span>{" "}
-            <span className="text-foreground/70">Studio</span>
-          </h1>
-          <p className="text-foreground/60 max-w-2xl leading-relaxed">
-            Compute 19 iconic integer sequences and 15 arbitrary-precision irrational &amp;
-            transcendental constants locally in a dedicated Web Worker — featuring Fast Doubling,
-            a segmented bit-packed prime sieve, Chudnovsky binary splitting, Ulam/Sacks spirals,
-            digit normality analysis, and a live number theory lab.
-          </p>
-
-          {/* Feature chips */}
-          <div className="flex flex-wrap gap-2 mt-5">
-            {[
-              "19 Famous OEIS Sequences",
-              "15 Irrational Constants (π, φ, e, ζ(3), γ)",
-              "Segmented Bitset Prime Sieve",
-              "Chudnovsky & Fast Doubling",
-              "Ulam / Sacks Spirals & Digit Walks",
-              "Miller–Rabin & Factorization Lab",
-              "JSON / CSV / TXT Export",
-            ].map((f) => (
-              <span
-                key={f}
-                className="text-[11px] font-mono px-2.5 py-1 rounded-full border border-quantum/25 bg-quantum/8 text-quantum/80 dark:text-quantum/70"
-              >
-                {f}
-              </span>
-            ))}
-          </div>
-        </div>
-
-        {/* Studio */}
-        <Suspense
-          fallback={
-            <div className="p-8 rounded-2xl border border-slate-200 dark:border-white/10 bg-white/70 dark:bg-[#0b0f1c]/70 text-sm font-mono text-slate-500">
-              Loading Sequences &amp; Constants Studio…
-            </div>
-          }
-        >
-          <SequencesStudio />
-        </Suspense>
-      </div>
+        }
+      >
+        <SequencesStudio />
+      </Suspense>
     </div>
   );
 }

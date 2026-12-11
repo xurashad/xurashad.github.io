@@ -1251,7 +1251,7 @@ export function ChessGame() {
   if (screen === "menu") {
     return (
       <div
-        className="relative rounded-3xl overflow-hidden px-4 py-8 sm:p-10 select-none text-slate-100"
+        className="relative rounded-3xl overflow-hidden px-4 py-8 sm:p-10 select-none text-slate-100 min-h-[calc(100dvh-76px)] flex items-center"
         style={{
           background:
             "radial-gradient(circle at 20% 20%, rgba(109, 40, 217, 0.25) 0%, rgba(15, 10, 35, 0.94) 55%, rgba(6, 4, 18, 0.98) 100%)",
@@ -1277,7 +1277,7 @@ export function ChessGame() {
           ))}
         </div>
 
-        <div className="relative z-10 max-w-4xl mx-auto grid grid-cols-1 lg:grid-cols-[1fr_1.15fr] gap-8 items-center">
+        <div className="relative z-10 max-w-6xl w-full mx-auto grid grid-cols-1 lg:grid-cols-[1fr_1.15fr] gap-8 items-center">
           {/* Left column: Title + Live Theme Preview */}
           <div className="flex flex-col items-center text-center gap-5">
             <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-violet-500/15 border border-violet-400/30 text-xs font-mono text-violet-200">
@@ -1543,17 +1543,17 @@ export function ChessGame() {
 
   const isTimed = timeControl !== "unlimited";
   const boardContainerMaxW = focusMode
-    ? "max-w-[780px]"
-    : "max-w-[660px]";
+    ? "max-w-[min(900px,calc(100dvh-165px))]"
+    : "max-w-[min(780px,calc(100dvh-165px))]";
 
   return (
     <div
       className={`flex flex-col ${
         focusMode ? "items-center" : "xl:flex-row items-center xl:items-start"
-      } justify-center gap-5 w-full max-w-6xl mx-auto`}
+      } justify-center gap-5 w-full flex-1`}
     >
       {/* Left/Center Arena Column */}
-      <div className={`w-full ${boardContainerMaxW} shrink-0 flex flex-col gap-2.5`}>
+      <div className={`w-full flex-1 min-w-0 ${boardContainerMaxW} flex flex-col gap-2.5`}>
         {/* Top Graphics & Control Toolbar */}
         <div
           className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-2xl text-slate-100"
@@ -1852,7 +1852,7 @@ export function ChessGame() {
       {/* Right / Command Side Panel */}
       <div
         className={`flex flex-col gap-3.5 w-full ${
-          focusMode ? "max-w-[780px]" : "max-w-[660px] xl:max-w-[330px]"
+          focusMode ? "max-w-[min(900px,calc(100dvh-165px))]" : "max-w-[780px] xl:w-[380px] 2xl:w-[420px] xl:max-w-none"
         } shrink-0`}
       >
         {/* Status Card */}

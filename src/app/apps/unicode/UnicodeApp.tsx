@@ -149,7 +149,7 @@ function Pagination({
 function LoadingSkeleton({ mode }: { mode: "grid" | "list" }) {
   if (mode === "list") {
     return (
-      <div className="flex flex-col gap-2 max-w-3xl mx-auto">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-2">
         {Array.from({ length: 10 }).map((_, i) => (
           <div key={i} className="glass-card flex items-center gap-4 p-3 h-20 animate-pulse">
             <div className="w-14 h-14 rounded-xl bg-foreground/8 dark:bg-white/5 shrink-0" />
@@ -165,7 +165,7 @@ function LoadingSkeleton({ mode }: { mode: "grid" | "list" }) {
   }
 
   return (
-    <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 xl:grid-cols-12 gap-2">
+    <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 xl:grid-cols-12 2xl:grid-cols-[repeat(16,minmax(0,1fr))] gap-2">
       {Array.from({ length: 60 }).map((_, i) => (
         <div
           key={i}
@@ -336,7 +336,7 @@ export function UnicodeApp() {
       )}
 
       {/* ── Search bar ── */}
-      <div className="relative max-w-2xl">
+      <div className="relative w-full">
         <Search
           size={16}
           className="absolute left-4 top-1/2 -translate-y-1/2 text-foreground/30 pointer-events-none"
@@ -486,7 +486,7 @@ export function UnicodeApp() {
         </div>
       ) : viewMode === "grid" ? (
         <>
-          <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 xl:grid-cols-12 gap-2">
+          <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 xl:grid-cols-12 2xl:grid-cols-[repeat(16,minmax(0,1fr))] gap-2">
             {paginated.map((char) => (
               <CharacterCard
                 key={char.codePoint}
@@ -503,7 +503,7 @@ export function UnicodeApp() {
         </>
       ) : (
         <>
-          <div className="flex flex-col gap-2 max-w-3xl mx-auto">
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-2">
             {paginated.map((char) => (
               <CharacterListItem
                 key={char.codePoint}

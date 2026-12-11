@@ -149,7 +149,7 @@ export function SplitTool({ onBack, initialFile, onHandoff }: CommonToolProps) {
   return (
     <div className="space-y-5">
       <div className="sticky top-11 z-20 glass border-b border-foreground/10 dark:border-white/10 px-4 py-3">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+        <div className="w-full flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs font-mono text-foreground/45 truncate max-w-xs">
               {file?.name}
@@ -192,7 +192,7 @@ export function SplitTool({ onBack, initialFile, onHandoff }: CommonToolProps) {
       )}
 
       {outputFile && (
-        <div className="max-w-7xl mx-auto px-2">
+        <div className="w-full px-2">
           <ResultBanner
             title="PDF split complete"
             subtitle={resultNote}

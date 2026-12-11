@@ -848,7 +848,7 @@ export function Game2048() {
     gameState.lost || (gameState.won && !gameState.keepPlaying);
 
   return (
-    <div className="w-full max-w-[920px] flex flex-col items-center gap-5 select-none">
+    <div className="w-full flex-1 flex flex-col gap-4 select-none">
       {/* Screen-reader live region */}
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {liveStatus}
@@ -972,9 +972,9 @@ export function Game2048() {
       </div>
 
       {/* Main Two-Column Studio */}
-      <div className="w-full grid grid-cols-1 lg:grid-cols-[minmax(0,490px)_minmax(300px,360px)] gap-6 items-start justify-center">
+      <div className="w-full grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)] xl:grid-cols-[minmax(0,1fr)_minmax(360px,460px)] gap-5 lg:gap-6 items-start flex-1">
         {/* Left Column: HUD + Board + Action Dock */}
-        <div className="flex flex-col gap-3.5 w-full max-w-[490px] mx-auto">
+        <div className="flex flex-col gap-3.5 w-full max-w-[540px] mx-auto">
           {/* HUD Bar */}
           <div className="grid grid-cols-4 gap-2.5">
             {/* Score */}
@@ -1327,7 +1327,7 @@ export function Game2048() {
         </div>
 
         {/* Right Telemetry & Customization Sidebar */}
-        <div className="flex flex-col gap-4 w-full max-w-[490px] lg:max-w-none mx-auto">
+        <div className="flex flex-col gap-4 w-full max-w-[540px] lg:max-w-none mx-auto">
           {/* Card 1: Tile Evolution Ladder */}
           <div className="glass border border-[var(--surface-border)] p-4 space-y-3">
             <div className="flex items-center justify-between">

@@ -11,123 +11,6 @@ import type { Post } from "@/lib/blogData";
 
 export type PostSummary = Omit<Post, "sections">;
 
-/* ─── Featured Post ──────────────────────────────────────────────────────── */
-function FeaturedPost({ post }: { post: PostSummary }) {
-  const accentClass =
-    post.accent === "quantum"
-      ? "from-quantum/20 to-quantum/5 border-quantum/25 hover:border-quantum/45"
-      : post.accent === "olive"
-        ? "from-olive/20 to-olive/5 border-olive/25 hover:border-olive/45"
-        : "from-crimson/20 to-crimson/5 border-crimson/25 hover:border-crimson/45";
-
-  const accentText =
-    post.accent === "quantum"
-      ? "text-quantum"
-      : post.accent === "olive"
-        ? "text-olive-400"
-        : "text-crimson";
-
-  const badgeBg =
-    post.accent === "quantum"
-      ? "bg-quantum/15 text-quantum border-quantum/30"
-      : post.accent === "olive"
-        ? "bg-olive/15 text-olive-400 border-olive/30"
-        : "bg-crimson/15 text-crimson border-crimson/30";
-
-  return (
-    <CelestialCard3D
-      variant="stellar"
-      depth="medium"
-      fluxBorder
-      cornerSigils
-      wrapperClassName="h-full"
-      className={`border bg-gradient-to-br ${accentClass} relative overflow-hidden h-full rounded-2xl`}
-    >
-      <Link href={`/blog/${post.id}`} className="flex flex-col justify-between h-full p-5 sm:p-6 group focus:outline-none cursor-pointer">
-        <div>
-          {post.coverImage && (
-            <div className="relative w-full h-48 sm:h-52 mb-4 rounded-xl overflow-hidden border border-foreground/10 dark:border-white/10 group-hover:border-quantum/40 transition-colors shadow-lg celestial-z-1">
-              <Image
-                src={post.coverImage.src}
-                alt={post.coverImage.alt}
-                fill
-                sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                className="object-cover object-center group-hover:scale-105 transition-transform duration-500"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent pointer-events-none" />
-              <div className="absolute top-3 left-3">
-                <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-black/65 backdrop-blur-md border border-white/15 text-white/90 uppercase tracking-widest font-medium">
-                  {post.category}
-                </span>
-              </div>
-              <div className="absolute top-3 right-3">
-                <span
-                  className={`text-[10px] font-mono px-2.5 py-0.5 rounded-full border ${badgeBg} uppercase tracking-widest font-medium backdrop-blur-md`}
-                >
-                  Featured
-                </span>
-              </div>
-            </div>
-          )}
-
-          {!post.coverImage && (
-            <div className="flex items-center justify-between gap-2 mb-4">
-              <span className="text-xs font-mono text-foreground/45 uppercase tracking-widest">
-                {post.category}
-              </span>
-              <span
-                className={`text-[10px] font-mono px-2.5 py-0.5 rounded-full border ${badgeBg} uppercase tracking-widest font-medium`}
-              >
-                Featured
-              </span>
-            </div>
-          )}
-
-          <h2 className="text-lg sm:text-xl font-serif font-bold leading-tight mb-2.5 group-hover:text-foreground text-foreground/90 transition-colors">
-            {post.title}
-          </h2>
-
-          <p className="text-xs sm:text-sm text-foreground/60 leading-relaxed mb-5 line-clamp-3 font-sans">
-            {post.excerpt}
-          </p>
-
-          <div className="flex flex-wrap gap-1.5 mb-5">
-            {post.tags.slice(0, 4).map((t) => (
-              <TagBadge key={t} label={t} />
-            ))}
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between pt-4 border-t border-foreground/10 dark:border-white/8 mt-auto">
-          <div className="flex items-center gap-3 text-xs text-foreground/40 font-mono">
-            <span className="flex items-center gap-1">
-              <Calendar size={11} /> {post.date}
-            </span>
-            <span className="flex items-center gap-1">
-              <Clock size={11} /> {post.readTime} min
-            </span>
-          </div>
-          <span
-            className={`flex items-center gap-1.5 text-xs font-semibold ${accentText} group-hover:gap-2.5 transition-all duration-200`}
-          >
-            Read Article <ArrowRight size={13} className="group-hover:translate-x-1 transition-transform" />
-          </span>
-        </div>
-
-        {/* Ambient glow with pointer-events-none so it never blocks clicks */}
-        <div
-          className={`pointer-events-none absolute -bottom-10 -right-10 w-36 h-36 rounded-full blur-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-500 ${post.accent === "quantum"
-            ? "bg-quantum/25"
-            : post.accent === "olive"
-              ? "bg-olive/20"
-              : "bg-crimson/20"
-            }`}
-        />
-      </Link>
-    </CelestialCard3D>
-  );
-}
-
 /* ─── Post Card ──────────────────────────────────────────────────────────── */
 function PostCard({ post, index }: { post: PostSummary; index: number }) {
   const accentText =
@@ -163,24 +46,12 @@ function PostCard({ post, index }: { post: PostSummary; index: number }) {
                   {post.category}
                 </span>
               </div>
-              {post.featured && (
-                <div className="absolute top-2.5 right-2.5">
-                  <span className="text-[9px] font-mono px-2 py-0.5 rounded border border-quantum/40 text-quantum-300 bg-black/65 backdrop-blur-md">
-                    Featured
-                  </span>
-                </div>
-              )}
             </div>
           )}
 
           {!post.coverImage && (
             <div className="flex items-center justify-between text-[10px] font-mono text-foreground/35 uppercase tracking-widest mb-2.5">
               <span>{post.category}</span>
-              {post.featured && (
-                <span className="text-[9px] font-mono px-2 py-0.5 rounded border border-quantum/30 text-quantum bg-quantum/10">
-                  Featured
-                </span>
-              )}
             </div>
           )}
 
@@ -229,8 +100,6 @@ export function BlogClient({
 }) {
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
-
-  const featured = useMemo(() => posts.filter((p) => p.featured), [posts]);
 
   const filteredPosts = useMemo(() => {
     return posts.filter((p) => {
@@ -375,25 +244,8 @@ export function BlogClient({
         ) : (
           /* ─── CASE B: Default "All" View ─── */
           <>
-            {/* Top Featured Highlights */}
-            {featured.length > 0 && (
-              <div className="mb-14">
-                <div className="text-xs font-mono text-quantum tracking-widest uppercase mb-4 flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-quantum animate-pulse" />
-                  {"// Featured Highlights"}
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {featured.map((post) => (
-                    <FeaturedPost key={post.id} post={post} />
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <WaveDivider variant="olive" />
-
             {/* Complete Post Library — All articles displayed */}
-            <div className="my-10">
+            <div className="mb-10">
               <div className="flex items-center justify-between mb-6 pb-2 border-b border-foreground/10 dark:border-white/8">
                 <div className="text-xs font-mono text-foreground/45 uppercase tracking-widest">
                   {"// Complete Archive ("}{posts.length}{" Articles)"}

@@ -106,7 +106,7 @@ export function WordToPdfTool({ onBack, onHandoff }: CommonToolProps) {
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-5">
+    <div className="w-full space-y-5">
       <div className="glass-card p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <FileText size={20} className="text-quantum" />

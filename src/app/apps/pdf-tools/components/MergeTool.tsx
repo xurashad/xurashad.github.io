@@ -178,7 +178,7 @@ export function MergeTool({ onBack, initialFile, onHandoff }: CommonToolProps) {
   return (
     <div className="flex flex-col gap-4">
       <div className="sticky top-11 z-20 glass border-b border-foreground/10 dark:border-white/10 px-4 py-3">
-        <div className="max-w-5xl mx-auto flex items-center justify-between gap-3 flex-wrap">
+        <div className="w-full flex items-center justify-between gap-3 flex-wrap">
           <div>
             <p className="text-sm font-bold text-quantum">
               {pdfFiles.length} PDF{pdfFiles.length !== 1 ? "s" : ""} queued
@@ -235,7 +235,7 @@ export function MergeTool({ onBack, initialFile, onHandoff }: CommonToolProps) {
       )}
 
       {outputFile && (
-        <div className="max-w-3xl w-full mx-auto px-4">
+        <div className="w-full px-4">
           <ResultBanner
             title="PDFs merged successfully"
             outputFile={outputFile}
@@ -247,7 +247,7 @@ export function MergeTool({ onBack, initialFile, onHandoff }: CommonToolProps) {
       )}
 
       <div className="p-2 sm:p-4">
-        <div className="flex flex-col gap-2.5 max-w-3xl mx-auto">
+        <div className="flex flex-col gap-2.5 w-full">
           {pdfFiles.map((pdf, idx) => (
             <div
               key={pdf.id}

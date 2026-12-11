@@ -151,7 +151,7 @@ export function ImagesToPdfTool({ onBack, onHandoff }: CommonToolProps) {
   return (
     <div className="flex flex-col gap-4">
       <div className="sticky top-11 z-20 glass border-b border-foreground/10 dark:border-white/10 px-4 py-3">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 flex-wrap">
+        <div className="w-full flex flex-col sm:flex-row items-center justify-between gap-3 flex-wrap">
           <div className="text-sm font-bold text-quantum shrink-0">
             {images.length} image{images.length !== 1 ? "s" : ""} — drag to reorder
           </div>
@@ -233,7 +233,7 @@ export function ImagesToPdfTool({ onBack, onHandoff }: CommonToolProps) {
       )}
 
       {outputFile && (
-        <div className="max-w-7xl mx-auto w-full px-4">
+        <div className="w-full w-full px-4">
           <ResultBanner
             title="Images converted to PDF"
             subtitle={`${images.length} image(s)`}

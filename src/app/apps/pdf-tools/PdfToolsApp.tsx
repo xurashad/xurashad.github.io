@@ -220,7 +220,7 @@ export function PdfToolsApp() {
         {/* Search & Category Filters */}
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
-            <div className="relative flex-1 max-w-md">
+            <div className="relative flex-1 max-w-lg">
               <Search
                 size={15}
                 className="absolute left-3.5 top-1/2 -translate-y-1/2 text-foreground/40"
@@ -303,7 +303,7 @@ export function PdfToolsApp() {
                     </div>
                     <p className="text-xs text-foreground/50">{meta.tagline}</p>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
                     {tools.map((tool) => (
                       <ToolCard
                         key={tool.id}

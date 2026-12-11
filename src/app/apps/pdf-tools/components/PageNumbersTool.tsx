@@ -191,7 +191,7 @@ export function PageNumbersTool({
   };
 
   return (
-    <div className="max-w-6xl mx-auto space-y-5">
+    <div className="w-full space-y-5">
       <div className="glass-card p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-sm font-semibold text-foreground/90">{file?.name}</p>

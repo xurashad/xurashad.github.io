@@ -197,7 +197,7 @@ export function PdfToImagesTool({
   return (
     <div className="flex flex-col gap-4">
       <div className="sticky top-11 z-20 glass border-b border-foreground/10 dark:border-white/10 px-4 py-3">
-        <div className="max-w-7xl mx-auto flex flex-col lg:flex-row items-center justify-between gap-3 flex-wrap">
+        <div className="w-full flex flex-col lg:flex-row items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -332,7 +332,7 @@ export function PdfToImagesTool({
       )}
 
       {outputFile && (
-        <div className="max-w-7xl mx-auto w-full px-4">
+        <div className="w-full w-full px-4">
           <ResultBanner
             title="Images exported successfully"
             outputFile={outputFile}

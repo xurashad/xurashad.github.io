@@ -394,42 +394,10 @@ export function FeynmanApp() {
   }, [handleDelete, handleDuplicate, handleReverse, handleUndo, handleRedo, selection.particles.size]);
 
   return (
-    <div className="min-h-screen celestial-bg flex flex-col justify-between">
-      <div className="section-container pt-3 pb-4 flex-1 flex flex-col min-h-0">
-        {/* Header & Feature Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-2.5">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="text-[11px] font-mono text-quantum/60 uppercase tracking-widest">
-                QFT & Particle Physics
-              </span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-serif font-bold tracking-tight">
-              <span className="gradient-text-quantum">Feynman Diagram</span>{" "}
-              <span className="text-foreground/75">Studio</span>
-            </h1>
-          </div>
-
-          {/* Feature Pills */}
-          <div className="hidden md:flex flex-wrap items-center gap-1.5">
-            {[
-              "Standard Model Presets",
-              "TikZ-Feynman LaTeX",
-              "Vector SVG & 2× PNG",
-              "Interactive Curves",
-            ].map((pill) => (
-              <span
-                key={pill}
-                className="text-[11px] font-mono px-2.5 py-0.5 rounded-full border border-quantum/20 bg-quantum/5 text-quantum/70 shadow-sm"
-              >
-                {pill}
-              </span>
-            ))}
-          </div>
-        </div>
-
+    <div className="h-[calc(100dvh-44px)] w-full celestial-bg flex flex-col overflow-hidden">
+      <div className="w-full px-2 sm:px-3 py-2 flex-1 flex flex-col min-h-0 gap-2">
         {/* ── Toolbar ────────────────────────────────────────────────────────── */}
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5 bg-background/85 dark:bg-black/40 border border-foreground/10 dark:border-white/8 rounded-xl p-2.5 backdrop-blur-xl">
+        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2.5 bg-background/85 dark:bg-black/40 border border-foreground/10 dark:border-white/8 rounded-xl p-2.5 backdrop-blur-xl">
           {/* Left: Presets & History */}
           <div className="flex items-center gap-2 flex-wrap">
             {/* Presets dropdown */}
@@ -513,9 +481,8 @@ export function FeynmanApp() {
               <button
                 type="button"
                 onClick={() => setShowGrid((g) => !g)}
-                className={`p-1.5 rounded transition-all ${
-                  showGrid ? "bg-quantum/15 text-quantum" : "text-foreground/40 hover:text-foreground/70"
-                }`}
+                className={`p-1.5 rounded transition-all ${showGrid ? "bg-quantum/15 text-quantum" : "text-foreground/40 hover:text-foreground/70"
+                  }`}
                 title={showGrid ? "Hide Grid" : "Show Grid"}
                 aria-label="Toggle grid"
               >
@@ -524,9 +491,8 @@ export function FeynmanApp() {
               <button
                 type="button"
                 onClick={() => setSnapToGrid((s) => !s)}
-                className={`p-1.5 rounded transition-all ${
-                  snapToGrid ? "bg-quantum/15 text-quantum" : "text-foreground/40 hover:text-foreground/70"
-                }`}
+                className={`p-1.5 rounded transition-all ${snapToGrid ? "bg-quantum/15 text-quantum" : "text-foreground/40 hover:text-foreground/70"
+                  }`}
                 title={snapToGrid ? "Disable Snap-to-Grid" : "Enable Snap-to-Grid"}
                 aria-label="Toggle snap to grid"
               >
@@ -611,14 +577,13 @@ export function FeynmanApp() {
         </div>
 
         {/* ── Main Workspace ─────────────────────────────────────────────────── */}
-        <div className="w-full flex flex-col h-[calc(100dvh-185px)] min-h-[480px] max-h-[860px] border border-white/10 rounded-2xl overflow-hidden glass shadow-2xl relative">
+        <div className="w-full flex flex-col flex-1 min-h-0 border border-white/10 rounded-2xl overflow-hidden glass shadow-2xl relative">
           <div className="flex-1 flex min-h-0 relative overflow-hidden">
             {/* Palette: visible on desktop, or when mobileTab === 'palette' on mobile */}
             <Palette
               onAddItem={handleAddItem}
-              className={`w-64 flex-shrink-0 transition-all ${
-                mobileTab === "palette" ? "block w-full sm:w-64 absolute inset-0 z-20 sm:relative sm:z-auto" : "hidden sm:flex"
-              }`}
+              className={`w-64 flex-shrink-0 transition-all ${mobileTab === "palette" ? "block w-full sm:w-64 absolute inset-0 z-20 sm:relative sm:z-auto" : "hidden sm:flex"
+                }`}
             />
 
             {/* Canvas */}

@@ -127,7 +127,7 @@ export function ExcelToPdfTool({ onBack, onHandoff }: CommonToolProps) {
   const previewRows = (workbook?.sheets[activeSheet] ?? []).slice(0, 60);
 
   return (
-    <div className="max-w-6xl mx-auto space-y-5">
+    <div className="w-full space-y-5">
       <div className="glass-card p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Table2 size={20} className="text-olive-500" />

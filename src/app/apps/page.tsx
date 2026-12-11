@@ -177,7 +177,10 @@ const APPS: App[] = [
     featured: true,
     tags: ["Web Dev", "No-Code", "Responsive", "SEO Audit", "ZIP Export"],
     mine: true,
-    links: [{ label: "Open App", href: "/apps/website-builder" }],
+    links: [
+      { label: "Focus Studio", href: "/apps/website-builder/editor", newTab: true },
+      { label: "Overview", href: "/apps/website-builder" },
+    ],
   },
   {
     id: "image-editor",
@@ -457,7 +460,7 @@ function AppCard({
 
   return (
     <CelestialCard3D
-      variant={app.featured ? "solar" : app.accent}
+      variant={app.accent}
       depth="subtle"
       fluxBorder
       delay={Math.min(index * 0.04, 0.32)}
@@ -486,26 +489,21 @@ function AppCard({
                 title={pinned ? "Unpin app" : "Pin to account"}
                 aria-label={pinned ? `Unpin ${app.title}` : `Pin ${app.title}`}
                 className={`w-6 h-6 rounded-full backdrop-blur-md border flex items-center justify-center transition-colors cursor-pointer ${pinned
-                    ? "bg-quantum/25 border-quantum/55 text-quantum"
-                    : "bg-black/60 border-white/20 text-white/85 hover:text-quantum"
+                  ? "bg-quantum/25 border-quantum/55 text-quantum"
+                  : "bg-black/60 border-white/20 text-white/85 hover:text-quantum"
                   }`}
               >
                 <Pin size={11} />
               </button>
             )}
           </div>
-          <div className="absolute top-2.5 right-2.5 flex flex-col items-end gap-1 z-10">
-            {app.featured && (
-              <span className="text-[9px] font-mono px-2 py-0.5 rounded-full bg-black/65 backdrop-blur-md text-solar-300 border border-solar-300/45 uppercase tracking-widest font-semibold shadow-sm">
-                Featured
-              </span>
-            )}
-            {!app.mine && (
+          {!app.mine && (
+            <div className="absolute top-2.5 right-2.5 flex flex-col items-end gap-1 z-10">
               <span className="text-[9px] font-mono px-2 py-0.5 rounded-full bg-black/65 backdrop-blur-md text-white/85 border border-white/15 uppercase tracking-widest">
                 External
               </span>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -617,9 +615,6 @@ function AppRow({
             <div className="flex items-center gap-2">
               <span className="font-semibold text-sm text-foreground/90">{app.title}</span>
               <TierBadge tier={requiredPlan} locked={locked} />
-              {app.featured && (
-                <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full bg-quantum/12 text-quantum border border-quantum/20">Featured</span>
-              )}
               {!app.mine && (
                 <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full bg-foreground/[0.05] dark:bg-white/5 text-foreground/45 dark:text-foreground/35 border border-foreground/10 dark:border-white/8">External</span>
               )}
@@ -641,8 +636,8 @@ function AppRow({
               title={pinned ? "Unpin app" : "Pin to account"}
               aria-label={pinned ? `Unpin ${app.title}` : `Pin ${app.title}`}
               className={`p-2 rounded-lg border transition-colors cursor-pointer ${pinned
-                  ? "bg-quantum/18 border-quantum/45 text-quantum"
-                  : "border-foreground/12 dark:border-white/10 text-foreground/55 hover:text-quantum"
+                ? "bg-quantum/18 border-quantum/45 text-quantum"
+                : "border-foreground/12 dark:border-white/10 text-foreground/55 hover:text-quantum"
                 }`}
             >
               <Pin size={12} />
@@ -707,13 +702,6 @@ export default function AppsPage() {
     return matchCat && matchTier && matchSearch;
   });
 
-  const featured = APPS.filter(
-    (a) =>
-      a.featured &&
-      (category === "All" || a.category === category) &&
-      (tierFilter === "all" || getAppTier(a) === tierFilter),
-  );
-
   return (
     <div className="min-h-screen celestial-bg">
       <JsonLd data={getAppsCollectionJsonLd()} />
@@ -743,7 +731,6 @@ export default function AppsPage() {
               {[
                 { label: `${APPS.filter((a) => a.mine).length} own apps` },
                 { label: `${APPS.filter((a) => !a.mine).length} recommended` },
-                { label: `${APPS.filter((a) => a.featured).length} featured` },
                 { label: "100% browser-based" },
               ].map(({ label }) => (
                 <div key={label} className="flex items-center gap-2 text-sm text-foreground/40">
@@ -815,12 +802,12 @@ export default function AppsPage() {
                   type="button"
                   onClick={() => setTierFilter(tier)}
                   className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-mono uppercase transition-all cursor-pointer ${tierFilter === tier
-                      ? tier === "max"
-                        ? "bg-nebula-500/20 text-nebula-600 dark:text-nebula-200"
-                        : tier === "pro"
-                          ? "bg-amber-500/20 text-amber-700 dark:bg-solar-400/20 dark:text-solar-300"
-                          : "bg-quantum/20 text-quantum"
-                      : "text-foreground/55 hover:text-foreground/85"
+                    ? tier === "max"
+                      ? "bg-nebula-500/20 text-nebula-600 dark:text-nebula-200"
+                      : tier === "pro"
+                        ? "bg-amber-500/20 text-amber-700 dark:bg-solar-400/20 dark:text-solar-300"
+                        : "bg-quantum/20 text-quantum"
+                    : "text-foreground/55 hover:text-foreground/85"
                     }`}
                 >
                   {tier === "pinned" ? `pinned (${pinnedSlugs.length})` : tier}
@@ -857,46 +844,6 @@ export default function AppsPage() {
         </div>
 
         <WaveDivider variant="celestial" />
-
-        {/* ── Featured row (only when "All" category & no search) ────────── */}
-        <AnimatePresence mode="wait">
-          {category === "All" && tierFilter === "all" && !search && featured.length > 0 && view === "grid" && (
-            <motion.div
-              key="featured"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="mb-12"
-            >
-              <div className="text-xs font-mono text-foreground/30 uppercase tracking-widest mb-5">
-                {"// Featured"}
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
-                {featured.map((app, i) => {
-                  const slug = getAppSlug(app);
-                  const tier = getAppTier(app);
-                  return (
-                    <AppCard
-                      key={app.id}
-                      app={app}
-                      index={i}
-                      requiredPlan={tier}
-                      locked={!hasTierAccess(effectivePlan, tier)}
-                      compact={compact}
-                      canPin={Boolean(user && slug)}
-                      pinned={Boolean(slug && pinnedSlugs.includes(slug))}
-                      onTogglePin={slug ? () => void toggleFavoriteApp(slug) : undefined}
-                    />
-                  );
-                })}
-              </div>
-              <WaveDivider variant="olive" />
-              <div className="text-xs font-mono text-foreground/30 uppercase tracking-widest mb-5">
-                {"// All Applications"}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
 
         {/* ── Main grid / list ──────────────────────────────────────────── */}
         <AnimatePresence mode="wait">

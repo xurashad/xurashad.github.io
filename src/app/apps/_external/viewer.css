@@ -3,7 +3,7 @@
 .ev-root {
   position: fixed;
   inset: 0;
-  top: 60px; /* clear the website's nav */
+  top: 44px; /* clear the FocusAppBar */
   z-index: 10; /* sit above the footer */
   display: flex;
   flex-direction: column;
@@ -20,9 +20,8 @@
   animation: evSlideDown 0.4s ease;
 }
 .ev-banner-inner {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 10px 20px;
+  width: 100%;
+  padding: 8px 16px;
   display: flex;
   align-items: center;
   gap: 12px;

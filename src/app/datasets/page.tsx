@@ -155,28 +155,10 @@ function DatasetCard({ dataset, index }: { dataset: Dataset; index: number }) {
           {/* Subtle vignette gradient */}
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent pointer-events-none" />
 
-          {/* Badges on top of image */}
-          <div className="absolute top-2.5 right-2.5 flex flex-col items-end gap-1 z-10">
-            {dataset.featured && (
-              <span className="flex items-center gap-1 text-[9px] font-mono px-2 py-0.5 rounded-full bg-black/65 backdrop-blur-md text-quantum-300 border border-quantum/40 uppercase tracking-widest font-semibold shadow-sm">
-                <Star size={8} /> Featured
-              </span>
-            )}
-          </div>
-
           {/* Category Icon badge overlay on bottom left */}
           <div className={`absolute bottom-2.5 left-2.5 w-7 h-7 rounded-lg ${cfg.bg} backdrop-blur-md border border-foreground/15 dark:border-white/10 flex items-center justify-center shadow`}>
             <Icon size={14} className={cfg.color} />
           </div>
-        </div>
-      )}
-
-      {/* Featured badge fallback if no image */}
-      {!dataset.image && dataset.featured && (
-        <div className="absolute top-4 right-4">
-          <span className="flex items-center gap-1 text-[9px] font-mono px-1.5 py-0.5 rounded-full bg-quantum/12 text-quantum border border-quantum/20 uppercase tracking-widest">
-            <Star size={8} /> Featured
-          </span>
         </div>
       )}
 

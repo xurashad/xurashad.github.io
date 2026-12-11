@@ -116,7 +116,7 @@ export function CompareTool({ onBack, initialFile }: CommonToolProps) {
 
   if (!fileA || !fileB || results.length === 0) {
     return (
-      <div className="max-w-4xl mx-auto space-y-5">
+      <div className="w-full space-y-5">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold text-foreground/85">
             Select two PDF versions to compare
@@ -218,7 +218,7 @@ export function CompareTool({ onBack, initialFile }: CommonToolProps) {
   return (
     <div className="space-y-4">
       <div className="sticky top-11 z-20 glass border-b border-foreground/10 dark:border-white/10 px-4 py-3">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+        <div className="w-full flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-1.5">
             {(
               [
@@ -274,7 +274,7 @@ export function CompareTool({ onBack, initialFile }: CommonToolProps) {
       </div>
 
       {/* Summary & Page Switcher */}
-      <div className="max-w-7xl mx-auto px-2 flex flex-wrap items-center justify-between gap-3">
+      <div className="w-full px-2 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 flex-wrap">
           {results.map((r) => {
             const changed =
@@ -305,7 +305,7 @@ export function CompareTool({ onBack, initialFile }: CommonToolProps) {
       </div>
 
       {mode === "visual" && (
-        <div className="max-w-6xl mx-auto px-2 space-y-3">
+        <div className="w-full px-2 space-y-3">
           <div className="glass-card p-3 flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-4 text-xs">
               <span className="inline-flex items-center gap-1.5">
@@ -355,7 +355,7 @@ export function CompareTool({ onBack, initialFile }: CommonToolProps) {
       )}
 
       {mode === "side-by-side" && (
-        <div className="max-w-7xl mx-auto px-2 grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="w-full px-2 grid grid-cols-1 md:grid-cols-2 gap-4">
           <SectionCard title={`Original (A): ${fileA.name}`}>
             <div className="flex justify-center bg-slate-100 dark:bg-black/40 p-3 rounded-xl min-h-[300px]">
               {current.imageAUrl ? (
@@ -380,7 +380,7 @@ export function CompareTool({ onBack, initialFile }: CommonToolProps) {
       )}
 
       {mode === "text" && (
-        <div className="max-w-5xl mx-auto px-2">
+        <div className="w-full px-2">
           <SectionCard
             title={`Page ${current.pageIndex + 1} Word Diff (+${current.addedWords} added · -${current.removedWords} removed)`}
           >

@@ -146,7 +146,7 @@ export function RotateTool({ onBack, initialFile, onHandoff }: CommonToolProps) 
   return (
     <div className="space-y-4">
       <div className="sticky top-11 z-20 glass border-b border-foreground/10 dark:border-white/10 px-4 py-3">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+        <div className="w-full flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-sm font-bold text-quantum">
               {files.length === 1
@@ -228,7 +228,7 @@ export function RotateTool({ onBack, initialFile, onHandoff }: CommonToolProps) 
       )}
 
       {outputFile && (
-        <div className="max-w-7xl mx-auto px-4">
+        <div className="w-full px-4">
           <ResultBanner
             title="Rotation applied"
             outputFile={outputFile}

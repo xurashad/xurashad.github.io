@@ -248,7 +248,7 @@ export function RedactTool({
   return (
     <div className="space-y-4">
       <div className="sticky top-11 z-20 glass border-b border-foreground/10 dark:border-white/10 px-4 py-3">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+        <div className="w-full flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs">
             <ShieldAlert size={16} className="text-crimson shrink-0" />
             <span className="font-semibold text-foreground/85">
@@ -295,7 +295,7 @@ export function RedactTool({
       )}
 
       {outputFile && (
-        <div className="max-w-7xl mx-auto px-4">
+        <div className="w-full px-4">
           <ResultBanner
             title="Permanent redaction complete"
             subtitle="Underlying text & vector content on redacted pages destroyed"

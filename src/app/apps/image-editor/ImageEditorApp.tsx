@@ -964,7 +964,7 @@ export function ImageEditorApp() {
       className={`relative ${
         isFullscreen
           ? "fixed inset-0 z-50 bg-background dark:bg-[#060410] p-2 sm:p-4 h-screen w-screen max-w-none flex flex-col"
-          : "flex flex-col h-[calc(100vh-8.5rem)] sm:h-[calc(100vh-10rem)] min-h-[520px] sm:min-h-[600px]"
+          : "flex flex-col flex-1 min-h-0 h-full w-full"
       }`}
     >
       {/* ── TOP BAR ── */}

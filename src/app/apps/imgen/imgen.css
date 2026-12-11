@@ -14,7 +14,7 @@
   --af-radius: 1rem;
   --af-transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   --af-gradient: linear-gradient(135deg, #a855f7, #6366f1);
-  min-height: 100vh;
+  min-height: calc(100dvh - 44px);
   font-family: "Inter", system-ui, sans-serif;
   color: var(--af-text);
   position: relative;
@@ -31,8 +31,8 @@
 .af-layout {
   display: grid;
   grid-template-columns: 420px 1fr;
-  gap: 24px;
-  min-height: calc(100vh - 200px);
+  gap: 16px;
+  min-height: calc(100dvh - 76px);
   position: relative;
   z-index: 1;
 }
@@ -52,7 +52,7 @@
 .af-controls {
   height: fit-content;
   position: sticky;
-  top: 60px;
+  top: 56px;
 }
 .af-gallery {
   min-height: 480px;

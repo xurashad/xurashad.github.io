@@ -136,7 +136,7 @@ export function PdfToExcelTool({ onBack, initialFile }: CommonToolProps) {
   const current = tables[activePage];
 
   return (
-    <div className="max-w-6xl mx-auto space-y-5">
+    <div className="w-full space-y-5">
       <div className="glass-card p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Table2 size={20} className="text-olive-500" />

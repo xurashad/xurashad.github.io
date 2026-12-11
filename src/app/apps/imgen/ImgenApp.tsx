@@ -487,62 +487,8 @@ export default function ImgenApp() {
   const megapixels = ((dims.w * dims.h) / 1e6).toFixed(1);
 
   return (
-    <div className="af-root min-h-screen celestial-bg">
-      <div className="section-container pt-6 pb-20">
-        {/* Header */}
-        <header className="mb-6 sm:mb-8 flex flex-col sm:flex-row items-start justify-between gap-4">
-          <div>
-            <div className="text-xs font-mono text-quantum/60 tracking-widest uppercase mb-2">
-              {"// Creative Studio · AI Generation"}
-            </div>
-            <h1 className="text-3xl sm:text-5xl font-serif font-bold mb-2 sm:mb-3 tracking-tight">
-              <span className="gradient-text-quantum">ArtForge</span>{" "}
-              <span className="text-foreground/70">AI</span>
-            </h1>
-            <p className="text-foreground/55 max-w-xl leading-relaxed text-xs sm:text-sm">
-              Generate breathtaking images with 25+ art styles, customizable aspect ratios, prompt enhancement, and advanced controls. Powered by Pollinations.ai — 100% free, no sign-up.
-            </p>
-
-            {/* Feature Pills */}
-            <div className="flex flex-wrap gap-1.5 sm:gap-2 mt-3 sm:mt-4">
-              {[
-                "Flux & Turbo AI",
-                "25+ Styles",
-                "Prompt Enhancer",
-                "Negative Filtering",
-                "Custom Aspect Ratios",
-                "Batch Generation",
-              ].map((pill) => (
-                <span
-                  key={pill}
-                  className="text-[10px] sm:text-[11px] font-mono px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full border border-quantum/20 bg-quantum/5 text-quantum/70 shadow-sm"
-                >
-                  {pill}
-                </span>
-              ))}
-            </div>
-          </div>
-
-          {/* Stats & Jump button */}
-          <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
-            {images.length > 0 && (
-              <button
-                type="button"
-                onClick={scrollToGallery}
-                className="af-gallery-jump-btn sm:hidden"
-                aria-label="Scroll to gallery"
-              >
-                🖼️ Gallery ({images.length})
-              </button>
-            )}
-            <div className="af-stat-badge">
-              <span>🎨</span>
-              <span className="af-stat-value">{genCount}</span>
-              <span className="af-stat-label">Generated</span>
-            </div>
-          </div>
-        </header>
-
+    <div className="af-root min-h-[calc(100dvh-44px)] w-full celestial-bg">
+      <div className="w-full px-3 sm:px-4 lg:px-5 py-3 sm:py-4">
         {/* Main layout */}
         <div className="af-layout">
           {/* Controls Panel */}
@@ -551,6 +497,23 @@ export default function ImgenApp() {
               <h2 className="af-panel-title">
                 <span>⚙️</span> Studio Controls
               </h2>
+              <div className="flex items-center gap-2 flex-wrap">
+                {images.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={scrollToGallery}
+                    className="af-gallery-jump-btn sm:hidden"
+                    aria-label="Scroll to gallery"
+                  >
+                    🖼️ Gallery ({images.length})
+                  </button>
+                )}
+                <div className="af-stat-badge">
+                  <span>🎨</span>
+                  <span className="af-stat-value">{genCount}</span>
+                  <span className="af-stat-label">Generated</span>
+                </div>
+              </div>
             </div>
 
             {/* Prompt */}

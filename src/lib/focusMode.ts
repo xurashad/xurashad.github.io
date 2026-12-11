@@ -44,7 +44,6 @@ export function isFocusModePath(pathname: string | null | undefined): boolean {
   const parsed = parseAppsPath(pathname);
   if (!parsed) return false;
   const { slug, subPath } = parsed;
-  if (EXTERNAL_APP_SLUGS.has(slug)) return false;
   if (OVERVIEW_APP_SLUGS.has(slug)) {
     return subPath === "/editor" || subPath.startsWith("/editor/");
   }
@@ -64,7 +63,5 @@ export function usesSharedFocusBar(
 }
 
 export function isAppSlugFocusMode(slug: string | null | undefined): boolean {
-  return Boolean(
-    slug && !OVERVIEW_APP_SLUGS.has(slug) && !EXTERNAL_APP_SLUGS.has(slug),
-  );
+  return Boolean(slug && !OVERVIEW_APP_SLUGS.has(slug));
 }

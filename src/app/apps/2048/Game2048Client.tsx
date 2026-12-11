@@ -7,10 +7,10 @@ const Game2048 = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="w-full max-w-[920px] flex flex-col gap-5">
+      <div className="w-full flex-1 flex flex-col gap-4">
         <div className="h-14 rounded-2xl glass border border-[var(--surface-border)] animate-pulse" />
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,490px)_minmax(300px,360px)] gap-6 justify-center">
-          <div className="flex flex-col gap-3.5 max-w-[490px] w-full mx-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)] xl:grid-cols-[minmax(0,1fr)_minmax(360px,460px)] gap-5 lg:gap-6">
+          <div className="flex flex-col gap-3.5 max-w-[540px] w-full mx-auto">
             <div className="h-16 rounded-2xl glass border border-[var(--surface-border)] animate-pulse" />
             <div className="w-full aspect-square rounded-2xl glass border border-[var(--surface-border)] flex flex-col items-center justify-center gap-3">
               <div className="w-9 h-9 rounded-full border-2 border-quantum border-t-transparent animate-spin" />

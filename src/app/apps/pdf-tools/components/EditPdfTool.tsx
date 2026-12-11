@@ -382,7 +382,7 @@ export function EditPdfTool({
 
       {/* Top Palette */}
       <div className="sticky top-11 z-20 glass border-b border-foreground/10 dark:border-white/10 px-3 py-2.5">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+        <div className="w-full flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1 flex-wrap">
             {TOOLS.map(({ id, label, icon: Icon }) => (
               <button
@@ -451,7 +451,7 @@ export function EditPdfTool({
       )}
 
       {outputFile && (
-        <div className="max-w-7xl mx-auto px-4">
+        <div className="w-full px-4">
           <ResultBanner
             title="Edits saved to PDF"
             subtitle={`${annotations.length} annotation(s) applied`}

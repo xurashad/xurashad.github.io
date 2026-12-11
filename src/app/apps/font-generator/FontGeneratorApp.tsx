@@ -57,7 +57,7 @@ export function FontGeneratorApp() {
   const charCount = [...input].length;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       {/* ── Input area ── */}
       <div className="space-y-3">
         <div className="relative">
@@ -187,7 +187,7 @@ export function FontGeneratorApp() {
           </button>
         </div>
       ) : viewMode === "grid" ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
           {filtered.map((f) => (
             <FontCard
               key={f.name}
@@ -199,7 +199,7 @@ export function FontGeneratorApp() {
           ))}
         </div>
       ) : (
-        <div className="flex flex-col gap-3 max-w-3xl">
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
           {filtered.map((f) => (
             <FontCard
               key={f.name}

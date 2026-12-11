@@ -113,7 +113,7 @@ export function PowerPointToPdfTool({ onBack, onHandoff }: CommonToolProps) {
   }
 
   return (
-    <div className="max-w-6xl mx-auto space-y-5">
+    <div className="w-full space-y-5">
       <div className="glass-card p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Presentation size={20} className="text-amber-500" />
