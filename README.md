@@ -1,36 +1,32 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Rashad Hamidi — Personal Website
 
-## Getting Started
+Personal website and academic portfolio of **Rashad Hamidi**, PhD researcher in Mathematical and Theoretical Physics at Durham University, hosted at [xurashad.github.io](https://xurashad.github.io/).
 
-First, run the development server:
+## Highlights
+
+- **Academic & Research**: Interactive CV (with full and short PDFs generated automatically from [`public/cv/cv.json`](public/cv/cv.json)), documents, datasets, and curated physics and mathematics resources.
+- **Web Apps (`/apps`)**: Over 25 interactive browser tools across:
+  - *Science & Math*: WeTeX, Graphing Calculator, Fractal Explorer, Feynman Diagram, Particle Physics, Periodic Table, Sequences, Earth Explorer, Stellarium, and Celestia.
+  - *Productivity & Creative*: Markdown Studio, Website Builder, PDF Tools, Media Tools, Image Editor, AI Chatbot, Image Generator, Unicode, QR Generator, Base64, Plagiarism Checker, Font Generator, and Hisab al-Jummal.
+  - *Games*: Chess and 2048.
+- **Writing & Creative**: Blog, AI art and music galleries, Palestine, personal, and contact pages.
+- **Accounts**: Optional authentication and user account features powered by Supabase.
+
+## Tech Stack
+
+Next.js (App Router, static export deployed to GitHub Pages), React, TypeScript, Tailwind CSS, Framer Motion, Three.js / React Three Fiber, KaTeX, and Supabase.
+
+## Local Development
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Available scripts:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- `npm run dev` — generates CV PDFs and starts the local development server at [http://localhost:3000](http://localhost:3000).
+- `npm run build` — generates CV PDFs and builds the static export in `out/`.
+- `npm run lint` — runs ESLint.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+For optional authentication, database, and image generation setup, see [`docs/AUTH_DATABASE_GUIDE.md`](docs/AUTH_DATABASE_GUIDE.md) and [`docs/IMG_GEN_GUIDE.md`](docs/IMG_GEN_GUIDE.md).
