@@ -14,6 +14,7 @@ import {
   FileText,
   BookOpen,
   Sparkles,
+  Camera,
   ArrowRight,
   type LucideIcon,
 } from "lucide-react";
@@ -77,7 +78,7 @@ const NAV_LINKS: NavItem[] = [
     href: "/personal",
     label: "Personal",
     emoji: "✨",
-    matchPrefixes: ["/personal", "/blog", "/art"],
+    matchPrefixes: ["/personal", "/blog", "/art", "/photography"],
     children: [
       {
         href: "/blog",
@@ -92,6 +93,13 @@ const NAV_LINKS: NavItem[] = [
         desc: "AI image & music galleries",
         icon: Sparkles,
         matchPrefixes: ["/art"],
+      },
+      {
+        href: "/photography",
+        label: "Photography",
+        desc: "Personal photo archive & stories",
+        icon: Camera,
+        matchPrefixes: ["/photography"],
       },
     ],
   },
@@ -264,13 +272,13 @@ export function Navbar() {
           <div className="flex items-center justify-between gap-2">
 
             {/* Logo */}
-            <Link href="/" className="flex items-center gap-2 group min-w-0" onClick={() => setOpenDropdown(null)}>
+            <Link href="/" className="flex items-center gap-2.5 group min-w-0" onClick={() => setOpenDropdown(null)}>
               <motion.div
-                className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-lg overflow-hidden flex-shrink-0"
-                whileHover={{ scale: 1.1 }}
+                className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-lg overflow-hidden flex-shrink-0 bg-[#030b20] ring-1 ring-quantum/25 dark:ring-white/15 shadow-[0_0_12px_rgba(0,195,245,0.16)]"
+                whileHover={{ scale: 1.08 }}
                 transition={{ type: "spring", stiffness: 260, damping: 20 }}
               >
-                <Image src="/images/logo.png" alt="Logo" width={36} height={36} className="object-contain" />
+                <Image src="/images/logo-mark.png" alt="Rashad Hamidi logo" width={36} height={36} priority className="w-full h-full object-cover" />
                 <span className="absolute inset-0 rounded-lg bg-gradient-to-br from-sky-400 via-aurora-400 to-nebula-400 opacity-0 group-hover:opacity-25 blur-md transition-opacity duration-300" />
               </motion.div>
               <div className="flex flex-col leading-none min-w-0">

@@ -1,12 +1,19 @@
 import Link from "next/link";
-import { Atom, Compass, Home } from "lucide-react";
+import Image from "next/image";
+import { Compass, Home } from "lucide-react";
 
 export default function NotFound() {
   return (
     <div className="min-h-[80vh] flex items-center justify-center px-4 py-20 celestial-bg">
       <div className="glass-card max-w-lg w-full p-8 sm:p-10 text-center border border-quantum/25 space-y-6">
-        <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-quantum/12 border border-quantum/30 text-quantum mx-auto">
-          <Atom size={26} />
+        <div className="w-20 h-20 rounded-2xl overflow-hidden border border-quantum/35 bg-[#030b20] shadow-[0_0_30px_rgba(0,195,245,0.22)] mx-auto">
+          <Image
+            src="/images/logo-256.png"
+            alt="Rashad Hamidi logo"
+            width={80}
+            height={80}
+            className="w-full h-full object-cover"
+          />
         </div>
 
         <div className="space-y-2">

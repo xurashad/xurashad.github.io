@@ -3,7 +3,7 @@
 import { motion } from "framer-motion";
 import Link from "next/link";
 import Image from "next/image";
-import { BookOpen, Sparkles, ArrowRight, ImageIcon, Music } from "lucide-react";
+import { BookOpen, Sparkles, ArrowRight, ImageIcon, Music, Camera } from "lucide-react";
 import { WaveDivider } from "@/components/ui";
 import { CelestialCard3D } from "@/components/celestial/CelestialCard3D";
 import { CelestialRelic3D } from "@/components/celestial/CelestialRelic3D";
@@ -20,6 +20,9 @@ interface PersonalClientProps {
   imageCount: number;
   trackCount: number;
   artPreviews: PreviewThumb[];
+  photoCount: number;
+  photoYearSpan: string;
+  photoPreviews: PreviewThumb[];
 }
 
 export function PersonalClient({
@@ -29,6 +32,9 @@ export function PersonalClient({
   imageCount,
   trackCount,
   artPreviews,
+  photoCount,
+  photoYearSpan,
+  photoPreviews,
 }: PersonalClientProps) {
   const sections = [
     {
@@ -69,6 +75,25 @@ export function PersonalClient({
         gradient: "from-nebula/18 via-aurora/6 to-transparent",
       },
     },
+    {
+      title: "Photography",
+      desc: "A personal visual archive of moments captured across travels, seasons, and everyday landscapes — complete with locations, stories, and dates.",
+      href: "/photography",
+      icon: Camera,
+      badge: `${photoCount} photos`,
+      chips: [photoYearSpan, "Locations & Stories"],
+      previews: photoPreviews,
+      cta: "Explore Photography",
+      accent: {
+        border: "border-amber-500/25 dark:border-solar-300/25 hover:border-amber-500/55 dark:hover:border-solar-300/55",
+        glow: "group-hover:shadow-[0_0_40px_rgba(245,158,11,0.18)]",
+        icon: "bg-amber-500/12 text-amber-600 dark:text-solar-300",
+        badge: "bg-amber-500/10 text-amber-700 dark:text-solar-300 border-amber-500/25 dark:border-solar-300/25",
+        chip: "bg-amber-500/[0.07] text-foreground/70 border-amber-500/20 dark:border-solar-300/20",
+        arrow: "text-amber-600 dark:text-solar-300",
+        gradient: "from-amber-500/18 via-solar-400/6 to-transparent",
+      },
+    },
   ];
 
   return (
@@ -88,7 +113,7 @@ export function PersonalClient({
             <span className="gradient-text-fluor">Personal</span>
           </h1>
           <p className="text-foreground/60 dark:text-foreground/55 max-w-2xl leading-relaxed">
-            Reflections, long-form scientific writing, and creative experiments in generative art and music.
+            Reflections, long-form scientific writing, personal photography, and creative experiments in generative art and music.
           </p>
 
           {/* Stats */}
@@ -105,21 +130,37 @@ export function PersonalClient({
               <Music size={12} className="text-nebula-300" />
               {trackCount} Music Tracks
             </span>
+            <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full glass text-xs font-mono text-foreground/70">
+              <Camera size={12} className="text-amber-600 dark:text-solar-300" />
+              {photoCount} Photographs
+            </span>
           </div>
         </motion.div>
 
         <WaveDivider variant="celestial" />
 
         {/* Subpage Hub Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mt-8">
           {sections.map((section, i) => {
             const Icon = section.icon;
             const ac = section.accent;
+            const cardVariant =
+              section.title === "Blog"
+                ? "lunar"
+                : section.title === "Art"
+                  ? "nebula"
+                  : "solar";
+            const relicVariant =
+              section.title === "Blog"
+                ? "crescent"
+                : section.title === "Art"
+                  ? "astrolabe"
+                  : "solar-compass";
 
             return (
               <CelestialCard3D
                 key={section.href}
-                variant={section.title === "Blog" ? "lunar" : "nebula"}
+                variant={cardVariant}
                 depth="dramatic"
                 fluxBorder
                 cornerSigils
@@ -142,7 +183,7 @@ export function PersonalClient({
                           <Icon size={26} />
                         </div>
                         <CelestialRelic3D
-                          variant={section.title === "Blog" ? "crescent" : "astrolabe"}
+                          variant={relicVariant}
                           size={44}
                         />
                       </div>

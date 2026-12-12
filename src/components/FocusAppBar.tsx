@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import { ArrowLeft, Maximize2, Minimize2, Moon, Sun } from "lucide-react";
@@ -86,6 +87,21 @@ export function FocusAppBar() {
     <header className="sticky top-0 z-30 h-11 w-full bg-background/85 backdrop-blur-xl border-b border-foreground/10 dark:border-white/10 select-none">
       <div className="w-full px-3 sm:px-4 h-full flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 min-w-0">
+          <Link
+            href="/"
+            title="Rashad Hamidi — Home"
+            aria-label="Rashad Hamidi Home"
+            className="w-6 h-6 rounded-md overflow-hidden bg-[#030b20] ring-1 ring-quantum/25 dark:ring-white/15 hover:ring-quantum/60 transition-all shrink-0"
+          >
+            <Image
+              src="/images/logo-mark.png"
+              alt="Rashad Hamidi"
+              width={24}
+              height={24}
+              className="w-full h-full object-cover"
+            />
+          </Link>
+
           <Link
             href="/apps"
             title="Back to Apps"

@@ -35,6 +35,7 @@ const FOOTER_LINKS: FooterNavItem[] = [
     children: [
       { href: "/blog", label: "Blog" },
       { href: "/art", label: "Art" },
+      { href: "/photography", label: "Photography" },
     ],
   },
   { href: "/cv", label: "CV" },
@@ -96,13 +97,13 @@ export function Footer() {
 
             {/* Brand */}
             <div className="space-y-4">
-              <Link href="/" className="flex items-center gap-2 w-fit group">
+              <Link href="/" className="flex items-center gap-2.5 w-fit group">
                 <motion.div
-                  className="w-8 h-8 rounded-lg overflow-hidden"
-                  whileHover={{ scale: 1.1 }}
+                  className="w-10 h-10 rounded-xl overflow-hidden flex-shrink-0 bg-[#030b20] ring-1 ring-quantum/25 dark:ring-white/15 shadow-[0_0_16px_rgba(0,195,245,0.16)]"
+                  whileHover={{ scale: 1.08 }}
                   transition={{ type: "spring", stiffness: 260, damping: 20 }}
                 >
-                  <Image src="/images/logo.png" alt="Logo" width={32} height={32} className="object-contain" />
+                  <Image src="/images/logo-mark.png" alt="Rashad Hamidi logo" width={40} height={40} className="w-full h-full object-cover" />
                 </motion.div>
                 <span className="font-serif font-bold gradient-text-celestial">Rashad Hamidi</span>
               </Link>

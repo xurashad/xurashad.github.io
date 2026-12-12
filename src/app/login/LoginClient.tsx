@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import {
@@ -153,6 +154,19 @@ export function LoginClient() {
         className="w-full max-w-md space-y-6"
       >
         <div className="text-center space-y-2">
+          <Link
+            href="/"
+            aria-label="Rashad Hamidi Home"
+            className="block w-20 h-20 rounded-2xl overflow-hidden border border-quantum/30 bg-[#030b20] shadow-[0_0_28px_rgba(0,195,245,0.2)] mx-auto mb-3 hover:scale-105 transition-transform"
+          >
+            <Image
+              src="/images/logo-256.png"
+              alt="Rashad Hamidi crest"
+              width={80}
+              height={80}
+              className="w-full h-full object-cover"
+            />
+          </Link>
           <div className="text-xs font-mono text-quantum/65 uppercase tracking-widest">
             {"// Member Access"}
           </div>

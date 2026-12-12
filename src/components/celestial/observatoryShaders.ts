@@ -6,6 +6,8 @@ export interface PortalMoon {
   dist: number;
   speed: number;
   size: number;
+  phase?: number;
+  tilt?: [number, number, number];
 }
 
 export interface PortalQuickLink {
@@ -73,7 +75,7 @@ export const PORTAL_REALMS: PortalRealm[] = [
     label: "Personal",
     href: "/personal",
     subtitle: "Moonstone Aurora Sanctuary",
-    desc: "Longform essays on theoretical physics, cosmology, and curated galleries of generative visual art and music.",
+    desc: "Longform essays on theoretical physics, cosmology, personal photography, and curated galleries of generative visual art and music.",
     color: "#c7d2fe",
     radius: 0.46,
     orbitRadius: 12.90,
@@ -82,8 +84,9 @@ export const PORTAL_REALMS: PortalRealm[] = [
     tiltX: 0.14,
     tiltZ: -0.16,
     moons: [
-      { id: "blog", label: "Blog", href: "/blog", color: "#67e8f9", dist: 0.92, speed: 1.15, size: 0.11 },
-      { id: "art", label: "Art Gallery", href: "/art", color: "#e879f9", dist: 1.26, speed: -0.85, size: 0.12 },
+      { id: "blog", label: "Blog", href: "/blog", color: "#67e8f9", dist: 0.92, speed: 1.15, size: 0.11, phase: 0.3 },
+      { id: "art", label: "Art Gallery", href: "/art", color: "#e879f9", dist: 1.26, speed: -0.85, size: 0.12, phase: 4.1 },
+      { id: "photography", label: "Photography", href: "/photography", color: "#fcd34d", dist: 1.60, speed: 0.65, size: 0.11, phase: 2.2, tilt: [-0.16, 0, 0.18] },
     ],
   },
   {

@@ -3,7 +3,8 @@ import type { Post } from "@/lib/blogData";
 
 export const SITE_URL = "https://xurashad.github.io";
 export const SITE_NAME = "Rashad Hamidi";
-export const DEFAULT_OG_IMAGE = "/images/logo.png";
+export const DEFAULT_OG_IMAGE = "/images/og-image.jpg";
+export const SITE_LOGO_IMAGE = "/images/logo-512.png";
 export const SITE_LAST_UPDATED = "2026-12-09";
 
 export const DEFAULT_ROBOTS: NonNullable<Metadata["robots"]> = {
@@ -125,7 +126,7 @@ export function getSiteGraphJsonLd(): Record<string, unknown> {
         "@id": `${SITE_URL}/#person`,
         name: "Rashad Hamidi",
         url: `${SITE_URL}/`,
-        image: absoluteUrl(DEFAULT_OG_IMAGE),
+        image: absoluteUrl(SITE_LOGO_IMAGE),
         jobTitle: "PhD Researcher in Mathematical and Theoretical Physics",
         affiliation: {
           "@type": "CollegeOrUniversity",

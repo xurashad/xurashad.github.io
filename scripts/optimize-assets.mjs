@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
+import { generateLogoAssets } from "./generate-logo-assets.mjs";
 
 const ROOT = process.cwd();
 
@@ -16,10 +17,6 @@ async function walkFiles(dir) {
     }
   }
   return files;
-}
-
-function formatKB(bytes) {
-  return `${(bytes / 1024).toFixed(1)} KB`;
 }
 
 function formatMB(bytes) {
@@ -53,127 +50,15 @@ async function optimizeBatch(label, files, transformFn) {
   return { beforeTotal, afterTotal };
 }
 
-function decodeIcoToSharp(icoBuf) {
-  const count = icoBuf.readUInt16LE(4);
-  if (count < 1) throw new Error("ICO file has no entries");
-
-  // Pick the largest entry
-  let bestOffset = 0;
-  let bestSize = 0;
-  let bestArea = -1;
-  for (let i = 0; i < count; i++) {
-    const entryOff = 6 + i * 16;
-    const w = icoBuf[entryOff] || 256;
-    const h = icoBuf[entryOff + 1] || 256;
-    const size = icoBuf.readUInt32LE(entryOff + 8);
-    const offset = icoBuf.readUInt32LE(entryOff + 12);
-    if (w * h > bestArea) {
-      bestArea = w * h;
-      bestSize = size;
-      bestOffset = offset;
-    }
-  }
-
-  const entryData = icoBuf.subarray(bestOffset, bestOffset + bestSize);
-
-  // Check if entry is already PNG-backed
-  if (
-    entryData.length >= 8 &&
-    entryData[0] === 0x89 &&
-    entryData[1] === 0x50 &&
-    entryData[2] === 0x4e &&
-    entryData[3] === 0x47
-  ) {
-    return sharp(entryData);
-  }
-
-  // Otherwise decode 32-bit DIB (BMP inside ICO)
-  const headerSize = entryData.readUInt32LE(0);
-  const width = entryData.readInt32LE(4);
-  const rawHeight = entryData.readInt32LE(8);
-  const height = Math.abs(rawHeight) / 2; // ICO DIB doubles height for XOR + AND masks
-  const bpp = entryData.readUInt16LE(14);
-  const compression = entryData.readUInt32LE(16);
-
-  if (bpp !== 32 || compression !== 0) {
-    throw new Error(`Unsupported DIB format in favicon.ico (bpp=${bpp}, compression=${compression})`);
-  }
-
-  const pixelOffset = headerSize;
-  const rgba = Buffer.alloc(width * height * 4);
-  const isBottomUp = rawHeight > 0;
-
-  for (let y = 0; y < height; y++) {
-    const srcY = isBottomUp ? height - 1 - y : y;
-    for (let x = 0; x < width; x++) {
-      const srcIdx = pixelOffset + (srcY * width + x) * 4;
-      const dstIdx = (y * width + x) * 4;
-      rgba[dstIdx] = entryData[srcIdx + 2];     // R
-      rgba[dstIdx + 1] = entryData[srcIdx + 1]; // G
-      rgba[dstIdx + 2] = entryData[srcIdx];     // B
-      rgba[dstIdx + 3] = entryData[srcIdx + 3]; // A
-    }
-  }
-
-  return sharp(rgba, { raw: { width, height, channels: 4 } });
-}
-
-function buildPngIco(pngBuf, size) {
-  const header = Buffer.alloc(6);
-  header.writeUInt16LE(0, 0); // reserved
-  header.writeUInt16LE(1, 2); // type: icon
-  header.writeUInt16LE(1, 4); // image count
-
-  const dirEntry = Buffer.alloc(16);
-  dirEntry.writeUInt8(size >= 256 ? 0 : size, 0);
-  dirEntry.writeUInt8(size >= 256 ? 0 : size, 1);
-  dirEntry.writeUInt8(0, 2); // color palette count
-  dirEntry.writeUInt8(0, 3); // reserved
-  dirEntry.writeUInt16LE(1, 4); // planes
-  dirEntry.writeUInt16LE(32, 6); // bits per pixel
-  dirEntry.writeUInt32LE(pngBuf.length, 8);
-  dirEntry.writeUInt32LE(22, 12); // offset = 6 + 16
-
-  return Buffer.concat([header, dirEntry, pngBuf]);
-}
-
-async function encodeCompactPng(sharpPipeline, maxBytes) {
-  const full = await sharpPipeline.clone().png({ compressionLevel: 9, effort: 10 }).toBuffer();
-  if (full.length <= maxBytes) return full;
-  return sharpPipeline
-    .clone()
-    .png({ compressionLevel: 9, effort: 10, palette: true, quality: 90 })
-    .toBuffer();
-}
-
 async function optimizeFaviconAndLogo() {
-  const faviconPath = path.join(ROOT, "src", "app", "favicon.ico");
-  const logoPath = path.join(ROOT, "public", "images", "logo.png");
-  const icoBuf = await fs.readFile(faviconPath);
-  const baseSharp = decodeIcoToSharp(icoBuf);
-
-  await fs.mkdir(path.dirname(logoPath), { recursive: true });
-  const logoBuf = await encodeCompactPng(baseSharp.clone().resize(72, 72), 7500);
-  await fs.writeFile(logoPath, logoBuf);
-
-  const favPngBuf = await baseSharp
-    .clone()
-    .resize(48, 48)
-    .ensureAlpha()
-    .png({ compressionLevel: 9, effort: 10, palette: false })
-    .toBuffer();
-  const newIcoBuf = buildPngIco(favPngBuf, 48);
-  if (newIcoBuf.length < icoBuf.length) {
-    await fs.writeFile(faviconPath, newIcoBuf);
-  }
-
-  const finalIcoStat = await fs.stat(faviconPath);
+  const stats = await generateLogoAssets(ROOT);
+  const totalBytes = stats.reduce((sum, s) => sum + s.bytes, 0);
   console.log(
-    `[Logo & Favicon] favicon.ico: ${formatKB(icoBuf.length)} -> ${formatKB(finalIcoStat.size)} | public/images/logo.png: ${formatKB(logoBuf.length)}`
+    `[Logo & Favicon] Regenerated ${stats.length} assets from public/images/logo.jpeg (${formatMB(totalBytes)})`
   );
   return {
-    beforeTotal: icoBuf.length,
-    afterTotal: finalIcoStat.size + logoBuf.length,
+    beforeTotal: totalBytes,
+    afterTotal: totalBytes,
   };
 }
 

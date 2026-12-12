@@ -665,7 +665,7 @@ function ObservatoryScene({
         for (const m of realm.moons) {
           const mMesh = moonMeshRefs.current[m.id];
           if (!mMesh) continue;
-          const ma = simT * m.speed;
+          const ma = (m.phase ?? 0) + simT * m.speed;
           mMesh.position.set(Math.cos(ma) * m.dist, 0, Math.sin(ma) * m.dist);
           mMesh.rotation.y = clockT * 0.4;
           const mMat = mMesh.material as THREE.ShaderMaterial | undefined;
@@ -930,7 +930,7 @@ function ObservatoryScene({
           )}
 
           {realm.moons?.map((m) => (
-            <group key={m.id} rotation={[0.14, 0, m.speed > 0 ? 0.12 : -0.14]}>
+            <group key={m.id} rotation={m.tilt ?? [0.14, 0, m.speed > 0 ? 0.12 : -0.14]}>
               <mesh
                 geometry={moonOrbitGeos[m.id]}
                 material={moonOrbitMat}
@@ -976,8 +976,14 @@ function getOverviewDist(): number {
 
 function getFocusDist(id: string): number {
   const narrow = typeof window !== "undefined" && window.innerWidth < 640;
-  if (narrow) return id === "resources" ? 6.2 : 5.2;
-  return id === "resources" ? 4.8 : 4.0;
+  if (narrow) {
+    if (id === "resources") return 6.2;
+    if (id === "personal") return 6.4;
+    return 5.2;
+  }
+  if (id === "resources") return 4.8;
+  if (id === "personal") return 5.0;
+  return 4.0;
 }
 
 export function HomepageObservatory3D({

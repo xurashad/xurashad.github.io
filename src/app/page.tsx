@@ -76,7 +76,7 @@ const STATS = [
 const QUICK_LINKS = [
   { href: "/apps", icon: Atom, label: "Apps", color: "text-quantum", bg: "bg-quantum/10", variant: "quantum" as const, desc: "Software & tools", subBadges: [] as string[] },
   { href: "/resources", icon: Database, label: "Resources", color: "text-nebula-600 dark:text-nebula-300", bg: "bg-nebula/10", variant: "nebula" as const, desc: "Datasets & documents", subBadges: ["Datasets", "Documents"] },
-  { href: "/personal", icon: Sparkles, label: "Personal", color: "text-indigo-600 dark:text-lunar-300", bg: "bg-aurora/10", variant: "lunar" as const, desc: "Essays & AI art", subBadges: ["Blog", "Art"] },
+  { href: "/personal", icon: Sparkles, label: "Personal", color: "text-indigo-600 dark:text-lunar-300", bg: "bg-aurora/10", variant: "lunar" as const, desc: "Essays, art & photography", subBadges: ["Blog", "Art", "Photography"] },
   { href: "/cv", icon: User, label: "CV", color: "text-amber-600 dark:text-solar-300", bg: "bg-solar-400/12", variant: "solar" as const, desc: "Orbital career path", subBadges: [] as string[] },
   { href: "/contact", icon: Mail, label: "Contact", color: "text-quantum dark:text-fluor-cyan", bg: "bg-nebula/10", variant: "stellar" as const, desc: "Quantum entanglement", subBadges: [] as string[] },
 ];
@@ -666,13 +666,23 @@ export default function HomePage() {
                     <span className="w-2 h-2 rounded-full bg-nebula-400 animate-pulse" />
                   </motion.div>
 
-                  {/* Name — English + Arabic */}
+                  {/* Crest Medallion + Name — English + Arabic */}
                   <motion.div
                     initial={{ opacity: 0, y: 30 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.7, delay: 0.1, ease: [0.34, 1.56, 0.64, 1] }}
                     className="mb-4"
                   >
+                    <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden border border-quantum/30 bg-[#030b20] shadow-[0_0_32px_rgba(0,195,245,0.22)] mx-auto mb-4">
+                      <Image
+                        src="/images/logo-256.png"
+                        alt="Rashad Hamidi crest"
+                        width={96}
+                        height={96}
+                        priority
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
                     <h1 className="font-serif font-bold leading-tight text-center">
                       <span className="block text-5xl sm:text-6xl lg:text-7xl gradient-text-fluor drop-shadow-[0_0_24px_rgba(56,189,248,0.18)]">
                         Rashad Hamidi

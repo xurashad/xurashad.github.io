@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
+import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   GraduationCap, Briefcase, Award, BookOpen,
@@ -251,7 +252,16 @@ export default function CVPage() {
                 <CelestialRelic3D variant="crescent" size={28} className="hidden sm:inline-flex" />
               </div>
 
-              <div className="flex items-baseline gap-4 flex-wrap">
+              <div className="flex items-center gap-4 flex-wrap">
+                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl overflow-hidden border border-quantum/30 bg-[#030b20] shadow-[0_0_22px_rgba(0,195,245,0.18)] flex-shrink-0">
+                  <Image
+                    src="/images/logo-256.png"
+                    alt="Rashad Hamidi crest"
+                    width={64}
+                    height={64}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
                 <h1 className="flex items-baseline gap-4 flex-wrap">
                   <span className="block text-3xl sm:text-5xl gradient-text-quantum">
                     {personalInfo.name}
