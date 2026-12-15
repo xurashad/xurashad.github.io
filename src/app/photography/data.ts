@@ -19,11 +19,18 @@
 export interface PhotoEntry {
   id: string;          // Unique identifier (keep as "photo-NNN")
   src: string;         // Exact path under public/photography/
+  thumb?: string;      // Optional override path for thumbnail
   description: string; // Story / caption (leave "" until filled in)
   location: string;    // Place taken, e.g. "Durham, UK" (leave "" until filled in)
   date: string;        // ISO date "YYYY-MM-DD" pre-filled from filename
   camera?: string;     // Optional metadata — displayed only when populated
   tags?: string[];     // Optional metadata — displayed only when populated
+}
+
+export function getPhotoThumbSrc(photo: Pick<PhotoEntry, "src" | "thumb">): string {
+  if (photo.thumb) return photo.thumb;
+  const match = photo.src.match(/^\/photography\/([^/]+)\.[^.]+$/);
+  return match ? `/photography/thumbs/${match[1]}.webp` : photo.src;
 }
 
 export const PHOTOGRAPHY_PHOTOS: PhotoEntry[] = [
@@ -101,7 +108,7 @@ export const PHOTOGRAPHY_PHOTOS: PhotoEntry[] = [
     id: "photo-011",
     src: "/photography/2014_12_01_2.JPG",
     description: "Lemons from the home garden.",
-    location: "Nur Shams, Tulkarm, Palestin",
+    location: "Nur Shams, Tulkarm, Palestine",
     date: "2014-12-01",
   },
   {

@@ -51,6 +51,19 @@ interface App {
 const APPS: App[] = [
   /* ── Scientific ──────────────────────────────────── */
   {
+    id: "universe-sandbox",
+    image: "universe-sandbox.jfif",
+    title: "Universe Sandbox",
+    desc: "Next-generation 3D astrophysics & cosmology sandbox with Float64 N-Body + Barnes-Hut gravity, 1PN/2.5PN General Relativity, LIGO GW strain, SPH giant impacts, planetary climate & cutaway interiors, astrobiology evolution, Kardashev civilizations, Dyson swarms, wormholes, H-R diagram, and AI Science Co-Pilot.",
+    icon: Sparkles,
+    category: "Scientific",
+    accent: "quantum",
+    featured: true,
+    tags: ["3D Astrophysics", "N-Body & GR", "Climate & Life", "WebGL2", "Sandbox"],
+    mine: true,
+    links: [{ label: "Open App", href: "/apps/universe-sandbox", newTab: true }],
+  },
+  {
     id: "fractal-explorer",
     image: "fractal-explorer.jfif",
     title: "Fractal Explorer",

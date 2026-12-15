@@ -1,7 +1,7 @@
 import { POSTS, CATEGORIES } from "@/lib/blogData";
 import { IMAGE_POSTS } from "@/app/art/ai-images/data";
 import { MUSIC_TRACKS } from "@/app/art/ai-music/data";
-import { PHOTOGRAPHY_PHOTOS } from "@/app/photography/data";
+import { PHOTOGRAPHY_PHOTOS, getPhotoThumbSrc } from "@/app/photography/data";
 import { PersonalClient } from "./PersonalClient";
 
 export default function PersonalPage() {
@@ -26,7 +26,7 @@ export default function PersonalPage() {
   const photoPreviews = PHOTOGRAPHY_PHOTOS.slice(-4)
     .reverse()
     .map((p) => ({
-      src: p.src,
+      src: getPhotoThumbSrc(p),
       alt:
         p.description.trim() ||
         (p.location.trim()

@@ -17,8 +17,10 @@ import {
   Calendar,
   MapPin,
   ExternalLink,
+  Loader2,
+  RefreshCw,
 } from "lucide-react";
-import { PHOTOGRAPHY_PHOTOS, type PhotoEntry } from "./data";
+import { PHOTOGRAPHY_PHOTOS, getPhotoThumbSrc, type PhotoEntry } from "./data";
 
 const BATCH_SIZE = 24;
 
@@ -101,6 +103,12 @@ function PhotoCard({
   const formattedDate = formatPhotoDate(photo.date);
   const hasLocation = photo.location.trim().length > 0;
   const hasDescription = photo.description.trim().length > 0;
+  const thumbSrc = getPhotoThumbSrc(photo);
+  const [fallbackStage, setFallbackStage] = useState<0 | 1 | 2>(0);
+  const [isLoaded, setIsLoaded] = useState(false);
+
+  const activeSrc = fallbackStage === 0 ? thumbSrc : photo.src;
+  const isBroken = fallbackStage === 2;
 
   return (
     <motion.button
@@ -110,33 +118,57 @@ function PhotoCard({
       transition={{ delay: Math.min((index % BATCH_SIZE) * 0.02, 0.24), duration: 0.35 }}
       whileHover={{ y: -4 }}
       onClick={onClick}
-      className="group cursor-pointer relative overflow-hidden rounded-2xl border border-foreground/10 dark:border-white/8 hover:border-amber-500/45 dark:hover:border-solar-300/45 transition-all duration-300 hover:shadow-[0_0_28px_rgba(245,158,11,0.16)] text-left w-full"
+      className="block w-full group cursor-pointer relative overflow-hidden rounded-2xl border border-foreground/10 dark:border-white/8 hover:border-amber-500/45 dark:hover:border-solar-300/45 transition-all duration-300 hover:shadow-[0_0_28px_rgba(245,158,11,0.16)] text-left"
     >
-      <div className="relative aspect-square overflow-hidden bg-foreground/[0.04] dark:bg-void/30">
-        <Image
-          src={photo.src}
-          alt={getPhotoAlt(photo)}
-          fill
-          className="object-cover transition-transform duration-500 group-hover:scale-105"
-          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
-        />
+      <span className="block relative w-full aspect-square overflow-hidden bg-foreground/[0.04] dark:bg-void/30">
+        {!isLoaded && !isBroken && (
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 bg-foreground/[0.06] dark:bg-white/[0.05] animate-pulse"
+          />
+        )}
+
+        {isBroken ? (
+          <span className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 text-foreground/40 text-[11px] font-mono p-3 text-center">
+            <Camera size={22} className="opacity-50" />
+            <span>Failed to load</span>
+          </span>
+        ) : (
+          <Image
+            src={activeSrc}
+            alt={getPhotoAlt(photo)}
+            fill
+            loading={index < 8 ? "eager" : "lazy"}
+            decoding="async"
+            onLoad={() => setIsLoaded(true)}
+            onError={() => {
+              if (fallbackStage === 0 && thumbSrc !== photo.src) {
+                setFallbackStage(1);
+              } else {
+                setFallbackStage(2);
+              }
+            }}
+            className="object-cover opacity-100 transition-transform duration-500 group-hover:scale-105"
+            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
+          />
+        )}
 
         {/* Gradient overlay on hover */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+        <span className="block absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
 
         {/* Year pill */}
-        <div className="absolute top-2 right-2 px-2 py-0.5 rounded-lg bg-black/55 backdrop-blur-sm text-white/85 text-[10px] font-mono border border-white/10">
+        <span className="block absolute top-2 right-2 px-2 py-0.5 rounded-lg bg-black/55 backdrop-blur-sm text-white/85 text-[10px] font-mono border border-white/10">
           {getYearFromDate(photo.date)}
-        </div>
+        </span>
 
         {/* Description / date / location overlay on hover */}
-        <div className="absolute bottom-0 left-0 right-0 p-3 translate-y-full group-hover:translate-y-0 transition-transform duration-300">
+        <span className="block absolute bottom-0 left-0 right-0 p-3 translate-y-full group-hover:translate-y-0 transition-transform duration-300">
           {hasDescription && (
-            <p className="text-xs font-medium text-white line-clamp-2 mb-1">
+            <span className="block text-xs font-medium text-white line-clamp-2 mb-1">
               {photo.description}
-            </p>
+            </span>
           )}
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[10px] font-mono text-white/80">
+          <span className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[10px] font-mono text-white/80">
             <span className="inline-flex items-center gap-1">
               <Calendar size={10} className="text-solar-300" />
               {formattedDate}
@@ -147,9 +179,9 @@ function PhotoCard({
                 <span className="truncate">{photo.location}</span>
               </span>
             )}
-          </div>
-        </div>
-      </div>
+          </span>
+        </span>
+      </span>
     </motion.button>
   );
 }
@@ -159,6 +191,8 @@ function PhotoModal({
   photo,
   currentIndex,
   totalCount,
+  prevSrc,
+  nextSrc,
   onClose,
   onPrev,
   onNext,
@@ -166,6 +200,8 @@ function PhotoModal({
   photo: PhotoEntry;
   currentIndex: number;
   totalCount: number;
+  prevSrc?: string;
+  nextSrc?: string;
   onClose: () => void;
   onPrev: () => void;
   onNext: () => void;
@@ -177,6 +213,21 @@ function PhotoModal({
   const tags = (photo.tags ?? []).map((t) => t.trim()).filter(Boolean);
 
   const photoAlt = getPhotoAlt(photo);
+
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const [retryNonce, setRetryNonce] = useState(0);
+
+  const isFullLoaded = loadedSrc === photo.src;
+  const hasLoadError = failedSrc === photo.src;
+
+  useEffect(() => {
+    const targets = [prevSrc, nextSrc].filter((src): src is string => Boolean(src));
+    for (const url of targets) {
+      const img = new window.Image();
+      img.src = url;
+    }
+  }, [prevSrc, nextSrc]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -226,15 +277,51 @@ function PhotoModal({
         <div className="flex flex-col lg:flex-row">
           {/* Image pane */}
           <div className="flex-1 p-4 lg:p-6 flex flex-col items-center justify-center min-h-[320px] lg:min-h-[520px]">
-            <div className="relative w-full flex items-center justify-center">
-              <Image
-                src={photo.src}
-                alt={photoAlt}
-                width={1400}
-                height={1050}
-                className="object-contain max-h-[68vh] w-auto h-auto rounded-xl"
-                loading="eager"
-              />
+            <div className="relative w-full min-h-[260px] flex items-center justify-center">
+              {!isFullLoaded && !hasLoadError && (
+                <div className="absolute top-3 left-3 z-10 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-sm border border-white/15 text-[11px] font-mono text-white/85 pointer-events-none">
+                  <Loader2 size={12} className="animate-spin text-solar-300" />
+                  <span>Loading…</span>
+                </div>
+              )}
+
+              {hasLoadError ? (
+                <div className="flex flex-col items-center justify-center gap-3 py-14 px-6 rounded-xl border border-foreground/10 dark:border-white/10 bg-foreground/[0.03] dark:bg-white/[0.03] text-center">
+                  <Camera size={28} className="text-foreground/35" />
+                  <p className="text-xs font-mono text-foreground/55">
+                    Could not load photograph.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFailedSrc(null);
+                      setLoadedSrc(null);
+                      setRetryNonce((n) => n + 1);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg glass border border-amber-500/40 dark:border-solar-300/40 text-xs font-mono text-amber-700 dark:text-solar-300 hover:border-amber-500/70 transition-all cursor-pointer"
+                  >
+                    <RefreshCw size={12} />
+                    <span>Retry</span>
+                  </button>
+                </div>
+              ) : (
+                <Image
+                  key={`${photo.src}-${retryNonce}`}
+                  src={photo.src}
+                  alt={photoAlt}
+                  width={1400}
+                  height={1050}
+                  onLoad={() => {
+                    setFailedSrc((prev) => (prev === photo.src ? null : prev));
+                    setLoadedSrc(photo.src);
+                  }}
+                  onError={() => {
+                    setFailedSrc(photo.src);
+                  }}
+                  className="object-contain max-h-[68vh] w-auto h-auto rounded-xl opacity-100"
+                  loading="eager"
+                />
+              )}
             </div>
 
             {/* Previous / Next gallery navigation */}
@@ -787,6 +874,12 @@ export default function PhotographyClient() {
             photo={selectedPhoto}
             currentIndex={selectedIndex}
             totalCount={filtered.length}
+            prevSrc={selectedIndex > 0 ? filtered[selectedIndex - 1].src : undefined}
+            nextSrc={
+              selectedIndex < filtered.length - 1
+                ? filtered[selectedIndex + 1].src
+                : undefined
+            }
             onClose={() => setSelectedSrc(null)}
             onPrev={() => {
               if (selectedIndex > 0) {

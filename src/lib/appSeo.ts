@@ -31,6 +31,7 @@ export type AppSeoSlug =
   | "sequences"
   | "stellarium"
   | "unicode"
+  | "universe-sandbox"
   | "website-builder"
   | "website-builder/editor"
   | "wetex"
@@ -891,6 +892,40 @@ export const APP_SEO_CATALOG: Record<AppSeoSlug, AppSeoEntry> = {
     ],
     browserRequirements: DEFAULT_BROWSER_REQUIREMENTS,
   },
+  "universe-sandbox": {
+    slug: "universe-sandbox",
+    path: "/apps/universe-sandbox",
+    name: "Universe Sandbox",
+    title: "Universe Sandbox — 3D Astrophysics, Gravity & Cosmology Simulator",
+    description:
+      "Interactive 3D astrophysics sandbox with Float64 N-Body + Barnes-Hut gravity, 1PN/2.5PN General Relativity, LIGO GW strain, SPH giant impacts, planetary climate & cutaway interiors, astrobiology evolution, Dyson swarms, wormholes, H-R diagram, and AI Co-Pilot.",
+    image: "/images/apps_backgrounds/universe-sandbox.jfif",
+    imageAlt: "Universe Sandbox 3D Astrophysics and Cosmology Simulator",
+    applicationCategory: "EducationalApplication",
+    applicationSubCategory: "Astrophysics, Orbital Mechanics & Cosmology Simulation",
+    category: "Physics & Astronomy",
+    classification: "3D Astrophysics Sandbox",
+    keywords: [
+      "universe sandbox online",
+      "3D astrophysics simulator",
+      "N-body gravity simulation",
+      "general relativity simulator",
+      "black hole gravitational waves",
+      "exoplanet climate simulator",
+      "planetary collision SPH",
+      "astrobiology evolution simulator",
+      "Dyson swarm simulator",
+      "WebGL2 space sandbox",
+    ],
+    featureList: [
+      "Real-time Float64 N-Body (Yoshida-4, RK4, Barnes-Hut) & 1PN/2.5PN General Relativity",
+      "SPH giant impacts, procedural cratering, Roche limit ring formation & seismic waves",
+      "Planetary climate, oceans, ice-albedo feedback, plate tectonics & 3D interior cutaways",
+      "Multi-era astrobiology evolution, Kardashev civilizations, Dyson swarms & wormholes",
+      "Interactive H-R diagram, LIGO GW waveforms, NASA Exoplanet sync & AI Science Co-Pilot",
+    ],
+    browserRequirements: WEBGL_BROWSER_REQUIREMENTS,
+  },
   "website-builder": {
     slug: "website-builder",
     path: "/apps/website-builder",
@@ -1182,7 +1217,7 @@ export function getAppsCollectionJsonLd(): Record<string, unknown> {
         name: "Interactive Scientific, AI & Developer Web Apps",
         url: appsUrl,
         description:
-          "25 browser-based applications spanning theoretical physics, chemistry, fractal mathematics, LaTeX typesetting, multimedia studio, AI tools, utilities, and strategy games.",
+          "26 browser-based applications spanning theoretical physics, astrophysics simulation, chemistry, fractal mathematics, LaTeX typesetting, multimedia studio, AI tools, utilities, and strategy games.",
         isPartOf: { "@id": `${canonicalUrl("/")}#website` },
         author: { "@id": `${canonicalUrl("/")}#person` },
         mainEntity: {

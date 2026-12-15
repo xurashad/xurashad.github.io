@@ -30,7 +30,7 @@ interface PaletteItem {
 const PAGES_AND_CONTENT: Omit<PaletteItem, "action">[] = [
   // Pages
   { id: "page-home", title: "Home", subtitle: "Portfolio & research overview", group: "Pages", keywords: "home hero physics quantum", href: "/" },
-  { id: "page-apps", title: "Apps & Tools", subtitle: "25 interactive browser applications", group: "Pages", keywords: "apps tools lab software interactive", href: "/apps" },
+  { id: "page-apps", title: "Apps & Tools", subtitle: "26 interactive browser applications", group: "Pages", keywords: "apps tools lab software interactive", href: "/apps" },
   { id: "page-resources", title: "Resources", subtitle: "Hub for open datasets & research documents", group: "Pages", keywords: "resources datasets documents notebooks archive", href: "/resources" },
   { id: "page-datasets", title: "Datasets", subtitle: "Resources · Open scientific datasets (CC0)", group: "Pages", keywords: "resources datasets data json primes particles elements", href: "/datasets" },
   { id: "page-documents", title: "Documents", subtitle: "Resources · Mathematica notebooks & academic papers", group: "Pages", keywords: "resources documents mathematica notebooks pdf papers", href: "/documents" },
@@ -46,6 +46,7 @@ const PAGES_AND_CONTENT: Omit<PaletteItem, "action">[] = [
   { id: "page-contact", title: "Contact", subtitle: "Collaborations, postdoc & direct channels", group: "Pages", keywords: "contact email github linkedin message", href: "/contact" },
 
   // Apps (all 24)
+  { id: "app-universe-sandbox", title: "Universe Sandbox", subtitle: "3D astrophysics simulator: N-Body, GR, SPH impacts, climate, life & Dyson swarms", group: "Apps", keywords: "universe sandbox astrophysics gravity general relativity black hole planets climate astrobiology dyson swarm wormhole", href: "/apps/universe-sandbox" },
   { id: "app-wetex", title: "WeTeX — Online LaTeX Studio", subtitle: "Multi-file LaTeX IDE, live compiler, BibTeX, TikZ, SyncTeX & PDF export", group: "Apps", keywords: "wetex latex tex editor compiler pdf bibtex tikz math equations overleaf scientific writing", href: "/apps/wetex" },
   { id: "app-markdown-studio", title: "Markdown Studio", subtitle: "Multi-file Markdown IDE with GFM, KaTeX, Mermaid SVG, Slide Decks & PDF/HTML/ZIP export", group: "Apps", keywords: "markdown studio writer editor gfm mermaid katex slides tables frontmatter export", href: "/apps/markdown-studio" },
   { id: "app-fractal", title: "Fractal Explorer", subtitle: "WebGL2 GPU + Float64 observatory across 10 fractal families", group: "Apps", keywords: "fractal mandelbrot julia burning ship newton webgl2 3d lighting deep zoom", href: "/apps/fractal-explorer" },

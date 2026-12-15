@@ -9,7 +9,8 @@
     "start": "next start",
     "lint": "eslint",
     "generate:cv:short": "node scripts/generate-cv-short-pdf.mjs",
-    "generate:cv:all": "node scripts/generate-cv-pdf.mjs && node scripts/generate-cv-short-pdf.mjs"
+    "generate:cv:all": "node scripts/generate-cv-pdf.mjs && node scripts/generate-cv-short-pdf.mjs",
+    "optimize:photography": "node scripts/optimize-photography.mjs"
   },
   "dependencies": {
     "@cantoo/pdf-lib": "^2.11.1",

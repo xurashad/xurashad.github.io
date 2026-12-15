@@ -454,6 +454,12 @@ export const DEFAULT_APP_ENTITLEMENTS: Record<string, AppEntitlement> = {
     requiredPlan: "free",
     proPitch: "Full Unicode script, block, and symbol inspector.",
   },
+  "universe-sandbox": {
+    slug: "universe-sandbox",
+    title: "Universe Sandbox",
+    requiredPlan: "free",
+    proPitch: "Next-gen 3D astrophysics, General Relativity, climate & astrobiology simulator.",
+  },
   "website-builder": {
     slug: "website-builder",
     title: "Website Builder Pro",
@@ -512,7 +518,7 @@ export function hasTierAccess(
 }
 
 export const FREE_PLAN_FEATURES: string[] = [
-  "Access to all 25 existing scientific, creative & developer apps",
+  "Access to all 26 existing scientific, creative & developer apps",
   "Private encrypted email authentication & customisable @username",
   "Self-service profile editor, password recovery & account deletion",
   "Open datasets, Mathematica notebooks, essays & research archive",

@@ -688,6 +688,7 @@ insert into public.app_entitlements (slug, title, required_plan, pro_pitch) valu
   ('sequences', 'Sequences & Constants Studio', 'free', 'OEIS sequences, prime sieves, and irrational digits.'),
   ('stellarium', 'Stellarium', 'free', 'Interactive web planetarium and night sky.'),
   ('unicode', 'Unicode Explorer', 'free', 'Full Unicode script, block, and symbol inspector.'),
+  ('universe-sandbox', 'Universe Sandbox', 'free', 'Next-gen 3D astrophysics, General Relativity, climate & astrobiology simulator.'),
   ('website-builder', 'Website Builder Pro', 'free', 'Visual web studio with responsive previews & ZIP export.'),
   ('wetex', 'WeTeX — Online LaTeX Studio', 'free', 'Real TeX Live PDF compiler, BibTeX, TikZ & SyncTeX.')
 on conflict (slug) do nothing;
@@ -721,6 +722,7 @@ from (values
   ('sequences', 'Generators', true),
   ('stellarium', 'External', false),
   ('unicode', 'Utilities', false),
+  ('universe-sandbox', 'Scientific', true),
   ('website-builder', 'Professional', true),
   ('wetex', 'Professional', true)
 ) as v(slug, category, is_featured)
