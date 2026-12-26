@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
   BarChart2,
@@ -8,6 +8,7 @@ import {
   Orbit,
   Sparkles,
 } from "lucide-react";
+import { factorizeBigInt, isPrimeBigInt } from "../lib/numberTheory";
 import type { SequenceMeta, SequenceResult } from "../lib/types";
 
 type VisualizerTab = "growth" | "spiral" | "arcs" | "gaps";
@@ -44,6 +45,21 @@ function bigStrRatio(aStr: string, bStr: string): number | null {
   return (aLead / bLead) * Math.pow(10, diffLen);
 }
 
+/** Convert #rrggbb hex string to [r, g, b] tuple */
+function hexToRgb(hex: string): [number, number, number] {
+  const clean = hex.replace("#", "");
+  if (clean.length === 3) {
+    return [
+      parseInt(clean[0] + clean[0], 16),
+      parseInt(clean[1] + clean[1], 16),
+      parseInt(clean[2] + clean[2], 16),
+    ];
+  }
+  const num = parseInt(clean.slice(0, 6), 16);
+  if (!Number.isFinite(num)) return [34, 211, 238];
+  return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+}
+
 /** Fast local integer set helper up to N for spiral preview */
 function buildSpiralSet(
   meta: SequenceMeta,
@@ -59,7 +75,6 @@ function buildSpiralSet(
       break;
     }
   }
-  // If user only generated e.g. 500 terms, enrich prime/fibonacci spirals up to limitN
   if (set.size < 30 && limitN <= 25_000) {
     if (meta.id === "primes" || meta.id === "twin_primes" || meta.id === "sophie_germain") {
       const comp = new Uint8Array(limitN + 1);
@@ -96,6 +111,34 @@ function buildSpiralSet(
   return set;
 }
 
+interface SpiralInspect {
+  n: number;
+  inSeq: boolean;
+  prime: boolean;
+  factorText: string;
+}
+
+function inspectInteger(n: number, inSeq: boolean): SpiralInspect {
+  if (n < 1) {
+    return { n, inSeq, prime: false, factorText: "—" };
+  }
+  if (n === 1) {
+    return { n: 1, inSeq, prime: false, factorText: "Unit (empty product)" };
+  }
+  const bn = BigInt(n);
+  const prime = isPrimeBigInt(bn);
+  if (prime) {
+    return { n, inSeq, prime: true, factorText: "Prime" };
+  }
+  const factors = factorizeBigInt(bn);
+  const factorText = factors
+    .map((f) => (f.exp === 1 ? f.prime.toString() : `${f.prime}^${f.exp}`))
+    .join(" × ");
+  return { n, inSeq, prime: false, factorText };
+}
+
+const SPIRAL_LOGICAL_SIZE = 460;
+
 export function SequenceVisualizer({ meta, result }: Props) {
   const [userTab, setUserTab] = useState<{
     seqId: string;
@@ -107,7 +150,11 @@ export function SequenceVisualizer({ meta, result }: Props) {
   // Spiral controls
   const [spiralType, setSpiralType] = useState<"ulam" | "sacks">("ulam");
   const [spiralLimit, setSpiralLimit] = useState<number>(10_000);
+  const [spiralInspect, setSpiralInspect] = useState<SpiralInspect | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const ulamGridRef = useRef<{ side: number; grid: Int32Array } | null>(null);
+  const sacksCoordsRef = useRef<{ xs: Float32Array; ys: Float32Array; limit: number } | null>(null);
+  const spiralSetRef = useRef<Set<number>>(new Set());
 
   const activeTab: VisualizerTab =
     userTab?.seqId === meta.id ? userTab.tab : meta.defaultVisualizer;
@@ -173,7 +220,7 @@ export function SequenceVisualizer({ meta, result }: Props) {
       .map(([gap, count]) => ({ gap, count }));
   }, [activeTab, result.terms]);
 
-  // Render Ulam / Sacks Spiral Canvas
+  // Render Ulam / Sacks Spiral using ImageData pixel buffer (DPR clamped <= 2)
   useEffect(() => {
     if (activeTab !== "spiral") return;
     const canvas = canvasRef.current;
@@ -181,23 +228,63 @@ export function SequenceVisualizer({ meta, result }: Props) {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const size = 460;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = size * dpr;
-    canvas.height = size * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const pxSize = Math.round(SPIRAL_LOGICAL_SIZE * dpr);
+    if (canvas.width !== pxSize || canvas.height !== pxSize) {
+      canvas.width = pxSize;
+      canvas.height = pxSize;
+    }
 
-    // Dark cosmic canvas backdrop
-    ctx.fillStyle = "#060a14";
-    ctx.fillRect(0, 0, size, size);
+    const img = ctx.createImageData(pxSize, pxSize);
+    const data = img.data;
 
+    // Fill backdrop #060a14
+    for (let i = 0; i < data.length; i += 4) {
+      data[i] = 6;
+      data[i + 1] = 10;
+      data[i + 2] = 20;
+      data[i + 3] = 255;
+    }
+
+    const plotPixel = (px: number, py: number, r: number, g: number, b: number) => {
+      if (px < 0 || py < 0 || px >= pxSize || py >= pxSize) return;
+      const o = (py * pxSize + px) * 4;
+      data[o] = r;
+      data[o + 1] = g;
+      data[o + 2] = b;
+      data[o + 3] = 255;
+    };
+
+    const fillBlock = (
+      x0: number,
+      y0: number,
+      w: number,
+      h: number,
+      r: number,
+      g: number,
+      b: number
+    ) => {
+      const ix0 = Math.max(0, Math.floor(x0));
+      const iy0 = Math.max(0, Math.floor(y0));
+      const ix1 = Math.min(pxSize, Math.ceil(x0 + w));
+      const iy1 = Math.min(pxSize, Math.ceil(y0 + h));
+      for (let py = iy0; py < iy1; py++) {
+        for (let px = ix0; px < ix1; px++) {
+          plotPixel(px, py, r, g, b);
+        }
+      }
+    };
+
+    const [ar, ag, ab] = hexToRgb(meta.accentHex);
     const set = buildSpiralSet(meta, result, spiralLimit);
+    spiralSetRef.current = set;
 
     if (spiralType === "ulam") {
       const side = Math.ceil(Math.sqrt(spiralLimit));
-      const cell = size / side;
+      const cell = pxSize / side;
       const cx = Math.floor(side / 2);
       const cy = Math.floor(side / 2);
+      const grid = new Int32Array(side * side);
 
       let x = 0;
       let y = 0;
@@ -208,16 +295,18 @@ export function SequenceVisualizer({ meta, result }: Props) {
       let turns = 0;
 
       for (let n = 1; n <= spiralLimit; n++) {
-        const px = (cx + x) * cell;
-        const py = (cy - y) * cell;
-
-        if (n === 1) {
-          ctx.fillStyle = "#f43f5e";
-          ctx.fillRect(px, py, Math.max(1.8, cell), Math.max(1.8, cell));
-        } else if (set.has(n)) {
-          ctx.fillStyle = meta.accentHex;
-          const r = Math.max(1.3, cell * 0.88);
-          ctx.fillRect(px, py, r, r);
+        const gx = cx + x;
+        const gy = cy - y;
+        if (gx >= 0 && gx < side && gy >= 0 && gy < side) {
+          grid[gy * side + gx] = n;
+          const px = gx * cell;
+          const py = gy * cell;
+          if (n === 1) {
+            fillBlock(px, py, Math.max(2, cell), Math.max(2, cell), 244, 63, 94);
+          } else if (set.has(n)) {
+            const sz = Math.max(1.5 * dpr, cell * 0.9);
+            fillBlock(px, py, sz, sz, ar, ag, ab);
+          }
         }
 
         x += dx;
@@ -232,26 +321,98 @@ export function SequenceVisualizer({ meta, result }: Props) {
           if (turns % 2 === 0) segLen++;
         }
       }
+      ulamGridRef.current = { side, grid };
+      sacksCoordsRef.current = null;
     } else {
-      // Sacks Archimedean Polar Spiral: r = sqrt(n), theta = 2*pi*sqrt(n)
+      // Sacks Archimedean Polar Spiral via ImageData stamp
       const maxR = Math.sqrt(spiralLimit);
-      const scale = (size * 0.46) / maxR;
-      const center = size / 2;
+      const scale = (pxSize * 0.46) / maxR;
+      const center = pxSize / 2;
+      const xs = new Float32Array(spiralLimit + 1);
+      const ys = new Float32Array(spiralLimit + 1);
+      const dotR = spiralLimit <= 2500 ? Math.round(2.2 * dpr) : Math.max(1, Math.round(1.3 * dpr));
+      const dotR2 = dotR * dotR;
 
       for (let n = 1; n <= spiralLimit; n++) {
-        if (!set.has(n)) continue;
-        const r = Math.sqrt(n) * scale;
-        const theta = 2 * Math.PI * Math.sqrt(n);
+        const root = Math.sqrt(n);
+        const r = root * scale;
+        const theta = 2 * Math.PI * root;
         const px = center + r * Math.cos(theta);
         const py = center - r * Math.sin(theta);
+        xs[n] = px / pxSize;
+        ys[n] = py / pxSize;
 
-        ctx.fillStyle = meta.accentHex;
-        ctx.beginPath();
-        ctx.arc(px, py, spiralLimit <= 2500 ? 2.2 : 1.35, 0, Math.PI * 2);
-        ctx.fill();
+        if (n === 1) {
+          const cx0 = Math.round(px);
+          const cy0 = Math.round(py);
+          fillBlock(cx0 - 2, cy0 - 2, 5, 5, 244, 63, 94);
+          continue;
+        }
+        if (!set.has(n)) continue;
+        const ix = Math.round(px);
+        const iy = Math.round(py);
+        for (let oy = -dotR; oy <= dotR; oy++) {
+          for (let ox = -dotR; ox <= dotR; ox++) {
+            if (ox * ox + oy * oy <= dotR2) {
+              plotPixel(ix + ox, iy + oy, ar, ag, ab);
+            }
+          }
+        }
       }
+      sacksCoordsRef.current = { xs, ys, limit: spiralLimit };
+      ulamGridRef.current = null;
     }
+
+    ctx.putImageData(img, 0, 0);
   }, [activeTab, spiralType, spiralLimit, meta, result]);
+
+  const handleSpiralPointer = useCallback(
+    (clientX: number, clientY: number) => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const u = Math.max(0, Math.min(0.99999, (clientX - rect.left) / rect.width));
+      const v = Math.max(0, Math.min(0.99999, (clientY - rect.top) / rect.height));
+
+      if (spiralType === "ulam" && ulamGridRef.current) {
+        const { side, grid } = ulamGridRef.current;
+        const gx = Math.floor(u * side);
+        const gy = Math.floor(v * side);
+        const n = grid[gy * side + gx];
+        if (n > 0) {
+          setSpiralInspect(inspectInteger(n, spiralSetRef.current.has(n)));
+        }
+      } else if (spiralType === "sacks" && sacksCoordsRef.current) {
+        const { xs, ys, limit } = sacksCoordsRef.current;
+        // Fast radius-window search near hovered polar distance
+        const maxR = 0.46;
+        const du = u - 0.5;
+        const dv = v - 0.5;
+        const rNorm = Math.hypot(du, dv) / maxR;
+        const approxN = Math.round(rNorm * rNorm * limit);
+        const ringBand = Math.max(250, Math.ceil(Math.sqrt(Math.max(1, approxN)) * 8));
+        const lo = Math.max(1, approxN - ringBand);
+        const hi = Math.min(limit, approxN + ringBand);
+
+        let bestN = 0;
+        let bestD2 = 0.0009;
+        for (let n = lo; n <= hi; n++) {
+          const dx = xs[n] - u;
+          const dy = ys[n] - v;
+          const d2 = dx * dx + dy * dy;
+          if (d2 < bestD2) {
+            bestD2 = d2;
+            bestN = n;
+          }
+        }
+        if (bestN > 0) {
+          setSpiralInspect(inspectInteger(bestN, spiralSetRef.current.has(bestN)));
+        }
+      }
+    },
+    [spiralType]
+  );
 
   const handleDownloadSpiral = () => {
     const canvas = canvasRef.current;
@@ -289,7 +450,7 @@ export function SequenceVisualizer({ meta, result }: Props) {
               key={t.id}
               type="button"
               onClick={() => setUserTab({ seqId: meta.id, tab: t.id })}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors ${
+              className={`min-h-[34px] sm:min-h-0 flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors ${
                 activeTab === t.id
                   ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm"
                   : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
@@ -302,7 +463,7 @@ export function SequenceVisualizer({ meta, result }: Props) {
         </div>
       </div>
 
-      {/* 1. Growth & Ratio Convergence Chart */}
+      {/* 1. Growth & Ratio Convergence Chart (with full pointer/touch scrubbing) */}
       {activeTab === "growth" && (() => {
         const W = 820;
         const H = 260;
@@ -331,7 +492,23 @@ export function SequenceVisualizer({ meta, result }: Props) {
           .map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${yFor(p.yVal).toFixed(1)}`)
           .join(" ");
 
-        const activePt = hoveredIdx !== null && pts[hoveredIdx] ? pts[hoveredIdx] : pts[pts.length - 1];
+        const safeIdx =
+          hoveredIdx !== null && hoveredIdx >= 0 && hoveredIdx < pts.length
+            ? hoveredIdx
+            : pts.length - 1;
+        const activePt = pts[safeIdx];
+
+        const scrubPointer = (e: React.PointerEvent<SVGRectElement>) => {
+          if (pts.length === 0) return;
+          const svg = e.currentTarget.ownerSVGElement;
+          if (!svg) return;
+          const rect = svg.getBoundingClientRect();
+          if (rect.width <= 0) return;
+          const svgX = ((e.clientX - rect.left) / rect.width) * W;
+          const t = Math.max(0, Math.min(1, (svgX - padL) / pW));
+          const idx = Math.round(t * (pts.length - 1));
+          setHoveredIdx(idx);
+        };
 
         return (
           <div className="space-y-3">
@@ -340,7 +517,7 @@ export function SequenceVisualizer({ meta, result }: Props) {
                 <button
                   type="button"
                   onClick={() => setGrowthMetric("log10")}
-                  className={`px-2.5 py-1 rounded-md text-[11px] font-mono ${
+                  className={`min-h-[34px] sm:min-h-0 px-2.5 py-1 rounded-md text-[11px] font-mono ${
                     growthMetric === "log10"
                       ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm"
                       : "text-slate-500 dark:text-slate-400"
@@ -351,7 +528,7 @@ export function SequenceVisualizer({ meta, result }: Props) {
                 <button
                   type="button"
                   onClick={() => setGrowthMetric("ratio")}
-                  className={`px-2.5 py-1 rounded-md text-[11px] font-mono ${
+                  className={`min-h-[34px] sm:min-h-0 px-2.5 py-1 rounded-md text-[11px] font-mono ${
                     growthMetric === "ratio"
                       ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm"
                       : "text-slate-500 dark:text-slate-400"
@@ -376,7 +553,7 @@ export function SequenceVisualizer({ meta, result }: Props) {
                 <span className="text-slate-700 dark:text-slate-200">
                   Index <strong>{activePt.idx.toLocaleString()}</strong> ({activePt.digits.toLocaleString()} digits)
                 </span>
-                <span className="text-cyan-700 dark:text-cyan-300 truncate max-w-md">
+                <span className="text-cyan-700 dark:text-cyan-300 truncate max-w-full sm:max-w-md">
                   {activePt.raw.length > 36
                     ? `${activePt.raw.slice(0, 18)}…${activePt.raw.slice(-10)}`
                     : activePt.raw}
@@ -420,35 +597,66 @@ export function SequenceVisualizer({ meta, result }: Props) {
                 />
               )}
 
-              {pts.map((p, i) => (
-                <circle
-                  key={p.idx}
-                  cx={p.x}
-                  cy={yFor(p.yVal)}
-                  r={hoveredIdx === i ? 5 : 2.5}
-                  fill={meta.accentHex}
-                  opacity={hoveredIdx === i ? 1 : 0.65}
-                  onMouseEnter={() => setHoveredIdx(i)}
-                  className="cursor-pointer"
-                />
-              ))}
+              {activePt && (
+                <g className="pointer-events-none">
+                  <line
+                    x1={activePt.x}
+                    y1={padT}
+                    x2={activePt.x}
+                    y2={padT + pH}
+                    stroke={meta.accentHex}
+                    strokeOpacity={0.45}
+                    strokeDasharray="4 3"
+                  />
+                  <circle
+                    cx={activePt.x}
+                    cy={yFor(activePt.yVal)}
+                    r={5.5}
+                    fill={meta.accentHex}
+                    stroke="#ffffff"
+                    strokeWidth={1.8}
+                  />
+                </g>
+              )}
+
+              {/* Full-area touch/pointer scrubbing hit rect */}
+              <rect
+                x={padL}
+                y={padT}
+                width={pW}
+                height={pH}
+                fill="transparent"
+                className="cursor-crosshair touch-none"
+                onPointerDown={scrubPointer}
+                onPointerMove={(e) => {
+                  if (e.pointerType === "mouse" || e.buttons > 0) {
+                    scrubPointer(e);
+                  }
+                }}
+              />
             </svg>
+            <p className="text-[10.5px] font-mono text-slate-400">
+              Drag or hover across the chart to scrub individual term values.
+            </p>
           </div>
         );
       })()}
 
-      {/* 2. Ulam & Sacks Prime Spiral */}
+      {/* 2. Ulam & Sacks Prime Spiral (ImageData + Pointer/Touch Inspector) */}
       {activeTab === "spiral" && (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <div className="inline-flex rounded-lg p-0.5 bg-slate-100 dark:bg-white/[0.05] border border-slate-200 dark:border-white/10">
                 {(["ulam", "sacks"] as const).map((t) => (
                   <button
                     key={t}
                     type="button"
-                    onClick={() => setSpiralType(t)}
-                    className={`px-2.5 py-1 rounded-md text-[11px] font-medium capitalize ${
+                    onClick={() => {
+                      setSpiralType(t);
+                      setSpiralInspect(null);
+                    }}
+                    className={`min-h-[34px] sm:min-h-0 px-2.5 py-1 rounded-md text-[11px] font-medium capitalize ${
                       spiralType === t
                         ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm"
                         : "text-slate-500 dark:text-slate-400"
@@ -465,7 +673,7 @@ export function SequenceVisualizer({ meta, result }: Props) {
                     key={lim}
                     type="button"
                     onClick={() => setSpiralLimit(lim)}
-                    className={`px-2 py-1 rounded-md text-[11px] font-mono ${
+                    className={`min-h-[34px] sm:min-h-0 px-2.5 sm:px-2 py-1 rounded-md text-[11px] font-mono ${
                       spiralLimit === lim
                         ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm"
                         : "text-slate-500 dark:text-slate-400"
@@ -480,19 +688,25 @@ export function SequenceVisualizer({ meta, result }: Props) {
             <button
               type="button"
               onClick={handleDownloadSpiral}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium border border-slate-200 dark:border-white/12 bg-slate-50 dark:bg-white/[0.05] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10"
+              className="min-h-[36px] sm:min-h-0 flex items-center gap-1.5 px-3 sm:px-2.5 py-1 rounded-lg text-[11px] font-medium border border-slate-200 dark:border-white/12 bg-slate-50 dark:bg-white/[0.05] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10"
             >
               <Download size={12} />
               Save PNG
             </button>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-center gap-4">
+          <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4">
             <canvas
               ref={canvasRef}
-              className="w-[300px] sm:w-[340px] h-[300px] sm:h-[340px] rounded-xl border border-slate-200 dark:border-white/12 shadow-lg shrink-0"
+              onPointerDown={(e) => handleSpiralPointer(e.clientX, e.clientY)}
+              onPointerMove={(e) => {
+                if (e.pointerType === "mouse" || e.buttons > 0) {
+                  handleSpiralPointer(e.clientX, e.clientY);
+                }
+              }}
+              className="w-full max-w-[340px] aspect-square rounded-xl border border-slate-200 dark:border-white/12 shadow-lg shrink-0 cursor-crosshair touch-none"
             />
-            <div className="text-xs text-slate-600 dark:text-slate-400 space-y-2 leading-relaxed">
+            <div className="text-xs text-slate-600 dark:text-slate-400 space-y-3 leading-relaxed w-full min-w-0">
               <p>
                 <strong className="text-slate-900 dark:text-white">
                   {spiralType === "ulam" ? "Ulam Spiral (1963):" : "Sacks Spiral (1994):"}
@@ -501,6 +715,53 @@ export function SequenceVisualizer({ meta, result }: Props) {
                   ? "Integers wind outward from the red center (1) on a square grid. Highlighted dots reveal diagonal quadratic prime-generating polynomials like n² + n + 41."
                   : "Integers map in polar coordinates r = √n, θ = 2π√n. Perfect squares align along the positive horizontal ray while prime-rich curves sweep smoothly outward."}
               </p>
+
+              {/* Live Inspector Chip */}
+              <div className="p-3 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/80 dark:bg-black/30 space-y-1.5 font-mono text-[11px]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-slate-500 dark:text-slate-400 uppercase text-[10px]">
+                    Spiral Cell Inspector
+                  </span>
+                  {spiralInspect && (
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] border ${
+                        spiralInspect.prime
+                          ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                          : "border-slate-300 dark:border-white/15 bg-slate-200/70 dark:bg-white/5 text-slate-700 dark:text-slate-300"
+                      }`}
+                    >
+                      {spiralInspect.prime ? "Prime" : "Composite"}
+                    </span>
+                  )}
+                </div>
+                {spiralInspect ? (
+                  <>
+                    <div className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2 flex-wrap">
+                      <span>n = {spiralInspect.n.toLocaleString()}</span>
+                      {spiralInspect.inSeq && (
+                        <span
+                          className="text-[10px] px-1.5 py-0.5 rounded border"
+                          style={{
+                            borderColor: `${meta.accentHex}55`,
+                            backgroundColor: `${meta.accentHex}1a`,
+                            color: meta.accentHex,
+                          }}
+                        >
+                          in {meta.name}
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-slate-700 dark:text-slate-200 break-all">
+                      Factorization: {spiralInspect.factorText}
+                    </div>
+                  </>
+                ) : (
+                  <p className="text-slate-400">
+                    Hover or tap any point on the spiral to inspect n, primality, and prime factorization.
+                  </p>
+                )}
+              </div>
+
               <p className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
                 Plotting integers 1…{spiralLimit.toLocaleString()} colored in{" "}
                 <span style={{ color: meta.accentHex }}>{meta.name}</span>.

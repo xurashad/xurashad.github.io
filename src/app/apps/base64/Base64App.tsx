@@ -19,17 +19,18 @@ export function Base64App() {
   return (
     <div className="w-full flex-1 flex flex-col">
       {/* Tab bar */}
-      <div className="flex justify-center mb-5 border-b border-white/8">
+      <div className="flex justify-center mb-4 border-b border-foreground/10 dark:border-white/10">
         {TABS.map(({ id, label, icon: Icon }) => {
           const isActive = activeTab === id;
           return (
             <button
+              type="button"
               key={id}
               onClick={() => setActiveTab(id)}
-              className={`flex items-center gap-2 px-6 py-3 font-semibold text-sm outline-none transition-all duration-300 relative ${
+              className={`flex items-center gap-2 px-6 py-3 min-h-[44px] font-semibold text-sm outline-none transition-all duration-300 relative ${
                 isActive
                   ? "text-quantum"
-                  : "text-foreground/40 hover:text-foreground/65"
+                  : "text-foreground/50 hover:text-foreground/75"
               }`}
             >
               <Icon size={16} />
@@ -53,7 +54,7 @@ export function Base64App() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -12 }}
           transition={{ duration: 0.25, ease: "easeInOut" }}
-          className="glass-card p-6 sm:p-8 flex-1"
+          className="glass-card p-3.5 sm:p-6 lg:p-8 flex-1"
         >
           {activeTab === "encode" ? <Encoder /> : <Decoder />}
         </motion.div>

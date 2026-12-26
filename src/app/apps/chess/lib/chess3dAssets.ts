@@ -820,3 +820,38 @@ export function getSharedBoardGeometries(): SharedBoardGeometries {
 
   return cachedBoardGeometries;
 }
+
+/**
+ * Dispose all cached procedural 3D textures and singleton geometries.
+ * Safe to invoke on unmount or route teardown.
+ */
+export function disposeChess3dCaches(): void {
+  for (const bundle of themeTextureCache.values()) {
+    bundle.lightMap.dispose();
+    bundle.lightRoughness.dispose();
+    bundle.darkMap.dispose();
+    bundle.darkRoughness.dispose();
+    bundle.filesWhite.dispose();
+    bundle.filesBlack.dispose();
+    bundle.ranksWhite.dispose();
+    bundle.ranksBlack.dispose();
+  }
+  themeTextureCache.clear();
+
+  if (sharedBokehTexture) {
+    sharedBokehTexture.dispose();
+    sharedBokehTexture = null;
+  }
+
+  if (cachedGeometries) {
+    const geos = Object.values(cachedGeometries) as THREE.BufferGeometry[];
+    for (const g of geos) g.dispose();
+    cachedGeometries = null;
+  }
+
+  if (cachedBoardGeometries) {
+    const bGeos = Object.values(cachedBoardGeometries) as THREE.BufferGeometry[];
+    for (const g of bGeos) g.dispose();
+    cachedBoardGeometries = null;
+  }
+}

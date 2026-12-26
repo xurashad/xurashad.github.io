@@ -695,13 +695,23 @@ export function VideoTimelineEditor({
     const pipPool = pipVideoPoolRef.current;
     const vidPool = videoPoolRef.current;
     return () => {
-      vidPool.forEach((v) => v.pause());
-      pipPool.forEach((v) => v.pause());
+      vidPool.forEach((v) => {
+        v.pause();
+        v.removeAttribute("src");
+        v.load();
+      });
+      pipPool.forEach((v) => {
+        v.pause();
+        v.removeAttribute("src");
+        v.load();
+      });
       audioPool.forEach((a) => {
         a.el.pause();
+        a.el.removeAttribute("src");
         URL.revokeObjectURL(a.url);
       });
       binUrls.forEach((u) => URL.revokeObjectURL(u));
+      binUrls.length = 0;
     };
   }, []);
 
@@ -2089,12 +2099,23 @@ export function VideoTimelineEditor({
   const hydrateLoadedProject = useCallback(
     async (proj: HydratedProject) => {
       setIsPlaying(false);
-      videoPoolRef.current.forEach((v) => v.pause());
-      pipVideoPoolRef.current.forEach((v) => v.pause());
+      videoPoolRef.current.forEach((v) => {
+        v.pause();
+        v.removeAttribute("src");
+        v.load();
+      });
+      pipVideoPoolRef.current.forEach((v) => {
+        v.pause();
+        v.removeAttribute("src");
+        v.load();
+      });
       audioPoolRef.current.forEach((a) => {
         a.el.pause();
+        a.el.removeAttribute("src");
         URL.revokeObjectURL(a.url);
       });
+      binUrlsRef.current.forEach((u) => URL.revokeObjectURL(u));
+      binUrlsRef.current = [];
       videoPoolRef.current.clear();
       pipVideoPoolRef.current.clear();
       imagePoolRef.current.clear();
@@ -2219,12 +2240,23 @@ export function VideoTimelineEditor({
   const handleResetBlankProject = useCallback(
     (openEmptyEditor = false) => {
       setIsPlaying(false);
-      videoPoolRef.current.forEach((v) => v.pause());
-      pipVideoPoolRef.current.forEach((v) => v.pause());
+      videoPoolRef.current.forEach((v) => {
+        v.pause();
+        v.removeAttribute("src");
+        v.load();
+      });
+      pipVideoPoolRef.current.forEach((v) => {
+        v.pause();
+        v.removeAttribute("src");
+        v.load();
+      });
       audioPoolRef.current.forEach((a) => {
         a.el.pause();
+        a.el.removeAttribute("src");
         URL.revokeObjectURL(a.url);
       });
+      binUrlsRef.current.forEach((u) => URL.revokeObjectURL(u));
+      binUrlsRef.current = [];
       videoPoolRef.current.clear();
       pipVideoPoolRef.current.clear();
       imagePoolRef.current.clear();

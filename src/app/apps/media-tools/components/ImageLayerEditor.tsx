@@ -76,7 +76,9 @@ export function ImageLayerEditor({
   const [outputFile, setOutputFile] = useState<File | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const exportCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const drawingRef = useRef(false);
+  const [displaySize, setDisplaySize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
 
   const pushLayers = (updater: (prev: CanvasLayer[]) => CanvasLayer[]) => {
     setLayers((prev) => {
@@ -165,13 +167,31 @@ export function ImageLayerEditor({
     setDrawMode(false);
   };
 
-  // Render composite canvas
+  // Track rendered container size for DPR-clamped crisp display canvas
   useEffect(() => {
     const c = canvasRef.current;
-    if (!c) return;
-    c.width = canvasW;
-    c.height = canvasH;
-    const ctx = c.getContext("2d")!;
+    if (!c || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver((entries) => {
+      const r = entries[0]?.contentRect;
+      if (!r || r.width < 10 || r.height < 10) return;
+      setDisplaySize({ w: Math.round(r.width), h: Math.round(r.height) });
+    });
+    ro.observe(c);
+    return () => ro.disconnect();
+  }, [layers.length]);
+
+  // Render composite canvas (full-res offscreen export buffer + DPR-clamped preview)
+  useEffect(() => {
+    const display = canvasRef.current;
+    if (!display) return;
+
+    if (!exportCanvasRef.current) {
+      exportCanvasRef.current = document.createElement("canvas");
+    }
+    const off = exportCanvasRef.current;
+    off.width = canvasW;
+    off.height = canvasH;
+    const ctx = off.getContext("2d")!;
     ctx.clearRect(0, 0, canvasW, canvasH);
 
     // Checkerboard background
@@ -225,7 +245,20 @@ export function ImageLayerEditor({
       }
       ctx.restore();
     }
-  }, [layers, canvasW, canvasH]);
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const targetW = displaySize.w > 0 ? Math.min(canvasW * dpr, Math.round(displaySize.w * dpr)) : canvasW;
+    const targetH = Math.max(1, Math.round((targetW / Math.max(1, canvasW)) * canvasH));
+    if (display.width !== targetW || display.height !== targetH) {
+      display.width = targetW;
+      display.height = targetH;
+    }
+    const dCtx = display.getContext("2d")!;
+    dCtx.clearRect(0, 0, display.width, display.height);
+    dCtx.imageSmoothingEnabled = true;
+    dCtx.imageSmoothingQuality = "high";
+    dCtx.drawImage(off, 0, 0, display.width, display.height);
+  }, [layers, canvasW, canvasH, displaySize]);
 
   const getCanvasPoint = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -245,7 +278,7 @@ export function ImageLayerEditor({
   };
 
   const handleExport = async () => {
-    const c = canvasRef.current;
+    const c = exportCanvasRef.current ?? canvasRef.current;
     if (!c) return;
     const res = await exportCanvasAsFormat(c, exportFmt, 0.92);
     setOutputFile(blobToFile(res.blob, `layered-artwork.${res.ext}`));
@@ -461,7 +494,7 @@ export function ImageLayerEditor({
                 onPointerUp={() => {
                   drawingRef.current = false;
                 }}
-                className={`max-w-full max-h-[420px] w-auto h-auto ${
+                className={`max-w-full max-h-[420px] w-auto h-auto touch-none ${
                   drawMode ? "cursor-crosshair" : "cursor-move"
                 }`}
               />

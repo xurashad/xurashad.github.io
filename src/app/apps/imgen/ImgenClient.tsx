@@ -6,13 +6,12 @@ const ImgenApp = dynamic(() => import("./ImgenApp"), {
   ssr: false,
   loading: () => (
     <div
+      className="bg-slate-50 text-slate-600 dark:bg-[#0a0a12] dark:text-[#9898b8]"
       style={{
-        height: "100vh",
+        height: "100dvh",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        background: "#0a0a12",
-        color: "#9898b8",
         fontFamily: "'Inter', sans-serif",
         fontSize: "0.9rem",
       }}

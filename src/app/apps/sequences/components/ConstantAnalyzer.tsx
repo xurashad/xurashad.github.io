@@ -10,6 +10,9 @@ import {
   Download,
   FileSpreadsheet,
   FileText,
+  Pause,
+  Play,
+  RotateCcw,
   Search,
   Sparkles,
 } from "lucide-react";
@@ -30,7 +33,42 @@ export function ConstantAnalyzer({ meta, result }: Props) {
   const [pattern, setPattern] = useState("");
   const [copied, setCopied] = useState(false);
   const [walkLimit, setWalkLimit] = useState(10_000);
+  const [walkProgress, setWalkProgress] = useState<number | null>(null);
+  const [walkPlaying, setWalkPlaying] = useState(false);
   const walkCanvasRef = useRef<HTMLCanvasElement>(null);
+
+  const maxWalkSteps = Math.min(result.fractionalDigits.length, walkLimit);
+  const activeWalkSteps =
+    walkProgress === null ? maxWalkSteps : Math.max(1, Math.min(maxWalkSteps, walkProgress));
+
+  // Animated step scrubber RAF loop (pauses when document.hidden)
+  useEffect(() => {
+    if (!walkPlaying || subTab !== "walk") return;
+    let rafId = 0;
+    let lastTs = performance.now();
+
+    const tick = (now: number) => {
+      if (document.hidden) {
+        lastTs = now;
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+      lastTs = now;
+      const stepsPerSec = Math.max(120, maxWalkSteps / 6);
+      setWalkProgress((prev) => {
+        const cur = prev === null || prev >= maxWalkSteps ? 0 : prev;
+        const next = Math.min(maxWalkSteps, Math.round(cur + stepsPerSec * dt));
+        if (next >= maxWalkSteps) {
+          setWalkPlaying(false);
+        }
+        return next;
+      });
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [walkPlaying, subTab, maxWalkSteps]);
 
   const frac = result.fractionalDigits;
   const totalPages = Math.max(1, Math.ceil(frac.length / DIGITS_PER_PAGE));
@@ -71,27 +109,10 @@ export function ConstantAnalyzer({ meta, result }: Props) {
     return { counts, chi2, entropy, maxCount, n };
   }, [frac]);
 
-  // Render 2D Digit Walk Cosmic Art
-  useEffect(() => {
-    if (subTab !== "walk") return;
-    const canvas = walkCanvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    const size = 480;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = size * dpr;
-    canvas.height = size * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    ctx.fillStyle = "#060913";
-    ctx.fillRect(0, 0, size, size);
-
+  // Render 2D Digit Walk Cosmic Art (with precomputed bounding box for steady animation)
+  const walkGeometry = useMemo(() => {
     const steps = Math.min(frac.length, walkLimit);
-    if (steps === 0) return;
-
-    // Precompute bounding box
+    if (steps === 0) return null;
     const xs = new Float32Array(steps + 1);
     const ys = new Float32Array(steps + 1);
     let minX = 0, maxX = 0, minY = 0, maxY = 0;
@@ -108,6 +129,30 @@ export function ConstantAnalyzer({ meta, result }: Props) {
       if (y < minY) minY = y;
       if (y > maxY) maxY = y;
     }
+    return { xs, ys, minX, maxX, minY, maxY, steps };
+  }, [frac, walkLimit]);
+
+  useEffect(() => {
+    if (subTab !== "walk" || !walkGeometry) return;
+    const canvas = walkCanvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const size = 480;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const pxSize = Math.round(size * dpr);
+    if (canvas.width !== pxSize || canvas.height !== pxSize) {
+      canvas.width = pxSize;
+      canvas.height = pxSize;
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    ctx.fillStyle = "#060913";
+    ctx.fillRect(0, 0, size, size);
+
+    const { xs, ys, minX, maxX, minY, maxY, steps: totalSteps } = walkGeometry;
+    const drawSteps = Math.max(1, Math.min(totalSteps, activeWalkSteps));
 
     const spanX = Math.max(1, maxX - minX);
     const spanY = Math.max(1, maxY - minY);
@@ -116,13 +161,13 @@ export function ConstantAnalyzer({ meta, result }: Props) {
     const offsetX = pad + ((size - pad * 2) - spanX * scale) / 2 - minX * scale;
     const offsetY = pad + ((size - pad * 2) - spanY * scale) / 2 - minY * scale;
 
-    ctx.lineWidth = steps > 12000 ? 0.9 : 1.25;
+    ctx.lineWidth = totalSteps > 12000 ? 0.9 : 1.25;
     ctx.lineCap = "round";
 
-    const chunkSize = Math.max(20, Math.floor(steps / 120));
-    for (let start = 0; start < steps; start += chunkSize) {
-      const end = Math.min(steps, start + chunkSize);
-      const hue = 185 + (start / steps) * 145; // cyan -> violet -> magenta
+    const chunkSize = Math.max(20, Math.floor(totalSteps / 120));
+    for (let start = 0; start < drawSteps; start += chunkSize) {
+      const end = Math.min(drawSteps, start + chunkSize);
+      const hue = 185 + (start / Math.max(1, totalSteps)) * 145; // cyan -> violet -> magenta
       ctx.strokeStyle = `hsla(${hue}, 88%, 62%, 0.72)`;
       ctx.beginPath();
       ctx.moveTo(offsetX + xs[start] * scale, offsetY + ys[start] * scale);
@@ -132,16 +177,16 @@ export function ConstantAnalyzer({ meta, result }: Props) {
       ctx.stroke();
     }
 
-    // Start & end markers
+    // Start & current/end markers
     ctx.fillStyle = "#10b981";
     ctx.beginPath();
     ctx.arc(offsetX, offsetY, 4, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = "#f43f5e";
     ctx.beginPath();
-    ctx.arc(offsetX + xs[steps] * scale, offsetY + ys[steps] * scale, 4, 0, Math.PI * 2);
+    ctx.arc(offsetX + xs[drawSteps] * scale, offsetY + ys[drawSteps] * scale, 4.5, 0, Math.PI * 2);
     ctx.fill();
-  }, [subTab, frac, walkLimit]);
+  }, [subTab, walkGeometry, activeWalkSteps]);
 
   const handleCopy = async () => {
     try {
@@ -353,13 +398,13 @@ export function ConstantAnalyzer({ meta, result }: Props) {
               </span>
             </div>
 
-            <div className="space-y-1">
+            <div className="space-y-1.5 sm:space-y-1">
               {lines.map((ln) => (
-                <div key={ln.offset} className="flex items-baseline gap-3">
-                  <span className="text-[10px] text-slate-400 dark:text-slate-500 w-14 text-right shrink-0 select-none">
+                <div key={ln.offset} className="flex flex-col sm:flex-row sm:items-baseline gap-0.5 sm:gap-3">
+                  <span className="text-[10px] text-slate-400 dark:text-slate-500 sm:w-14 sm:text-right shrink-0 select-none">
                     +{ln.offset}
                   </span>
-                  <div className="text-slate-800 dark:text-slate-200 whitespace-nowrap">
+                  <div className="text-slate-800 dark:text-slate-200 break-all sm:whitespace-nowrap">
                     {renderLineWithHighlight(ln.text, ln.offset)}
                   </div>
                 </div>
@@ -451,17 +496,21 @@ export function ConstantAnalyzer({ meta, result }: Props) {
         </div>
       )}
 
-      {/* SubTab 3: 2D Digit Walk Cosmic Art */}
+      {/* SubTab 3: 2D Digit Walk Cosmic Art (with animated step scrubber) */}
       {subTab === "walk" && (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="inline-flex rounded-lg p-0.5 bg-slate-100 dark:bg-white/[0.05] border border-slate-200 dark:border-white/10">
+            <div className="inline-flex flex-wrap rounded-lg p-0.5 bg-slate-100 dark:bg-white/[0.05] border border-slate-200 dark:border-white/10">
               {[1000, 5000, 15000, 50000].map((lim) => (
                 <button
                   key={lim}
                   type="button"
-                  onClick={() => setWalkLimit(lim)}
-                  className={`px-2 py-1 rounded-md text-[11px] font-mono ${
+                  onClick={() => {
+                    setWalkLimit(lim);
+                    setWalkProgress(null);
+                    setWalkPlaying(false);
+                  }}
+                  className={`min-h-[34px] sm:min-h-0 px-2.5 sm:px-2 py-1 rounded-md text-[11px] font-mono ${
                     walkLimit === lim
                       ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm"
                       : "text-slate-500 dark:text-slate-400"
@@ -475,32 +524,81 @@ export function ConstantAnalyzer({ meta, result }: Props) {
             <button
               type="button"
               onClick={handleDownloadWalk}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium border border-slate-200 dark:border-white/12 bg-slate-50 dark:bg-white/[0.05] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10"
+              className="min-h-[36px] sm:min-h-0 flex items-center gap-1.5 px-3 sm:px-2.5 py-1 rounded-lg text-[11px] font-medium border border-slate-200 dark:border-white/12 bg-slate-50 dark:bg-white/[0.05] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10"
             >
               <Download size={12} />
               Save PNG
             </button>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-center gap-4">
+          <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4">
             <canvas
               ref={walkCanvasRef}
-              className="w-[300px] sm:w-[340px] h-[300px] sm:h-[340px] rounded-xl border border-slate-200 dark:border-white/12 shadow-lg shrink-0"
+              className="w-full max-w-[340px] aspect-square rounded-xl border border-slate-200 dark:border-white/12 shadow-lg shrink-0"
             />
-            <div className="text-xs text-slate-600 dark:text-slate-400 space-y-2 leading-relaxed">
+            <div className="text-xs text-slate-600 dark:text-slate-400 space-y-3 leading-relaxed w-full min-w-0">
               <p>
                 <strong className="text-slate-900 dark:text-white">Base-10 Random Walk:</strong>{" "}
-                Each decimal digit d ∈ &#123;0…9&#125; rotates direction by d × 36° and steps forward 1 unit, tracing a continuous path colored from cyan (start, green dot) to magenta (end, red dot).
+                Each decimal digit d ∈ &#123;0…9&#125; rotates direction by d × 36° and steps forward 1 unit, tracing a continuous path colored from cyan (start, green dot) to magenta (current/end, red dot).
               </p>
+
+              {/* Animated Step Scrubber */}
+              <div className="p-3 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/80 dark:bg-black/30 space-y-2.5">
+                <div className="flex items-center justify-between gap-2 font-mono text-[11px]">
+                  <span className="text-slate-700 dark:text-slate-200 font-semibold">
+                    Step {activeWalkSteps.toLocaleString()} / {maxWalkSteps.toLocaleString()}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!walkPlaying && activeWalkSteps >= maxWalkSteps) {
+                          setWalkProgress(1);
+                        }
+                        setWalkPlaying((p) => !p);
+                      }}
+                      className="min-h-[34px] px-2.5 py-1 rounded-lg border border-cyan-500/45 bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 font-semibold inline-flex items-center gap-1"
+                    >
+                      {walkPlaying ? <Pause size={12} /> : <Play size={12} />}
+                      {walkPlaying ? "Pause" : "Animate"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setWalkPlaying(false);
+                        setWalkProgress(maxWalkSteps);
+                      }}
+                      aria-label="Reset to full walk"
+                      title="Show full walk"
+                      className="min-h-[34px] px-2 py-1 rounded-lg border border-slate-200 dark:border-white/12 text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/10"
+                    >
+                      <RotateCcw size={12} />
+                    </button>
+                  </div>
+                </div>
+                <input
+                  type="range"
+                  min={1}
+                  max={Math.max(1, maxWalkSteps)}
+                  value={activeWalkSteps}
+                  onChange={(e) => {
+                    setWalkPlaying(false);
+                    setWalkProgress(parseInt(e.target.value, 10));
+                  }}
+                  aria-label="Digit walk step scrubber"
+                  className="w-full accent-cyan-500"
+                />
+              </div>
+
               <p className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
-                Rendering {Math.min(frac.length, walkLimit).toLocaleString()} decimal steps of {meta.symbol}.
+                Rendering {activeWalkSteps.toLocaleString()} of {maxWalkSteps.toLocaleString()} decimal steps of {meta.symbol}.
               </p>
             </div>
           </div>
         </div>
       )}
 
-      {/* SubTab 4: Continued Fraction & Rational Convergents */}
+      {/* SubTab 4: Continued Fraction & Rational Convergents (overflow-x-auto for mobile) */}
       {subTab === "cf" && (
         <div className="space-y-4">
           <div className="p-3.5 rounded-xl border border-slate-200 dark:border-white/8 bg-slate-50/70 dark:bg-white/[0.03] space-y-2">
@@ -512,8 +610,8 @@ export function ConstantAnalyzer({ meta, result }: Props) {
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 dark:border-white/10 overflow-hidden">
-            <table className="w-full text-xs font-mono">
+          <div className="rounded-xl border border-slate-200 dark:border-white/10 overflow-x-auto">
+            <table className="w-full min-w-[440px] text-xs font-mono">
               <thead className="bg-slate-100/80 dark:bg-white/[0.04] text-slate-500 dark:text-slate-400">
                 <tr>
                   <th className="text-left py-2 px-3">k</th>
@@ -531,10 +629,10 @@ export function ConstantAnalyzer({ meta, result }: Props) {
                       <td className="py-1.5 px-3 text-cyan-700 dark:text-cyan-300 font-semibold">
                         {result.continuedFraction[k]}
                       </td>
-                      <td className="py-1.5 px-3 text-slate-900 dark:text-white font-semibold">
+                      <td className="py-1.5 px-3 text-slate-900 dark:text-white font-semibold whitespace-nowrap">
                         {conv.num} / {conv.den}
                       </td>
-                      <td className="py-1.5 px-3 text-slate-600 dark:text-slate-300">
+                      <td className="py-1.5 px-3 text-slate-600 dark:text-slate-300 whitespace-nowrap">
                         {Number.isFinite(approx) ? approx.toPrecision(12) : "—"}
                       </td>
                     </tr>

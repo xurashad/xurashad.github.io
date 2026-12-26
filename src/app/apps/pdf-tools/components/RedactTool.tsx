@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import {
   Loader2,
   EyeOff,
@@ -8,6 +8,8 @@ import {
   ShieldAlert,
   Trash2,
   Plus,
+  SlidersHorizontal,
+  X,
 } from "lucide-react";
 import {
   DropZone,
@@ -18,6 +20,7 @@ import {
   InputField,
   ToggleSwitch,
   ResultBanner,
+  CanvasZoomBar,
   useInitialFile,
   type CommonToolProps,
 } from "./SharedUI";
@@ -25,6 +28,7 @@ import {
   getPdfPageCount,
   renderPdfPageToDataUrl,
   extractAllPagesText,
+  evictCachedPdfDocument,
 } from "../lib/pdfRenderer";
 import {
   applyPermanentRedactions,
@@ -68,9 +72,22 @@ export function RedactTool({
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState("");
   const [outputFile, setOutputFile] = useState<File | null>(null);
+  const [zoom, setZoom] = useState<number | null>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   const stageRef = useRef<HTMLDivElement | null>(null);
   const drawRef = useRef<{ id: string; startX: number; startY: number } | null>(null);
+  const fileRef = useRef<File | null>(null);
+
+  useEffect(() => {
+    fileRef.current = file;
+  }, [file]);
+
+  useEffect(() => {
+    return () => {
+      evictCachedPdfDocument(fileRef.current);
+    };
+  }, []);
 
   const loadPage = useCallback(async (f: File, idx: number) => {
     const res = await renderPdfPageToDataUrl(f, idx, 1.35);
@@ -247,15 +264,22 @@ export function RedactTool({
 
   return (
     <div className="space-y-4">
-      <div className="sticky top-11 z-20 glass border-b border-foreground/10 dark:border-white/10 px-4 py-3">
-        <div className="w-full flex flex-wrap items-center justify-between gap-3">
+      <div className="sticky top-11 z-20 glass border-b border-foreground/10 dark:border-white/10 px-3 sm:px-4 py-3">
+        <div className="w-full flex flex-wrap items-center justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-2 text-xs">
             <ShieldAlert size={16} className="text-crimson shrink-0" />
             <span className="font-semibold text-foreground/85">
               Permanent Redaction: {redactions.length} region{redactions.length !== 1 ? "s" : ""} marked
             </span>
           </div>
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+            <ToolbarBtn
+              variant={drawerOpen ? "primary" : "secondary"}
+              onClick={() => setDrawerOpen((v) => !v)}
+              className="lg:hidden"
+            >
+              <SlidersHorizontal size={13} /> Tools &amp; PII
+            </ToolbarBtn>
             <ToolbarBtn
               variant="secondary"
               onClick={() => setRedactions([])}
@@ -263,7 +287,14 @@ export function RedactTool({
             >
               Clear All
             </ToolbarBtn>
-            <ToolbarBtn variant="secondary" onClick={() => { setPhase("upload"); setFile(null); }}>
+            <ToolbarBtn
+              variant="secondary"
+              onClick={() => {
+                evictCachedPdfDocument(file);
+                setPhase("upload");
+                setFile(null);
+              }}
+            >
               <Plus size={13} /> Change PDF
             </ToolbarBtn>
             <ToolbarBtn variant="danger" onClick={onBack}>
@@ -276,11 +307,11 @@ export function RedactTool({
             >
               {phase === "processing" ? (
                 <>
-                  <Loader2 size={13} className="animate-spin" /> Burning Redactions…
+                  <Loader2 size={13} className="animate-spin" /> Burning…
                 </>
               ) : (
                 <>
-                  <EyeOff size={13} /> Apply Permanent Redaction
+                  <EyeOff size={13} /> Apply Redaction
                 </>
               )}
             </ToolbarBtn>
@@ -307,8 +338,25 @@ export function RedactTool({
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 px-2">
-        <div className="lg:col-span-4 space-y-4">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 px-1 sm:px-2">
+        <div
+          className={`${
+            drawerOpen ? "block" : "hidden lg:block"
+          } lg:col-span-4 space-y-4`}
+        >
+          <div className="flex items-center justify-between lg:hidden px-1">
+            <span className="text-xs font-mono uppercase tracking-wider text-crimson">
+              Search, PII &amp; Marks
+            </span>
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(false)}
+              aria-label="Close redaction tools drawer"
+              className="min-w-9 min-h-9 flex items-center justify-center rounded-lg border border-foreground/12 dark:border-white/10 text-foreground/65 cursor-pointer"
+            >
+              <X size={14} />
+            </button>
+          </div>
           <SectionCard title="Search & Auto-Redact PII">
             <form
               onSubmit={(e) => {
@@ -408,8 +456,8 @@ export function RedactTool({
           </SectionCard>
         </div>
 
-        <div className="lg:col-span-8 space-y-3">
-          <div className="flex items-center justify-between text-xs px-2">
+        <div className="lg:col-span-8 space-y-3 min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs px-1">
             <ToolbarBtn
               variant="secondary"
               disabled={activePage === 0}
@@ -419,38 +467,48 @@ export function RedactTool({
                 )
               }
             >
-              ← Prev Page
+              ← Prev
             </ToolbarBtn>
             <span className="font-mono text-foreground/65">
-              Page {activePage + 1} / {pageCount} (drag to black out)
+              Page {activePage + 1} / {pageCount}
             </span>
-            <ToolbarBtn
-              variant="secondary"
-              disabled={activePage >= pageCount - 1}
-              onClick={() =>
-                void loadPage(file!, activePage + 1).then(() =>
-                  setActivePage(activePage + 1)
-                )
-              }
-            >
-              Next Page →
-            </ToolbarBtn>
+            <div className="flex items-center gap-2">
+              <CanvasZoomBar zoom={zoom} onChange={setZoom} />
+              <ToolbarBtn
+                variant="secondary"
+                disabled={activePage >= pageCount - 1}
+                onClick={() =>
+                  void loadPage(file!, activePage + 1).then(() =>
+                    setActivePage(activePage + 1)
+                  )
+                }
+              >
+                Next →
+              </ToolbarBtn>
+            </div>
           </div>
 
-          <div className="flex justify-center bg-slate-100 dark:bg-black/40 p-4 rounded-2xl">
+          <div className="flex justify-center bg-slate-100 dark:bg-black/40 p-2 sm:p-4 rounded-2xl overflow-auto overscroll-contain max-h-[75dvh]">
             <div
               ref={stageRef}
               onPointerDown={handlePointerDown}
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUp}
-              className="relative inline-block shadow-xl bg-white select-none touch-none cursor-crosshair"
+              onPointerCancel={handlePointerUp}
+              className="relative inline-block shadow-xl bg-white select-none touch-none cursor-crosshair shrink-0"
+              style={{
+                width: zoom === null ? undefined : `${Math.round(zoom * 100)}%`,
+                minWidth: zoom === null ? undefined : `${Math.round(zoom * 320)}px`,
+              }}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={previewUrl}
                 alt="Redact page"
                 draggable={false}
-                className="max-h-[600px] w-auto block pointer-events-none"
+                className={`${
+                  zoom === null ? "max-h-[66dvh] w-auto max-w-full" : "w-full h-auto"
+                } block pointer-events-none`}
               />
 
               {pageRects.map((r) => (

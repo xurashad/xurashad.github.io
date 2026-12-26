@@ -8,20 +8,33 @@ import {
   SearchResult,
 } from "./api";
 
+export type MatchSourceType =
+  | SearchResult["sourceType"]
+  | "Local Reference";
+
+export interface MatchSource {
+  title: string;
+  url: string;
+  snippet: string;
+  sourceType: MatchSourceType;
+  similarity: number;
+}
+
 /** A flagged sentence with its matched sources. */
 export interface MatchGroup {
   sentence: string;
   isExact: boolean;
   isParaphrased: boolean;
-  sources: (SearchResult & { similarity: number })[];
+  sources: MatchSource[];
 }
 
-/** The complete scan report returned from performScan(). */
+/** The complete scan report returned from performScan() or performLocalDiffScan(). */
 export interface ScanReport {
+  mode: "web" | "local";
   plagiarizedPercent: number;
-  /** Result per sentence: null = skipped (too short). */
   sentences: SentenceResult[];
   matches: MatchGroup[];
+  scannedAt: string;
 }
 
 export interface SentenceResult {
@@ -30,29 +43,27 @@ export interface SentenceResult {
   isPlagiarized: boolean;
   isExact?: boolean;
   isParaphrased?: boolean;
-  matchGroupIndex?: number; // index into ScanReport.matches
+  matchGroupIndex?: number;
 }
 
 /** Callback invoked after every processed batch. */
-export type ProgressCallback = (
-  percent: number,
-  message: string
-) => void;
+export type ProgressCallback = (percent: number, message: string) => void;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-// ─── Single-sentence processor ────────────────────────────────────────────────
+// ─── Single-sentence processor (with URL cache & concurrency-safe cap) ───────
 
 async function processSentence(
   sentence: string,
   excludedDomains: string[],
+  urlCache: Map<string, string>,
   signal: AbortSignal
 ): Promise<{
   wordCount: number;
   isPlagiarized: boolean;
   isExact?: boolean;
   isParaphrased?: boolean;
-  sources?: (SearchResult & { similarity: number })[];
+  sources?: MatchSource[];
 }> {
   const words = sentence
     .trim()
@@ -77,9 +88,7 @@ async function processSentence(
     if (signal.aborted) throw new DOMException("Aborted", "AbortError");
   };
 
-  const safeSearch = async <T>(
-    fn: () => Promise<T>
-  ): Promise<T | never[]> => {
+  const safeSearch = async <T>(fn: () => Promise<T>): Promise<T | never[]> => {
     try {
       return await fn();
     } catch (e) {
@@ -115,47 +124,59 @@ async function processSentence(
     allResults = [...fallback];
   }
 
-  // Deep URL fetching for top non-Wikipedia results
-  let fetchCount = 0;
+  // Concurrency-safe deterministic selection: pick at most 2 unique non-Wikipedia URLs
+  const fetchTargets: SearchResult[] = [];
+  const seenUrls = new Set<string>();
+  for (const res of allResults) {
+    if (fetchTargets.length >= 2) break;
+    if (
+      res.sourceType !== "Wikipedia" &&
+      res.url?.startsWith("http") &&
+      !seenUrls.has(res.url)
+    ) {
+      seenUrls.add(res.url);
+      fetchTargets.push(res);
+    }
+  }
+
   await Promise.all(
-    allResults.map(async (res) => {
-      if (
-        res.sourceType !== "Wikipedia" &&
-        res.url?.startsWith("http") &&
-        fetchCount < 2
-      ) {
-        fetchCount++;
-        try {
-          const fullText = await fetchFullWebpageText(res.url, signal);
-          if (fullText && fullText.length > res.snippet.length) {
-            res.snippet = fullText;
-          }
-        } catch (e) {
-          if ((e as DOMException).name === "AbortError") throw e;
+    fetchTargets.map(async (res) => {
+      try {
+        let fullText: string;
+        if (urlCache.has(res.url)) {
+          fullText = urlCache.get(res.url) ?? "";
+        } else {
+          fullText = await fetchFullWebpageText(res.url, signal);
+          urlCache.set(res.url, fullText);
         }
+        if (fullText && fullText.length > res.snippet.length) {
+          res.snippet = fullText;
+        }
+      } catch (e) {
+        if ((e as DOMException).name === "AbortError") throw e;
       }
     })
   );
 
-  // Score each result against the full sentence
-  const matched: (SearchResult & { similarity: number })[] = [];
+  // Score each result against the full sentence (dedupe by URL)
+  const matched: MatchSource[] = [];
+  const matchedUrls = new Set<string>();
   let highestSim = 0;
 
-  allResults.forEach((res) => {
+  for (const res of allResults) {
     const excluded = excludedDomains.some((d) =>
       res.url.toLowerCase().includes(d)
     );
-    if (excluded) return;
+    if (excluded) continue;
 
     const sim = calculateSimilarity(sentence, res.snippet);
     if (sim > highestSim) highestSim = sim;
 
-    if (sim >= CONFIG.partialMatchThreshold) {
-      if (!matched.some((m) => m.url === res.url)) {
-        matched.push({ ...res, similarity: sim });
-      }
+    if (sim >= CONFIG.partialMatchThreshold && !matchedUrls.has(res.url)) {
+      matchedUrls.add(res.url);
+      matched.push({ ...res, similarity: sim });
     }
-  });
+  }
 
   if (matched.length === 0) {
     return { wordCount, isPlagiarized: false };
@@ -172,7 +193,7 @@ async function processSentence(
   };
 }
 
-// ─── Main scan orchestrator ───────────────────────────────────────────────────
+// ─── Main web scan orchestrator ──────────────────────────────────────────────
 
 export async function performScan(
   userText: string,
@@ -187,6 +208,8 @@ export async function performScan(
     .map((d) => d.trim().replace(/^https?:\/\//, ""))
     .filter((d) => d.length > 0);
 
+  // Per-scan URL fetch cache to prevent redundant proxy requests
+  const urlCache = new Map<string, string>();
   const orderedResults: Awaited<ReturnType<typeof processSentence>>[] =
     new Array(sentences.length);
 
@@ -200,6 +223,7 @@ export async function performScan(
         orderedResults[idx] = await processSentence(
           sentence,
           excludedDomains,
+          urlCache,
           signal
         );
       })
@@ -214,7 +238,90 @@ export async function performScan(
     }
   }
 
-  // Compile report
+  return compileReport(sentences, orderedResults, "web");
+}
+
+// ─── 100% Offline Local Text-vs-Text / Doc-vs-Doc Diff Mode ──────────────────
+
+export function performLocalDiffScan(
+  sourceText: string,
+  referenceText: string
+): ScanReport {
+  const sourceSentences = extractSentences(sourceText);
+  const refSentences = extractSentences(referenceText);
+
+  const orderedResults: {
+    wordCount: number;
+    isPlagiarized: boolean;
+    isExact?: boolean;
+    isParaphrased?: boolean;
+    sources?: MatchSource[];
+  }[] = sourceSentences.map((sentence) => {
+    const wordCount = sentence.trim().split(/\s+/).filter(Boolean).length;
+    if (wordCount < CONFIG.minWordsPerSentence) {
+      return { wordCount, isPlagiarized: false };
+    }
+
+    const candidates: MatchSource[] = [];
+    for (let rIdx = 0; rIdx < refSentences.length; rIdx++) {
+      const refSent = refSentences[rIdx];
+      const sim = calculateSimilarity(sentence, refSent);
+      if (sim >= CONFIG.partialMatchThreshold) {
+        candidates.push({
+          title: `Reference Sentence #${rIdx + 1}`,
+          url: `#ref-sentence-${rIdx + 1}`,
+          snippet: refSent,
+          sourceType: "Local Reference",
+          similarity: sim,
+        });
+      }
+    }
+
+    // Fallback: compare against full reference text if sentence boundaries differed
+    if (candidates.length === 0) {
+      const fullSim = calculateSimilarity(sentence, referenceText);
+      if (fullSim >= CONFIG.partialMatchThreshold) {
+        candidates.push({
+          title: "Reference Document (Cross-Sentence Match)",
+          url: "#ref-document",
+          snippet: referenceText.slice(0, 1500),
+          sourceType: "Local Reference",
+          similarity: fullSim,
+        });
+      }
+    }
+
+    if (candidates.length === 0) {
+      return { wordCount, isPlagiarized: false };
+    }
+
+    candidates.sort((a, b) => b.similarity - a.similarity);
+    const highestSim = candidates[0].similarity;
+    const isExact = highestSim >= CONFIG.exactMatchThreshold;
+
+    return {
+      wordCount,
+      isPlagiarized: true,
+      isExact,
+      isParaphrased: !isExact,
+      sources: candidates.slice(0, 5),
+    };
+  });
+
+  return compileReport(sourceSentences, orderedResults, "local");
+}
+
+function compileReport(
+  sentences: string[],
+  orderedResults: {
+    wordCount: number;
+    isPlagiarized: boolean;
+    isExact?: boolean;
+    isParaphrased?: boolean;
+    sources?: MatchSource[];
+  }[],
+  mode: "web" | "local"
+): ScanReport {
   let totalWords = 0;
   let plagWords = 0;
   const sentenceResults: SentenceResult[] = [];
@@ -253,5 +360,11 @@ export async function performScan(
   const plagiarizedPercent =
     totalWords > 0 ? Math.round((plagWords / totalWords) * 100) : 0;
 
-  return { plagiarizedPercent, sentences: sentenceResults, matches };
+  return {
+    mode,
+    plagiarizedPercent,
+    sentences: sentenceResults,
+    matches,
+    scannedAt: new Date().toISOString(),
+  };
 }

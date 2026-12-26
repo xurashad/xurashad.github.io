@@ -107,6 +107,7 @@ export function createDefaultPrefs(): UserPrefs {
   return {
     themeId: "celestial",
     soundEnabled: true,
+    hapticsEnabled: true,
     showDPad: false,
     aiSpeed: "normal",
   };
@@ -183,6 +184,10 @@ export function loadPersistedData(): PersistedData {
         typeof parsed.prefs?.soundEnabled === "boolean"
           ? parsed.prefs.soundEnabled
           : defaults.prefs.soundEnabled,
+      hapticsEnabled:
+        typeof parsed.prefs?.hapticsEnabled === "boolean"
+          ? parsed.prefs.hapticsEnabled
+          : defaults.prefs.hapticsEnabled,
       showDPad:
         typeof parsed.prefs?.showDPad === "boolean"
           ? parsed.prefs.showDPad

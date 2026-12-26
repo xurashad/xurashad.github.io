@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useMemo, useRef } from "react";
+import { useState, useMemo, useRef, useCallback } from "react";
+import dynamic from "next/dynamic";
 import {
   Search,
   SlidersHorizontal,
@@ -8,6 +9,7 @@ import {
   LayoutGrid,
   Grid2x2,
   BarChart3,
+  ArrowLeftRight,
 } from "lucide-react";
 import {
   VIEW_DATA,
@@ -20,8 +22,35 @@ import {
 } from "./lib/particles";
 import { ParticleCard } from "./ParticleCard";
 import { ParticleShowcase } from "./components/ParticleShowcase";
-import { StandardModelMatrix } from "./components/StandardModelMatrix";
-import { MassSpectrumChart } from "./components/MassSpectrumChart";
+
+const StandardModelMatrix = dynamic(
+  () => import("./components/StandardModelMatrix").then((m) => m.StandardModelMatrix),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-72 rounded-2xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.02] flex items-center justify-center text-xs font-mono text-foreground/50">
+        Loading matrix table…
+      </div>
+    ),
+  },
+);
+
+const MassSpectrumChart = dynamic(
+  () => import("./components/MassSpectrumChart").then((m) => m.MassSpectrumChart),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-72 rounded-2xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.02] flex items-center justify-center text-xs font-mono text-foreground/50">
+        Loading mass spectrum…
+      </div>
+    ),
+  },
+);
+
+const ParticleCompareModal = dynamic(
+  () => import("./components/ParticleCompareModal").then((m) => m.ParticleCompareModal),
+  { ssr: false },
+);
 
 type ViewMode = "matrix" | "cards" | "spectrum";
 
@@ -85,6 +114,9 @@ export function ParticleVisualizer() {
   const [search, setSearch]             = useState("");
   const [filterFamily, setFilterFamily] = useState<string>("");
   const [filterClass, setFilterClass]   = useState<string>("");
+  const [compareOpen, setCompareOpen]   = useState(false);
+  const [compareA, setCompareA]         = useState<Particle>(() => getParticleById("higgs") ?? VIEW_DATA.standard_model[0]);
+  const [compareB, setCompareB]         = useState<Particle>(() => getParticleById("electron") ?? VIEW_DATA.standard_model[1]);
   const showcaseRef = useRef<HTMLDivElement>(null);
 
   const tabParticles = VIEW_DATA[activeTab];
@@ -152,18 +184,32 @@ export function ParticleVisualizer() {
     setFilterClass("");
   };
 
-  const clearAllFilters = () => {
+  const clearAllFilters = useCallback(() => {
     setSearch("");
     setFilterFamily("");
     setFilterClass("");
-  };
+  }, []);
 
-  const handleSelectParticle = (p: Particle) => {
+  const handleSelectParticle = useCallback((p: Particle) => {
     setSelectedId(p.id);
     if (p.selfConjugate) {
       setAntimatter(false);
     }
-  };
+  }, []);
+
+  const handleOpenCompare = useCallback(
+    (p: Particle) => {
+      setCompareA(p);
+      setCompareB((prev) => {
+        if (prev.id !== p.id) return prev;
+        return p.id === "electron"
+          ? getParticleById("proton") ?? VIEW_DATA.standard_model[0]
+          : getParticleById("electron") ?? VIEW_DATA.standard_model[0];
+      });
+      setCompareOpen(true);
+    },
+    [],
+  );
 
   const handleJumpToParticleId = (id: string) => {
     const target = getParticleById(id);
@@ -219,24 +265,35 @@ export function ParticleVisualizer() {
           ))}
         </div>
 
-        {/* View Mode Switcher */}
-        <div className="flex flex-wrap gap-1 p-1 glass rounded-2xl border border-black/10 dark:border-white/8 w-fit">
-          {VIEW_MODES.map(({ id, label, icon }) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setViewMode(id)}
-              aria-pressed={viewMode === id}
-              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all ${
-                viewMode === id
-                  ? "bg-black/10 dark:bg-white/12 text-foreground border border-black/15 dark:border-white/20 shadow-sm"
-                  : "text-foreground/50 hover:text-foreground/80"
-              }`}
-            >
-              {icon}
-              {label}
-            </button>
-          ))}
+        {/* View Mode Switcher + Compare Button */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap gap-1 p-1 glass rounded-2xl border border-black/10 dark:border-white/8 w-fit">
+            {VIEW_MODES.map(({ id, label, icon }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setViewMode(id)}
+                aria-pressed={viewMode === id}
+                className={`flex items-center gap-1.5 min-h-[38px] px-3.5 py-2 rounded-xl text-xs font-semibold transition-all ${
+                  viewMode === id
+                    ? "bg-black/10 dark:bg-white/12 text-foreground border border-black/15 dark:border-white/20 shadow-sm"
+                    : "text-foreground/50 hover:text-foreground/80"
+                }`}
+              >
+                {icon}
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => handleOpenCompare(selectedParticle)}
+            className="flex items-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-2xl text-xs font-semibold border border-cyan-500/40 bg-cyan-500/12 hover:bg-cyan-500/20 text-cyan-800 dark:text-quantum transition-all"
+          >
+            <ArrowLeftRight size={13} />
+            Compare 2
+          </button>
         </div>
       </div>
 
@@ -249,6 +306,7 @@ export function ParticleVisualizer() {
           onToggleAntimatter={() => setAntimatter((v) => !v)}
           onSelectParticle={handleSelectParticle}
           onJumpToParticleId={handleJumpToParticleId}
+          onCompareWith={handleOpenCompare}
         />
       </div>
 
@@ -411,9 +469,25 @@ export function ParticleVisualizer() {
               selected={selectedParticle.id === p.id}
               antimatter={antimatter}
               onSelect={handleSelectParticle}
+              onCompare={handleOpenCompare}
             />
           ))}
         </div>
+      )}
+
+      {compareOpen && (
+        <ParticleCompareModal
+          particleA={compareA}
+          particleB={compareB}
+          antimatter={antimatter}
+          onChangeA={setCompareA}
+          onChangeB={setCompareB}
+          onSwap={() => {
+            setCompareA(compareB);
+            setCompareB(compareA);
+          }}
+          onClose={() => setCompareOpen(false)}
+        />
       )}
     </div>
   );

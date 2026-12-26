@@ -1,6 +1,25 @@
 "use client";
 
-import { useState, useRef, useCallback, useEffect } from "react";
+import {
+  useState,
+  useRef,
+  useCallback,
+  useEffect,
+  useMemo,
+  useDeferredValue,
+} from "react";
+import { Columns2, Heart, Search, X } from "lucide-react";
+import {
+  SHAPES,
+  MODEL_OPTIONS,
+  STYLE_QUICK_PICKS,
+  STYLE_LABEL_TO_VALUE,
+  MODEL_LABEL_TO_VALUE,
+  type ImageEntry,
+} from "./components/types";
+import { GalleryCard } from "./components/GalleryCard";
+import { LightboxModal } from "./components/LightboxModal";
+import { CompareModal } from "./components/CompareModal";
 import "./imgen.css";
 
 const API_BASE = "https://image.pollinations.ai/prompt";
@@ -21,14 +40,6 @@ const RANDOM_PROMPTS = [
   "Isometric 3D miniature diorama of a lush floating bonsai island, miniature waterfall cascading into clouds, glowing miniature cottage",
   "Hyperdetailed studio portrait of an owl with feathers made of polished obsidian and gold leaf, piercing amber eyes, dark velvet background",
   "Vibrant watercolor painting of Venice canals during sunrise, soft pastel reflections in gentle rippling water, gondolas moored",
-];
-
-const SHAPES = [
-  { id: "long", label: "Long", ratio: "9:16", w: 768, h: 1344, cls: "af-long" },
-  { id: "portrait", label: "Portrait", ratio: "2:3", w: 768, h: 1152, cls: "af-portrait" },
-  { id: "square", label: "Square", ratio: "1:1", w: 1024, h: 1024, cls: "af-square" },
-  { id: "landscape", label: "Landscape", ratio: "3:2", w: 1152, h: 768, cls: "af-landscape" },
-  { id: "wide", label: "Wide", ratio: "16:9", w: 1344, h: 768, cls: "af-wide" },
 ];
 
 const PRESETS = [
@@ -86,33 +97,6 @@ const QUAL = [
 
 const pick = (arr: string[]) => arr[Math.floor(Math.random() * arr.length)];
 
-interface ImageEntry {
-  id: string;
-  url: string;
-  prompt: string;
-  fullPrompt: string;
-  style: string;
-  model: string;
-  seed: number;
-  w: number;
-  h: number;
-  loading: boolean;
-  error: boolean;
-  timestamp: number;
-}
-
-interface ModalData {
-  id: string;
-  url: string;
-  prompt: string;
-  fullPrompt: string;
-  style: string;
-  model: string;
-  seed: number;
-  w: number;
-  h: number;
-}
-
 interface Toast {
   id: string;
   msg: string;
@@ -121,6 +105,7 @@ interface Toast {
 
 const STORAGE_KEY_COUNT = "artforge_count";
 const STORAGE_KEY_HISTORY = "artforge_history_v2";
+const STORAGE_KEY_FAVORITES = "artforge_favorites_v1";
 
 export default function ImgenApp() {
   const [prompt, setPrompt] = useState("");
@@ -128,7 +113,9 @@ export default function ImgenApp() {
     "blurry, low quality, distorted, deformed, ugly, bad anatomy, bad proportions, watermark, text, signature"
   );
   const [negOpen, setNegOpen] = useState(false);
-  const [style, setStyle] = useState("anime style, detailed anime art, vibrant colors");
+  const [style, setStyle] = useState(
+    "anime style, detailed anime art, vibrant colors, makoto shinkai aesthetic"
+  );
   const [model, setModel] = useState("flux");
   const [shape, setShape] = useState("square");
   const [customW, setCustomW] = useState(1024);
@@ -137,7 +124,32 @@ export default function ImgenApp() {
   const [batchCount, setBatchCount] = useState<1 | 2 | 4>(1);
   const [generating, setGenerating] = useState(false);
 
-  // Lazy initialize state from localStorage
+  // Mobile Create / Gallery segmented tab state
+  const [mobileTab, setMobileTab] = useState<"create" | "gallery">("create");
+
+  // Gallery search & filter
+  const [gallerySearch, setGallerySearch] = useState("");
+  const deferredSearch = useDeferredValue(gallerySearch);
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
+
+  // Favorites persisted in localStorage
+  const [favorites, setFavorites] = useState<string[]>(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_FAVORITES);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+
+  // Comparison slider state
+  const [compareSelection, setCompareSelection] = useState<string[]>([]);
+  const [compareOpen, setCompareOpen] = useState(false);
+
+  // Lazy initialize counter & history
   const [genCount, setGenCount] = useState<number>(() => {
     if (typeof window === "undefined") return 0;
     try {
@@ -157,7 +169,7 @@ export default function ImgenApp() {
         if (Array.isArray(parsed)) {
           return parsed.map((item: ImageEntry) => ({
             ...item,
-            loading: false, // Ensure restored items aren't stuck loading
+            loading: false,
           }));
         }
       }
@@ -167,14 +179,44 @@ export default function ImgenApp() {
     return [];
   });
 
-  const [modal, setModal] = useState<ModalData | null>(null);
+  const [lightboxId, setLightboxId] = useState<string | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
 
   const styleRef = useRef<HTMLSelectElement>(null);
   const modelRef = useRef<HTMLSelectElement>(null);
   const galleryRef = useRef<HTMLElement>(null);
+  const activePreloadsRef = useRef<Set<HTMLImageElement>>(new Set());
+  const toastTimersRef = useRef<number[]>([]);
+  const mountedRef = useRef(true);
 
-  // Save history to localStorage
+  // Clean up all preload Image listeners and toast timers on unmount
+  useEffect(() => {
+    mountedRef.current = true;
+    const preloads = activePreloadsRef;
+    const timers = toastTimersRef;
+    return () => {
+      mountedRef.current = false;
+      preloads.current.forEach((img) => {
+        img.onload = null;
+        img.onerror = null;
+      });
+      preloads.current.clear();
+      timers.current.forEach((tid) => window.clearTimeout(tid));
+      timers.current = [];
+    };
+  }, []);
+
+  // Persist favorites
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY_FAVORITES, JSON.stringify(favorites));
+    } catch {
+      // ignore
+    }
+  }, [favorites]);
+
+  const favoriteSet = useMemo(() => new Set(favorites), [favorites]);
+
   const saveImagesHistory = useCallback((items: ImageEntry[]) => {
     try {
       const toSave = items
@@ -190,8 +232,14 @@ export default function ImgenApp() {
   const toast = useCallback(
     (msg: string, type: "af-success" | "af-error" | "af-info" = "af-success") => {
       const id = Date.now().toString() + Math.random().toString(36).slice(2, 6);
-      setToasts((t) => [...t, { id, msg, type }]);
-      setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 3200);
+      setToasts((t) => [...t.slice(-3), { id, msg, type }]);
+      const tid = window.setTimeout(() => {
+        if (mountedRef.current) {
+          setToasts((t) => t.filter((x) => x.id !== id));
+        }
+        toastTimersRef.current = toastTimersRef.current.filter((x) => x !== tid);
+      }, 3200);
+      toastTimersRef.current.push(tid);
     },
     []
   );
@@ -203,15 +251,148 @@ export default function ImgenApp() {
         h: Math.max(64, Math.min(4096, customH)),
       };
     }
-    const s = SHAPES.find((s) => s.id === shape);
+    const s = SHAPES.find((sh) => sh.id === shape);
     return s ? { w: s.w, h: s.h } : { w: 1024, h: 1024 };
   }, [shape, customW, customH]);
 
-  const scrollToGallery = useCallback(() => {
-    if (galleryRef.current) {
-      galleryRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-  }, []);
+  const preloadEntry = useCallback(
+    (
+      entry: ImageEntry,
+      onSettled?: (ok: boolean) => void
+    ) => {
+      const img = new Image();
+      img.referrerPolicy = "no-referrer";
+      activePreloadsRef.current.add(img);
+
+      const finish = (ok: boolean) => {
+        img.onload = null;
+        img.onerror = null;
+        activePreloadsRef.current.delete(img);
+        if (!mountedRef.current) return;
+
+        setImages((prev) => {
+          const updated = prev.map((e) =>
+            e.id === entry.id ? { ...e, loading: false, error: !ok } : e
+          );
+          if (ok) saveImagesHistory(updated);
+          return updated;
+        });
+        onSettled?.(ok);
+      };
+
+      img.onload = () => finish(true);
+      img.onerror = () => finish(false);
+      img.src = entry.url;
+    },
+    [saveImagesHistory]
+  );
+
+  const runBatch = useCallback(
+    (params: {
+      promptText: string;
+      styleVal: string;
+      styleLabel: string;
+      modelVal: string;
+      modelLabel: string;
+      negText: string;
+      w: number;
+      h: number;
+      baseSeed: number;
+      count: number;
+    }) => {
+      const {
+        promptText,
+        styleVal,
+        styleLabel,
+        modelVal,
+        modelLabel,
+        negText,
+        w,
+        h,
+        baseSeed,
+        count,
+      } = params;
+
+      setGenerating(true);
+      if (typeof window !== "undefined" && window.innerWidth <= 900) {
+        setMobileTab("gallery");
+      }
+
+      const fullPrompt = styleVal ? `${promptText}, ${styleVal}` : promptText;
+      const newEntries: ImageEntry[] = [];
+      const now = Date.now();
+
+      for (let i = 0; i < count; i++) {
+        const imgSeed = count === 1 ? baseSeed : baseSeed + i * 173;
+        const urlParams = new URLSearchParams({
+          width: String(w),
+          height: String(h),
+          seed: String(imgSeed),
+          model: modelVal,
+          nologo: "true",
+          nofeed: "true",
+        });
+        if (negText.trim()) {
+          urlParams.set("negative_prompt", negText.trim());
+        }
+        const url = `${API_BASE}/${encodeURIComponent(fullPrompt)}?${urlParams.toString()}`;
+        const id = `${now}-${i}-${Math.random().toString(36).slice(2, 6)}`;
+
+        newEntries.push({
+          id,
+          url,
+          prompt: promptText,
+          fullPrompt,
+          negativePrompt: negText.trim() || undefined,
+          style: styleLabel,
+          styleValue: styleVal,
+          model: modelLabel,
+          modelValue: modelVal,
+          seed: imgSeed,
+          w,
+          h,
+          loading: true,
+          error: false,
+          timestamp: now,
+        });
+      }
+
+      setImages((prev) => [...newEntries, ...prev]);
+
+      let completed = 0;
+      let failures = 0;
+      newEntries.forEach((entry) => {
+        preloadEntry(entry, (ok) => {
+          completed++;
+          if (!ok) failures++;
+          if (completed >= newEntries.length) {
+            setGenerating(false);
+            if (failures === 0) {
+              toast(
+                count > 1
+                  ? `Generated ${count} images successfully!`
+                  : "Image generated successfully!",
+                "af-success"
+              );
+            } else {
+              toast("Failed to generate one or more images.", "af-error");
+            }
+          }
+        });
+      });
+
+      setGenCount((prevCount) => {
+        const nc = prevCount + count;
+        try {
+          localStorage.setItem(STORAGE_KEY_COUNT, String(nc));
+        } catch {
+          // ignore
+        }
+        return nc;
+      });
+    },
+    [preloadEntry, toast]
+  );
 
   const generate = useCallback(() => {
     const trimmedPrompt = prompt.trim();
@@ -221,121 +402,81 @@ export default function ImgenApp() {
     }
     if (generating) return;
 
-    setGenerating(true);
     const dims = getDims();
-    const fullPrompt = style ? `${trimmedPrompt}, ${style}` : trimmedPrompt;
-    const modelText =
-      modelRef.current?.options[modelRef.current.selectedIndex]?.text || model;
-    const styleText =
-      styleRef.current?.options[styleRef.current.selectedIndex]?.text || "None";
-
-    // Smooth scroll down to gallery on mobile so user sees progress
-    if (typeof window !== "undefined" && window.innerWidth <= 900) {
-      setTimeout(scrollToGallery, 150);
-    }
-
-    const count = batchCount;
-    const newEntries: ImageEntry[] = [];
+    const modelLabel =
+      MODEL_OPTIONS.find((m) => m.value === model)?.label ||
+      modelRef.current?.options[modelRef.current.selectedIndex]?.text ||
+      model;
+    const styleLabel =
+      styleRef.current?.options[styleRef.current.selectedIndex]?.text ||
+      (style ? style : "None");
     const baseSeed = seed === -1 ? Math.floor(Math.random() * 999999) : seed;
 
-    for (let i = 0; i < count; i++) {
-      const imgSeed = count === 1 ? baseSeed : baseSeed + i * 173;
-      const params = new URLSearchParams({
-        width: String(dims.w),
-        height: String(dims.h),
-        seed: String(imgSeed),
-        model,
-        nologo: "true",
-        nofeed: "true",
-      });
-      if (negative.trim()) {
-        params.set("negative_prompt", negative.trim());
-      }
-      const url = `${API_BASE}/${encodeURIComponent(fullPrompt)}?${params.toString()}`;
-      const id = `${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`;
+    runBatch({
+      promptText: trimmedPrompt,
+      styleVal: style,
+      styleLabel,
+      modelVal: model,
+      modelLabel,
+      negText: negative,
+      w: dims.w,
+      h: dims.h,
+      baseSeed,
+      count: batchCount,
+    });
+  }, [prompt, generating, getDims, style, model, seed, negative, batchCount, runBatch, toast]);
 
-      newEntries.push({
-        id,
-        url,
-        prompt: trimmedPrompt,
-        fullPrompt,
-        style: styleText,
-        model: modelText,
-        seed: imgSeed,
-        w: dims.w,
-        h: dims.h,
+  /* ── Retry failed entry in place ── */
+  const retryEntry = useCallback(
+    (entry: ImageEntry) => {
+      const refreshed: ImageEntry = {
+        ...entry,
         loading: true,
         error: false,
         timestamp: Date.now(),
-      });
-    }
-
-    setImages((prev) => {
-      const updated = [...newEntries, ...prev];
-      return updated;
-    });
-
-    let completed = 0;
-    newEntries.forEach((entry) => {
-      const img = new Image();
-      img.referrerPolicy = "no-referrer";
-      img.onload = () => {
-        completed++;
-        setImages((prev) => {
-          const updated = prev.map((e) =>
-            e.id === entry.id ? { ...e, loading: false } : e
-          );
-          saveImagesHistory(updated);
-          return updated;
-        });
-        if (completed >= newEntries.length) {
-          setGenerating(false);
-          toast(
-            count > 1
-              ? `Generated ${count} images successfully!`
-              : "Image generated successfully!",
-            "af-success"
-          );
-        }
       };
-      img.onerror = () => {
-        completed++;
-        setImages((prev) =>
-          prev.map((e) =>
-            e.id === entry.id ? { ...e, loading: false, error: true } : e
-          )
+      setImages((prev) =>
+        prev.map((e) => (e.id === entry.id ? refreshed : e))
+      );
+      preloadEntry(refreshed, (ok) => {
+        toast(
+          ok ? "Retry succeeded!" : "Retry failed — server may be busy.",
+          ok ? "af-success" : "af-error"
         );
-        if (completed >= newEntries.length) {
-          setGenerating(false);
-          toast("Failed to generate one or more images.", "af-error");
-        }
-      };
-      img.src = entry.url;
-    });
+      });
+    },
+    [preloadEntry, toast]
+  );
 
-    // Update generation counter
-    setGenCount((prevCount) => {
-      const nc = prevCount + count;
-      try {
-        localStorage.setItem(STORAGE_KEY_COUNT, String(nc));
-      } catch {
-        // ignore
+  /* ── Generate variation (seed + 1) from completed card or lightbox ── */
+  const generateVariation = useCallback(
+    (entry: ImageEntry) => {
+      if (generating) {
+        toast("Please wait for the current batch to finish.", "af-info");
+        return;
       }
-      return nc;
-    });
-  }, [
-    prompt,
-    generating,
-    getDims,
-    style,
-    model,
-    batchCount,
-    seed,
-    negative,
-    scrollToGallery,
-    toast,
-    saveImagesHistory,
-  ]);
+      const resolvedStyle =
+        entry.styleValue ?? STYLE_LABEL_TO_VALUE[entry.style] ?? style;
+      const resolvedModel =
+        entry.modelValue ?? MODEL_LABEL_TO_VALUE[entry.model] ?? model;
+
+      setLightboxId(null);
+      runBatch({
+        promptText: entry.prompt,
+        styleVal: resolvedStyle,
+        styleLabel: entry.style || "None",
+        modelVal: resolvedModel,
+        modelLabel: entry.model || resolvedModel,
+        negText: entry.negativePrompt ?? negative,
+        w: entry.w,
+        h: entry.h,
+        baseSeed: entry.seed + 1,
+        count: 1,
+      });
+      toast(`Generating variation (seed #${entry.seed + 1})…`, "af-info");
+    },
+    [generating, style, model, negative, runBatch, toast]
+  );
 
   const enhance = useCallback(() => {
     const trimmed = prompt.trim();
@@ -396,13 +537,12 @@ export default function ImgenApp() {
         a.download = fn;
         document.body.appendChild(a);
         a.click();
-        setTimeout(() => {
+        window.setTimeout(() => {
           document.body.removeChild(a);
           URL.revokeObjectURL(objectUrl);
         }, 3000);
         toast("Download started!", "af-success");
       } catch {
-        // Fallback: open image in new tab with instructions
         window.open(url, "_blank", "noopener,noreferrer");
         toast("Opening image — long-press or right-click to save", "af-info");
       }
@@ -418,45 +558,119 @@ export default function ImgenApp() {
         saveImagesHistory(updated);
         return updated;
       });
-      if (modal?.id === id) {
-        setModal(null);
-      }
+      setFavorites((prev) => prev.filter((fid) => fid !== id));
+      setCompareSelection((prev) => prev.filter((cid) => cid !== id));
+      setLightboxId((curr) => (curr === id ? null : curr));
       toast("Image removed from gallery", "af-info");
     },
-    [modal, saveImagesHistory, toast]
+    [saveImagesHistory, toast]
   );
 
-  const clearAllImages = useCallback(() => {
-    if (images.length === 0) return;
-    if (confirm("Are you sure you want to clear all generated images?")) {
-      setImages([]);
-      try {
-        localStorage.removeItem(STORAGE_KEY_HISTORY);
-      } catch {
-        // ignore
-      }
-      toast("Gallery cleared", "af-info");
+  const confirmClearAll = useCallback(() => {
+    setImages([]);
+    setFavorites([]);
+    setCompareSelection([]);
+    setLightboxId(null);
+    setConfirmClear(false);
+    try {
+      localStorage.removeItem(STORAGE_KEY_HISTORY);
+      localStorage.removeItem(STORAGE_KEY_FAVORITES);
+    } catch {
+      // ignore
     }
-  }, [images.length, toast]);
+    toast("Gallery cleared", "af-info");
+  }, [toast]);
 
   const copyPromptText = useCallback(
     (text: string) => {
       if (!text) return;
-      navigator.clipboard.writeText(text);
+      navigator.clipboard?.writeText(text);
       toast("Prompt copied to clipboard!", "af-success");
     },
     [toast]
   );
 
+  /* ── Restore ALL settings: prompt, negative, style, model, w, h, seed ── */
   const reuseImageSettings = useCallback(
-    (item: ModalData) => {
+    (item: ImageEntry) => {
       setPrompt(item.prompt);
+      if (typeof item.negativePrompt === "string") {
+        setNegative(item.negativePrompt);
+      }
+
+      const resolvedStyle =
+        item.styleValue !== undefined
+          ? item.styleValue
+          : STYLE_LABEL_TO_VALUE[item.style];
+      if (resolvedStyle !== undefined) {
+        setStyle(resolvedStyle);
+      }
+
+      const resolvedModel =
+        item.modelValue !== undefined
+          ? item.modelValue
+          : MODEL_LABEL_TO_VALUE[item.model];
+      if (resolvedModel !== undefined) {
+        setModel(resolvedModel);
+      }
+
+      const matchedShape = SHAPES.find(
+        (s) => s.w === item.w && s.h === item.h
+      );
+      if (matchedShape) {
+        setShape(matchedShape.id);
+      } else {
+        setShape("custom");
+        setCustomW(item.w);
+        setCustomH(item.h);
+      }
+
       if (item.seed !== undefined) setSeed(item.seed);
-      setModal(null);
+      setLightboxId(null);
+      setMobileTab("create");
       window.scrollTo({ top: 0, behavior: "smooth" });
-      toast("Settings restored into generator!", "af-success");
+      toast("All settings restored into studio!", "af-success");
     },
     [toast]
+  );
+
+  const toggleFavorite = useCallback((id: string, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    setFavorites((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  }, []);
+
+  const toggleCompare = useCallback(
+    (id: string, e?: React.MouseEvent) => {
+      if (e) e.stopPropagation();
+      setCompareSelection((prev) => {
+        if (prev.includes(id)) {
+          return prev.filter((x) => x !== id);
+        }
+        const next = prev.length >= 2 ? [prev[1], id] : [...prev, id];
+        if (next.length === 2) {
+          toast("2 images selected — click Compare A/B to wipe-compare!", "af-info");
+        }
+        return next;
+      });
+    },
+    [toast]
+  );
+
+  const openCompareWith = useCallback(
+    (id: string) => {
+      const completed = images.filter((i) => !i.loading && !i.error);
+      if (completed.length < 2) {
+        toast("Generate at least 2 images to compare!", "af-info");
+        return;
+      }
+      const other = completed.find((i) => i.id !== id) ?? completed[0];
+      setCompareSelection([id, other.id]);
+      setLightboxId(null);
+      setCompareOpen(true);
+    },
+    [images, toast]
   );
 
   const addNegativeChip = useCallback(
@@ -468,6 +682,10 @@ export default function ImgenApp() {
     [negative, toast]
   );
 
+  const handleOpenModal = useCallback((img: ImageEntry) => {
+    setLightboxId(img.id);
+  }, []);
+
   // Keyboard shortcut Ctrl+Enter to generate
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -475,44 +693,80 @@ export default function ImgenApp() {
         e.preventDefault();
         generate();
       }
-      if (e.key === "Escape") {
-        setModal(null);
-      }
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
   }, [generate]);
 
+  const completedImages = useMemo(
+    () => images.filter((img) => !img.loading && !img.error),
+    [images]
+  );
+
+  const filteredImages = useMemo(() => {
+    const q = deferredSearch.trim().toLowerCase();
+    return images.filter((img) => {
+      if (favoritesOnly && !favoriteSet.has(img.id)) return false;
+      if (!q) return true;
+      return (
+        img.prompt.toLowerCase().includes(q) ||
+        img.style.toLowerCase().includes(q) ||
+        img.model.toLowerCase().includes(q) ||
+        String(img.seed).includes(q)
+      );
+    });
+  }, [images, deferredSearch, favoritesOnly, favoriteSet]);
+
   const dims = getDims();
   const megapixels = ((dims.w * dims.h) / 1e6).toFixed(1);
+  const canCompare = completedImages.length >= 2;
+  const compareLeftId = compareSelection[0] || completedImages[0]?.id || "";
+  const compareRightId =
+    compareSelection[1] ||
+    completedImages.find((i) => i.id !== compareLeftId)?.id ||
+    compareLeftId;
 
   return (
     <div className="af-root min-h-[calc(100dvh-44px)] w-full celestial-bg">
+      {/* Sticky Mobile Segmented Tab Bar (<= 900px) */}
+      <div className="af-mobile-tabs" role="tablist" aria-label="Studio sections">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobileTab === "create"}
+          className={`af-mobile-tab ${mobileTab === "create" ? "is-active" : ""}`}
+          onClick={() => setMobileTab("create")}
+        >
+          ✨ Create
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobileTab === "gallery"}
+          className={`af-mobile-tab ${mobileTab === "gallery" ? "is-active" : ""}`}
+          onClick={() => setMobileTab("gallery")}
+        >
+          🖼️ Gallery ({images.length})
+        </button>
+      </div>
+
       <div className="w-full px-3 sm:px-4 lg:px-5 py-3 sm:py-4">
         {/* Main layout */}
         <div className="af-layout">
           {/* Controls Panel */}
-          <aside className="af-panel af-controls">
+          <aside
+            className={`af-panel af-controls ${
+              mobileTab !== "create" ? "af-mobile-hidden" : ""
+            }`}
+          >
             <div className="af-panel-header">
               <h2 className="af-panel-title">
                 <span>⚙️</span> Studio Controls
               </h2>
-              <div className="flex items-center gap-2 flex-wrap">
-                {images.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={scrollToGallery}
-                    className="af-gallery-jump-btn sm:hidden"
-                    aria-label="Scroll to gallery"
-                  >
-                    🖼️ Gallery ({images.length})
-                  </button>
-                )}
-                <div className="af-stat-badge">
-                  <span>🎨</span>
-                  <span className="af-stat-value">{genCount}</span>
-                  <span className="af-stat-label">Generated</span>
-                </div>
+              <div className="af-stat-badge">
+                <span>🎨</span>
+                <span className="af-stat-value">{genCount}</span>
+                <span className="af-stat-label">Generated</span>
               </div>
             </div>
 
@@ -584,8 +838,7 @@ export default function ImgenApp() {
                 </button>
               </div>
 
-              {/* Quick filter chips */}
-              <div className="flex flex-wrap gap-1 mt-1">
+              <div className="flex flex-wrap gap-1.5 mt-1">
                 {NEGATIVE_CHIPS.map((chip) => (
                   <button
                     key={chip}
@@ -612,12 +865,30 @@ export default function ImgenApp() {
               </div>
             </div>
 
-            {/* Art Style */}
+            {/* Visual Quick-Pick Style Grid + Full Style Select */}
             <div className="af-section">
               <label htmlFor="artStyleSelect" className="af-label">
                 Art Style
               </label>
-              <div className="af-select-wrap">
+              <div className="af-style-grid" role="group" aria-label="Quick style presets">
+                {STYLE_QUICK_PICKS.map((sp) => (
+                  <button
+                    key={sp.label}
+                    type="button"
+                    className={`af-style-chip ${style === sp.value ? "is-active" : ""}`}
+                    onClick={() => setStyle(sp.value)}
+                  >
+                    <span
+                      className="af-style-swatch"
+                      style={{ background: sp.gradient }}
+                    >
+                      {sp.emoji}
+                    </span>
+                    <span className="af-style-chip-label">{sp.label}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="af-select-wrap mt-1">
                 <select
                   id="artStyleSelect"
                   ref={styleRef}
@@ -726,11 +997,11 @@ export default function ImgenApp() {
                     value={model}
                     onChange={(e) => setModel(e.target.value)}
                   >
-                    <option value="flux">Flux (Best Quality)</option>
-                    <option value="flux-realism">Flux Realism</option>
-                    <option value="flux-anime">Flux Anime</option>
-                    <option value="flux-3d">Flux 3D</option>
-                    <option value="turbo">Turbo (Ultra Fast)</option>
+                    {MODEL_OPTIONS.map((m) => (
+                      <option key={m.value} value={m.value}>
+                        {m.label}
+                      </option>
+                    ))}
                   </select>
                   <div className="af-select-icon">
                     <svg
@@ -810,7 +1081,6 @@ export default function ImgenApp() {
                 </button>
               </div>
 
-              {/* Custom dims panel */}
               <div
                 className={`af-custom-panel ${
                   shape === "custom" ? "af-visible" : ""
@@ -922,7 +1192,10 @@ export default function ImgenApp() {
                   type="number"
                   className="af-input"
                   value={seed}
-                  onChange={(e) => setSeed(parseInt(e.target.value, 10) || -1)}
+                  onChange={(e) => {
+                    const val = parseInt(e.target.value, 10);
+                    setSeed(Number.isNaN(val) ? -1 : val);
+                  }}
                   placeholder="Random (-1)"
                 />
                 {seed !== -1 && (
@@ -949,7 +1222,7 @@ export default function ImgenApp() {
                 {generating ? (
                   <>
                     <div className="af-spinner" />
-                    <span>Synthesizing Image{batchCount > 1 ? "s" : ""}...</span>
+                    <span>Synthesizing Image{batchCount > 1 ? "s" : ""}…</span>
                   </>
                 ) : (
                   <>
@@ -977,7 +1250,13 @@ export default function ImgenApp() {
           </aside>
 
           {/* Gallery Section */}
-          <section ref={galleryRef} id="gallerySection" className="af-panel af-gallery">
+          <section
+            ref={galleryRef}
+            id="gallerySection"
+            className={`af-panel af-gallery ${
+              mobileTab !== "gallery" ? "af-mobile-hidden" : ""
+            }`}
+          >
             <div className="af-panel-header">
               <div className="flex items-center gap-2">
                 <h2 className="af-panel-title">
@@ -985,20 +1264,99 @@ export default function ImgenApp() {
                 </h2>
                 {images.length > 0 && (
                   <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-quantum/10 text-quantum border border-quantum/20">
-                    {images.length}
+                    {filteredImages.length}
+                    {filteredImages.length !== images.length
+                      ? `/${images.length}`
+                      : ""}
                   </span>
                 )}
               </div>
+
               {images.length > 0 && (
-                <button
-                  type="button"
-                  className="af-action-btn hover:text-red-400 hover:border-red-500/30"
-                  onClick={clearAllImages}
-                >
-                  🗑️ Clear Gallery
-                </button>
+                <div className="flex items-center gap-2 flex-wrap">
+                  {canCompare && (
+                    <button
+                      type="button"
+                      className={`af-action-btn ${
+                        compareSelection.length === 2 ? "af-btn-highlight" : ""
+                      }`}
+                      onClick={() => setCompareOpen(true)}
+                    >
+                      <Columns2 size={14} />
+                      <span>Compare A/B</span>
+                    </button>
+                  )}
+
+                  {confirmClear ? (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        className="af-action-btn af-btn-danger"
+                        onClick={confirmClearAll}
+                      >
+                        Confirm Clear
+                      </button>
+                      <button
+                        type="button"
+                        className="af-action-btn"
+                        onClick={() => setConfirmClear(false)}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      className="af-action-btn hover:text-red-400 hover:border-red-500/30"
+                      onClick={() => setConfirmClear(true)}
+                    >
+                      🗑️ Clear Gallery
+                    </button>
+                  )}
+                </div>
               )}
             </div>
+
+            {/* Search & Favorites Toolbar */}
+            {images.length > 0 && (
+              <div className="af-gallery-toolbar">
+                <div className="af-search-wrap">
+                  <Search size={14} className="af-search-icon" />
+                  <input
+                    type="text"
+                    className="af-input af-search-input"
+                    value={gallerySearch}
+                    onChange={(e) => setGallerySearch(e.target.value)}
+                    placeholder="Search prompts, style, model, seed…"
+                    aria-label="Search gallery"
+                  />
+                  {gallerySearch && (
+                    <button
+                      type="button"
+                      className="af-search-clear"
+                      onClick={() => setGallerySearch("")}
+                      aria-label="Clear search"
+                    >
+                      <X size={14} />
+                    </button>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  className={`af-action-btn af-fav-filter-btn ${
+                    favoritesOnly ? "af-btn-fav-active" : ""
+                  }`}
+                  onClick={() => setFavoritesOnly((f) => !f)}
+                  aria-pressed={favoritesOnly}
+                >
+                  <Heart
+                    size={14}
+                    fill={favoritesOnly ? "currentColor" : "none"}
+                  />
+                  <span>Favorites ({favorites.length})</span>
+                </button>
+              </div>
+            )}
 
             {images.length === 0 ? (
               <div className="af-empty">
@@ -1020,7 +1378,8 @@ export default function ImgenApp() {
                 </div>
                 <h3>Your Studio Canvas is Empty</h3>
                 <p>
-                  Enter a creative prompt above, select your favorite style, and click Generate to bring your imagination to life.
+                  Enter a creative prompt, pick your favorite style, and click
+                  Generate to bring your imagination to life.
                 </p>
                 <button
                   type="button"
@@ -1031,219 +1390,48 @@ export default function ImgenApp() {
                         Math.floor(Math.random() * RANDOM_PROMPTS.length)
                       ]
                     );
+                    setMobileTab("create");
                     toast("Inspirational prompt loaded!", "af-info");
                   }}
                 >
                   🎲 Try a Sample Prompt
                 </button>
               </div>
+            ) : filteredImages.length === 0 ? (
+              <div className="af-empty">
+                <h3>No matching artwork</h3>
+                <p>
+                  Try clearing your search filter or turning off Favorites Only.
+                </p>
+                <button
+                  type="button"
+                  className="af-action-btn"
+                  onClick={() => {
+                    setGallerySearch("");
+                    setFavoritesOnly(false);
+                  }}
+                >
+                  Reset Filters
+                </button>
+              </div>
             ) : (
               <div className="af-grid">
-                {images.map((img, i) => (
-                  <div
+                {filteredImages.map((img, i) => (
+                  <GalleryCard
                     key={img.id}
-                    className="af-card"
-                    style={{ animationDelay: `${Math.min(i * 0.05, 0.3)}s` }}
-                  >
-                    <div
-                      className="af-card-img-wrap"
-                      style={{ aspectRatio: `${img.w}/${img.h}` }}
-                      onClick={() =>
-                        !img.loading &&
-                        !img.error &&
-                        setModal({
-                          id: img.id,
-                          url: img.url,
-                          prompt: img.prompt,
-                          fullPrompt: img.fullPrompt,
-                          style: img.style,
-                          model: img.model,
-                          seed: img.seed,
-                          w: img.w,
-                          h: img.h,
-                        })
-                      }
-                    >
-                      {!img.loading && !img.error && (
-                        /* eslint-disable-next-line @next/next/no-img-element */
-                        <img
-                          className="af-card-img"
-                          src={img.url}
-                          alt={img.prompt}
-                          loading="lazy"
-                          referrerPolicy="no-referrer"
-                        />
-                      )}
-
-                      {img.loading && (
-                        <div className="af-card-loading">
-                          <div className="af-loading-ring" />
-                          <span className="af-loading-text">
-                            Painting pixels...
-                          </span>
-                        </div>
-                      )}
-
-                      {img.error && (
-                        <div className="af-card-loading">
-                          <svg
-                            width="40"
-                            height="40"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="#ef4444"
-                            strokeWidth="1.5"
-                          >
-                            <circle cx="12" cy="12" r="10" />
-                            <path d="M15 9l-6 6M9 9l6 6" />
-                          </svg>
-                          <span
-                            className="af-loading-text"
-                            style={{ color: "#ef4444" }}
-                          >
-                            Synthesis Failed
-                          </span>
-                        </div>
-                      )}
-
-                      {!img.loading && !img.error && (
-                        <div className="af-card-overlay hidden sm:flex">
-                          <div className="af-card-actions">
-                            <button
-                              type="button"
-                              className="af-card-action"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setModal({
-                                  id: img.id,
-                                  url: img.url,
-                                  prompt: img.prompt,
-                                  fullPrompt: img.fullPrompt,
-                                  style: img.style,
-                                  model: img.model,
-                                  seed: img.seed,
-                                  w: img.w,
-                                  h: img.h,
-                                });
-                              }}
-                              title="Full Screen Preview"
-                              aria-label="Preview image"
-                            >
-                              <svg
-                                width="16"
-                                height="16"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="2"
-                              >
-                                <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
-                              </svg>
-                            </button>
-                            <button
-                              type="button"
-                              className="af-card-action"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                download(img.url, img.seed);
-                              }}
-                              title="Download High-Res"
-                              aria-label="Download image"
-                            >
-                              <svg
-                                width="16"
-                                height="16"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="2"
-                              >
-                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
-                              </svg>
-                            </button>
-                            <button
-                              type="button"
-                              className="af-card-action hover:bg-red-500/80"
-                              onClick={(e) => deleteImage(img.id, e)}
-                              title="Delete from Gallery"
-                              aria-label="Delete image"
-                            >
-                              <svg
-                                width="16"
-                                height="16"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="2"
-                              >
-                                <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                              </svg>
-                            </button>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="af-card-info">
-                      <p className="af-card-prompt">
-                        {img.loading ? "Generating artwork..." : img.prompt}
-                      </p>
-
-                      <div className="af-card-meta">
-                        <span className="af-card-badge">{img.model}</span>
-                        <span className="af-card-dims">
-                          {img.w}×{img.h}
-                        </span>
-                        <span className="af-card-seed">#{img.seed}</span>
-                      </div>
-
-                      {/* Mobile touch action bar */}
-                      {!img.loading && !img.error && (
-                        <div className="af-card-mobile-actions sm:hidden">
-                          <button
-                            type="button"
-                            className="af-mobile-btn"
-                            onClick={() =>
-                              setModal({
-                                id: img.id,
-                                url: img.url,
-                                prompt: img.prompt,
-                                fullPrompt: img.fullPrompt,
-                                style: img.style,
-                                model: img.model,
-                                seed: img.seed,
-                                w: img.w,
-                                h: img.h,
-                              })
-                            }
-                          >
-                            🔍 Zoom
-                          </button>
-                          <button
-                            type="button"
-                            className="af-mobile-btn"
-                            onClick={() => download(img.url, img.seed)}
-                          >
-                            ⬇️ Save
-                          </button>
-                          <button
-                            type="button"
-                            className="af-mobile-btn"
-                            onClick={() => copyPromptText(img.prompt)}
-                          >
-                            📋 Copy
-                          </button>
-                          <button
-                            type="button"
-                            className="af-mobile-btn text-red-400"
-                            onClick={(e) => deleteImage(img.id, e)}
-                          >
-                            🗑️
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
+                    img={img}
+                    index={i}
+                    isFavorite={favoriteSet.has(img.id)}
+                    isCompareSelected={compareSelection.includes(img.id)}
+                    onOpenModal={handleOpenModal}
+                    onDownload={download}
+                    onCopyPrompt={copyPromptText}
+                    onDelete={deleteImage}
+                    onToggleFavorite={toggleFavorite}
+                    onRetry={retryEntry}
+                    onVariation={generateVariation}
+                    onToggleCompare={toggleCompare}
+                  />
                 ))}
               </div>
             )}
@@ -1251,109 +1439,40 @@ export default function ImgenApp() {
         </div>
       </div>
 
-      {/* Full-Screen Modal Preview */}
-      <div
-        className={`af-modal ${modal ? "af-active" : ""}`}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) setModal(null);
-        }}
-        role="dialog"
-        aria-modal="true"
-      >
-        {modal && (
-          <div className="af-modal-content">
-            <button
-              type="button"
-              className="af-modal-close"
-              onClick={() => setModal(null)}
-              aria-label="Close modal"
-            >
-              <svg
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-              >
-                <path d="M18 6L6 18M6 6l12 12" />
-              </svg>
-            </button>
+      {/* Interactive Lightbox */}
+      {lightboxId && completedImages.some((i) => i.id === lightboxId) && (
+        <LightboxModal
+          items={completedImages}
+          activeId={lightboxId}
+          isFavorite={favoriteSet.has(lightboxId)}
+          onSelectId={setLightboxId}
+          onClose={() => setLightboxId(null)}
+          onDownload={download}
+          onCopyPrompt={copyPromptText}
+          onReuseSettings={reuseImageSettings}
+          onVariation={generateVariation}
+          onToggleFavorite={(id) => toggleFavorite(id)}
+          onDelete={(id) => deleteImage(id)}
+          onCompare={openCompareWith}
+          onToast={toast}
+        />
+      )}
 
-            <div className="af-modal-img-container">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                className="af-modal-img"
-                src={modal.url}
-                alt={modal.prompt}
-                referrerPolicy="no-referrer"
-              />
-            </div>
-
-            <div className="af-modal-info">
-              <div className="af-modal-prompt-wrap">
-                <p className="af-modal-prompt font-medium text-foreground/90">
-                  {modal.prompt}
-                </p>
-                {modal.fullPrompt !== modal.prompt && (
-                  <p className="text-xs text-foreground/50 mt-1 line-clamp-2">
-                    <span className="text-quantum/70 font-mono">Full: </span>
-                    {modal.fullPrompt}
-                  </p>
-                )}
-              </div>
-
-              {/* Badges */}
-              <div className="flex flex-wrap gap-2 my-3 text-xs font-mono">
-                <span className="af-card-badge">{modal.model}</span>
-                {modal.style && modal.style !== "None" && (
-                  <span className="px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-foreground/70">
-                    {modal.style}
-                  </span>
-                )}
-                <span className="px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-foreground/70">
-                  {modal.w} × {modal.h}
-                </span>
-                <span className="px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-foreground/70">
-                  Seed: {modal.seed}
-                </span>
-              </div>
-
-              {/* Actions */}
-              <div className="af-modal-actions">
-                <button
-                  type="button"
-                  className="af-modal-action af-modal-primary"
-                  onClick={() => download(modal.url, modal.seed)}
-                >
-                  ⬇️ Download Image
-                </button>
-                <button
-                  type="button"
-                  className="af-modal-action"
-                  onClick={() => copyPromptText(modal.prompt)}
-                >
-                  📋 Copy Prompt
-                </button>
-                <button
-                  type="button"
-                  className="af-modal-action"
-                  onClick={() => reuseImageSettings(modal)}
-                >
-                  🔄 Reuse in Studio
-                </button>
-                <button
-                  type="button"
-                  className="af-modal-action hover:text-red-400"
-                  onClick={() => deleteImage(modal.id)}
-                >
-                  🗑️ Delete
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
+      {/* A/B Comparison Slider Modal */}
+      {compareOpen && canCompare && (
+        <CompareModal
+          items={completedImages}
+          leftId={compareLeftId}
+          rightId={compareRightId}
+          onChangeLeft={(id) =>
+            setCompareSelection([id, compareRightId])
+          }
+          onChangeRight={(id) =>
+            setCompareSelection([compareLeftId, id])
+          }
+          onClose={() => setCompareOpen(false)}
+        />
+      )}
 
       {/* Floating Toasts */}
       <div className="af-toasts" aria-live="polite">

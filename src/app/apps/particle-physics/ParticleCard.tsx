@@ -1,5 +1,7 @@
 "use client";
 
+import { memo } from "react";
+import { ArrowLeftRight } from "lucide-react";
 import {
   FAMILY_COLOURS,
   DEFAULT_COLOUR,
@@ -18,6 +20,7 @@ interface Props {
   selected?: boolean;
   antimatter?: boolean;
   onSelect?: (p: Particle) => void;
+  onCompare?: (p: Particle) => void;
 }
 
 const ALL_FORCES: FundamentalForce[] = [
@@ -28,11 +31,12 @@ const ALL_FORCES: FundamentalForce[] = [
   "Gravity",
 ];
 
-export function ParticleCard({
+export const ParticleCard = memo(function ParticleCard({
   particle,
   selected = false,
   antimatter = false,
   onSelect,
+  onCompare,
 }: Props) {
   const col = FAMILY_COLOURS[particle.family] ?? DEFAULT_COLOUR;
   const genLabel = particle.generation ? ` · Gen ${particle.generation}` : "";
@@ -44,9 +48,16 @@ export function ParticleCard({
   const logMassFrac = getLogMassFraction(particle.massMeV);
 
   return (
-    <button
-      type="button"
+    <div
+      role="button"
+      tabIndex={0}
       onClick={() => onSelect?.(particle)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onSelect?.(particle);
+        }
+      }}
       aria-pressed={selected}
       className={`
         relative flex flex-col h-full w-full text-left
@@ -215,7 +226,24 @@ export function ParticleCard({
         <p className="text-[11px] text-foreground/55 leading-relaxed">
           {particle.description}
         </p>
+
+        {onCompare && (
+          <div className="pt-1.5 flex justify-end">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onCompare(particle);
+              }}
+              aria-label={`Compare ${particle.name}`}
+              className="inline-flex items-center gap-1 min-h-[34px] px-2.5 py-1 rounded-lg text-[10px] font-mono border border-black/10 dark:border-white/12 bg-black/[0.03] dark:bg-white/[0.05] text-foreground/70 hover:text-quantum hover:border-quantum/45 transition-colors"
+            >
+              <ArrowLeftRight size={11} />
+              Compare
+            </button>
+          </div>
+        )}
       </div>
-    </button>
+    </div>
   );
-}
+});

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { memo, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import katex from "katex";
 import "katex/dist/katex.min.css";
@@ -85,7 +85,7 @@ const TABS: { id: SidebarTab; label: string; icon: React.ComponentType<{ size?: 
   { id: "animate", label: "Motion", icon: Film },
 ];
 
-export function InspectorSidebar({
+export const InspectorSidebar = memo(function InspectorSidebar({
   activeTab,
   onTabChange,
   settings,
@@ -1361,4 +1361,4 @@ export function InspectorSidebar({
       </div>
     </div>
   );
-}
+});

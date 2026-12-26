@@ -6,6 +6,7 @@ import React, {
   useEffect,
   useMemo,
   useRef,
+  useState,
   type ComponentRef,
   type ReactNode,
 } from "react";
@@ -2248,11 +2249,12 @@ function CameraController({
   animatingRef: React.RefObject<boolean>;
   controlsRef: React.RefObject<ComponentRef<typeof OrbitControls> | null>;
 }) {
-  const { camera } = useThree();
+  const { camera, invalidate } = useThree();
 
   useEffect(() => {
     animatingRef.current = true;
-  }, [preset, signal, animatingRef]);
+    invalidate();
+  }, [preset, signal, animatingRef, invalidate]);
 
   useFrame(() => {
     if (!animatingRef.current) return;
@@ -2265,6 +2267,8 @@ function CameraController({
     if (camera.position.distanceTo(target) < 0.025) {
       camera.position.copy(target);
       animatingRef.current = false;
+    } else {
+      invalidate();
     }
   });
 
@@ -2306,47 +2310,81 @@ function ParticleSceneDispatcher(props: ParticleModel3DProps) {
 // ── Main Exported 3D Canvas Component ────────────────────────────────────────
 
 export function ParticleModel3D(props: ParticleModel3DProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<ComponentRef<typeof OrbitControls> | null>(null);
   const animatingRef = useRef(false);
+  const [isVisible, setIsVisible] = useState(true);
+  const [isDocHidden, setIsDocHidden] = useState(() =>
+    typeof document !== "undefined" ? document.hidden : false,
+  );
+
+  useEffect(() => {
+    const onVisibility = () => setIsDocHidden(document.hidden);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) setIsVisible(entry.isIntersecting);
+      },
+      { threshold: 0.05 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const shouldAnimate = props.playing && isVisible && !isDocHidden;
 
   return (
-    <WebGLErrorBoundary particle={props.particle} antimatter={props.antimatter}>
-      <Canvas
-        camera={{ position: [0, 1.5, 5.2], fov: 44 }}
-        dpr={[1, 2]}
-        gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
-        style={{ width: "100%", height: "100%", cursor: "grab" }}
-      >
-        <ambientLight intensity={0.45} />
-        <pointLight position={[6, 6, 6]} intensity={1.35} color="#f8fafc" />
-        <pointLight position={[-6, -4, -5]} intensity={0.75} color={props.particle.hex} />
-        <pointLight position={[0, -5, 4]} intensity={0.45} color={props.particle.accentHex} />
+    <div ref={containerRef} className="w-full h-full touch-none">
+      <WebGLErrorBoundary particle={props.particle} antimatter={props.antimatter}>
+        <Canvas
+          frameloop={shouldAnimate ? "always" : "demand"}
+          camera={{ position: [0, 1.5, 5.2], fov: 44 }}
+          dpr={[1, 2]}
+          gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+          style={{ width: "100%", height: "100%", cursor: "grab" }}
+        >
+          <ambientLight intensity={0.45} />
+          <pointLight position={[6, 6, 6]} intensity={1.35} color="#f8fafc" />
+          <pointLight position={[-6, -4, -5]} intensity={0.75} color={props.particle.hex} />
+          <pointLight position={[0, -5, 4]} intensity={0.45} color={props.particle.accentHex} />
 
-        <CameraController
-          preset={props.cameraPreset}
-          signal={props.cameraSignal ?? 0}
-          animatingRef={animatingRef}
-          controlsRef={controlsRef}
-        />
+          <CameraController
+            preset={props.cameraPreset}
+            signal={props.cameraSignal ?? 0}
+            animatingRef={animatingRef}
+            controlsRef={controlsRef}
+          />
 
-        <Suspense fallback={null}>
-          <QuantumStageFloor color={props.particle.hex} />
-          <ParticleSceneDispatcher key={props.particle.id} {...props} />
-        </Suspense>
+          <Suspense fallback={null}>
+            <QuantumStageFloor color={props.particle.hex} />
+            <ParticleSceneDispatcher
+              key={props.particle.id}
+              {...props}
+              playing={shouldAnimate}
+            />
+          </Suspense>
 
-        <OrbitControls
-          ref={controlsRef}
-          enablePan={false}
-          enableZoom={true}
-          minDistance={2.8}
-          maxDistance={9.5}
-          enableDamping
-          dampingFactor={0.06}
-          onStart={() => {
-            animatingRef.current = false;
-          }}
-        />
-      </Canvas>
-    </WebGLErrorBoundary>
+          <OrbitControls
+            ref={controlsRef}
+            enablePan={false}
+            enableZoom={true}
+            minDistance={2.8}
+            maxDistance={9.5}
+            enableDamping
+            dampingFactor={0.06}
+            onStart={() => {
+              animatingRef.current = false;
+            }}
+          />
+        </Canvas>
+      </WebGLErrorBoundary>
+    </div>
   );
 }

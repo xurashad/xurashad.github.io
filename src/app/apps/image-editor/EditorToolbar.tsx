@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import {
   MousePointer2, Crop, Maximize2, RotateCw,
   Sparkles, SlidersHorizontal, Paintbrush, Type,
@@ -25,7 +26,7 @@ interface EditorToolbarProps {
   className?: string;
 }
 
-export function EditorToolbar({
+export const EditorToolbar = React.memo(function EditorToolbar({
   activeTool,
   onSelectTool,
   hasImage,
@@ -102,4 +103,4 @@ export function EditorToolbar({
       })}
     </div>
   );
-}
+});

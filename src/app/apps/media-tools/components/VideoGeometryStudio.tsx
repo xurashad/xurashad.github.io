@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { RotateCw, Sparkles } from "lucide-react";
 import {
   blobToFile,
@@ -37,6 +37,19 @@ export function VideoGeometryStudio({
 }: CommonMediaToolProps) {
   const [file, setFile] = useState<File | null>(null);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const videoUrlRef = useRef<string | null>(null);
+
+  const replaceVideoUrl = (next: string | null) => {
+    if (videoUrlRef.current) URL.revokeObjectURL(videoUrlRef.current);
+    videoUrlRef.current = next;
+    setVideoUrl(next);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (videoUrlRef.current) URL.revokeObjectURL(videoUrlRef.current);
+    };
+  }, []);
   const [srcW, setSrcW] = useState(1280);
   const [srcH, setSrcH] = useState(720);
   const [duration, setDuration] = useState(5);
@@ -76,7 +89,7 @@ export function VideoGeometryStudio({
     setFile(f);
     setError(null);
     setOutputFile(null);
-    setVideoUrl(URL.createObjectURL(f));
+    replaceVideoUrl(URL.createObjectURL(f));
     try {
       const m = await probeVideoFile(f);
       setSrcW(m.width);
@@ -331,7 +344,7 @@ export function VideoGeometryStudio({
               <ToolbarBtn disabled={pct !== null} onClick={handleRun}>
                 <Sparkles size={13} /> Export Result
               </ToolbarBtn>
-              <ToolbarBtn variant="secondary" onClick={() => { setFile(null); setOutputFile(null); }}>
+              <ToolbarBtn variant="secondary" onClick={() => { replaceVideoUrl(null); setFile(null); setOutputFile(null); }}>
                 Change Video
               </ToolbarBtn>
             </div>

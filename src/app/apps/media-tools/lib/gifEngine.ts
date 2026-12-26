@@ -2,9 +2,6 @@
  * Client-side Animated GIF Decoder & Encoder engine powered by omggif + gifenc.
  */
 
-import { GifReader } from "omggif";
-import { GIFEncoder, quantize, applyPalette } from "gifenc";
-import JSZip from "jszip";
 import { stripExtension } from "./mediaUtils";
 import { seekVideoSafely } from "./videoEngine";
 
@@ -21,6 +18,7 @@ export interface DecodedGif {
 }
 
 export async function decodeAnimatedGif(file: File | Blob): Promise<DecodedGif> {
+  const { GifReader } = await import("omggif");
   const buffer = await file.arrayBuffer();
   const bytes = new Uint8Array(buffer);
   const reader = new GifReader(bytes);
@@ -89,10 +87,11 @@ export interface GifEncodeOptions {
   onProgress?: (pct: number) => void;
 }
 
-export function encodeAnimatedGif(
+export async function encodeAnimatedGif(
   frames: DecodedGifFrame[],
   options: GifEncodeOptions
-): Blob {
+): Promise<Blob> {
+  const { GIFEncoder, quantize, applyPalette } = await import("gifenc");
   const { width, height, maxColors = 192, repeat = 0, onProgress } = options;
   const encoder = GIFEncoder();
   const safeColors = Math.max(8, Math.min(256, maxColors));
@@ -195,7 +194,7 @@ export async function videoToGif(
       ordered = [...ordered, ...ordered.slice(1, -1).reverse()];
     }
 
-    const blob = encodeAnimatedGif(ordered, {
+    const blob = await encodeAnimatedGif(ordered, {
       width: targetW,
       height: targetH,
       maxColors: options.maxColors ?? 160,
@@ -295,10 +294,10 @@ export interface GifTransformOptions {
   onProgress?: (pct: number) => void;
 }
 
-export function transformGifFrames(
+export async function transformGifFrames(
   decoded: DecodedGif,
   opts: GifTransformOptions
-): { blob: Blob; width: number; height: number; frameCount: number } {
+): Promise<{ blob: Blob; width: number; height: number; frameCount: number }> {
   const skip = Math.max(1, opts.frameSkip ?? 1);
   let selected = decoded.frames.filter((_, idx) => idx % skip === 0);
   if (selected.length === 0 && decoded.frames.length > 0) {
@@ -381,7 +380,7 @@ export function transformGifFrames(
     opts.onProgress?.(Math.round(((i + 1) / selected.length) * 50));
   }
 
-  const blob = encodeAnimatedGif(transformed, {
+  const blob = await encodeAnimatedGif(transformed, {
     width: outW,
     height: outH,
     maxColors: opts.maxColors ?? 192,
@@ -396,6 +395,7 @@ export async function splitGifToPngZip(
   decoded: DecodedGif,
   baseName: string
 ): Promise<{ zipBlob: Blob; frameDataUrls: string[] }> {
+  const JSZip = (await import("jszip")).default;
   const zip = new JSZip();
   const canvas = document.createElement("canvas");
   canvas.width = decoded.width;

@@ -266,7 +266,7 @@ export function ImageAiEffectsStudio({
                     onPointerUp={() => {
                       paintingRef.current = false;
                     }}
-                    className="max-h-80 w-auto cursor-crosshair"
+                    className="max-h-80 w-auto cursor-crosshair touch-none"
                   />
                 </div>
                 <p className="text-[11px] font-mono text-foreground/55">

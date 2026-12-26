@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Loader2, GitCompare, Download, Plus } from "lucide-react";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { Loader2, GitCompare, Download, Plus, MoveHorizontal } from "lucide-react";
 import {
   DropZone,
   ToolbarBtn,
@@ -9,11 +9,13 @@ import {
   ProgressBar,
   SectionCard,
   RangeSlider,
+  useInitialFile,
   type CommonToolProps,
 } from "./SharedUI";
 import {
   extractAllPagesText,
   renderPdfPageToCanvas,
+  evictCachedPdfDocument,
 } from "../lib/pdfRenderer";
 import {
   computeVisualDiff,
@@ -26,22 +28,209 @@ import type { DiffPageResult } from "../lib/types";
 const isPdf = (f: File) =>
   f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf");
 
+function BeforeAfterWipe({
+  imageAUrl,
+  imageBUrl,
+  labelA,
+  labelB,
+  pos,
+  onChange,
+}: {
+  imageAUrl: string;
+  imageBUrl: string;
+  labelA: string;
+  labelB: string;
+  pos: number;
+  onChange: (pct: number) => void;
+}) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const draggingRef = useRef(false);
+
+  const updateFromClientX = useCallback(
+    (clientX: number) => {
+      const rect = containerRef.current?.getBoundingClientRect();
+      if (!rect || rect.width <= 0) return;
+      const pct = ((clientX - rect.left) / rect.width) * 100;
+      onChange(Math.max(0, Math.min(100, pct)));
+    },
+    [onChange]
+  );
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    draggingRef.current = true;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore synthetic events
+    }
+    updateFromClientX(e.clientX);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!draggingRef.current) return;
+    updateFromClientX(e.clientX);
+  };
+
+  const handlePointerUp = () => {
+    draggingRef.current = false;
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const step = e.shiftKey ? 10 : 2;
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      onChange(Math.max(0, pos - step));
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      onChange(Math.min(100, pos + step));
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      onChange(0);
+    } else if (e.key === "End") {
+      e.preventDefault();
+      onChange(100);
+    }
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="flex items-center gap-3 min-w-0">
+          <span className="inline-flex items-center gap-1.5 font-mono text-crimson truncate max-w-[160px] sm:max-w-[240px]">
+            <span className="w-2.5 h-2.5 rounded-sm bg-crimson shrink-0" />
+            A: {labelA}
+          </span>
+          <span className="inline-flex items-center gap-1.5 font-mono text-quantum truncate max-w-[160px] sm:max-w-[240px]">
+            <span className="w-2.5 h-2.5 rounded-sm bg-quantum shrink-0" />
+            B: {labelB}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          {[0, 50, 100].map((v) => (
+            <button
+              key={v}
+              type="button"
+              onClick={() => onChange(v)}
+              className={`min-h-9 sm:min-h-0 px-2.5 py-1 rounded-lg text-[11px] font-mono border transition-colors cursor-pointer ${
+                Math.round(pos) === v
+                  ? "border-quantum bg-quantum/15 text-quantum font-semibold"
+                  : "border-foreground/12 dark:border-white/10 text-foreground/65 hover:text-quantum"
+              }`}
+            >
+              {v === 0 ? "All B" : v === 100 ? "All A" : "50 / 50"}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex justify-center bg-slate-100 dark:bg-black/40 p-2 sm:p-4 rounded-xl select-none">
+        <div
+          ref={containerRef}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+          className="relative inline-block overflow-hidden rounded-lg shadow-2xl bg-white touch-none cursor-ew-resize max-w-full"
+        >
+          {/* Base Layer: Revised (B) */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={imageBUrl}
+            alt="Revised document B"
+            draggable={false}
+            className="max-h-[68dvh] w-auto max-w-full block pointer-events-none"
+          />
+
+          {/* Overlay Layer: Original (A), clipped from the right */}
+          <div
+            className="absolute inset-0 pointer-events-none overflow-hidden"
+            style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={imageAUrl}
+              alt="Original document A"
+              draggable={false}
+              className="w-full h-full object-contain block pointer-events-none"
+            />
+          </div>
+
+          {/* Corner Labels */}
+          <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-crimson/85 text-white text-[10px] font-mono font-bold shadow pointer-events-none">
+            A · Original
+          </span>
+          <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-quantum/90 text-white text-[10px] font-mono font-bold shadow pointer-events-none">
+            B · Revised
+          </span>
+
+          {/* Vertical Divider Line + Accessible ≥44px Drag Handle */}
+          <div
+            className="absolute inset-y-0 -translate-x-1/2 flex items-center justify-center w-11 pointer-events-none"
+            style={{ left: `${pos}%` }}
+          >
+            <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-0.5 bg-quantum shadow-[0_0_12px_rgba(0,195,245,0.85)]" />
+            <div
+              role="slider"
+              tabIndex={0}
+              aria-label="Before and after comparison wipe position"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(pos)}
+              onKeyDown={handleKeyDown}
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                draggingRef.current = true;
+                try {
+                  containerRef.current?.setPointerCapture(e.pointerId);
+                } catch {
+                  // Ignore
+                }
+              }}
+              className="pointer-events-auto relative z-10 w-11 h-11 rounded-full bg-quantum text-white border-2 border-white shadow-[0_4px_20px_rgba(0,0,0,0.45)] flex items-center justify-center focus:outline-none focus:ring-4 focus:ring-quantum/50 cursor-ew-resize"
+            >
+              <MoveHorizontal size={18} />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p className="text-[11px] font-mono text-center text-foreground/50">
+        Drag slider (or use Left/Right arrow keys) · {Math.round(pos)}% Original /{" "}
+        {Math.round(100 - pos)}% Revised
+      </p>
+    </div>
+  );
+}
+
 export function CompareTool({ onBack, initialFile }: CommonToolProps) {
   const [fileA, setFileA] = useState<File | null>(null);
   const [fileB, setFileB] = useState<File | null>(null);
-  const [mode, setMode] = useState<"side-by-side" | "visual" | "text">("visual");
+  const [mode, setMode] = useState<"wipe" | "visual" | "side-by-side" | "text">("wipe");
   const [threshold, setThreshold] = useState(24);
+  const [wipePos, setWipePos] = useState(50);
   const [activePage, setActivePage] = useState(0);
   const [results, setResults] = useState<DiffPageResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState("");
 
+  const filesRef = useRef<{ a: File | null; b: File | null }>({ a: null, b: null });
   useEffect(() => {
-    if (initialFile && !fileA) {
-      setFileA(initialFile);
-    }
-  }, [initialFile, fileA]);
+    filesRef.current = { a: fileA, b: fileB };
+  }, [fileA, fileB]);
+
+  useEffect(() => {
+    return () => {
+      evictCachedPdfDocument(filesRef.current.a);
+      evictCachedPdfDocument(filesRef.current.b);
+    };
+  }, []);
+
+  const onInitialFile = useCallback((f: File) => {
+    if (isPdf(f)) setFileA(f);
+  }, []);
+  useInitialFile(initialFile, onInitialFile);
 
   const runComparison = async (a: File, b: File, thresh: number) => {
     setLoading(true);
@@ -117,7 +306,7 @@ export function CompareTool({ onBack, initialFile }: CommonToolProps) {
   if (!fileA || !fileB || results.length === 0) {
     return (
       <div className="w-full space-y-5">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-semibold text-foreground/85">
             Select two PDF versions to compare
           </h2>
@@ -134,10 +323,11 @@ export function CompareTool({ onBack, initialFile }: CommonToolProps) {
                 <button
                   type="button"
                   onClick={() => {
+                    evictCachedPdfDocument(fileA);
                     setFileA(null);
                     setResults([]);
                   }}
-                  className="text-crimson hover:underline cursor-pointer"
+                  className="min-h-10 sm:min-h-0 px-2 text-crimson hover:underline cursor-pointer shrink-0"
                 >
                   Replace
                 </button>
@@ -161,10 +351,11 @@ export function CompareTool({ onBack, initialFile }: CommonToolProps) {
                 <button
                   type="button"
                   onClick={() => {
+                    evictCachedPdfDocument(fileB);
                     setFileB(null);
                     setResults([]);
                   }}
-                  className="text-crimson hover:underline cursor-pointer"
+                  className="min-h-10 sm:min-h-0 px-2 text-crimson hover:underline cursor-pointer shrink-0"
                 >
                   Replace
                 </button>
@@ -217,24 +408,25 @@ export function CompareTool({ onBack, initialFile }: CommonToolProps) {
 
   return (
     <div className="space-y-4">
-      <div className="sticky top-11 z-20 glass border-b border-foreground/10 dark:border-white/10 px-4 py-3">
+      <div className="sticky top-11 z-20 glass border-b border-foreground/10 dark:border-white/10 px-3 sm:px-4 py-3">
         <div className="w-full flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full pb-0.5 sm:pb-0">
             {(
               [
-                ["visual", "Visual Pixel Diff"],
+                ["wipe", "Split Wipe"],
+                ["visual", "Visual Diff"],
                 ["side-by-side", "Side-by-Side"],
-                ["text", "Semantic Text Diff"],
+                ["text", "Text Diff"],
               ] as const
             ).map(([m, label]) => (
               <button
                 key={m}
                 type="button"
                 onClick={() => setMode(m)}
-                className={`text-xs font-semibold px-3 py-1.5 rounded-xl border cursor-pointer ${
+                className={`shrink-0 min-h-10 sm:min-h-0 text-xs font-semibold px-3 py-1.5 rounded-xl border cursor-pointer transition-colors ${
                   mode === m
                     ? "bg-quantum/15 border-quantum text-quantum"
-                    : "border-foreground/12 dark:border-white/10 text-foreground/65"
+                    : "border-foreground/12 dark:border-white/10 text-foreground/65 hover:text-foreground"
                 }`}
               >
                 {label}
@@ -254,17 +446,19 @@ export function CompareTool({ onBack, initialFile }: CommonToolProps) {
                 downloadBlob(report, "pdf_comparison_report.html");
               }}
             >
-              <Download size={13} /> Export HTML Report
+              <Download size={13} /> Export HTML
             </ToolbarBtn>
             <ToolbarBtn
               variant="secondary"
               onClick={() => {
+                evictCachedPdfDocument(fileA);
+                evictCachedPdfDocument(fileB);
                 setFileA(null);
                 setFileB(null);
                 setResults([]);
               }}
             >
-              <Plus size={13} /> New Comparison
+              <Plus size={13} /> New
             </ToolbarBtn>
             <ToolbarBtn variant="danger" onClick={onBack}>
               ← Back
@@ -274,8 +468,8 @@ export function CompareTool({ onBack, initialFile }: CommonToolProps) {
       </div>
 
       {/* Summary & Page Switcher */}
-      <div className="w-full px-2 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 flex-wrap">
+      <div className="w-full px-1 sm:px-2 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full pb-0.5 sm:flex-wrap">
           {results.map((r) => {
             const changed =
               r.diffPercent > 0.05 || r.addedWords > 0 || r.removedWords > 0;
@@ -284,7 +478,7 @@ export function CompareTool({ onBack, initialFile }: CommonToolProps) {
                 key={r.pageIndex}
                 type="button"
                 onClick={() => setActivePage(r.pageIndex)}
-                className={`text-xs font-mono px-2.5 py-1 rounded-lg border cursor-pointer ${
+                className={`shrink-0 min-h-9 sm:min-h-0 text-xs font-mono px-2.5 py-1 rounded-lg border cursor-pointer ${
                   activePage === r.pageIndex
                     ? "border-quantum bg-quantum/15 text-quantum font-bold"
                     : changed
@@ -304,10 +498,31 @@ export function CompareTool({ onBack, initialFile }: CommonToolProps) {
         </span>
       </div>
 
+      {mode === "wipe" && (
+        <div className="w-full px-1 sm:px-2">
+          <SectionCard>
+            {current.imageAUrl && current.imageBUrl ? (
+              <BeforeAfterWipe
+                imageAUrl={current.imageAUrl}
+                imageBUrl={current.imageBUrl}
+                labelA={fileA.name}
+                labelB={fileB.name}
+                pos={wipePos}
+                onChange={setWipePos}
+              />
+            ) : (
+              <p className="text-xs text-foreground/55 py-10 text-center">
+                Page {current.pageIndex + 1} exists in only one document. Switch to Side-by-Side to inspect.
+              </p>
+            )}
+          </SectionCard>
+        </div>
+      )}
+
       {mode === "visual" && (
-        <div className="w-full px-2 space-y-3">
+        <div className="w-full px-1 sm:px-2 space-y-3">
           <div className="glass-card p-3 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-4 text-xs">
+            <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-xs">
               <span className="inline-flex items-center gap-1.5">
                 <span className="w-3 h-3 rounded-sm bg-crimson inline-block" /> Removed / Original A
               </span>
@@ -318,14 +533,16 @@ export function CompareTool({ onBack, initialFile }: CommonToolProps) {
                 Page pixel change: {current.diffPercent}%
               </span>
             </div>
-            <div className="flex items-center gap-3 w-64">
-              <RangeSlider
-                label="Sensitivity"
-                min={5}
-                max={60}
-                value={threshold}
-                onChange={setThreshold}
-              />
+            <div className="flex items-center gap-3 w-full sm:w-64">
+              <div className="flex-1">
+                <RangeSlider
+                  label="Sensitivity"
+                  min={5}
+                  max={60}
+                  value={threshold}
+                  onChange={setThreshold}
+                />
+              </div>
               <ToolbarBtn
                 variant="secondary"
                 onClick={() => void runComparison(fileA, fileB, threshold)}
@@ -336,13 +553,13 @@ export function CompareTool({ onBack, initialFile }: CommonToolProps) {
           </div>
 
           <SectionCard>
-            <div className="flex justify-center bg-slate-100 dark:bg-black/40 p-4 rounded-xl">
+            <div className="flex justify-center bg-slate-100 dark:bg-black/40 p-2 sm:p-4 rounded-xl">
               {current.visualDiffDataUrl ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
                   src={current.visualDiffDataUrl}
                   alt="Visual diff"
-                  className="max-h-[620px] w-auto rounded shadow-xl"
+                  className="max-h-[68dvh] w-auto max-w-full rounded shadow-xl"
                 />
               ) : (
                 <p className="text-xs text-foreground/55 py-10">
@@ -355,22 +572,22 @@ export function CompareTool({ onBack, initialFile }: CommonToolProps) {
       )}
 
       {mode === "side-by-side" && (
-        <div className="w-full px-2 grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="w-full px-1 sm:px-2 grid grid-cols-1 md:grid-cols-2 gap-4">
           <SectionCard title={`Original (A): ${fileA.name}`}>
-            <div className="flex justify-center bg-slate-100 dark:bg-black/40 p-3 rounded-xl min-h-[300px]">
+            <div className="flex justify-center bg-slate-100 dark:bg-black/40 p-3 rounded-xl min-h-[240px]">
               {current.imageAUrl ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
-                <img src={current.imageAUrl} alt="Original" className="max-h-[580px] w-auto shadow" />
+                <img src={current.imageAUrl} alt="Original" className="max-h-[62dvh] w-auto max-w-full shadow" />
               ) : (
                 <p className="text-xs text-foreground/50 self-center">No page {current.pageIndex + 1}</p>
               )}
             </div>
           </SectionCard>
           <SectionCard title={`Revised (B): ${fileB.name}`}>
-            <div className="flex justify-center bg-slate-100 dark:bg-black/40 p-3 rounded-xl min-h-[300px]">
+            <div className="flex justify-center bg-slate-100 dark:bg-black/40 p-3 rounded-xl min-h-[240px]">
               {current.imageBUrl ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
-                <img src={current.imageBUrl} alt="Revised" className="max-h-[580px] w-auto shadow" />
+                <img src={current.imageBUrl} alt="Revised" className="max-h-[62dvh] w-auto max-w-full shadow" />
               ) : (
                 <p className="text-xs text-foreground/50 self-center">No page {current.pageIndex + 1}</p>
               )}
@@ -380,11 +597,11 @@ export function CompareTool({ onBack, initialFile }: CommonToolProps) {
       )}
 
       {mode === "text" && (
-        <div className="w-full px-2">
+        <div className="w-full px-1 sm:px-2">
           <SectionCard
             title={`Page ${current.pageIndex + 1} Word Diff (+${current.addedWords} added · -${current.removedWords} removed)`}
           >
-            <div className="p-4 rounded-xl border border-foreground/12 dark:border-white/10 bg-white dark:bg-slate-950 text-sm leading-relaxed space-x-1">
+            <div className="p-4 rounded-xl border border-foreground/12 dark:border-white/10 bg-white dark:bg-slate-950 text-sm leading-relaxed space-x-1 break-words">
               {current.segments.length === 0 ? (
                 <span className="text-xs text-foreground/50 italic">
                   No selectable text on this page.

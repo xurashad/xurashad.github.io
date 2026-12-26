@@ -271,6 +271,7 @@ export function CapCutTimeline({
   const trackCanvasRef = useRef<HTMLDivElement | null>(null);
   const rulerRef = useRef<HTMLDivElement | null>(null);
   const hasMovedDragRef = useRef(false);
+  const pinchRef = useRef<{ dist: number; zoom: number } | null>(null);
 
   useEffect(() => {
     const el = scrollWrapRef.current;
@@ -979,7 +980,7 @@ export function CapCutTimeline({
                   const fitZoom = Math.max(0.4, Math.min(4, avail / (52 * Math.max(1, totalDuration))));
                   onChangeZoom(Number(fitZoom.toFixed(2)));
                 }}
-                className="px-1.5 py-0.5 rounded border border-foreground/15 hover:border-quantum text-[10px] font-mono text-foreground/75 hover:text-quantum cursor-pointer"
+                className="px-2 min-h-[32px] sm:min-h-0 sm:py-0.5 rounded-md border border-foreground/15 hover:border-quantum text-[10px] font-mono text-foreground/75 hover:text-quantum cursor-pointer"
                 title="Fit full project width to view"
               >
                 Fit
@@ -987,10 +988,11 @@ export function CapCutTimeline({
               <button
                 type="button"
                 onClick={() => onChangeZoom(Math.max(0.4, Number((timelineZoom - 0.35).toFixed(2))))}
-                className="p-1 rounded-md border border-foreground/12 hover:border-quantum text-foreground/70 cursor-pointer"
+                className="min-w-[32px] min-h-[32px] sm:min-w-0 sm:min-h-0 sm:p-1 flex items-center justify-center rounded-md border border-foreground/12 hover:border-quantum text-foreground/70 cursor-pointer"
                 title="Zoom Out ([)"
+                aria-label="Zoom out timeline"
               >
-                <ZoomOut size={11} />
+                <ZoomOut size={12} />
               </button>
               <input
                 type="range"
@@ -1000,21 +1002,48 @@ export function CapCutTimeline({
                 value={timelineZoom}
                 onChange={(e) => onChangeZoom(Number(e.target.value))}
                 className="w-16 sm:w-20 accent-quantum cursor-pointer touch-pan-y"
+                aria-label="Timeline zoom level"
               />
               <button
                 type="button"
                 onClick={() => onChangeZoom(Math.min(5, Number((timelineZoom + 0.35).toFixed(2))))}
-                className="p-1 rounded-md border border-foreground/12 hover:border-quantum text-foreground/70 cursor-pointer"
+                className="min-w-[32px] min-h-[32px] sm:min-w-0 sm:min-h-0 sm:p-1 flex items-center justify-center rounded-md border border-foreground/12 hover:border-quantum text-foreground/70 cursor-pointer"
                 title="Zoom In (])"
+                aria-label="Zoom in timeline"
               >
-                <ZoomIn size={11} />
+                <ZoomIn size={12} />
               </button>
             </div>
           </div>
       </div>
 
-      {/* Scrollable Pixel-Per-Second Multi-Track Workspace */}
-      <div ref={scrollWrapRef} className="overflow-x-auto pb-1">
+      {/* Scrollable Pixel-Per-Second Multi-Track Workspace (supports two-finger pinch zoom) */}
+      <div
+        ref={scrollWrapRef}
+        onTouchStart={(e) => {
+          if (e.touches.length === 2) {
+            const dx = e.touches[0].clientX - e.touches[1].clientX;
+            const dy = e.touches[0].clientY - e.touches[1].clientY;
+            pinchRef.current = { dist: Math.hypot(dx, dy), zoom: timelineZoom };
+          }
+        }}
+        onTouchMove={(e) => {
+          if (e.touches.length === 2 && pinchRef.current && pinchRef.current.dist > 10) {
+            const dx = e.touches[0].clientX - e.touches[1].clientX;
+            const dy = e.touches[0].clientY - e.touches[1].clientY;
+            const ratio = Math.hypot(dx, dy) / pinchRef.current.dist;
+            const next = Math.max(0.4, Math.min(5, Number((pinchRef.current.zoom * ratio).toFixed(2))));
+            onChangeZoom(next);
+          }
+        }}
+        onTouchEnd={() => {
+          pinchRef.current = null;
+        }}
+        onTouchCancel={() => {
+          pinchRef.current = null;
+        }}
+        className="overflow-x-auto pb-1"
+      >
         <div
           ref={trackCanvasRef}
           className="space-y-1.5 relative"
@@ -1178,7 +1207,7 @@ export function CapCutTimeline({
                                 y: Math.min(window.innerHeight - 200, e.clientY),
                               });
                             }}
-                            className={`absolute top-1 bottom-1 rounded-lg px-3.5 text-[10px] font-mono border flex items-center justify-center select-none cursor-grab active:cursor-grabbing overflow-hidden touch-none ${
+                            className={`absolute top-1 bottom-1 rounded-lg px-3.5 text-[10px] font-mono border flex items-center justify-center select-none cursor-grab active:cursor-grabbing overflow-visible touch-none ${
                               active
                                 ? "bg-nebula/32 border-nebula text-white font-semibold z-10 shadow-sm"
                                 : "bg-nebula/15 border-nebula/35 text-nebula-300"
@@ -1193,7 +1222,7 @@ export function CapCutTimeline({
                                 })
                               }
                               title="Sweep left/right to crop or change start time"
-                              className="absolute left-0 top-0 bottom-0 w-3.5 sm:w-2.5 cursor-ew-resize hover:bg-white/35 active:bg-white/50 flex items-center justify-center touch-none"
+                              className="absolute left-0 top-0 bottom-0 w-3.5 sm:w-2.5 cursor-ew-resize hover:bg-white/35 active:bg-white/50 flex items-center justify-center touch-none z-20 after:content-[''] after:absolute after:inset-y-0 after:-left-4 after:-right-2"
                             >
                               <span className="w-0.5 h-3.5 rounded-full bg-current/50 pointer-events-none" />
                             </div>
@@ -1209,7 +1238,7 @@ export function CapCutTimeline({
                                 })
                               }
                               title="Sweep left/right to resize duration"
-                              className="absolute right-0 top-0 bottom-0 w-3.5 sm:w-2.5 cursor-ew-resize hover:bg-white/35 active:bg-white/50 flex items-center justify-center touch-none"
+                              className="absolute right-0 top-0 bottom-0 w-3.5 sm:w-2.5 cursor-ew-resize hover:bg-white/35 active:bg-white/50 flex items-center justify-center touch-none z-20 after:content-[''] after:absolute after:inset-y-0 after:-right-4 after:-left-2"
                             >
                               <span className="w-0.5 h-3.5 rounded-full bg-current/50 pointer-events-none" />
                             </div>
@@ -1290,7 +1319,7 @@ export function CapCutTimeline({
                           });
                         }}
                         style={{ width: `${widthPx}px`, flexShrink: 0 }}
-                        className={`relative px-3.5 py-1.5 rounded-lg text-left text-[11px] border transition-colors select-none cursor-grab active:cursor-grabbing flex flex-col justify-between gap-0.5 overflow-hidden touch-none ${
+                        className={`relative px-3.5 py-1.5 rounded-lg text-left text-[11px] border transition-colors select-none cursor-grab active:cursor-grabbing flex flex-col justify-between gap-0.5 overflow-visible touch-none ${
                           dragHoverV1Id === clip.id
                             ? "ring-2 ring-quantum bg-quantum/25 border-quantum"
                             : active
@@ -1316,7 +1345,7 @@ export function CapCutTimeline({
                               ? "Sweep left/right to resize image duration"
                               : "Sweep left/right to crop video start"
                           }
-                          className="absolute left-0 top-0 bottom-0 w-3.5 sm:w-2.5 cursor-ew-resize hover:bg-quantum/35 active:bg-quantum/55 flex items-center justify-center touch-none z-10"
+                          className="absolute left-0 top-0 bottom-0 w-3.5 sm:w-2.5 cursor-ew-resize hover:bg-quantum/35 active:bg-quantum/55 flex items-center justify-center touch-none z-20 after:content-[''] after:absolute after:inset-y-0 after:-left-4 after:-right-2"
                         >
                           <span className="w-0.5 h-4 rounded-full bg-current/55 pointer-events-none" />
                         </div>
@@ -1359,7 +1388,7 @@ export function CapCutTimeline({
                               ? "Sweep left/right to resize image duration"
                               : "Sweep left/right to crop video end"
                           }
-                          className="absolute right-0 top-0 bottom-0 w-3.5 sm:w-2.5 cursor-ew-resize hover:bg-quantum/35 active:bg-quantum/55 flex items-center justify-center touch-none z-10"
+                          className="absolute right-0 top-0 bottom-0 w-3.5 sm:w-2.5 cursor-ew-resize hover:bg-quantum/35 active:bg-quantum/55 flex items-center justify-center touch-none z-20 after:content-[''] after:absolute after:inset-y-0 after:-right-4 after:-left-2"
                         >
                           <span className="w-0.5 h-4 rounded-full bg-current/55 pointer-events-none" />
                         </div>
@@ -1467,7 +1496,7 @@ export function CapCutTimeline({
                                 y: Math.min(window.innerHeight - 180, e.clientY),
                               });
                             }}
-                            className={`absolute top-1 bottom-1 rounded-lg px-3.5 text-[10px] font-mono border flex items-center justify-center select-none cursor-grab active:cursor-grabbing overflow-hidden touch-none ${
+                            className={`absolute top-1 bottom-1 rounded-lg px-3.5 text-[10px] font-mono border flex items-center justify-center select-none cursor-grab active:cursor-grabbing overflow-visible touch-none ${
                               active
                                 ? "bg-amber-500/32 border-amber-400 text-amber-100 font-semibold z-10 shadow-sm"
                                 : "bg-amber-500/15 border-amber-500/35 text-amber-400"
@@ -1485,7 +1514,7 @@ export function CapCutTimeline({
                                 )
                               }
                               title="Sweep left/right to trim start"
-                              className="absolute left-0 top-0 bottom-0 w-3.5 sm:w-2.5 cursor-ew-resize hover:bg-white/35 active:bg-white/50 flex items-center justify-center touch-none"
+                              className="absolute left-0 top-0 bottom-0 w-3.5 sm:w-2.5 cursor-ew-resize hover:bg-white/35 active:bg-white/50 flex items-center justify-center touch-none z-20 after:content-[''] after:absolute after:inset-y-0 after:-left-4 after:-right-2"
                             >
                               <span className="w-0.5 h-3.5 rounded-full bg-current/50 pointer-events-none" />
                             </div>
@@ -1502,7 +1531,7 @@ export function CapCutTimeline({
                                 )
                               }
                               title="Sweep left/right to resize end"
-                              className="absolute right-0 top-0 bottom-0 w-3.5 sm:w-2.5 cursor-ew-resize hover:bg-white/35 active:bg-white/50 flex items-center justify-center touch-none"
+                              className="absolute right-0 top-0 bottom-0 w-3.5 sm:w-2.5 cursor-ew-resize hover:bg-white/35 active:bg-white/50 flex items-center justify-center touch-none z-20 after:content-[''] after:absolute after:inset-y-0 after:-right-4 after:-left-2"
                             >
                               <span className="w-0.5 h-3.5 rounded-full bg-current/50 pointer-events-none" />
                             </div>
@@ -1629,7 +1658,7 @@ export function CapCutTimeline({
                                     y: Math.min(window.innerHeight - 180, e.clientY),
                                   });
                                 }}
-                                className={`absolute inset-y-0 rounded-lg px-3.5 text-[10px] font-mono border flex items-center justify-between gap-1 select-none cursor-grab active:cursor-grabbing overflow-hidden touch-none ${
+                                className={`absolute inset-y-0 rounded-lg px-3.5 text-[10px] font-mono border flex items-center justify-between gap-1 select-none cursor-grab active:cursor-grabbing overflow-visible touch-none ${
                                   active
                                     ? "bg-olive/28 border-olive text-olive-200 font-semibold z-10"
                                     : "bg-olive/14 border-olive/35 text-olive-500"
@@ -1647,7 +1676,7 @@ export function CapCutTimeline({
                                     })
                                   }
                                   title="Sweep left/right to crop audio start"
-                                  className="absolute left-0 top-0 bottom-0 w-3.5 sm:w-2.5 cursor-ew-resize hover:bg-white/35 active:bg-white/50 flex items-center justify-center z-20 touch-none"
+                                  className="absolute left-0 top-0 bottom-0 w-3.5 sm:w-2.5 cursor-ew-resize hover:bg-white/35 active:bg-white/50 flex items-center justify-center z-20 touch-none after:content-[''] after:absolute after:inset-y-0 after:-left-4 after:-right-2"
                                 >
                                   <span className="w-0.5 h-3.5 rounded-full bg-current/50 pointer-events-none" />
                                 </div>
@@ -1717,7 +1746,7 @@ export function CapCutTimeline({
                                     })
                                   }
                                   title="Sweep left/right to crop audio end"
-                                  className="absolute right-0 top-0 bottom-0 w-3.5 sm:w-2.5 cursor-ew-resize hover:bg-white/35 active:bg-white/50 flex items-center justify-center z-20 touch-none"
+                                  className="absolute right-0 top-0 bottom-0 w-3.5 sm:w-2.5 cursor-ew-resize hover:bg-white/35 active:bg-white/50 flex items-center justify-center z-20 touch-none after:content-[''] after:absolute after:inset-y-0 after:-right-4 after:-left-2"
                                 >
                                   <span className="w-0.5 h-3.5 rounded-full bg-current/50 pointer-events-none" />
                                 </div>

@@ -143,6 +143,26 @@ function ToolbarBtn({
   );
 }
 
+const SIDEBAR_WIDTH_KEY = "gc-sidebar-width";
+const SIDEBAR_MIN = 320;
+const SIDEBAR_MAX = 520;
+const SIDEBAR_DEFAULT = 360;
+
+function loadInitialSidebarWidth(): number {
+  if (typeof window === "undefined") return SIDEBAR_DEFAULT;
+  try {
+    const raw = window.localStorage.getItem(SIDEBAR_WIDTH_KEY);
+    if (!raw) return SIDEBAR_DEFAULT;
+    const n = parseInt(raw, 10);
+    if (Number.isFinite(n)) {
+      return Math.max(SIDEBAR_MIN, Math.min(SIDEBAR_MAX, n));
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return SIDEBAR_DEFAULT;
+}
+
 function loadInitialSnapshot(): WorkspaceSnapshot {
   if (typeof window !== "undefined") {
     const fromHash = decodeWorkspaceFromHash(window.location.hash);
@@ -184,6 +204,8 @@ export function GraphingCalculator() {
     () => equations[0]?.id ?? null,
   );
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarWidth, setSidebarWidth] = useState<number>(loadInitialSidebarWidth);
+  const [isResizingSidebar, setIsResizingSidebar] = useState(false);
   const [mobileSheetMode, setMobileSheetMode] = useState<MobileSheetMode>("collapsed");
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const [useSystemKeyboard, setUseSystemKeyboard] = useState(false);
@@ -203,6 +225,48 @@ export function GraphingCalculator() {
   const stageRef = useRef<HTMLDivElement>(null);
   const activeInputRef = useRef<HTMLInputElement | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const resizeStartRef = useRef<{ x: number; width: number } | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  // Persist sidebar width
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(SIDEBAR_WIDTH_KEY, String(sidebarWidth));
+    } catch {
+      // ignore storage errors
+    }
+  }, [sidebarWidth]);
+
+  // Desktop sidebar splitter pointer drag handlers
+  useEffect(() => {
+    if (!isResizingSidebar) return;
+    const onPointerMove = (e: PointerEvent) => {
+      if (!resizeStartRef.current) return;
+      const dx = e.clientX - resizeStartRef.current.x;
+      const next = Math.max(
+        SIDEBAR_MIN,
+        Math.min(SIDEBAR_MAX, resizeStartRef.current.width + dx),
+      );
+      setSidebarWidth(next);
+    };
+    const onPointerUp = () => {
+      resizeStartRef.current = null;
+      setIsResizingSidebar(false);
+    };
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerUp);
+    return () => {
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerUp);
+    };
+  }, [isResizingSidebar]);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -435,20 +499,44 @@ export function GraphingCalculator() {
     };
   }, [equations, compiledStructure, settings.angleMode]);
 
-  // Compute Key Points & Intersections
-  const keyPoints = useMemo<KeyPoint[]>(() => {
-    if (!settings.showKeyPoints) return [];
-    return computeKeyPoints(runtime.items, runtime.ctx, viewBox);
-  }, [runtime, viewBox, settings.showKeyPoints]);
-
   // Smooth 60fps requestAnimationFrame slider animation loop
   const hasPlayingSliders = equations.some((e) => e.slider?.isPlaying);
+
+  // Debounce Key Points & Intersections while panning or playing animated sliders
+  const [settledKeyPointsInput, setSettledKeyPointsInput] = useState<{
+    runtime: WorkspaceRuntime;
+    viewBox: ViewBox;
+    show: boolean;
+  }>(() => ({ runtime, viewBox, show: settings.showKeyPoints }));
+
+  useEffect(() => {
+    const delay = hasPlayingSliders ? 260 : 180;
+    const timer = setTimeout(() => {
+      setSettledKeyPointsInput({ runtime, viewBox, show: settings.showKeyPoints });
+    }, delay);
+    return () => clearTimeout(timer);
+  }, [runtime, viewBox, settings.showKeyPoints, hasPlayingSliders]);
+
+  const keyPoints = useMemo<KeyPoint[]>(() => {
+    if (!settledKeyPointsInput.show) return [];
+    return computeKeyPoints(
+      settledKeyPointsInput.runtime.items,
+      settledKeyPointsInput.runtime.ctx,
+      settledKeyPointsInput.viewBox,
+    );
+  }, [settledKeyPointsInput]);
+
   useEffect(() => {
     if (!hasPlayingSliders) return;
     let rafId = 0;
     let lastTs = performance.now();
 
     const tick = (now: number) => {
+      if (document.hidden) {
+        lastTs = now;
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
       lastTs = now;
 
@@ -1087,6 +1175,24 @@ export function GraphingCalculator() {
     );
   }, []);
 
+  const handleToggleTangentOnTrace = useCallback(() => {
+    commitSnapshot((prev) => ({
+      ...prev,
+      settings: {
+        ...prev.settings,
+        showTangentOnTrace: !prev.settings.showTangentOnTrace,
+      },
+    }));
+  }, [commitSnapshot]);
+
+  const handleRegisterActiveInput = useCallback((el: HTMLInputElement | null) => {
+    activeInputRef.current = el;
+  }, []);
+
+  const handleClearAll = useCallback(() => {
+    commitSnapshot((prev) => ({ ...prev, equations: [] }));
+  }, [commitSnapshot]);
+
   const zoomScaleLabel = useMemo(() => {
     const span = viewBox.yMax - viewBox.yMin;
     const z = 20 / Math.max(1e-9, span);
@@ -1535,38 +1641,66 @@ export function GraphingCalculator() {
             : "flex-1 flex min-h-0 relative overflow-hidden"
         }
       >
-        {/* Desktop Left Sidebar */}
+        {/* Desktop Left Sidebar + Resizable Splitter */}
         {!isMobile && (
-          <EquationSidebar
-            equations={equations}
-            runtime={runtime}
-            activeEqId={activeEqId}
-            onSetActiveEqId={setActiveEqId}
-            onAddExpression={handleAddExpression}
-            onAddSlider={handleAddSlider}
-            onAddTable={handleAddTable}
-            onAddNote={handleAddNote}
-            onGenerateTableFromEq={handleGenerateTableFromEq}
-            onRemove={handleRemoveEquation}
-            onDuplicate={handleDuplicateEquation}
-            onMove={handleMoveEquation}
-            onUpdateEquation={handleUpdateEquation}
-            onClearAll={() =>
-              commitSnapshot((prev) => ({ ...prev, equations: [] }))
-            }
-            onOpenScenes={() => setScenesOpen(true)}
-            onRegisterActiveInput={(el) => {
-              activeInputRef.current = el;
-            }}
-            isOpen={sidebarOpen}
-            onToggle={() => setSidebarOpen((o) => !o)}
-            isMobile={false}
-            mobileSheetMode={mobileSheetMode}
-            onSetMobileSheetMode={setMobileSheetMode}
-            keypadOpen={keypadOpen}
-            onToggleKeypad={() => setKeypadOpen((k) => !k)}
-            suppressNativeKeyboard={false}
-          />
+          <>
+            <EquationSidebar
+              equations={equations}
+              runtime={runtime}
+              activeEqId={activeEqId}
+              onSetActiveEqId={setActiveEqId}
+              onAddExpression={handleAddExpression}
+              onAddSlider={handleAddSlider}
+              onAddTable={handleAddTable}
+              onAddNote={handleAddNote}
+              onGenerateTableFromEq={handleGenerateTableFromEq}
+              onRemove={handleRemoveEquation}
+              onDuplicate={handleDuplicateEquation}
+              onMove={handleMoveEquation}
+              onUpdateEquation={handleUpdateEquation}
+              onClearAll={handleClearAll}
+              onOpenScenes={() => setScenesOpen(true)}
+              onRegisterActiveInput={handleRegisterActiveInput}
+              isOpen={sidebarOpen}
+              onToggle={() => setSidebarOpen((o) => !o)}
+              isMobile={false}
+              mobileSheetMode={mobileSheetMode}
+              onSetMobileSheetMode={setMobileSheetMode}
+              keypadOpen={keypadOpen}
+              onToggleKeypad={() => setKeypadOpen((k) => !k)}
+              suppressNativeKeyboard={false}
+              sidebarWidth={sidebarWidth}
+              showTangentOnTrace={settings.showTangentOnTrace}
+              onToggleTangentOnTrace={handleToggleTangentOnTrace}
+            />
+            {sidebarOpen && (
+              <div
+                role="separator"
+                aria-orientation="vertical"
+                aria-label="Resize equations sidebar"
+                aria-valuemin={SIDEBAR_MIN}
+                aria-valuemax={SIDEBAR_MAX}
+                aria-valuenow={sidebarWidth}
+                tabIndex={0}
+                data-dragging={isResizingSidebar ? "true" : "false"}
+                className="gc-splitter"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  resizeStartRef.current = { x: e.clientX, width: sidebarWidth };
+                  setIsResizingSidebar(true);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "ArrowLeft") {
+                    e.preventDefault();
+                    setSidebarWidth((w) => Math.max(SIDEBAR_MIN, w - 16));
+                  } else if (e.key === "ArrowRight") {
+                    e.preventDefault();
+                    setSidebarWidth((w) => Math.min(SIDEBAR_MAX, w + 16));
+                  }
+                }}
+              />
+            )}
+          </>
         )}
 
         {/* Canvas Viewport Stage */}
@@ -1770,13 +1904,9 @@ export function GraphingCalculator() {
             onDuplicate={handleDuplicateEquation}
             onMove={handleMoveEquation}
             onUpdateEquation={handleUpdateEquation}
-            onClearAll={() =>
-              commitSnapshot((prev) => ({ ...prev, equations: [] }))
-            }
+            onClearAll={handleClearAll}
             onOpenScenes={() => setScenesOpen(true)}
-            onRegisterActiveInput={(el) => {
-              activeInputRef.current = el;
-            }}
+            onRegisterActiveInput={handleRegisterActiveInput}
             isOpen={sidebarOpen}
             onToggle={() => setSidebarOpen((o) => !o)}
             isMobile={true}
@@ -1785,6 +1915,8 @@ export function GraphingCalculator() {
             keypadOpen={keypadOpen}
             onToggleKeypad={() => setKeypadOpen((k) => !k)}
             suppressNativeKeyboard={keypadOpen && !useSystemKeyboard}
+            showTangentOnTrace={settings.showTangentOnTrace}
+            onToggleTangentOnTrace={handleToggleTangentOnTrace}
           />
         )}
 

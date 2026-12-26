@@ -37,7 +37,7 @@ export type EngineMode = "auto" | "gpu-f32" | "gpu-ds64" | "cpu-f64";
 
 export type ActiveEngine = "gpu-f32" | "gpu-ds64" | "cpu-f64";
 
-export type ToolMode = "pan" | "box-zoom" | "orbit";
+export type ToolMode = "pan" | "box-zoom" | "orbit" | "julia-pick";
 
 export type PaletteInterpolation = "rgb" | "hsl" | "cubic";
 

@@ -1005,19 +1005,58 @@ self.onmessage = function(ev) {
 `;
 }
 
+interface PendingJob<T = unknown> {
+  id: string;
+  onProgress: (pct: number) => void;
+  resolve: (value: T) => void;
+  reject: (err: Error) => void;
+}
+
+const LRU_MAX_ENTRIES = 24;
+const LRU_MAX_CACHEABLE_ITEMS = 250_000;
+
 export class MathComputeEngine {
   private worker: Worker | null = null;
   private blobUrl: string | null = null;
+  private pending: PendingJob | null = null;
+  private cache = new Map<string, SequenceResult | ConstantResult>();
+  private jobCounter = 0;
 
-  private spawn(): Worker {
-    this.terminate();
+  private ensureWorker(): Worker {
+    if (this.worker) return this.worker;
     const src = buildWorkerSource();
     this.blobUrl = URL.createObjectURL(new Blob([src], { type: "application/javascript" }));
-    this.worker = new Worker(this.blobUrl);
-    return this.worker;
+    const worker = new Worker(this.blobUrl);
+
+    worker.onmessage = (ev) => {
+      const msg = ev.data;
+      const job = this.pending;
+      if (!job) return;
+      if (msg.type === "progress") {
+        job.onProgress(msg.pct);
+      } else if (msg.type === "done" && msg.id === job.id) {
+        this.pending = null;
+        job.resolve(msg.result);
+      } else if (msg.type === "error" && msg.id === job.id) {
+        this.pending = null;
+        job.reject(new Error(msg.message));
+      }
+    };
+
+    worker.onerror = (err) => {
+      const job = this.pending;
+      this.destroyWorker();
+      if (job) {
+        job.reject(new Error(err.message || "Worker computation error"));
+      }
+    };
+
+    this.worker = worker;
+    return worker;
   }
 
-  public terminate(): void {
+  private destroyWorker(): void {
+    this.pending = null;
     if (this.worker) {
       this.worker.terminate();
       this.worker = null;
@@ -1028,45 +1067,91 @@ export class MathComputeEngine {
     }
   }
 
+  /** Cancels any active run (terminating the busy worker) without clearing LRU cache. */
+  public cancel(): void {
+    const job = this.pending;
+    this.destroyWorker();
+    if (job) {
+      job.reject(new Error("Computation cancelled"));
+    }
+  }
+
+  /** Fully terminate worker and release Blob URL + LRU cache (call on unmount). */
+  public terminate(): void {
+    this.cancel();
+    this.cache.clear();
+  }
+
+  private getCache(key: string): SequenceResult | ConstantResult | undefined {
+    const hit = this.cache.get(key);
+    if (hit !== undefined) {
+      // Refresh recency for LRU eviction
+      this.cache.delete(key);
+      this.cache.set(key, hit);
+    }
+    return hit;
+  }
+
+  private setCache(key: string, value: SequenceResult | ConstantResult): void {
+    if ("totalCount" in value && value.totalCount > LRU_MAX_CACHEABLE_ITEMS) return;
+    if ("totalDigits" in value && value.totalDigits > LRU_MAX_CACHEABLE_ITEMS) return;
+    if (this.cache.has(key)) {
+      this.cache.delete(key);
+    } else if (this.cache.size >= LRU_MAX_ENTRIES) {
+      const oldestKey = this.cache.keys().next().value;
+      if (oldestKey !== undefined) this.cache.delete(oldestKey);
+    }
+    this.cache.set(key, value);
+  }
+
   public runSequence(
     params: SequenceRunParams,
     onProgress: (pct: number) => void
   ): Promise<SequenceResult> {
-    return this.execute<SequenceResult>("sequence", params, onProgress);
+    const key = `seq:${JSON.stringify(params)}`;
+    const hit = this.getCache(key) as SequenceResult | undefined;
+    if (hit) {
+      onProgress(100);
+      return Promise.resolve({ ...hit, elapsedMs: 0 });
+    }
+    return this.execute<SequenceResult>("sequence", params, onProgress, key);
   }
 
   public runConstant(
     params: ConstantRunParams,
     onProgress: (pct: number) => void
   ): Promise<ConstantResult> {
-    return this.execute<ConstantResult>("constant", params, onProgress);
+    const key = `const:${JSON.stringify(params)}`;
+    const hit = this.getCache(key) as ConstantResult | undefined;
+    if (hit) {
+      onProgress(100);
+      return Promise.resolve({ ...hit, elapsedMs: 0 });
+    }
+    return this.execute<ConstantResult>("constant", params, onProgress, key);
   }
 
-  private execute<T>(
+  private execute<T extends SequenceResult | ConstantResult>(
     kind: "sequence" | "constant",
     params: SequenceRunParams | ConstantRunParams,
-    onProgress: (pct: number) => void
+    onProgress: (pct: number) => void,
+    cacheKey: string
   ): Promise<T> {
+    if (this.pending) {
+      this.cancel();
+    }
     return new Promise((resolve, reject) => {
-      const worker = this.spawn();
-      const jobId = Math.random().toString(36).slice(2);
+      const worker = this.ensureWorker();
+      const jobId = `job_${++this.jobCounter}`;
 
-      worker.onmessage = (ev) => {
-        const msg = ev.data;
-        if (msg.type === "progress") {
-          onProgress(msg.pct);
-        } else if (msg.type === "done" && msg.id === jobId) {
-          this.terminate();
-          resolve(msg.result as T);
-        } else if (msg.type === "error" && msg.id === jobId) {
-          this.terminate();
-          reject(new Error(msg.message));
-        }
-      };
-
-      worker.onerror = (err) => {
-        this.terminate();
-        reject(new Error(err.message || "Worker computation error"));
+      this.pending = {
+        id: jobId,
+        onProgress,
+        resolve: (value) => {
+          const typed = value as T;
+          this.setCache(cacheKey, typed);
+          resolve(typed);
+        },
+        reject,
       };
 
       worker.postMessage({ id: jobId, kind, params });

@@ -134,6 +134,7 @@ export interface CareerStats {
 export interface UserPrefs {
   themeId: ThemeId;
   soundEnabled: boolean;
+  hapticsEnabled: boolean;
   showDPad: boolean;
   aiSpeed: AISpeed;
 }

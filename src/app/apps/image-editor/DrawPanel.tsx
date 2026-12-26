@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import React, { useState } from "react";
 import { Paintbrush, Eraser, Plus, Check, Trash2 } from "lucide-react";
 import type { TextOverlay } from "./types";
 
@@ -24,7 +24,7 @@ const QUICK_COLORS = [
   "#000000", "#888888", "#dc143c", "#6b8f27",
 ];
 
-export function DrawPanel({
+export const DrawPanel = React.memo(function DrawPanel({
   drawColor,
   drawSize,
   drawOpacity,
@@ -165,11 +165,13 @@ export function DrawPanel({
       )}
     </div>
   );
-}
+});
 
 // ── Text Panel ───────────────────────────────────────────────────────────────
 interface TextPanelProps {
   textOverlays: TextOverlay[];
+  selectedTextId?: string | null;
+  onSelectText?: (id: string | null) => void;
   onAdd: (overlay: TextOverlay) => void;
   onUpdate: (id: string, updates: Partial<TextOverlay>) => void;
   onRemove: (id: string) => void;
@@ -189,8 +191,10 @@ const FONT_OPTIONS = [
   "Impact",
 ];
 
-export function TextPanel({
+export const TextPanel = React.memo(function TextPanel({
   textOverlays,
+  selectedTextId,
+  onSelectText,
   onAdd,
   onUpdate,
   onRemove,
@@ -249,7 +253,12 @@ export function TextPanel({
       {textOverlays.map((overlay) => (
         <div
           key={overlay.id}
-          className="p-3 rounded-xl border border-foreground/10 dark:border-white/8 bg-foreground/[0.03] dark:bg-white/2 space-y-3"
+          onClick={() => onSelectText?.(overlay.id)}
+          className={`p-3 rounded-xl border space-y-3 transition-colors ${
+            selectedTextId === overlay.id
+              ? "border-quantum/45 bg-quantum/[0.06]"
+              : "border-foreground/10 dark:border-white/8 bg-foreground/[0.03] dark:bg-white/2"
+          }`}
         >
           <div className="flex items-center justify-between">
             <input
@@ -369,4 +378,4 @@ export function TextPanel({
       )}
     </div>
   );
-}
+});

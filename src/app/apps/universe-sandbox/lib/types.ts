@@ -310,6 +310,35 @@ export interface DebrisParticle {
   parentStarId?: string;
   visualSize?: number;
   starburst?: number;
+  streakScale?: number;
+}
+
+export type NebulaStyle =
+  | "crab_snr"
+  | "planetary_ring"
+  | "bipolar_hourglass"
+  | "kilonova_torus"
+  | "star_nursery"
+  | "impact_vapor";
+
+export interface NebulaCloud {
+  id: string;
+  name: string;
+  pos: Vec3;
+  vel: Vec3;
+  radiusM: number;
+  maxRadiusM: number;
+  expansionSpeedMs: number;
+  ageS: number;
+  realAgeS: number;
+  style: NebulaStyle;
+  primaryHex: string;
+  secondaryHex: string;
+  tertiaryHex: string;
+  axis: Vec3;
+  density: number; // 0.1..1.5
+  seed: number;
+  hostBodyId?: string;
 }
 
 export interface TimeBubble {
@@ -575,6 +604,7 @@ export interface SimulationSnapshot {
   simTimeS: number;
   bodies: CelestialBody[];
   debris: DebrisParticle[];
+  nebulae?: NebulaCloud[];
   timeBubbles: TimeBubble[];
   physics: PhysicsSettings;
 }
@@ -630,6 +660,7 @@ export interface ScenarioDefinition {
   build: () => {
     bodies: CelestialBody[];
     debris?: DebrisParticle[];
+    nebulae?: NebulaCloud[];
     timeBubbles?: TimeBubble[];
     timeline?: TimelineEvent[];
     focusId?: string;

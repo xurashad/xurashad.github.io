@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { memo, useMemo, useRef, useState } from "react";
 import {
   Blocks,
   Check,
@@ -104,7 +104,7 @@ function FileIcon({ file }: { file: MarkdownFile }) {
   return <FileText size={13} className="text-slate-400 shrink-0" />;
 }
 
-export function LeftSidebar(props: LeftSidebarProps) {
+export const LeftSidebar = memo(function LeftSidebar(props: LeftSidebarProps) {
   const [newFileOpen, setNewFileOpen] = useState(false);
   const [newFileDraft, setNewFileDraft] = useState("");
   const [newFolderOpen, setNewFolderOpen] = useState(false);
@@ -787,4 +787,4 @@ export function LeftSidebar(props: LeftSidebarProps) {
       )}
     </aside>
   );
-}
+});

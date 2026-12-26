@@ -1,27 +1,99 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import dynamic from "next/dynamic";
 import { Code2, Eye, Folder, Presentation } from "lucide-react";
 import "katex/dist/katex.min.css";
-import { BottomDrawer } from "./components/BottomDrawer";
+import { BottomDrawer, type CursorStore } from "./components/BottomDrawer";
 import { LeftSidebar } from "./components/LeftSidebar";
 import { MarkdownEditor, type MarkdownEditorHandle } from "./components/MarkdownEditor";
-import {
-  CalloutBadgeModal,
-  CommandPaletteModal,
-  FrontmatterModal,
-  HistoryDiffModal,
-  HtmlImportModal,
-  MathBuilderModal,
-  MermaidBuilderModal,
-  SettingsModal,
-  ShortcutsGuideModal,
-  type StudioCommandAction,
-  TableWizardModal,
-  TemplatesWorkspacesModal,
-} from "./components/Modals";
-import { PreviewPane } from "./components/PreviewPane";
+import type { StudioCommandAction } from "./components/Modals";
+import { PreviewPane, type PreviewPaneHandle } from "./components/PreviewPane";
 import { TopBar } from "./components/TopBar";
+
+const TemplatesWorkspacesModal = dynamic(
+  () => import("./components/Modals").then((m) => m.TemplatesWorkspacesModal),
+  { ssr: false },
+);
+const TableWizardModal = dynamic(
+  () => import("./components/Modals").then((m) => m.TableWizardModal),
+  { ssr: false },
+);
+const FrontmatterModal = dynamic(
+  () => import("./components/Modals").then((m) => m.FrontmatterModal),
+  { ssr: false },
+);
+const MermaidBuilderModal = dynamic(
+  () => import("./components/Modals").then((m) => m.MermaidBuilderModal),
+  { ssr: false },
+);
+const MathBuilderModal = dynamic(
+  () => import("./components/Modals").then((m) => m.MathBuilderModal),
+  { ssr: false },
+);
+const CalloutBadgeModal = dynamic(
+  () => import("./components/Modals").then((m) => m.CalloutBadgeModal),
+  { ssr: false },
+);
+const HtmlImportModal = dynamic(
+  () => import("./components/Modals").then((m) => m.HtmlImportModal),
+  { ssr: false },
+);
+const HistoryDiffModal = dynamic(
+  () => import("./components/Modals").then((m) => m.HistoryDiffModal),
+  { ssr: false },
+);
+const SettingsModal = dynamic(
+  () => import("./components/Modals").then((m) => m.SettingsModal),
+  { ssr: false },
+);
+const CommandPaletteModal = dynamic(
+  () => import("./components/Modals").then((m) => m.CommandPaletteModal),
+  { ssr: false },
+);
+const ShortcutsGuideModal = dynamic(
+  () => import("./components/Modals").then((m) => m.ShortcutsGuideModal),
+  { ssr: false },
+);
+
+const DESKTOP_MQ = "(min-width: 768px)";
+const subscribeDesktop = (cb: () => void) => {
+  if (typeof window === "undefined") return () => {};
+  const mq = window.matchMedia(DESKTOP_MQ);
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+};
+const getDesktopSnapshot = () =>
+  typeof window !== "undefined" ? window.matchMedia(DESKTOP_MQ).matches : true;
+const getDesktopServerSnapshot = () => true;
+
+function createCursorController(): CursorStore & { update: (line: number, col: number) => void } {
+  let snapshot = "1:1";
+  const listeners = new Set<() => void>();
+  return {
+    subscribe: (cb) => {
+      listeners.add(cb);
+      return () => {
+        listeners.delete(cb);
+      };
+    },
+    getSnapshot: () => snapshot,
+    update: (line, col) => {
+      const next = `${line}:${col}`;
+      if (next === snapshot) return;
+      snapshot = next;
+      listeners.forEach((cb) => cb());
+    },
+  };
+}
 import {
   copyRichHtmlToClipboard,
   exportActiveMarkdown,
@@ -129,6 +201,11 @@ export function MarkdownStudio() {
   );
 
   // UI Layout state
+  const isDesktop = useSyncExternalStore(
+    subscribeDesktop,
+    getDesktopSnapshot,
+    getDesktopServerSnapshot,
+  );
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [sidebarTab, setSidebarTab] = useState<"files" | "outline" | "blocks" | "emoji">("files");
   const [layoutMode, setLayoutMode] = useState<LayoutMode>("split");
@@ -139,11 +216,9 @@ export function MarkdownStudio() {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerTab, setDrawerTab] = useState<"problems" | "analytics" | "html">("problems");
-  const [cursorLine, setCursorLine] = useState(1);
-  const [cursorCol, setCursorCol] = useState(1);
 
-  // Scroll sync ratio state
-  const [previewTargetRatio, setPreviewTargetRatio] = useState<number | null>(null);
+  // External cursor store so cursor moves don't re-render root & sibling panes
+  const [cursorController] = useState(() => createCursorController());
 
   // Modals
   const [templatesOpen, setTemplatesOpen] = useState(false);
@@ -170,6 +245,7 @@ export function MarkdownStudio() {
   const [toast, setToast] = useState<string | null>(null);
 
   const editorRef = useRef<MarkdownEditorHandle>(null);
+  const previewRef = useRef<PreviewPaneHandle>(null);
   const splitContainerRef = useRef<HTMLDivElement>(null);
   const globalUploadRef = useRef<HTMLInputElement>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -183,12 +259,15 @@ export function MarkdownStudio() {
     toastTimerRef.current = setTimeout(() => setToast(null), 2800);
   }, []);
 
+  // Defer content compilation & linting so typing never blocks the main thread
+  const deferredContent = useDeferredValue(activeFile.content);
+
   // Compile & Lint current Markdown file cleanly via useMemo
   const renderResult = useMemo(() => {
     const src =
       activeFile.kind === "md"
-        ? activeFile.content
-        : `\`\`\`${activeFile.kind}\n${activeFile.content}\n\`\`\``;
+        ? deferredContent
+        : `\`\`\`${activeFile.kind}\n${deferredContent}\n\`\`\``;
     return compileMarkdown(src, {
       files: activeProject.files,
       gfmBreaks: settings.gfmBreaks,
@@ -199,7 +278,7 @@ export function MarkdownStudio() {
       enableHtml: settings.enableHtml,
     });
   }, [
-    activeFile.content,
+    deferredContent,
     activeFile.kind,
     activeProject.files,
     settings.gfmBreaks,
@@ -215,11 +294,11 @@ export function MarkdownStudio() {
       return analyzeAndLintMarkdown("", renderResult, activeProject.files);
     }
     return analyzeAndLintMarkdown(
-      activeFile.content,
+      deferredContent,
       renderResult,
       activeProject.files,
     );
-  }, [activeFile.content, activeFile.kind, renderResult, activeProject.files]);
+  }, [deferredContent, activeFile.kind, renderResult, activeProject.files]);
 
   // Viewport lock + strip transient query params
   useEffect(() => {
@@ -793,22 +872,30 @@ export function MarkdownStudio() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [zenMode]);
 
-  // Drag-resizable split divider
-  const startResizeSplit = (e: React.MouseEvent) => {
+  // Pointer/touch drag-resizable split divider
+  const startResizeSplit = (e: React.PointerEvent<HTMLDivElement>) => {
     e.preventDefault();
     const container = splitContainerRef.current;
     if (!container) return;
-    const onMove = (ev: MouseEvent) => {
+    const target = e.currentTarget;
+    try {
+      target.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore pointer capture errors
+    }
+    const onMove = (ev: PointerEvent) => {
       const rect = container.getBoundingClientRect();
-      const pct = ((ev.clientX - rect.left) / rect.width) * 100;
+      const pct = ((ev.clientX - rect.left) / Math.max(1, rect.width)) * 100;
       setSplitPct(Math.max(25, Math.min(75, Math.round(pct))));
     };
     const onUp = () => {
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", onUp);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
     };
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", onUp);
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
   };
 
   const handleApplyFrontmatter = (fmBlock: string, replaceExisting: boolean) => {
@@ -969,9 +1056,31 @@ export function MarkdownStudio() {
   const canRedo = Boolean(curUndo && curUndo.future.length > 0);
   const isFolderConnected = Boolean(connectedFolderProjectIds[activeProject.id]);
 
+  const isLightChrome =
+    settings.editorTheme === "paper-light" ||
+    settings.previewTheme === "github-light" ||
+    settings.previewTheme === "academic";
+
+  const handleCursorChange = useCallback(
+    (ln: number, col: number) => {
+      cursorController.update(ln, col);
+    },
+    [cursorController],
+  );
+
+  const handleEditorScrollRatio = useCallback((ratio: number) => {
+    previewRef.current?.scrollToRatio(ratio);
+  }, []);
+
+  const handlePreviewScrollRatio = useCallback((ratio: number) => {
+    editorRef.current?.scrollToRatio(ratio);
+  }, []);
+
   return (
     <div
-      className={`md-root ${isFullscreen ? "md-fullscreen-active" : ""}`}
+      className={`md-root ${isLightChrome ? "md-chrome-light" : ""} ${
+        isFullscreen ? "md-fullscreen-active" : ""
+      }`}
     >
       {/* Hidden global file input for Workspace -> Import Files */}
       <input
@@ -1077,6 +1186,9 @@ export function MarkdownStudio() {
           onBindSaveToLocalFolder={() => void handleBindSaveToLocalFolder()}
           onReloadFromLocalFolder={() => void handleReloadFromLocalFolder()}
           onDisconnectLocalFolder={() => void handleDisconnectLocalFolder()}
+          wordCount={analytics.words}
+          readingTimeMin={analytics.readingTimeMin}
+          wordGoal={settings.wordGoal}
         />
       )}
 
@@ -1093,7 +1205,7 @@ export function MarkdownStudio() {
 
       {/* Mobile Pane Switcher */}
       {!zenMode && (
-        <div className="md:hidden grid grid-cols-4 border-b border-slate-800 bg-[#0a0c1c] text-xs">
+        <div className="md-mobile-panes md:hidden grid grid-cols-4 border-b border-slate-800 bg-[#0a0c1c] text-xs">
           {(
             [
               { id: "files", label: "Sidebar", icon: Folder },
@@ -1193,11 +1305,12 @@ export function MarkdownStudio() {
                 mobilePane === "editor" ? "flex w-full" : "hidden"
               } md:flex flex-col h-full min-w-0 ${
                 layoutMode === "preview" || layoutMode === "slides" ? "md:hidden" : ""
-              }`}
-              style={{
-                width:
-                  layoutMode === "split" ? `${splitPct}%` : "100%",
-              }}
+              } ${layoutMode !== "split" ? "md:w-full" : ""}`}
+              style={
+                isDesktop && layoutMode === "split"
+                  ? { width: `${splitPct}%` }
+                  : undefined
+              }
             >
               <MarkdownEditor
                 ref={editorRef}
@@ -1211,10 +1324,7 @@ export function MarkdownStudio() {
                 projectFiles={activeProject.files}
                 footnoteIds={renderResult.footnotes.map((f) => f.id)}
                 onChangeContent={handleContentChange}
-                onCursorChange={(ln, col) => {
-                  setCursorLine(ln);
-                  setCursorCol(col);
-                }}
+                onCursorChange={handleCursorChange}
                 onPasteImage={handlePasteImage}
                 onInsertIntoMain={(snippet) => {
                   selectFile(activeProject.mainFilePath);
@@ -1227,7 +1337,7 @@ export function MarkdownStudio() {
                 onOpenMathBuilder={() => setMathOpen(true)}
                 onOpenFrontmatter={() => setFrontmatterOpen(true)}
                 onOpenCalloutBadge={() => setCalloutOpen(true)}
-                onEditorScrollRatio={(r) => setPreviewTargetRatio(r)}
+                onEditorScrollRatio={handleEditorScrollRatio}
               />
             </div>
           )}
@@ -1235,11 +1345,11 @@ export function MarkdownStudio() {
           {/* Resizable Divider */}
           {layoutMode === "split" && (
             <div
-              onMouseDown={startResizeSplit}
+              onPointerDown={startResizeSplit}
               role="separator"
               aria-orientation="vertical"
               title="Drag to resize panes"
-              className="hidden md:block w-1.5 shrink-0 bg-slate-800/90 hover:bg-cyan-400/60 cursor-col-resize transition-colors"
+              className="md-split-divider hidden md:block w-1.5 shrink-0 bg-slate-800/90 hover:bg-cyan-400/60 cursor-col-resize touch-none transition-colors"
             />
           )}
 
@@ -1253,13 +1363,15 @@ export function MarkdownStudio() {
                 mobilePane === "preview" ? "flex w-full" : "hidden"
               } md:flex flex-col h-full min-w-0 ${
                 layoutMode === "editor" ? "md:hidden" : ""
-              }`}
-              style={{
-                width:
-                  layoutMode === "split" ? `${100 - splitPct}%` : "100%",
-              }}
+              } ${layoutMode !== "split" ? "md:w-full" : ""}`}
+              style={
+                isDesktop && layoutMode === "split"
+                  ? { width: `${100 - splitPct}%` }
+                  : undefined
+              }
             >
               <PreviewPane
+                ref={previewRef}
                 result={renderResult}
                 slideMode={layoutMode === "slides"}
                 previewTheme={settings.previewTheme}
@@ -1295,8 +1407,7 @@ export function MarkdownStudio() {
                     (ok) => showToast(ok ? "Copied rich HTML to clipboard" : "Copy failed"),
                   );
                 }}
-                externalScrollRatio={previewTargetRatio}
-                onPreviewScrollRatio={(ratio) => editorRef.current?.scrollToRatio(ratio)}
+                onPreviewScrollRatio={handlePreviewScrollRatio}
               />
             </div>
           )}
@@ -1317,8 +1428,7 @@ export function MarkdownStudio() {
           onUpdateWordGoal={(wordGoal) =>
             setSettings((prev) => ({ ...prev, wordGoal }))
           }
-          cursorLine={cursorLine}
-          cursorCol={cursorCol}
+          cursorStore={cursorController}
           editorTheme={settings.editorTheme}
           previewTheme={settings.previewTheme}
           renderTimeMs={renderResult.renderTimeMs}

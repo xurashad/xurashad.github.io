@@ -1089,6 +1089,120 @@ export function generateCanonicalLettersForNumber(
   };
 }
 
+export interface ChronogramSuggestion {
+  label: string;
+  letters: string;
+  letterList: string[];
+  sum: number;
+  equation: string;
+  kind: "minimal" | "poetic" | "single";
+}
+
+/**
+ * Generates multiple Arabic letter combinations that sum exactly to `delta`
+ * to help poets close a chronogram gap (±diff).
+ */
+export function suggestChronogramCombinations(
+  delta: number,
+  system: AbjadSystem = "mashriqi"
+): ChronogramSuggestion[] {
+  const absDelta = Math.abs(Math.round(delta));
+  if (absDelta <= 0 || absDelta > 20000) return [];
+
+  const suggestions: ChronogramSuggestion[] = [];
+  const entries = Object.values(ARABIC_LETTERS_MAP)
+    .map((m) => ({
+      char: m.char,
+      val: system === "maghrebi" ? m.maghrebiValue : m.mashriqiValue,
+    }))
+    .sort((a, b) => b.val - a.val);
+
+  // 1. Exact single letter match (if any)
+  const exactSingle = entries.find((e) => e.val === absDelta);
+  if (exactSingle) {
+    suggestions.push({
+      label: "حرف مفرد مطابق تماماً",
+      letters: exactSingle.char,
+      letterList: [exactSingle.char],
+      sum: exactSingle.val,
+      equation: `${exactSingle.char}(${exactSingle.val})`,
+      kind: "single",
+    });
+  }
+
+  // 2. Minimal canonical decomposition
+  const canonical = generateCanonicalLettersForNumber(absDelta, system);
+  if (
+    canonical.letters.length > 0 &&
+    !(exactSingle && canonical.letters.length === 1)
+  ) {
+    suggestions.push({
+      label: "أقصر تركيب أبجدي قياسي",
+      letters: canonical.letters.join(""),
+      letterList: canonical.letters,
+      sum: absDelta,
+      equation: canonical.equation,
+      kind: "minimal",
+    });
+  }
+
+  // 3. Two-letter exact pairs (great for natural poetic insertions)
+  const pairs: { a: { char: string; val: number }; b: { char: string; val: number } }[] = [];
+  for (let i = 0; i < entries.length; i++) {
+    for (let j = i; j < entries.length; j++) {
+      if (entries[i].val + entries[j].val === absDelta) {
+        pairs.push({ a: entries[i], b: entries[j] });
+        if (pairs.length >= 2) break;
+      }
+    }
+    if (pairs.length >= 2) break;
+  }
+
+  for (const p of pairs) {
+    const combo = `${p.a.char}${p.b.char}`;
+    if (!suggestions.some((s) => s.letters === combo)) {
+      suggestions.push({
+        label: "زوج حروف متوازن",
+        letters: combo,
+        letterList: [p.a.char, p.b.char],
+        sum: absDelta,
+        equation: `${p.a.char}(${p.a.val}) + ${p.b.char}(${p.b.val})`,
+        kind: "poetic",
+      });
+    }
+  }
+
+  // 4. Common fluent letters fallback (أ، ل، م، ن، و، ي، ه، ر، د، ب) greedy if not already covered
+  if (suggestions.length < 3) {
+    const fluentSet = new Set(["ر", "ق", "ع", "س", "ن", "م", "ل", "ك", "ي", "ح", "و", "ه", "د", "ب", "ا"]);
+    const fluent = entries.filter((e) => fluentSet.has(e.char));
+    let rem = absDelta;
+    const picked: { char: string; val: number }[] = [];
+    for (const item of fluent) {
+      while (rem >= item.val && picked.length < 8) {
+        picked.push(item);
+        rem -= item.val;
+      }
+      if (rem === 0) break;
+    }
+    if (rem === 0 && picked.length > 0) {
+      const joined = picked.map((p) => p.char).join("");
+      if (!suggestions.some((s) => s.letters === joined)) {
+        suggestions.push({
+          label: "تركيب بحروف مألوفة للسبك الشعري",
+          letters: joined,
+          letterList: picked.map((p) => p.char),
+          sum: absDelta,
+          equation: picked.map((p) => `${p.char}(${p.val})`).join(" + "),
+          kind: "poetic",
+        });
+      }
+    }
+  }
+
+  return suggestions;
+}
+
 /**
  * Curated presets for quick tests and historical interest
  */

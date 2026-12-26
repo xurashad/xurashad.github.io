@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -96,9 +96,16 @@ export interface TopBarProps {
   onBindSaveToLocalFolder: () => void;
   onReloadFromLocalFolder: () => void;
   onDisconnectLocalFolder: () => void;
+  wordCount: number;
+  readingTimeMin: number;
+  wordGoal: number;
 }
 
-export function TopBar(props: TopBarProps) {
+export const TopBar = memo(function TopBar(props: TopBarProps) {
+  const goalPct =
+    props.wordGoal > 0
+      ? Math.min(100, Math.round((props.wordCount / props.wordGoal) * 100))
+      : 0;
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [editingName, setEditingName] = useState(false);
   const [draftName, setDraftName] = useState(props.projectName);
@@ -142,7 +149,7 @@ export function TopBar(props: TopBarProps) {
   return (
     <header
       ref={barRef}
-      className="md-topbar px-2.5 sm:px-3.5 py-2 flex items-center justify-between gap-2 flex-wrap z-30 select-none"
+      className="md-topbar px-2.5 sm:px-3.5 py-2 flex items-center justify-between gap-2 overflow-x-auto md-no-scrollbar md:overflow-visible md:flex-wrap z-30 select-none"
     >
       {/* Left: Back, Sidebar Toggle, Brand & Workspace Name */}
       <div className="flex items-center gap-2 shrink-0 min-w-0">
@@ -597,8 +604,28 @@ export function TopBar(props: TopBarProps) {
         </div>
       </div>
 
-      {/* Right: Save Status, Command Palette, Settings, Shortcuts, Fullscreen */}
+      {/* Right: Reading Pill, Save Status, Command Palette, Settings, Shortcuts, Fullscreen */}
       <div className="flex items-center gap-1.5 shrink-0">
+        <div
+          title={
+            props.wordGoal > 0
+              ? `${props.wordCount.toLocaleString()} / ${props.wordGoal.toLocaleString()} words (${goalPct}%) · ${props.readingTimeMin} min read`
+              : `${props.wordCount.toLocaleString()} words · ${props.readingTimeMin} min read`
+          }
+          className="hidden lg:flex items-center gap-2 px-2.5 py-1 rounded-lg border border-slate-500/25 bg-white/[0.04] text-[10.5px] font-mono text-slate-300"
+        >
+          <span>{props.wordCount.toLocaleString()}w</span>
+          <span className="text-slate-500">·</span>
+          <span className="text-cyan-300">{props.readingTimeMin}m</span>
+          {props.wordGoal > 0 && (
+            <span className="w-10 h-1.5 rounded-full bg-slate-700/70 overflow-hidden inline-block">
+              <span
+                className="block h-full bg-gradient-to-r from-violet-500 to-cyan-400 transition-all duration-300"
+                style={{ width: `${goalPct}%` }}
+              />
+            </span>
+          )}
+        </div>
         <button
           type="button"
           onClick={props.onSaveNow}
@@ -663,4 +690,4 @@ export function TopBar(props: TopBarProps) {
       </div>
     </header>
   );
-}
+});

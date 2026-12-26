@@ -3,10 +3,41 @@
 class SoundFX {
   private ctx: AudioContext | null = null;
   private noiseBuffer: AudioBuffer | null = null;
+  private visibilityAttached = false;
   public enabled = true;
+
+  private onVisibilityChange = () => {
+    if (!this.ctx) return;
+    if (typeof document !== "undefined" && document.hidden) {
+      if (this.ctx.state === "running") {
+        this.ctx.suspend().catch(() => {});
+      }
+    }
+  };
+
+  init() {
+    if (typeof document === "undefined" || this.visibilityAttached) return;
+    document.addEventListener("visibilitychange", this.onVisibilityChange);
+    this.visibilityAttached = true;
+  }
+
+  cleanup() {
+    if (typeof document !== "undefined" && this.visibilityAttached) {
+      document.removeEventListener("visibilitychange", this.onVisibilityChange);
+      this.visibilityAttached = false;
+    }
+    if (this.ctx) {
+      const ctx = this.ctx;
+      this.ctx = null;
+      this.noiseBuffer = null;
+      ctx.close().catch(() => {});
+    }
+  }
 
   private getContext(): AudioContext | null {
     if (typeof window === "undefined") return null;
+    if (typeof document !== "undefined" && document.hidden) return null;
+    this.init();
     if (!this.ctx) {
       const AudioCtx =
         window.AudioContext ||

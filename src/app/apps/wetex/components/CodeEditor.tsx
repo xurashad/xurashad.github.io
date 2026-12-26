@@ -3,7 +3,9 @@
 import katex from "katex";
 import {
   forwardRef,
+  memo,
   useCallback,
+  useDeferredValue,
   useEffect,
   useImperativeHandle,
   useMemo,
@@ -152,16 +154,17 @@ function extractMathAtCursor(text: string, pos: number): string | null {
   return null;
 }
 
-export const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(
+export const CodeEditor = memo(forwardRef<CodeEditorHandle, CodeEditorProps>(
   function CodeEditor(props, ref) {
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const preRef = useRef<HTMLPreElement>(null);
     const gutterRef = useRef<HTMLDivElement>(null);
     const mirrorRef = useRef<HTMLDivElement>(null);
+    const activeLineBarRef = useRef<HTMLDivElement>(null);
+    const activeLineTopRef = useRef<number>(0);
 
     const [activeLine, setActiveLine] = useState(1);
     const [cursorCol, setCursorCol] = useState(1);
-    const [scrollTop, setScrollTop] = useState(0);
     const [wrappedLineHeights, setWrappedLineHeights] = useState<number[]>([]);
     const [copiedPath, setCopiedPath] = useState(false);
     const [activeFormula, setActiveFormula] = useState<string | null>(null);
@@ -180,10 +183,11 @@ export const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(
     const [acRange, setAcRange] = useState<{ start: number; end: number } | null>(null);
     const [acPos, setAcPos] = useState<{ top: number; left: number }>({ top: 36, left: 40 });
 
+    const deferredContent = useDeferredValue(props.file.content);
     const lines = useMemo(() => props.file.content.split("\n"), [props.file.content]);
     const highlightedHtml = useMemo(
-      () => highlightCode(props.file.content, props.file.kind),
-      [props.file.content, props.file.kind],
+      () => highlightCode(deferredContent, props.file.kind),
+      [deferredContent, props.file.kind],
     );
 
     const diagByLine = useMemo(() => {
@@ -218,33 +222,58 @@ export const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(
       const children = Array.from(mirrorRef.current.children) as HTMLElement[];
       if (children.length === 0) return;
       const heights = children.map((c) => c.getBoundingClientRect().height);
-      setWrappedLineHeights(heights);
+      setWrappedLineHeights((prev) => {
+        if (
+          prev.length === heights.length &&
+          prev.every((h, i) => Math.abs(h - heights[i]) < 0.5)
+        ) {
+          return prev;
+        }
+        return heights;
+      });
     }, [props.settings.wordWrap]);
+
+    const measureDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     useEffect(() => {
       if (!props.settings.wordWrap || !mirrorRef.current) return;
       const el = mirrorRef.current;
+      let rafId = 0;
       const ro = new ResizeObserver(() => {
-        measureWrappedLines();
+        cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(measureWrappedLines);
       });
       ro.observe(el);
-      const raf = requestAnimationFrame(measureWrappedLines);
       return () => {
         ro.disconnect();
-        cancelAnimationFrame(raf);
+        cancelAnimationFrame(rafId);
       };
-    }, [props.settings.wordWrap, props.file.content, props.settings.fontSize, measureWrappedLines]);
+    }, [props.settings.wordWrap, measureWrappedLines]);
+
+    useEffect(() => {
+      if (!props.settings.wordWrap || !mirrorRef.current) return;
+      if (measureDebounceRef.current) clearTimeout(measureDebounceRef.current);
+      measureDebounceRef.current = setTimeout(() => {
+        measureWrappedLines();
+      }, 120);
+      return () => {
+        if (measureDebounceRef.current) clearTimeout(measureDebounceRef.current);
+      };
+    }, [props.settings.wordWrap, deferredContent, props.settings.fontSize, measureWrappedLines]);
 
     const syncScroll = () => {
       const ta = textareaRef.current;
       if (!ta) return;
-      setScrollTop(ta.scrollTop);
+      const st = ta.scrollTop;
       if (preRef.current) {
-        preRef.current.scrollTop = ta.scrollTop;
+        preRef.current.scrollTop = st;
         preRef.current.scrollLeft = ta.scrollLeft;
       }
       if (gutterRef.current) {
-        gutterRef.current.scrollTop = ta.scrollTop;
+        gutterRef.current.scrollTop = st;
+      }
+      if (activeLineBarRef.current) {
+        activeLineBarRef.current.style.transform = `translateY(${14 + activeLineTopRef.current - st}px)`;
       }
     };
 
@@ -696,8 +725,17 @@ export const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(
       activeLineHeightPx = wrappedLineHeights[activeLine - 1] ?? lineHeightPx;
     }
 
+    useEffect(() => {
+      activeLineTopRef.current = activeLineTopPx;
+      if (activeLineBarRef.current) {
+        const st = textareaRef.current?.scrollTop ?? 0;
+        activeLineBarRef.current.style.transform = `translateY(${14 + activeLineTopPx - st}px)`;
+        activeLineBarRef.current.style.height = `${activeLineHeightPx}px`;
+      }
+    }, [activeLineTopPx, activeLineHeightPx]);
+
     const tabsStrip = props.openTabs.length > 0 && (
-      <div className="flex items-center gap-0.5 px-2 pt-1.5 bg-[#070814] border-b border-slate-800/80 overflow-x-auto wt-scroll">
+      <div className="wt-editor-tabs flex items-center gap-0.5 px-2 pt-1.5 bg-[#070814] border-b border-slate-800/80 overflow-x-auto wt-scroll">
         {props.openTabs.map((tabPath) => {
           const active = tabPath === props.file.path;
           const shortName = tabPath.split("/").pop() || tabPath;
@@ -784,7 +822,7 @@ export const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(
         {tabsStrip}
 
         {/* Rich Formatting Toolbar */}
-        <div className="px-2 py-1.5 border-b border-slate-700/50 bg-[#0b0d1e]/95 flex items-center gap-1 flex-wrap text-slate-300">
+        <div className="wt-editor-toolbar px-2 py-1.5 border-b border-slate-700/50 bg-[#0b0d1e]/95 flex items-center gap-1 overflow-x-auto wt-no-scrollbar sm:flex-wrap text-slate-300">
           <div className="flex items-center gap-0.5 pr-1.5 border-r border-slate-700/60">
             <button type="button" onClick={() => wrapSelection("\\textbf{", "}", "bold")} title="Bold (Ctrl+B)" className="p-1.5 rounded hover:bg-white/10 hover:text-white cursor-pointer">
               <Bold size={13} />
@@ -987,12 +1025,14 @@ export const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(
           <div className="flex-1 min-w-0 relative overflow-hidden">
             {props.settings.highlightActiveLine && (
               <div
+                ref={activeLineBarRef}
                 aria-hidden="true"
                 style={{
-                  top: `${14 + activeLineTopPx - scrollTop}px`,
+                  top: 0,
                   height: `${activeLineHeightPx}px`,
+                  transform: `translateY(${14 + activeLineTopPx}px)`,
                 }}
-                className="wt-active-line-bar"
+                className="wt-active-line-bar will-change-transform"
               />
             )}
 
@@ -1102,4 +1142,4 @@ export const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(
       </div>
     );
   },
-);
+));

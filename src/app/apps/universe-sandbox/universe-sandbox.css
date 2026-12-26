@@ -3,17 +3,20 @@
 .us-root {
   position: fixed;
   inset: 0;
-  z-index: 20;
+  z-index: 40;
   display: flex;
   flex-direction: column;
   width: 100vw;
   height: 100dvh;
   overflow: hidden;
-  background: #03030c;
+  background: #02030a;
   color: #f1f5f9;
   color-scheme: dark;
   user-select: none;
   -webkit-user-select: none;
+  overscroll-behavior: none;
+  touch-action: none;
+  padding-top: env(safe-area-inset-top);
 }
 
 .us-root.us-fullscreen {
@@ -25,25 +28,36 @@
 }
 
 .us-glass {
-  background: rgba(7, 9, 22, 0.84);
-  backdrop-filter: blur(18px) saturate(180%);
-  -webkit-backdrop-filter: blur(18px) saturate(180%);
-  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: rgba(6, 9, 22, 0.86);
+  backdrop-filter: blur(20px) saturate(185%);
+  -webkit-backdrop-filter: blur(20px) saturate(185%);
+  border: 1px solid rgba(148, 163, 184, 0.18);
   box-shadow:
-    0 12px 36px rgba(0, 0, 0, 0.6),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    0 14px 40px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: opacity 220ms ease, transform 220ms ease, border-color 180ms ease;
 }
 
 .us-toolbar {
-  background: rgba(6, 8, 19, 0.92);
-  backdrop-filter: blur(16px) saturate(180%);
-  -webkit-backdrop-filter: blur(16px) saturate(180%);
-  border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+  background: rgba(5, 7, 18, 0.94);
+  backdrop-filter: blur(18px) saturate(185%);
+  -webkit-backdrop-filter: blur(18px) saturate(185%);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+}
+
+.us-mobile-dock {
+  bottom: calc(0.5rem + env(safe-area-inset-bottom));
+}
+
+.us-mobile-sheet {
+  bottom: calc(4.75rem + env(safe-area-inset-bottom));
 }
 
 .us-scroll {
   scrollbar-width: thin;
-  scrollbar-color: rgba(0, 195, 245, 0.35) transparent;
+  scrollbar-color: rgba(0, 195, 245, 0.38) transparent;
+  -webkit-overflow-scrolling: touch;
 }
 
 .us-scroll::-webkit-scrollbar {
@@ -56,7 +70,7 @@
 }
 
 .us-scroll::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, rgba(0, 195, 245, 0.48), rgba(147, 51, 234, 0.48));
+  background: linear-gradient(180deg, rgba(0, 195, 245, 0.5), rgba(147, 51, 234, 0.5));
   border-radius: 999px;
 }
 
@@ -66,8 +80,9 @@
   width: 100%;
   height: 5px;
   border-radius: 999px;
-  background: rgba(148, 163, 184, 0.22);
+  background: rgba(148, 163, 184, 0.24);
   outline: none;
+  touch-action: pan-x;
 }
 
 .us-range::-webkit-slider-thumb {
@@ -76,9 +91,9 @@
   width: 13px;
   height: 13px;
   border-radius: 999px;
-  background: #00c3f5;
-  border: 2px solid #050510;
-  box-shadow: 0 0 10px rgba(0, 195, 245, 0.65);
+  background: #22d3ee;
+  border: 2px solid #040611;
+  box-shadow: 0 0 10px rgba(34, 211, 238, 0.7);
   cursor: pointer;
 }
 
@@ -86,13 +101,15 @@
   width: 13px;
   height: 13px;
   border-radius: 999px;
-  background: #00c3f5;
-  border: 2px solid #050510;
+  background: #22d3ee;
+  border: 2px solid #040611;
+  box-shadow: 0 0 10px rgba(34, 211, 238, 0.7);
   cursor: pointer;
 }
 
 .us-viewport {
   touch-action: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .us-no-scrollbar {
@@ -105,7 +122,8 @@
 
 @media (pointer: coarse) {
   .us-range {
-    height: 7px;
+    height: 6px;
+    margin: 6px 0;
   }
   .us-range::-webkit-slider-thumb {
     width: 18px;
@@ -124,36 +142,20 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(3, 4, 14, 0.78);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  padding: 0.5rem;
+  background: rgba(2, 4, 14, 0.80);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  padding: max(0.5rem, env(safe-area-inset-top)) 0.5rem max(0.5rem, env(safe-area-inset-bottom));
 }
+
 @media (min-width: 640px) {
   .us-modal-backdrop {
     padding: 1rem;
   }
 }
 
-/* Multi-Spectral CSS post-filters on canvas */
-.us-band-infrared {
-  filter: saturate(1.45) contrast(1.18) hue-rotate(-14deg);
-}
-.us-band-ultraviolet {
-  filter: saturate(1.5) contrast(1.2) hue-rotate(38deg);
-}
-.us-band-xray {
-  filter: saturate(1.65) contrast(1.32) hue-rotate(64deg) brightness(1.08);
-}
-.us-band-gamma {
-  filter: saturate(1.9) contrast(1.42) hue-rotate(92deg);
-}
-.us-band-radio {
-  filter: saturate(1.3) contrast(1.22) hue-rotate(-40deg);
-}
-.us-band-gw {
-  filter: saturate(1.45) contrast(1.15);
-}
+/* Multi-spectral bands are rendered natively inside WebGL2 CINEMATIC_POST_SHADER.
+   Subtle optical lens rim for relativistic optics mode only. */
 .us-relativity-optics {
   box-shadow: inset 0 0 90px rgba(0, 195, 245, 0.24), inset 0 0 140px rgba(147, 51, 234, 0.18);
 }

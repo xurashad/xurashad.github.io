@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { memo, useState, useSyncExternalStore } from "react";
 import {
   AlertCircle,
   AlertTriangle,
@@ -21,6 +21,11 @@ import type {
   PreviewTheme,
 } from "../lib/types";
 
+export interface CursorStore {
+  subscribe: (cb: () => void) => () => void;
+  getSnapshot: () => string;
+}
+
 export interface BottomDrawerProps {
   open: boolean;
   onToggleOpen: () => void;
@@ -31,8 +36,7 @@ export interface BottomDrawerProps {
   compiledHtml: string;
   wordGoal: number;
   onUpdateWordGoal: (goal: number) => void;
-  cursorLine: number;
-  cursorCol: number;
+  cursorStore: CursorStore;
   editorTheme: EditorTheme;
   previewTheme: PreviewTheme;
   renderTimeMs: number;
@@ -40,8 +44,16 @@ export interface BottomDrawerProps {
   onDownloadHtml: () => void;
 }
 
-export function BottomDrawer(props: BottomDrawerProps) {
+const getServerCursor = () => "1:1";
+
+export const BottomDrawer = memo(function BottomDrawer(props: BottomDrawerProps) {
   const [copiedHtml, setCopiedHtml] = useState(false);
+  const cursorRaw = useSyncExternalStore(
+    props.cursorStore.subscribe,
+    props.cursorStore.getSnapshot,
+    getServerCursor,
+  );
+  const [cursorLine, cursorCol] = cursorRaw.split(":");
 
   const errorCount = props.diagnostics.filter((d) => d.severity === "error").length;
   const warnCount = props.diagnostics.filter((d) => d.severity === "warning").length;
@@ -68,7 +80,7 @@ export function BottomDrawer(props: BottomDrawerProps) {
   };
 
   return (
-    <div className="border-t border-slate-700/60 bg-[#080a19]/95 backdrop-blur-md z-20 select-none">
+    <div className="md-bottom-drawer border-t border-slate-700/60 bg-[#080a19]/95 backdrop-blur-md z-20 select-none">
       {/* Expanded Drawer Content */}
       {props.open && (
         <div className="h-60 border-b border-slate-700/60 flex flex-col overflow-hidden">
@@ -332,7 +344,7 @@ export function BottomDrawer(props: BottomDrawerProps) {
 
         <div className="flex items-center gap-3 shrink-0">
           <span>
-            Ln {props.cursorLine}, Col {props.cursorCol}
+            Ln {cursorLine || "1"}, Col {cursorCol || "1"}
           </span>
           <span className="hidden sm:inline text-slate-500">
             {props.renderTimeMs}ms
@@ -352,4 +364,4 @@ export function BottomDrawer(props: BottomDrawerProps) {
       </div>
     </div>
   );
-}
+});

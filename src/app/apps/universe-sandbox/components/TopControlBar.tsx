@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
@@ -11,6 +11,7 @@ import {
   Clock,
   Compass,
   Database,
+  Download,
   Eye,
   Film,
   Flame,
@@ -27,6 +28,7 @@ import {
   Sparkles,
   Square,
   Sun,
+  Upload,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -67,6 +69,8 @@ interface TopControlBarProps {
   onToggleAudio: () => void;
   onToggleFullscreen: () => void;
   onOpenHelp: () => void;
+  onExportScenarioJson: () => void;
+  onImportScenarioJson: (raw: string, filename: string) => void;
 }
 
 const BANDS: { id: SpectralBand; label: string }[] = [
@@ -97,7 +101,7 @@ function formatRecClock(sec: number): string {
   return `${String(m).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
 }
 
-export function TopControlBar(props: TopControlBarProps) {
+export const TopControlBar = memo(function TopControlBar(props: TopControlBarProps) {
   const {
     scenarioName,
     simTimeS,
@@ -132,12 +136,15 @@ export function TopControlBar(props: TopControlBarProps) {
     onToggleAudio,
     onToggleFullscreen,
     onOpenHelp,
+    onExportScenarioJson,
+    onImportScenarioJson,
   } = props;
 
   const [speedMenuOpen, setSpeedMenuOpen] = useState(false);
   const [labsMenuOpen, setLabsMenuOpen] = useState(false);
   const [lightMenuOpen, setLightMenuOpen] = useState(false);
   const headerRef = useRef<HTMLElement | null>(null);
+  const jsonInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     const onDocDown = (e: MouseEvent) => {
@@ -158,16 +165,16 @@ export function TopControlBar(props: TopControlBarProps) {
   return (
     <header
       ref={headerRef}
-      className="us-toolbar h-12 px-2 sm:px-3 flex items-center justify-between gap-2 z-30 shrink-0 whitespace-nowrap"
+      className="us-toolbar h-12 px-1.5 sm:px-3 flex items-center justify-between gap-1 sm:gap-2 z-30 shrink-0 whitespace-nowrap"
     >
       {/* Left: Apps Home + Brand + Scenarios + Datasets */}
       <div className="flex items-center gap-1.5 min-w-0 shrink">
         <Link
           href="/apps"
-          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-mono border border-slate-400/20 bg-white/[0.04] text-slate-300 hover:text-cyan-300 hover:border-cyan-400/40 transition-colors shrink-0 whitespace-nowrap"
+          className="inline-flex items-center justify-center gap-1 min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 px-2 py-1 rounded-lg text-[11px] font-mono border border-slate-400/20 bg-white/[0.04] text-slate-300 hover:text-cyan-300 hover:border-cyan-400/40 transition-colors shrink-0 whitespace-nowrap"
           title="Back to Apps"
         >
-          <ArrowLeft size={13} />
+          <ArrowLeft size={14} />
           <span className="hidden sm:inline">Apps</span>
         </Link>
 
@@ -183,7 +190,7 @@ export function TopControlBar(props: TopControlBarProps) {
         <button
           type="button"
           onClick={onOpenScenarios}
-          className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-medium border border-cyan-400/35 bg-cyan-500/12 text-cyan-200 hover:bg-cyan-500/22 transition-colors cursor-pointer shrink-0 max-w-[105px] sm:max-w-[165px]"
+          className="inline-flex items-center gap-1 min-h-[40px] sm:min-h-0 px-2 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-medium border border-cyan-400/35 bg-cyan-500/12 text-cyan-200 hover:bg-cyan-500/22 transition-colors cursor-pointer shrink-0 max-w-[96px] sm:max-w-[165px]"
           title="Scenarios, Missions & Classroom Labs"
         >
           <FolderOpen size={13} className="shrink-0" />
@@ -231,14 +238,14 @@ export function TopControlBar(props: TopControlBarProps) {
         <button
           type="button"
           onClick={onTogglePause}
-          className={`p-1.5 rounded-lg border transition-colors cursor-pointer shrink-0 ${
+          className={`inline-flex items-center justify-center min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 p-1.5 rounded-lg border transition-colors cursor-pointer shrink-0 ${
             paused
               ? "bg-amber-500/20 border-amber-400/50 text-amber-200"
               : "bg-cyan-500/20 border-cyan-400/45 text-cyan-200"
           }`}
           title={paused ? "Resume Simulation (Space)" : "Pause Simulation (Space)"}
         >
-          {paused ? <Play size={13} /> : <Pause size={13} />}
+          {paused ? <Play size={14} /> : <Pause size={14} />}
         </button>
 
         <button
@@ -277,7 +284,7 @@ export function TopControlBar(props: TopControlBarProps) {
             setLabsMenuOpen(false);
             setLightMenuOpen(false);
           }}
-          className="px-1.5 py-0.5 rounded-md hover:bg-white/10 text-[10px] sm:text-[11px] font-mono text-cyan-200 whitespace-nowrap min-w-[54px] sm:min-w-[68px] text-right inline-flex items-center justify-end gap-0.5 cursor-pointer shrink-0"
+          className="px-1.5 py-0.5 min-h-[40px] sm:min-h-0 rounded-md hover:bg-white/10 text-[10px] sm:text-[11px] font-mono text-cyan-200 whitespace-nowrap min-w-[56px] sm:min-w-[68px] text-right inline-flex items-center justify-end gap-0.5 cursor-pointer shrink-0"
           title="Click for Time Presets, Snapshots & Timeline Branching"
         >
           <span>{paused ? "PAUSED" : `${formatTimeDuration(timeScale)}/s`}</span>
@@ -299,7 +306,7 @@ export function TopControlBar(props: TopControlBarProps) {
         </button>
 
         {speedMenuOpen && (
-          <div className="fixed inset-x-2 top-13 sm:absolute sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:top-full sm:mt-1.5 z-50 sm:w-64 us-glass rounded-xl p-2.5 space-y-2 shadow-2xl">
+          <div className="fixed inset-x-2 top-13 max-h-[calc(100dvh-4.75rem)] overflow-y-auto us-scroll sm:absolute sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:top-full sm:mt-1.5 z-50 sm:w-64 us-glass rounded-xl p-2.5 space-y-2 shadow-2xl">
             <div className="flex items-center justify-between">
               <div className="text-[10px] font-mono uppercase text-cyan-300">Simulation Time Presets</div>
               <span className="text-[10px] font-mono text-slate-400">t={formatTimeDuration(simTimeS)}</span>
@@ -466,18 +473,18 @@ export function TopControlBar(props: TopControlBarProps) {
               setSpeedMenuOpen(false);
               setLabsMenuOpen(false);
             }}
-            className={`p-1.5 rounded-lg border transition-colors cursor-pointer shrink-0 ${
+            className={`inline-flex items-center justify-center min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 p-1.5 rounded-lg border transition-colors cursor-pointer shrink-0 ${
               lightMenuOpen
                 ? "border-amber-400/55 bg-amber-500/20 text-amber-100"
                 : "border-slate-400/20 bg-white/[0.04] text-amber-200 hover:border-amber-400/40"
             }`}
             title="Brightness, Lighting & Visual Presets"
           >
-            <Sun size={13} />
+            <Sun size={14} />
           </button>
 
           {lightMenuOpen && (
-            <div className="fixed inset-x-2 top-13 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-1.5 z-50 sm:w-72 us-glass rounded-xl p-2.5 space-y-2 shadow-2xl text-xs">
+            <div className="fixed inset-x-2 top-13 max-h-[calc(100dvh-4.75rem)] overflow-y-auto us-scroll sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-1.5 z-50 sm:w-72 us-glass rounded-xl p-2.5 space-y-2 shadow-2xl text-xs">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] font-mono uppercase text-amber-300">Brightness & Lighting</span>
                 <span className="text-[9px] font-mono text-slate-400">Live HDR</span>
@@ -519,6 +526,20 @@ export function TopControlBar(props: TopControlBarProps) {
                   />
                 </label>
               ))}
+              <label className="block space-y-0.5 pt-1 border-t border-slate-500/20">
+                <span className="text-[10px] font-mono text-slate-400">Graphics & LOD Quality</span>
+                <select
+                  aria-label="Graphics Quality and LOD"
+                  value={view.lodLevel}
+                  onChange={(e) => onUpdateView({ lodLevel: e.target.value as ViewSettings["lodLevel"] })}
+                  className="w-full bg-slate-900 border border-slate-500/30 rounded-lg px-2 py-1 text-[11px] font-mono text-slate-200"
+                >
+                  <option value="auto">Auto (60fps Adaptive)</option>
+                  <option value="high">Ultra (Full Shaders)</option>
+                  <option value="balanced">Balanced (1.5× DPR)</option>
+                  <option value="lite">Performance (Lite)</option>
+                </select>
+              </label>
             </div>
           )}
         </div>
@@ -526,10 +547,10 @@ export function TopControlBar(props: TopControlBarProps) {
         <button
           type="button"
           onClick={onToggleOverlaysDrawer}
-          className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-medium border border-slate-400/20 bg-white/[0.04] text-slate-200 hover:border-cyan-400/40 hover:text-cyan-200 cursor-pointer shrink-0"
+          className="inline-flex items-center justify-center gap-1 min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 px-2 py-1.5 rounded-lg text-[11px] font-medium border border-slate-400/20 bg-white/[0.04] text-slate-200 hover:border-cyan-400/40 hover:text-cyan-200 cursor-pointer shrink-0"
           title="Overlays, Heatmaps, Camera & Physics Laws"
         >
-          <Sliders size={13} />
+          <Sliders size={14} />
           <span className="hidden xl:inline">View</span>
         </button>
 
@@ -542,20 +563,55 @@ export function TopControlBar(props: TopControlBarProps) {
               setSpeedMenuOpen(false);
               setLightMenuOpen(false);
             }}
-            className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-medium border cursor-pointer shrink-0 ${
+            className={`inline-flex items-center justify-center gap-1 min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 px-2 py-1.5 rounded-lg text-[11px] font-medium border cursor-pointer shrink-0 ${
               labsMenuOpen
                 ? "border-cyan-400/55 bg-cyan-500/20 text-cyan-100"
                 : "border-violet-400/35 bg-violet-500/14 text-violet-100 hover:bg-violet-500/25"
             }`}
             title="Graphs, Datasets, H-R Diagram, Video Studio & AI Co-Pilot"
           >
-            <Sparkles size={13} />
+            <Sparkles size={14} />
             <span className="hidden sm:inline">Labs</span>
-            <ChevronDown size={11} />
+            <ChevronDown size={11} className="hidden sm:inline" />
           </button>
 
           {labsMenuOpen && (
-            <div className="fixed inset-x-2 top-13 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-1.5 z-50 sm:w-60 us-glass rounded-xl p-2 space-y-1.5 shadow-2xl text-xs">
+            <div className="fixed inset-x-2 top-13 max-h-[calc(100dvh-4.75rem)] overflow-y-auto us-scroll sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-1.5 z-50 sm:w-64 us-glass rounded-xl p-2 space-y-1.5 shadow-2xl text-xs">
+              <div className="grid grid-cols-2 gap-1.5 pb-1.5 border-b border-slate-500/20">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onExportScenarioJson();
+                    setLabsMenuOpen(false);
+                  }}
+                  className="min-h-[40px] sm:min-h-0 px-2 py-1.5 rounded-lg border border-cyan-400/35 bg-cyan-500/12 text-cyan-100 hover:bg-cyan-500/22 inline-flex items-center justify-center gap-1 text-[10px] font-mono cursor-pointer"
+                  title="Download shareable JSON scenario with bodies & physics laws"
+                >
+                  <Download size={12} /> Export JSON
+                </button>
+                <button
+                  type="button"
+                  onClick={() => jsonInputRef.current?.click()}
+                  className="min-h-[40px] sm:min-h-0 px-2 py-1.5 rounded-lg border border-emerald-400/35 bg-emerald-500/12 text-emerald-100 hover:bg-emerald-500/22 inline-flex items-center justify-center gap-1 text-[10px] font-mono cursor-pointer"
+                  title="Import a saved JSON scenario file"
+                >
+                  <Upload size={12} /> Import JSON
+                </button>
+                <input
+                  ref={jsonInputRef}
+                  type="file"
+                  accept="application/json,.json"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (!file) return;
+                    const raw = await file.text();
+                    onImportScenarioJson(raw, file.name);
+                    setLabsMenuOpen(false);
+                  }}
+                />
+              </div>
               <label className="block space-y-1 pb-1.5 border-b border-slate-500/20">
                 <span className="text-[10px] font-mono text-slate-400 inline-flex items-center gap-1">
                   <Eye size={11} className="text-violet-300" /> Multi-Spectral Filter
@@ -623,14 +679,14 @@ export function TopControlBar(props: TopControlBarProps) {
         <button
           type="button"
           onClick={onToggleAudio}
-          className={`p-1.5 rounded-lg border transition-colors cursor-pointer shrink-0 ${
+          className={`inline-flex items-center justify-center min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 p-1.5 rounded-lg border transition-colors cursor-pointer shrink-0 ${
             audioEnabled
               ? "border-cyan-400/45 bg-cyan-500/18 text-cyan-200"
               : "border-slate-400/20 bg-white/[0.04] text-slate-400 hover:text-slate-200"
           }`}
           title={audioEnabled ? "Mute Space Sonification & Surface Audio" : "Enable Space Sonification & Surface Audio"}
         >
-          {audioEnabled ? <Volume2 size={13} /> : <VolumeX size={13} />}
+          {audioEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
         </button>
 
         <button
@@ -644,4 +700,4 @@ export function TopControlBar(props: TopControlBarProps) {
       </div>
     </header>
   );
-}
+});

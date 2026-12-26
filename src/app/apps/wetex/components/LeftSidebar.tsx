@@ -1,7 +1,7 @@
 "use client";
 
 import katex from "katex";
-import { useMemo, useRef, useState } from "react";
+import { memo, useMemo, useRef, useState } from "react";
 import {
   BookOpen,
   Check,
@@ -97,7 +97,7 @@ function FileIcon({ file }: { file: ProjectFile }) {
   return <FileText size={13} className="text-slate-400 shrink-0" />;
 }
 
-export function LeftSidebar(props: LeftSidebarProps) {
+export const LeftSidebar = memo(function LeftSidebar(props: LeftSidebarProps) {
   const [newFileOpen, setNewFileOpen] = useState(false);
   const [newFilePath, setNewFilePath] = useState("");
   const [renamingPath, setRenamingPath] = useState<string | null>(null);
@@ -638,4 +638,4 @@ export function LeftSidebar(props: LeftSidebarProps) {
       )}
     </aside>
   );
-}
+});

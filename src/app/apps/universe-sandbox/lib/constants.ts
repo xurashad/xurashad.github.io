@@ -91,7 +91,7 @@ export const DEFAULT_VIEW_SETTINGS: ViewSettings = {
   trailLength: 180,
   starfieldBrightness: 1.0,
   sceneBrightness: 1.08,
-  ambientLight: 0.07,
+  ambientLight: 0.032,
   starBrightness: 1.0,
   surfaceDetail: 1.0,
   showAuroras: true,
@@ -117,7 +117,7 @@ export const DEFAULT_VIEW_SETTINGS: ViewSettings = {
   showLabels: true,
   showEventFeed: true,
   relativisticOptics: false,
-  bloomIntensity: 0.72,
+  bloomIntensity: 0.62,
   starfieldDensity: 1,
   lodLevel: "auto",
 };

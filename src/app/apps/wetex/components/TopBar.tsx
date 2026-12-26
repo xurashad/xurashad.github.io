@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -42,7 +42,7 @@ import {
   Upload,
   Wand2,
 } from "lucide-react";
-import { STUDIO_SNIPPETS } from "./Modals";
+import { STUDIO_SNIPPETS } from "../lib/snippets";
 import type { CloudEngine, PreviewEngine, SaveStatus } from "../lib/types";
 
 export interface TopBarProps {
@@ -99,7 +99,7 @@ export interface TopBarProps {
   onDisconnectLocalFolder: () => void;
 }
 
-export function TopBar(props: TopBarProps) {
+export const TopBar = memo(function TopBar(props: TopBarProps) {
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [editingName, setEditingName] = useState(false);
   const [draftName, setDraftName] = useState(props.projectName);
@@ -143,14 +143,14 @@ export function TopBar(props: TopBarProps) {
   return (
     <header
       ref={barRef}
-      className="wt-topbar px-2.5 sm:px-3.5 py-2 flex items-center gap-2 flex-wrap z-30 select-none"
+      className="wt-topbar px-2 sm:px-3.5 py-1.5 sm:py-2 flex items-center gap-1.5 sm:gap-2 overflow-x-auto wt-no-scrollbar md:overflow-visible md:flex-wrap z-30 select-none"
     >
       {/* Brand + Launcher Back + Sidebar toggle */}
-      <div className="flex items-center gap-2 shrink-0">
+      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <Link
           href="/apps/wetex"
           title="Back to WeTeX Launcher"
-          className="p-1.5 rounded-lg border border-slate-500/25 bg-white/[0.04] text-slate-300 hover:text-white hover:border-cyan-400/40 transition-colors"
+          className="min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-1.5 rounded-lg border border-slate-500/25 bg-white/[0.04] text-slate-300 hover:text-white hover:border-cyan-400/40 transition-colors"
         >
           <ArrowLeft size={15} />
         </Link>
@@ -159,7 +159,7 @@ export function TopBar(props: TopBarProps) {
           type="button"
           onClick={props.onToggleSidebar}
           title={props.sidebarOpen ? "Collapse Sidebar" : "Expand Sidebar"}
-          className="p-1.5 rounded-lg border border-slate-500/25 bg-white/[0.04] text-slate-300 hover:text-white hover:border-cyan-400/40 transition-colors cursor-pointer"
+          className="min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-1.5 rounded-lg border border-slate-500/25 bg-white/[0.04] text-slate-300 hover:text-white hover:border-cyan-400/40 transition-colors cursor-pointer"
         >
           {props.sidebarOpen ? <PanelLeftClose size={15} /> : <PanelLeftOpen size={15} />}
         </button>
@@ -179,7 +179,7 @@ export function TopBar(props: TopBarProps) {
       </div>
 
       {/* Project Title Badge / Switcher */}
-      <div className="flex items-center gap-1 min-w-0 max-w-[220px]">
+      <div className="flex items-center gap-1 min-w-0 max-w-[160px] sm:max-w-[220px] shrink-0">
         {editingName ? (
           <input
             type="text"
@@ -194,7 +194,7 @@ export function TopBar(props: TopBarProps) {
                 setEditingName(false);
               }
             }}
-            className="px-2 py-1 text-xs rounded-md bg-slate-900/90 border border-cyan-400/60 text-white outline-none w-44"
+            className="px-2 py-1 text-xs rounded-md bg-slate-900/90 border border-cyan-400/60 text-white outline-none w-36 sm:w-44"
           />
         ) : (
           <button
@@ -204,7 +204,7 @@ export function TopBar(props: TopBarProps) {
               setEditingName(true);
             }}
             title="Click to rename project"
-            className="px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-slate-500/20 text-xs font-medium text-slate-200 truncate cursor-pointer transition-colors"
+            className="min-h-[40px] sm:min-h-0 px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-slate-500/20 text-xs font-medium text-slate-200 truncate cursor-pointer transition-colors"
           >
             {props.projectName}
           </button>
@@ -213,7 +213,7 @@ export function TopBar(props: TopBarProps) {
           type="button"
           onClick={props.onOpenTemplates}
           title="Projects & Templates Gallery"
-          className="p-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] border border-slate-500/20 text-slate-300 hover:text-cyan-300 transition-colors cursor-pointer"
+          className="min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] border border-slate-500/20 text-slate-300 hover:text-cyan-300 transition-colors cursor-pointer shrink-0"
         >
           <FolderOpen size={13} />
         </button>
@@ -414,9 +414,9 @@ export function TopBar(props: TopBarProps) {
         type="button"
         onClick={props.onOpenCommandPalette}
         title="Studio Command Palette (Ctrl/⌘ + K)"
-        className="px-2 py-1.5 rounded-lg border border-slate-500/20 bg-white/[0.04] hover:bg-white/[0.09] text-xs font-medium text-slate-200 flex items-center gap-1.5 transition-colors cursor-pointer"
+        className="min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 px-2 py-1.5 rounded-lg border border-slate-500/20 bg-white/[0.04] hover:bg-white/[0.09] text-xs font-medium text-slate-200 flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0"
       >
-        <Command size={12} className="text-cyan-300" />
+        <Command size={13} className="text-cyan-300" />
         <span className="hidden xl:inline font-mono text-[11px] text-slate-300">⌘K</span>
       </button>
 
@@ -424,7 +424,7 @@ export function TopBar(props: TopBarProps) {
         type="button"
         onClick={props.onOpenHistory}
         title="Version History & Diff"
-        className="px-2.5 py-1.5 rounded-lg border border-slate-500/20 bg-white/[0.04] hover:bg-white/[0.09] text-xs font-medium text-slate-200 flex items-center gap-1.5 transition-colors cursor-pointer"
+        className="min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 px-2.5 py-1.5 rounded-lg border border-slate-500/20 bg-white/[0.04] hover:bg-white/[0.09] text-xs font-medium text-slate-200 flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0"
       >
         <History size={13} className="text-violet-300" />
         <span className="hidden xl:inline">History</span>
@@ -434,7 +434,7 @@ export function TopBar(props: TopBarProps) {
         type="button"
         onClick={props.onShareUrl}
         title="Copy Shareable Project URL"
-        className="px-2.5 py-1.5 rounded-lg border border-slate-500/20 bg-white/[0.04] hover:bg-white/[0.09] text-xs font-medium text-slate-200 flex items-center gap-1.5 transition-colors cursor-pointer"
+        className="min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 px-2.5 py-1.5 rounded-lg border border-slate-500/20 bg-white/[0.04] hover:bg-white/[0.09] text-xs font-medium text-slate-200 flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0"
       >
         <Share2 size={13} className="text-cyan-300" />
         <span className="hidden xl:inline">Share</span>
@@ -495,21 +495,21 @@ export function TopBar(props: TopBarProps) {
       </button>
 
       {/* Recompile Split Button */}
-      <div className="relative flex items-center">
+      <div className="relative flex items-center shrink-0">
         <button
           type="button"
           onClick={props.onRecompile}
           title="Recompile Document (Ctrl+Enter)"
-          className="wt-recompile-btn px-3 py-1.5 rounded-l-lg text-xs font-semibold text-white flex items-center gap-1.5 transition-all cursor-pointer"
+          className="wt-recompile-btn min-h-[40px] sm:min-h-0 px-3 py-1.5 rounded-l-lg text-xs font-semibold text-white flex items-center gap-1.5 transition-all cursor-pointer"
         >
           <RefreshCw size={13} className={props.isCompiling ? "animate-spin" : ""} />
-          <span>Recompile</span>
+          <span className="hidden sm:inline">Recompile</span>
         </button>
         <button
           type="button"
           onClick={() => toggleMenu("compile")}
           title="Compiler Engine Options"
-          className="wt-recompile-btn px-1.5 py-1.5 rounded-r-lg border-l border-white/20 text-white cursor-pointer"
+          className="wt-recompile-btn min-h-[40px] min-w-[30px] sm:min-h-0 sm:min-w-0 px-1.5 py-1.5 rounded-r-lg border-l border-white/20 text-white flex items-center justify-center cursor-pointer"
         >
           <ChevronDown size={12} />
         </button>
@@ -600,7 +600,7 @@ export function TopBar(props: TopBarProps) {
         type="button"
         onClick={props.onOpenSettings}
         title="Editor & Compiler Settings"
-        className="p-1.5 rounded-lg border border-slate-500/20 bg-white/[0.04] hover:bg-white/[0.09] text-slate-300 hover:text-white transition-colors cursor-pointer"
+        className="min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-1.5 rounded-lg border border-slate-500/20 bg-white/[0.04] hover:bg-white/[0.09] text-slate-300 hover:text-white transition-colors cursor-pointer shrink-0"
       >
         <Settings size={14} />
       </button>
@@ -608,7 +608,7 @@ export function TopBar(props: TopBarProps) {
         type="button"
         onClick={props.onOpenShortcuts}
         title="Keyboard Shortcuts (?)"
-        className="p-1.5 rounded-lg border border-slate-500/20 bg-white/[0.04] hover:bg-white/[0.09] text-slate-300 hover:text-white transition-colors cursor-pointer"
+        className="min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-1.5 rounded-lg border border-slate-500/20 bg-white/[0.04] hover:bg-white/[0.09] text-slate-300 hover:text-white transition-colors cursor-pointer shrink-0"
       >
         <HelpCircle size={14} />
       </button>
@@ -616,10 +616,10 @@ export function TopBar(props: TopBarProps) {
         type="button"
         onClick={props.onToggleFullscreen}
         title={props.isFullscreen ? "Exit Fullscreen" : "Studio Fullscreen"}
-        className="p-1.5 rounded-lg border border-slate-500/20 bg-white/[0.04] hover:bg-white/[0.09] text-slate-300 hover:text-cyan-300 transition-colors cursor-pointer"
+        className="min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-1.5 rounded-lg border border-slate-500/20 bg-white/[0.04] hover:bg-white/[0.09] text-slate-300 hover:text-cyan-300 transition-colors cursor-pointer shrink-0"
       >
         {props.isFullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
       </button>
     </header>
   );
-}
+});

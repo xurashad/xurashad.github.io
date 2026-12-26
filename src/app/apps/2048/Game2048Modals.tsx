@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import { Award, BarChart3, Keyboard, Sparkles, Trophy, X } from "lucide-react";
 import { ACHIEVEMENTS, recordKey } from "./lib/storage";
 import type {
@@ -37,7 +38,7 @@ function formatDuration(seconds: number | null): string {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
-export function StatsModal({
+export const StatsModal = memo(function StatsModal({
   open,
   onClose,
   career,
@@ -81,7 +82,7 @@ export function StatsModal({
             type="button"
             onClick={onClose}
             aria-label="Close statistics"
-            className="p-2 rounded-xl border border-foreground/12 hover:bg-foreground/8 transition-colors cursor-pointer"
+            className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl border border-foreground/12 hover:bg-foreground/8 transition-colors cursor-pointer"
           >
             <X size={16} />
           </button>
@@ -249,7 +250,7 @@ export function StatsModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-quantum/15 border border-quantum/35 text-quantum text-xs font-semibold hover:bg-quantum/25 transition-colors cursor-pointer"
+            className="min-h-[40px] px-4 py-2 rounded-xl bg-quantum/15 border border-quantum/35 text-quantum text-xs font-semibold hover:bg-quantum/25 transition-colors cursor-pointer"
           >
             Done
           </button>
@@ -257,14 +258,14 @@ export function StatsModal({
       </div>
     </div>
   );
-}
+});
 
 interface HelpModalProps {
   open: boolean;
   onClose: () => void;
 }
 
-export function HelpModal({ open, onClose }: HelpModalProps) {
+export const HelpModal = memo(function HelpModal({ open, onClose }: HelpModalProps) {
   if (!open) return null;
 
   return (
@@ -295,7 +296,7 @@ export function HelpModal({ open, onClose }: HelpModalProps) {
             type="button"
             onClick={onClose}
             aria-label="Close guide"
-            className="p-2 rounded-xl border border-foreground/12 hover:bg-foreground/8 transition-colors cursor-pointer"
+            className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl border border-foreground/12 hover:bg-foreground/8 transition-colors cursor-pointer"
           >
             <X size={16} />
           </button>
@@ -384,7 +385,7 @@ export function HelpModal({ open, onClose }: HelpModalProps) {
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-quantum/15 border border-quantum/35 text-quantum text-xs font-semibold hover:bg-quantum/25 transition-colors cursor-pointer"
+            className="min-h-[40px] px-4 py-2 rounded-xl bg-quantum/15 border border-quantum/35 text-quantum text-xs font-semibold hover:bg-quantum/25 transition-colors cursor-pointer"
           >
             Got It
           </button>
@@ -392,4 +393,4 @@ export function HelpModal({ open, onClose }: HelpModalProps) {
       </div>
     </div>
   );
-}
+});

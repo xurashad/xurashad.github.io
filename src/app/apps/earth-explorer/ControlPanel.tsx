@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, memo } from "react";
 import { motion } from "framer-motion";
 import {
   Home,
@@ -17,6 +17,10 @@ import {
   Minus,
   Eye,
   Mountain,
+  Ruler,
+  Camera,
+  Share2,
+  RotateCcw,
 } from "lucide-react";
 import type { CameraInfo, MapStyle } from "./CesiumGlobe";
 
@@ -63,15 +67,21 @@ export const BOOKMARKS: Bookmark[] = [
   { name: "Aurora / Tromsø", category: "Wonders", emoji: "🌌", lat: 69.6492, lon: 18.9553, alt: 60000 },
 ];
 
-export const MAP_STYLES_INFO: { id: MapStyle; label: string; tag: string; icon: string }[] = [
-  { id: "satellite", label: "Satellite", tag: "ArcGIS Imagery", icon: "🛰️" },
-  { id: "street", label: "Street Map", tag: "Esri World Street", icon: "🌍" },
-  { id: "topo", label: "Topographic", tag: "Esri World Topo", icon: "⛰️" },
-  { id: "dark", label: "Dark Canvas", tag: "Esri Dark Matter", icon: "🌑" },
-  { id: "light", label: "Clean Light", tag: "Esri Light Canvas", icon: "☀️" },
-  { id: "night", label: "Earth at Night", tag: "NASA Black Marble", icon: "🌌" },
-  { id: "natgeo", label: "NatGeo Atlas", tag: "National Geographic", icon: "📜" },
-  { id: "ocean", label: "Ocean Floor", tag: "Esri Bathymetry", icon: "🌊" },
+export const MAP_STYLES_INFO: {
+  id: MapStyle;
+  label: string;
+  tag: string;
+  icon: string;
+  credit: string;
+}[] = [
+  { id: "satellite", label: "Satellite", tag: "ArcGIS Imagery", icon: "🛰️", credit: "© Esri, Maxar, Earthstar" },
+  { id: "street", label: "Street Map", tag: "Esri World Street", icon: "🌍", credit: "© Esri, HERE, Garmin" },
+  { id: "topo", label: "Topographic", tag: "Esri World Topo", icon: "⛰️", credit: "© Esri, GEBCO, USGS" },
+  { id: "dark", label: "Dark Canvas", tag: "Esri Dark Matter", icon: "🌑", credit: "© Esri, © OSM contributors" },
+  { id: "light", label: "Clean Light", tag: "Esri Light Canvas", icon: "☀️", credit: "© Esri, © OSM contributors" },
+  { id: "night", label: "Earth at Night", tag: "NASA Black Marble", icon: "🌌", credit: "NASA EOSDIS / VIIRS" },
+  { id: "natgeo", label: "NatGeo Atlas", tag: "National Geographic", icon: "📜", credit: "© NatGeo, Esri, NASA" },
+  { id: "ocean", label: "Ocean Floor", tag: "Esri Bathymetry", icon: "🌊", credit: "© Esri, GEBCO, NOAA" },
 ];
 
 interface ControlPanelProps {
@@ -80,12 +90,18 @@ interface ControlPanelProps {
   onMapStyleChange: (style: MapStyle) => void;
   enableLighting: boolean;
   onToggleLighting: () => void;
+  solarTimeOffsetHours: number;
+  onSolarTimeOffsetChange: (hours: number) => void;
   enableAtmosphere: boolean;
   onToggleAtmosphere: () => void;
   enableAutoRotate: boolean;
   onToggleAutoRotate: () => void;
   showLabels: boolean;
   onToggleLabels: () => void;
+  rulerActive: boolean;
+  onToggleRuler: () => void;
+  onSnapshot: () => void;
+  onShareLink: () => void;
   onFlyTo: (lat: number, lon: number, alt?: number, name?: string) => void;
   onResetView: () => void;
   onResetNorth: () => void;
@@ -97,18 +113,32 @@ interface ControlPanelProps {
   className?: string;
 }
 
-export default function ControlPanel({
+function formatOffsetUtcLabel(offsetHours: number): string {
+  const now = new Date(Date.now() + offsetHours * 3600_000);
+  const hh = String(now.getUTCHours()).padStart(2, "0");
+  const mm = String(now.getUTCMinutes()).padStart(2, "0");
+  const sign = offsetHours > 0 ? "+" : "";
+  return `${hh}:${mm} UTC (${sign}${offsetHours.toFixed(1)}h)`;
+}
+
+const ControlPanel = memo(function ControlPanel({
   camera,
   mapStyle,
   onMapStyleChange,
   enableLighting,
   onToggleLighting,
+  solarTimeOffsetHours,
+  onSolarTimeOffsetChange,
   enableAtmosphere,
   onToggleAtmosphere,
   enableAutoRotate,
   onToggleAutoRotate,
   showLabels,
   onToggleLabels,
+  rulerActive,
+  onToggleRuler,
+  onSnapshot,
+  onShareLink,
   onFlyTo,
   onResetView,
   onResetNorth,
@@ -272,6 +302,45 @@ export default function ControlPanel({
         </div>
       </div>
 
+      {/* ── Tools Row (Ruler, Snapshot, Share Link) ── */}
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={onToggleRuler}
+          className={`flex-1 py-1.5 px-2 rounded-lg border text-[11px] font-mono flex items-center justify-center gap-1.5 transition-all min-h-[36px] ${
+            rulerActive
+              ? "bg-amber-500/20 border-amber-400/50 text-amber-300"
+              : "bg-white/[0.03] border-white/8 text-foreground/65 hover:text-white"
+          }`}
+          title="Geodesic Distance & Path Ruler"
+        >
+          <Ruler size={13} />
+          <span>Ruler</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onSnapshot}
+          className="flex-1 py-1.5 px-2 rounded-lg border text-[11px] font-mono flex items-center justify-center gap-1.5 bg-white/[0.03] border-white/8 text-foreground/65 hover:text-[#00c3f5] hover:border-[#00c3f5]/40 transition-all min-h-[36px]"
+          title="Export PNG Snapshot"
+        >
+          <Camera size={13} />
+          <span>PNG</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onShareLink}
+          className="flex-1 py-1.5 px-2 rounded-lg border text-[11px] font-mono flex items-center justify-center gap-1.5 bg-white/[0.03] border-white/8 text-foreground/65 hover:text-[#00c3f5] hover:border-[#00c3f5]/40 transition-all min-h-[36px]"
+          title="Copy shareable view link (#lat,lon,alt)"
+        >
+          <Share2 size={13} />
+          <span>Share</span>
+        </button>
+      </div>
+
+      <div className="ee-divider" />
+
       {/* ── Overlays & Environmental Toggles ── */}
       <div className="flex items-center gap-2 flex-wrap">
         <button
@@ -316,6 +385,44 @@ export default function ControlPanel({
           <span>Atmosphere</span>
         </button>
       </div>
+
+      {/* ── UTC Solar-Time Scrubber (Terminator Control) ── */}
+      {enableLighting && (
+        <div className="p-2.5 rounded-xl bg-amber-500/[0.06] border border-amber-400/25 flex flex-col gap-1.5">
+          <div className="flex items-center justify-between text-[10px] font-mono">
+            <span className="text-amber-300 flex items-center gap-1">
+              <Sun size={11} />
+              <span>Solar Terminator</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => onSolarTimeOffsetChange(0)}
+              className="text-foreground/60 hover:text-white flex items-center gap-1"
+              title="Reset to live UTC time"
+            >
+              <RotateCcw size={10} />
+              <span>Live</span>
+            </button>
+          </div>
+          <input
+            type="range"
+            min={-12}
+            max={12}
+            step={0.5}
+            value={solarTimeOffsetHours}
+            onChange={(e) => onSolarTimeOffsetChange(parseFloat(e.target.value))}
+            className="w-full accent-amber-400 cursor-pointer"
+            aria-label="UTC solar time offset hours"
+          />
+          <div className="flex items-center justify-between text-[9px] font-mono text-foreground/50">
+            <span>-12h</span>
+            <span className="text-amber-300/90 font-semibold">
+              {formatOffsetUtcLabel(solarTimeOffsetHours)}
+            </span>
+            <span>+12h</span>
+          </div>
+        </div>
+      )}
 
       <div className="ee-divider" />
 
@@ -367,4 +474,6 @@ export default function ControlPanel({
       </div>
     </motion.div>
   );
-}
+});
+
+export default ControlPanel;

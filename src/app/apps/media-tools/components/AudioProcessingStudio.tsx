@@ -103,7 +103,14 @@ export function AudioProcessingStudio({
 
   useEffect(() => {
     if (toolId === "audio-spectrogram" && buffer && specCanvasRef.current) {
-      renderSpectrogramToCanvas(buffer, specCanvasRef.current);
+      const c = specCanvasRef.current;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = c.getBoundingClientRect();
+      const cssW = rect.width > 10 ? Math.round(rect.width) : 900;
+      const cssH = rect.height > 10 ? Math.round(rect.height) : 280;
+      c.width = Math.round(cssW * dpr);
+      c.height = Math.round(cssH * dpr);
+      renderSpectrogramToCanvas(buffer, c);
     }
   }, [toolId, buffer]);
 

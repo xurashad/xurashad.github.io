@@ -21,10 +21,12 @@ interface LeftSidebarProps {
   state: BuilderState;
   dispatch: React.Dispatch<BuilderAction>;
   onScrollToElement: (id: string) => void;
+  forceOpen?: boolean;
+  onElementInserted?: () => void;
 }
 
-export default function LeftSidebar({ state, dispatch, onScrollToElement }: LeftSidebarProps) {
-  if (!state.leftSidebarOpen) return null;
+function LeftSidebar({ state, dispatch, onScrollToElement, forceOpen = false, onElementInserted }: LeftSidebarProps) {
+  if (!forceOpen && !state.leftSidebarOpen) return null;
 
   const tabs: { key: LeftSidebarTab; icon: React.ReactNode; label: string }[] = [
     { key: 'elements', icon: <LayoutGrid size={17} />, label: 'Elements' },
@@ -50,8 +52,12 @@ export default function LeftSidebar({ state, dispatch, onScrollToElement }: Left
       </div>
 
       <div className="wb-sidebar-content">
-        {state.leftSidebarTab === 'elements' && <ElementsTab state={state} dispatch={dispatch} />}
-        {state.leftSidebarTab === 'sections' && <SectionsTab state={state} dispatch={dispatch} />}
+        {state.leftSidebarTab === 'elements' && (
+          <ElementsTab state={state} dispatch={dispatch} onElementInserted={onElementInserted} />
+        )}
+        {state.leftSidebarTab === 'sections' && (
+          <SectionsTab state={state} dispatch={dispatch} onElementInserted={onElementInserted} />
+        )}
         {state.leftSidebarTab === 'pages' && <PagesTab state={state} dispatch={dispatch} />}
         {state.leftSidebarTab === 'layers' && (
           <LayersTab state={state} dispatch={dispatch} onScrollToElement={onScrollToElement} />
@@ -61,9 +67,19 @@ export default function LeftSidebar({ state, dispatch, onScrollToElement }: Left
   );
 }
 
+export default React.memo(LeftSidebar);
+
 /* ========== Elements Tab (27 Elements + Search + Contextual Insert) ========== */
 
-function ElementsTab({ state, dispatch }: { state: BuilderState; dispatch: React.Dispatch<BuilderAction> }) {
+function ElementsTab({
+  state,
+  dispatch,
+  onElementInserted,
+}: {
+  state: BuilderState;
+  dispatch: React.Dispatch<BuilderAction>;
+  onElementInserted?: () => void;
+}) {
   const [search, setSearch] = useState('');
   const [expandedCats, setExpandedCats] = useState<Record<string, boolean>>(
     Object.fromEntries(ELEMENT_CATEGORIES.map(c => [c.name, true])),
@@ -90,6 +106,8 @@ function ElementsTab({ state, dispatch }: { state: BuilderState; dispatch: React
       dispatch({ type: 'ADD_ELEMENT', payload: { containerId: selectedEl.id, element: el } });
       dispatch({ type: 'SELECT', payload: { id: el.id, target: 'element' } });
       dispatch({ type: 'SAVE_HISTORY', payload: { label: `Add ${type}` } });
+      showToast(dispatch, 'success', `Inserted ${type} into container`);
+      onElementInserted?.();
       return;
     }
 
@@ -111,12 +129,16 @@ function ElementsTab({ state, dispatch }: { state: BuilderState; dispatch: React
       dispatch({ type: 'ADD_SECTION', payload: { section: sec } });
       dispatch({ type: 'SELECT', payload: { id: el.id, target: 'element' } });
       dispatch({ type: 'SAVE_HISTORY', payload: { label: `Add ${type}` } });
+      showToast(dispatch, 'success', `Inserted ${type} in new section`);
+      onElementInserted?.();
       return;
     }
 
     dispatch({ type: 'ADD_ELEMENT', payload: { columnId, element: el } });
     dispatch({ type: 'SELECT', payload: { id: el.id, target: 'element' } });
     dispatch({ type: 'SAVE_HISTORY', payload: { label: `Add ${type}` } });
+    showToast(dispatch, 'success', `Inserted ${type}`);
+    onElementInserted?.();
   };
 
   const filteredCats = useMemo(() => {
@@ -189,7 +211,15 @@ const SECTION_CAT_PILLS: { key: 'all' | SectionCategory | 'saved'; label: string
   { key: 'saved', label: 'Saved' },
 ];
 
-function SectionsTab({ state, dispatch }: { state: BuilderState; dispatch: React.Dispatch<BuilderAction> }) {
+function SectionsTab({
+  state,
+  dispatch,
+  onElementInserted,
+}: {
+  state: BuilderState;
+  dispatch: React.Dispatch<BuilderAction>;
+  onElementInserted?: () => void;
+}) {
   const [search, setSearch] = useState('');
   const [catFilter, setCatFilter] = useState<'all' | SectionCategory | 'saved'>('all');
 
@@ -216,6 +246,8 @@ function SectionsTab({ state, dispatch }: { state: BuilderState; dispatch: React
     dispatch({ type: 'ADD_SECTION', payload: { section } });
     dispatch({ type: 'SELECT', payload: { id: section.id, target: 'section' } });
     dispatch({ type: 'SAVE_HISTORY', payload: { label: `Add ${template.name}` } });
+    showToast(dispatch, 'success', `Added ${template.name}`);
+    onElementInserted?.();
   };
 
   const handleAddSaved = (block: SectionNode) => {
@@ -223,6 +255,8 @@ function SectionsTab({ state, dispatch }: { state: BuilderState; dispatch: React
     dispatch({ type: 'ADD_SECTION', payload: { section: cloned } });
     dispatch({ type: 'SELECT', payload: { id: cloned.id, target: 'section' } });
     dispatch({ type: 'SAVE_HISTORY', payload: { label: `Insert ${cloned.name}` } });
+    showToast(dispatch, 'success', `Inserted ${cloned.name}`);
+    onElementInserted?.();
   };
 
   const handleDragStart = (e: React.DragEvent, section: SectionNode, key: string) => {
@@ -359,11 +393,18 @@ function PagesTab({ state, dispatch }: { state: BuilderState; dispatch: React.Di
     showToast(dispatch, 'success', `Added page "${newPage.title}"`);
   };
 
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
   const handleDeletePage = (pageId: string) => {
     if (state.project.pageOrder.length <= 1) return;
-    if (confirm('Delete this page?')) {
+    if (confirmDeleteId === pageId) {
       dispatch({ type: 'DELETE_PAGE', payload: { pageId } });
       dispatch({ type: 'SAVE_HISTORY', payload: { label: 'Delete page' } });
+      showToast(dispatch, 'info', 'Page deleted');
+      setConfirmDeleteId(null);
+    } else {
+      setConfirmDeleteId(pageId);
+      showToast(dispatch, 'info', 'Tap delete again to confirm');
     }
   };
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { RotateCw, Sparkles } from "lucide-react";
 import {
   compressImageToTargetSize,
@@ -42,6 +42,19 @@ export function ImageTransformConvertStudio({
   const [files, setFiles] = useState<File[]>([]);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [afterUrl, setAfterUrl] = useState<string | null>(null);
+  const afterUrlRef = useRef<string | null>(null);
+
+  const replaceAfterUrl = (next: string | null) => {
+    if (afterUrlRef.current) URL.revokeObjectURL(afterUrlRef.current);
+    afterUrlRef.current = next;
+    setAfterUrl(next);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (afterUrlRef.current) URL.revokeObjectURL(afterUrlRef.current);
+    };
+  }, []);
   const [origW, setOrigW] = useState(0);
   const [origH, setOrigH] = useState(0);
 
@@ -84,7 +97,7 @@ export function ImageTransformConvertStudio({
   const loadFiles = async (incoming: File[]) => {
     setError(null);
     setOutputFile(null);
-    setAfterUrl(null);
+    replaceAfterUrl(null);
     setFiles(incoming);
     const first = incoming[0];
     if (!first) return;
@@ -203,7 +216,7 @@ export function ImageTransformConvertStudio({
           );
         }
         const ext = compFmt === "image/jpeg" ? "jpg" : "webp";
-        setAfterUrl(URL.createObjectURL(blob));
+        replaceAfterUrl(URL.createObjectURL(blob));
         setOutputFile(blobToFile(blob, `${stem}-compressed.${ext}`));
       } else if (toolId === "rotate-image") {
         const rad = (rotateDeg * Math.PI) / 180;
@@ -485,7 +498,7 @@ export function ImageTransformConvertStudio({
               <ToolbarBtn disabled={pct !== null} onClick={handleRun}>
                 <Sparkles size={13} /> Process &amp; Export
               </ToolbarBtn>
-              <ToolbarBtn variant="secondary" onClick={() => { setFiles([]); setOutputFile(null); setPreviewUrl(null); }}>
+              <ToolbarBtn variant="secondary" onClick={() => { replaceAfterUrl(null); setFiles([]); setOutputFile(null); setPreviewUrl(null); }}>
                 Reset
               </ToolbarBtn>
             </div>

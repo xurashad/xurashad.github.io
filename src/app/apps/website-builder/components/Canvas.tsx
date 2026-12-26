@@ -626,4 +626,4 @@ function SectionDividerZone({
   );
 }
 
-export default Canvas;
+export default React.memo(Canvas);

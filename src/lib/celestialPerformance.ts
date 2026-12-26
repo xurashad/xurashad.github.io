@@ -67,13 +67,16 @@ function subscribe(callback: () => void): () => void {
   if (typeof window === "undefined") return () => {};
   const onChange = () => callback();
   const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const mqMobile = window.matchMedia("(max-width: 767px)");
   window.addEventListener(EVENT_NAME, onChange);
   window.addEventListener("storage", onChange);
   mq.addEventListener("change", onChange);
+  mqMobile.addEventListener("change", onChange);
   return () => {
     window.removeEventListener(EVENT_NAME, onChange);
     window.removeEventListener("storage", onChange);
     mq.removeEventListener("change", onChange);
+    mqMobile.removeEventListener("change", onChange);
   };
 }
 

@@ -521,3 +521,254 @@ export function toAlgebraic(
 
   return `${pieceChar}${disambiguation}${fromFile}${capture}${file}${rank}${promo}${checkSuffix}`;
 }
+
+// ── Attack Map Heatmap Helper ────────────────────────────────────────────────
+
+export function computeAttackMap(board: Board, byColor: Color): boolean[][] {
+  const map: boolean[][] = Array.from({ length: 8 }, () => Array<boolean>(8).fill(false));
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const p = board[r][c];
+      if (!p || p.color !== byColor) continue;
+      const ms = pseudoMoves(board, p, { row: r, col: c }, null, true);
+      for (const m of ms) {
+        map[m.to.row][m.to.col] = true;
+      }
+    }
+  }
+  return map;
+}
+
+// ── FEN Import / Export ──────────────────────────────────────────────────────
+
+const FEN_PIECE_TO_CHAR: Record<PieceType, string> = {
+  PAWN: "p",
+  KNIGHT: "n",
+  BISHOP: "b",
+  ROOK: "r",
+  QUEEN: "q",
+  KING: "k",
+};
+
+const CHAR_TO_PIECE_TYPE: Record<string, PieceType> = {
+  p: "PAWN",
+  n: "KNIGHT",
+  b: "BISHOP",
+  r: "ROOK",
+  q: "QUEEN",
+  k: "KING",
+};
+
+export function boardToFEN(
+  board: Board,
+  turn: Color,
+  enPassantTarget: Square | null,
+  halfMoveClock = 0,
+  fullMoveNumber = 1
+): string {
+  const rows: string[] = [];
+  for (let r = 0; r < 8; r++) {
+    let empty = 0;
+    let line = "";
+    for (let c = 0; c < 8; c++) {
+      const p = board[r][c];
+      if (!p) {
+        empty++;
+      } else {
+        if (empty > 0) {
+          line += String(empty);
+          empty = 0;
+        }
+        const ch = FEN_PIECE_TO_CHAR[p.type];
+        line += p.color === "WHITE" ? ch.toUpperCase() : ch;
+      }
+    }
+    if (empty > 0) line += String(empty);
+    rows.push(line);
+  }
+
+  let castling = "";
+  const wK = board[7][4];
+  if (wK?.type === "KING" && wK.color === "WHITE" && !wK.hasMoved) {
+    const wKR = board[7][7];
+    const wQR = board[7][0];
+    if (wKR?.type === "ROOK" && wKR.color === "WHITE" && !wKR.hasMoved) castling += "K";
+    if (wQR?.type === "ROOK" && wQR.color === "WHITE" && !wQR.hasMoved) castling += "Q";
+  }
+  const bK = board[0][4];
+  if (bK?.type === "KING" && bK.color === "BLACK" && !bK.hasMoved) {
+    const bKR = board[0][7];
+    const bQR = board[0][0];
+    if (bKR?.type === "ROOK" && bKR.color === "BLACK" && !bKR.hasMoved) castling += "k";
+    if (bQR?.type === "ROOK" && bQR.color === "BLACK" && !bQR.hasMoved) castling += "q";
+  }
+
+  const epStr = enPassantTarget
+    ? `${FILES[enPassantTarget.col]}${8 - enPassantTarget.row}`
+    : "-";
+
+  return `${rows.join("/")} ${turn === "WHITE" ? "w" : "b"} ${castling || "-"} ${epStr} ${halfMoveClock} ${fullMoveNumber}`;
+}
+
+export interface ParsedFENResult {
+  board: Board;
+  turn: Color;
+  enPassantTarget: Square | null;
+  halfMoveClock: number;
+  error?: string;
+}
+
+export function parseFEN(rawFen: string): ParsedFENResult {
+  const emptyBoard = createInitialBoard();
+  const trimmed = rawFen.trim();
+  const parts = trimmed.split(/\s+/);
+  if (parts.length < 2) {
+    return {
+      board: emptyBoard,
+      turn: "WHITE",
+      enPassantTarget: null,
+      halfMoveClock: 0,
+      error: "FEN must include piece placement and active color (e.g. '... w KQkq - 0 1').",
+    };
+  }
+
+  const [placement, activeColor, castling = "-", ep = "-", hmcStr = "0"] = parts;
+  const ranks = placement.split("/");
+  if (ranks.length !== 8) {
+    return {
+      board: emptyBoard,
+      turn: "WHITE",
+      enPassantTarget: null,
+      halfMoveClock: 0,
+      error: "FEN placement must have exactly 8 ranks separated by '/'.",
+    };
+  }
+
+  const board: Board = Array.from({ length: 8 }, () => Array(8).fill(null));
+  let whiteKings = 0;
+  let blackKings = 0;
+  let idCounter = 1;
+
+  for (let r = 0; r < 8; r++) {
+    let c = 0;
+    for (const ch of ranks[r]) {
+      if (ch >= "1" && ch <= "8") {
+        c += Number(ch);
+      } else {
+        const lower = ch.toLowerCase();
+        const type = CHAR_TO_PIECE_TYPE[lower];
+        if (!type) {
+          return {
+            board: emptyBoard,
+            turn: "WHITE",
+            enPassantTarget: null,
+            halfMoveClock: 0,
+            error: `Invalid piece symbol '${ch}' in rank ${8 - r}.`,
+          };
+        }
+        if (c >= 8) {
+          return {
+            board: emptyBoard,
+            turn: "WHITE",
+            enPassantTarget: null,
+            halfMoveClock: 0,
+            error: `Too many squares in rank ${8 - r}.`,
+          };
+        }
+        const color: Color = ch === ch.toUpperCase() ? "WHITE" : "BLACK";
+        if (type === "KING") {
+          if (color === "WHITE") whiteKings++;
+          else blackKings++;
+        }
+        const isHomePawn =
+          type === "PAWN" && ((color === "WHITE" && r === 6) || (color === "BLACK" && r === 1));
+        board[r][c] = {
+          id: `fen-${color[0]}-${type}-${idCounter++}`,
+          type,
+          color,
+          hasMoved: !isHomePawn,
+        };
+        c++;
+      }
+    }
+    if (c !== 8) {
+      return {
+        board: emptyBoard,
+        turn: "WHITE",
+        enPassantTarget: null,
+        halfMoveClock: 0,
+        error: `Rank ${8 - r} has ${c} squares instead of 8.`,
+      };
+    }
+  }
+
+  if (whiteKings !== 1 || blackKings !== 1) {
+    return {
+      board: emptyBoard,
+      turn: "WHITE",
+      enPassantTarget: null,
+      halfMoveClock: 0,
+      error: "FEN must contain exactly one White king and one Black king.",
+    };
+  }
+
+  if (activeColor !== "w" && activeColor !== "b") {
+    return {
+      board: emptyBoard,
+      turn: "WHITE",
+      enPassantTarget: null,
+      halfMoveClock: 0,
+      error: "Active color must be 'w' or 'b'.",
+    };
+  }
+
+  // Apply castling availability flags to king & rooks on home squares
+  if (board[7][4]?.type === "KING" && board[7][4]?.color === "WHITE") {
+    const canW = castling.includes("K") || castling.includes("Q");
+    board[7][4]!.hasMoved = !canW;
+    if (board[7][7]?.type === "ROOK" && board[7][7]?.color === "WHITE") {
+      board[7][7]!.hasMoved = !castling.includes("K");
+    }
+    if (board[7][0]?.type === "ROOK" && board[7][0]?.color === "WHITE") {
+      board[7][0]!.hasMoved = !castling.includes("Q");
+    }
+  }
+  if (board[0][4]?.type === "KING" && board[0][4]?.color === "BLACK") {
+    const canB = castling.includes("k") || castling.includes("q");
+    board[0][4]!.hasMoved = !canB;
+    if (board[0][7]?.type === "ROOK" && board[0][7]?.color === "BLACK") {
+      board[0][7]!.hasMoved = !castling.includes("k");
+    }
+    if (board[0][0]?.type === "ROOK" && board[0][0]?.color === "BLACK") {
+      board[0][0]!.hasMoved = !castling.includes("q");
+    }
+  }
+
+  let enPassantTarget: Square | null = null;
+  if (ep !== "-") {
+    if (/^[a-h][36]$/.test(ep)) {
+      enPassantTarget = {
+        row: 8 - Number(ep[1]),
+        col: FILES.indexOf(ep[0]),
+      };
+    } else {
+      return {
+        board: emptyBoard,
+        turn: "WHITE",
+        enPassantTarget: null,
+        halfMoveClock: 0,
+        error: `Invalid en passant square '${ep}'.`,
+      };
+    }
+  }
+
+  const parsedHmc = Number.parseInt(hmcStr, 10);
+  const halfMoveClock = Number.isFinite(parsedHmc) && parsedHmc >= 0 ? parsedHmc : 0;
+
+  return {
+    board,
+    turn: activeColor === "w" ? "WHITE" : "BLACK",
+    enPassantTarget,
+    halfMoveClock,
+  };
+}

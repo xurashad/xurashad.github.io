@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { memo, useState } from "react";
 import {
   Activity,
   Compass,
@@ -71,7 +71,7 @@ interface InspectorPanelProps {
 
 type InspectorTab = "overview" | "orbit" | "interior" | "climate" | "life" | "civ" | "motion";
 
-export function InspectorPanel(props: InspectorPanelProps) {
+export const InspectorPanel = memo(function InspectorPanel(props: InspectorPanelProps) {
   const {
     body,
     allBodies,
@@ -91,6 +91,7 @@ export function InspectorPanel(props: InspectorPanelProps) {
   const [tab, setTab] = useState<InspectorTab>("overview");
   const [lockDensity, setLockDensity] = useState<boolean>(true);
   const [snType, setSnType] = useState<SupernovaType>("auto");
+  const [mobileMinimized, setMobileMinimized] = useState<boolean>(false);
 
   if (!body || !body.alive) return null;
 
@@ -117,16 +118,23 @@ export function InspectorPanel(props: InspectorPanelProps) {
 
   return (
     <aside
-      className="absolute inset-x-2 bottom-16 max-h-[54dvh] md:inset-x-auto md:bottom-auto md:right-3 md:top-3 z-20 md:w-[340px] md:max-h-[calc(100dvh-4.5rem)] us-glass rounded-2xl flex flex-col overflow-hidden text-xs"
+      className={`fixed inset-x-2 us-mobile-sheet md:absolute md:inset-x-auto md:bottom-auto md:right-3 md:top-3 z-20 md:w-[340px] md:max-h-[calc(100dvh-4.5rem)] us-glass rounded-2xl flex flex-col overflow-hidden text-xs ${
+        mobileMinimized ? "max-h-14 md:max-h-[calc(100dvh-4.5rem)]" : "max-h-[48dvh]"
+      }`}
       onPointerDown={(e) => e.stopPropagation()}
       onPointerUp={(e) => e.stopPropagation()}
     >
-      {/* Mobile sheet handle */}
-      <div className="md:hidden flex justify-center pt-1.5 pb-0.5 bg-white/[0.03]">
-        <span className="w-9 h-1 rounded-full bg-slate-400/35" />
-      </div>
+      {/* Mobile sheet handle — tap to minimize/expand inspector without closing selection */}
+      <button
+        type="button"
+        onClick={() => setMobileMinimized((v) => !v)}
+        className="md:hidden w-full flex items-center justify-center pt-1.5 pb-1 bg-white/[0.03] cursor-pointer"
+        aria-label={mobileMinimized ? "Expand Inspector" : "Minimize Inspector"}
+      >
+        <span className="w-10 h-1 rounded-full bg-slate-400/45" />
+      </button>
       {/* Header */}
-      <div className="px-3.5 py-2.5 border-b border-slate-500/20 flex items-center justify-between gap-2 bg-white/[0.03]">
+      <div className="px-3.5 py-2 border-b border-slate-500/20 flex items-center justify-between gap-2 bg-white/[0.03]">
         <div className="flex items-center gap-2 min-w-0">
           <span
             className="w-3 h-3 rounded-full shrink-0 ring-2 ring-white/20"
@@ -150,36 +158,53 @@ export function InspectorPanel(props: InspectorPanelProps) {
             </div>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="p-1 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-white/10 cursor-pointer"
-          aria-label="Close Inspector"
-        >
-          <X size={14} />
-        </button>
+        <div className="flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            onClick={() => onFocusBody(body.id)}
+            className="md:hidden min-h-[40px] px-2.5 py-1.5 rounded-md bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 text-[11px] font-mono cursor-pointer"
+          >
+            Focus
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileMinimized((v) => !v)}
+            className="md:hidden min-h-[40px] px-2.5 py-1.5 rounded-md bg-white/[0.06] text-slate-300 text-[11px] font-mono cursor-pointer"
+          >
+            {mobileMinimized ? "Expand" : "Hide"}
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex items-center justify-center min-w-[40px] min-h-[40px] md:min-w-0 md:min-h-0 p-1 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-white/10 cursor-pointer"
+            aria-label="Close Inspector"
+          >
+            <X size={15} />
+          </button>
+        </div>
       </div>
 
+      <div className={`${mobileMinimized ? "hidden md:flex" : "flex"} flex-col flex-1 min-h-0`}>
       {/* Quick Action Bar */}
       <div className="px-3 py-2 border-b border-slate-500/15 flex flex-wrap gap-1.5">
-        <button type="button" onClick={() => onFocusBody(body.id)} className="px-2 py-1 rounded-lg bg-cyan-500/15 border border-cyan-400/35 text-cyan-200 hover:bg-cyan-500/25 text-[10px] font-mono inline-flex items-center gap-1 cursor-pointer">
-          <Eye size={11} /> Focus
+        <button type="button" onClick={() => onFocusBody(body.id)} className="min-h-[40px] md:min-h-0 px-2.5 md:px-2 py-1 rounded-lg bg-cyan-500/15 border border-cyan-400/35 text-cyan-200 hover:bg-cyan-500/25 text-[11px] md:text-[10px] font-mono inline-flex items-center gap-1 cursor-pointer">
+          <Eye size={12} /> Focus
         </button>
-        <button type="button" onClick={() => onEnterSurfaceView(body.id)} className="px-2 py-1 rounded-lg bg-indigo-500/15 border border-indigo-400/35 text-indigo-200 hover:bg-indigo-500/25 text-[10px] font-mono inline-flex items-center gap-1 cursor-pointer">
-          <Compass size={11} /> Surface
+        <button type="button" onClick={() => onEnterSurfaceView(body.id)} className="min-h-[40px] md:min-h-0 px-2.5 md:px-2 py-1 rounded-lg bg-indigo-500/15 border border-indigo-400/35 text-indigo-200 hover:bg-indigo-500/25 text-[11px] md:text-[10px] font-mono inline-flex items-center gap-1 cursor-pointer">
+          <Compass size={12} /> Surface
         </button>
-        <button type="button" onClick={() => onEnterCockpitView(body.id)} className="px-2 py-1 rounded-lg bg-violet-500/15 border border-violet-400/35 text-violet-200 hover:bg-violet-500/25 text-[10px] font-mono inline-flex items-center gap-1 cursor-pointer">
-          <Rocket size={11} /> Pilot
+        <button type="button" onClick={() => onEnterCockpitView(body.id)} className="min-h-[40px] md:min-h-0 px-2.5 md:px-2 py-1 rounded-lg bg-violet-500/15 border border-violet-400/35 text-violet-200 hover:bg-violet-500/25 text-[11px] md:text-[10px] font-mono inline-flex items-center gap-1 cursor-pointer">
+          <Rocket size={12} /> Pilot
         </button>
-        <button type="button" onClick={() => onDuplicateBody(body.id)} className="px-2 py-1 rounded-lg bg-white/[0.05] border border-slate-500/25 text-slate-200 hover:bg-white/10 text-[10px] font-mono inline-flex items-center gap-1 cursor-pointer">
-          <Copy size={11} /> Clone
+        <button type="button" onClick={() => onDuplicateBody(body.id)} className="min-h-[40px] md:min-h-0 px-2.5 md:px-2 py-1 rounded-lg bg-white/[0.05] border border-slate-500/25 text-slate-200 hover:bg-white/10 text-[11px] md:text-[10px] font-mono inline-flex items-center gap-1 cursor-pointer">
+          <Copy size={12} /> Clone
         </button>
         {(body.category === "star" || body.subtype === "white_dwarf" || body.subtype === "neutron_star" || body.subtype === "pulsar") && (
-          <div className="inline-flex items-center rounded-lg border border-amber-400/35 bg-amber-500/15 overflow-hidden">
+          <div className="inline-flex items-center min-h-[40px] md:min-h-0 rounded-lg border border-amber-400/35 bg-amber-500/15 overflow-hidden">
             <select
               value={snType}
               onChange={(e) => setSnType(e.target.value as SupernovaType)}
-              className="bg-transparent text-amber-100 text-[9px] font-mono px-1 py-1 outline-none cursor-pointer"
+              className="bg-transparent text-amber-100 text-[10px] md:text-[9px] font-mono px-1.5 md:px-1 py-1 outline-none cursor-pointer min-h-[40px] md:min-h-0"
               title="Supernova Detonation Regime"
             >
               <option value="auto" className="bg-slate-900">Auto SN</option>
@@ -192,17 +217,17 @@ export function InspectorPanel(props: InspectorPanelProps) {
             <button
               type="button"
               onClick={() => onTriggerSupernova(body.id, snType)}
-              className="px-2 py-1 border-l border-amber-400/30 text-amber-200 hover:bg-amber-500/25 text-[10px] font-mono inline-flex items-center gap-1 cursor-pointer"
+              className="min-h-[40px] md:min-h-0 px-2.5 md:px-2 py-1 border-l border-amber-400/30 text-amber-200 hover:bg-amber-500/25 text-[11px] md:text-[10px] font-mono inline-flex items-center gap-1 cursor-pointer"
             >
-              <Flame size={11} /> Detonate
+              <Flame size={12} /> Detonate
             </button>
           </div>
         )}
-        <button type="button" onClick={() => onTriggerWeapon(body.id, "explode")} className="px-2 py-1 rounded-lg bg-rose-500/15 border border-rose-400/35 text-rose-200 hover:bg-rose-500/25 text-[10px] font-mono cursor-pointer">
+        <button type="button" onClick={() => onTriggerWeapon(body.id, "explode")} className="min-h-[40px] md:min-h-0 px-2.5 md:px-2 py-1 rounded-lg bg-rose-500/15 border border-rose-400/35 text-rose-200 hover:bg-rose-500/25 text-[11px] md:text-[10px] font-mono cursor-pointer">
           Explode
         </button>
-        <button type="button" onClick={() => onDeleteBody(body.id)} className="p-1 rounded-lg bg-rose-500/10 border border-rose-500/25 text-rose-300 hover:bg-rose-500/25 cursor-pointer" title="Delete Body">
-          <Trash2 size={11} />
+        <button type="button" onClick={() => onDeleteBody(body.id)} className="inline-flex items-center justify-center min-w-[40px] min-h-[40px] md:min-w-0 md:min-h-0 p-1 rounded-lg bg-rose-500/10 border border-rose-500/25 text-rose-300 hover:bg-rose-500/25 cursor-pointer" title="Delete Body">
+          <Trash2 size={13} />
         </button>
       </div>
 
@@ -216,7 +241,7 @@ export function InspectorPanel(props: InspectorPanelProps) {
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
-              className={`flex-1 min-w-[44px] py-2 px-1 flex flex-col items-center gap-0.5 text-[10px] font-mono border-b-2 transition-colors cursor-pointer ${
+              className={`flex-1 min-w-[48px] min-h-[44px] md:min-w-[44px] md:min-h-0 py-2 px-1 flex flex-col items-center justify-center gap-0.5 text-[10px] font-mono border-b-2 transition-colors cursor-pointer ${
                 active
                   ? "border-cyan-400 text-cyan-200 bg-cyan-500/10"
                   : "border-transparent text-slate-400 hover:text-slate-200"
@@ -1415,9 +1440,10 @@ export function InspectorPanel(props: InspectorPanelProps) {
           </>
         )}
       </div>
+      </div>
     </aside>
   );
-}
+});
 
 void M_EARTH;
 void M_SUN;

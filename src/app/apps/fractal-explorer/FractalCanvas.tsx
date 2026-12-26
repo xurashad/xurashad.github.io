@@ -36,6 +36,14 @@ export interface CanvasHandle {
   cancelRender: () => void;
   captureThumbnail: () => string | undefined;
   getActiveEngine: () => ActiveEngine;
+  renderImmediate: () => boolean;
+  applyDynamicUniforms: (patch: {
+    paletteOffset?: number;
+    juliaCx?: number;
+    juliaCy?: number;
+    power?: number;
+    camera?: CameraState;
+  }) => boolean;
 }
 
 interface Props {
@@ -151,6 +159,7 @@ export const FractalCanvas = forwardRef<CanvasHandle, Props>(function FractalCan
   const lastWheelCamRef = useRef<CameraState | null>(null);
   const cpuRenderDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fpsCounterRef = useRef({ lastTs: 0, emaFps: 60 });
+  const lastTapRef = useRef<{ time: number; x: number; y: number }>({ time: 0, x: 0, y: 0 });
 
   // Sync latest callbacks/props safely inside useEffect (React 19 strict-hooks compliant)
   const latestRef = useRef({
@@ -220,6 +229,9 @@ export const FractalCanvas = forwardRef<CanvasHandle, Props>(function FractalCan
       latestRef.current.onStatus?.("Render cancelled.");
     },
     captureThumbnail: () => {
+      if (activeEngineRef.current !== "cpu-f64") {
+        glRendererRef.current?.renderImmediate();
+      }
       const src =
         activeEngineRef.current === "cpu-f64" ? cpuCanvasRef.current : glCanvasRef.current;
       if (!src || src.width === 0 || src.height === 0) return undefined;
@@ -236,6 +248,14 @@ export const FractalCanvas = forwardRef<CanvasHandle, Props>(function FractalCan
       }
     },
     getActiveEngine: () => activeEngineRef.current,
+    renderImmediate: () => {
+      if (activeEngineRef.current === "cpu-f64") return Boolean(cpuCanvasRef.current);
+      return glRendererRef.current?.renderImmediate() ?? false;
+    },
+    applyDynamicUniforms: patch => {
+      if (activeEngineRef.current === "cpu-f64") return false;
+      return glRendererRef.current?.applyDynamicUniforms(patch) ?? false;
+    },
   }));
 
   // ── Initialize Renderers once on mount ────────────────────────────────────
@@ -653,7 +673,11 @@ export const FractalCanvas = forwardRef<CanvasHandle, Props>(function FractalCan
       vt: { ...cpuVtRef.current },
       moved: false,
     };
-    setCursorStyle(latestRef.current.tool === "orbit" ? "crosshair" : "grabbing");
+    setCursorStyle(
+      latestRef.current.tool === "orbit" || latestRef.current.tool === "julia-pick"
+        ? "crosshair"
+        : "grabbing",
+    );
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -763,16 +787,36 @@ export const FractalCanvas = forwardRef<CanvasHandle, Props>(function FractalCan
 
     if (!isPanningRef.current) return;
     isPanningRef.current = false;
-    setCursorStyle(latestRef.current.tool === "orbit" ? "crosshair" : "grab");
+    setCursorStyle(
+      latestRef.current.tool === "orbit" || latestRef.current.tool === "julia-pick"
+        ? "crosshair"
+        : "grab",
+    );
 
     if (!panAnchorRef.current.moved) {
-      if (
-        (latestRef.current.tool === "orbit" || e.altKey) &&
-        w > 0 &&
-        h > 0
-      ) {
+      if (w > 0 && h > 0) {
         const pt = screenToComplex(x, y, w, h, latestRef.current.settings.camera);
-        latestRef.current.onTogglePinOrbit(pt.re, pt.im);
+        if (latestRef.current.tool === "julia-pick") {
+          latestRef.current.onShiftClick(pt.re, pt.im);
+          return;
+        }
+        if (latestRef.current.tool === "orbit" || e.altKey) {
+          latestRef.current.onHoverComplex(pt);
+          latestRef.current.onTogglePinOrbit(pt.re, pt.im);
+          return;
+        }
+        // Reliable touch double-tap zoom (since e.preventDefault() suppresses onDoubleClick on touch)
+        if (e.pointerType !== "mouse") {
+          const nowMs = performance.now();
+          const prev = lastTapRef.current;
+          if (nowMs - prev.time < 320 && Math.hypot(x - prev.x, y - prev.y) < 32) {
+            lastTapRef.current = { time: 0, x: 0, y: 0 };
+            const nextCam = zoomAtPoint(latestRef.current.settings.camera, x, y, w, h, 2.5);
+            latestRef.current.onSmoothZoomTo(nextCam);
+            return;
+          }
+          lastTapRef.current = { time: nowMs, x, y };
+        }
       }
       return;
     }
@@ -846,7 +890,7 @@ export const FractalCanvas = forwardRef<CanvasHandle, Props>(function FractalCan
   };
 
   const resolvedCursor =
-    tool === "box-zoom" || tool === "orbit" ? "crosshair" : cursorStyle;
+    tool === "box-zoom" || tool === "orbit" || tool === "julia-pick" ? "crosshair" : cursorStyle;
 
   return (
     <div

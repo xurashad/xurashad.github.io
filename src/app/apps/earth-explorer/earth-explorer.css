@@ -973,3 +973,193 @@
     padding-bottom: max(1.2rem, env(safe-area-inset-bottom));
   }
 }
+
+/* ==========================================================================
+   ENHANCEMENTS: RULER HUD, COORD CARD, ATTRIBUTION, TABLET DRAWERS & TOUCH
+   ========================================================================== */
+
+/* Touch target guarantee on coarse pointers */
+@media (pointer: coarse) {
+  .ee-ctrl-btn,
+  .ee-style-btn {
+    min-width: 40px;
+    min-height: 40px;
+  }
+}
+
+/* Geodesic Distance Ruler HUD */
+.ee-ruler-hud {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 42;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 1rem;
+  background: rgba(14, 10, 28, 0.92);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  color: #fde68a;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.7rem;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+  max-width: calc(100vw - 24px);
+}
+
+.ee-ruler-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 0 8px;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(248, 249, 250, 0.9);
+  font-size: 0.65rem;
+  font-family: "JetBrains Mono", monospace;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.ee-ruler-btn:hover:not(:disabled) {
+  background: rgba(251, 191, 36, 0.2);
+  border-color: rgba(251, 191, 36, 0.5);
+}
+
+.ee-ruler-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* Explicit tapped coordinate card (no accidental clipboard spam) */
+.ee-coord-card {
+  position: absolute;
+  bottom: 3.4rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 46;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 0.9rem;
+  background: rgba(8, 6, 24, 0.94);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(0, 195, 245, 0.45);
+  color: #f8f9fa;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.7rem;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), 0 0 20px rgba(0, 195, 245, 0.18);
+  max-width: calc(100vw - 24px);
+}
+
+.ee-coord-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 0.55rem;
+  border: 1px solid rgba(0, 195, 245, 0.5);
+  background: rgba(0, 195, 245, 0.18);
+  color: #00c3f5;
+  font-size: 0.68rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ee-coord-copy-btn:hover {
+  background: rgba(0, 195, 245, 0.3);
+}
+
+/* Compact Attribution Pill (Desktop & Mobile) */
+.ee-attribution-pill {
+  position: absolute;
+  bottom: 10px;
+  right: 12px;
+  z-index: 25;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(5, 5, 16, 0.68);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: rgba(248, 249, 250, 0.62);
+  font-size: 0.56rem;
+  font-family: "JetBrains Mono", monospace;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  max-width: 48vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Swipe-down grab area on mobile sheets */
+.ee-mob-sheet-grab {
+  padding-top: 2px;
+  padding-bottom: 6px;
+  touch-action: none;
+  cursor: grab;
+}
+
+.ee-mob-sheet-grab:active {
+  cursor: grabbing;
+}
+
+/* Tablet drawer toggle buttons (769px - 1024px) */
+.ee-tablet-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 0.75rem;
+  background: rgba(8, 6, 22, 0.88);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(0, 195, 245, 0.3);
+  color: #f8f9fa;
+  font-size: 0.72rem;
+  font-family: "JetBrains Mono", monospace;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+
+.ee-tablet-toggle.active {
+  background: rgba(0, 195, 245, 0.2);
+  border-color: rgba(0, 195, 245, 0.6);
+  color: #00c3f5;
+}
+
+@media (max-width: 768px) {
+  .ee-ruler-hud {
+    top: max(62px, calc(env(safe-area-inset-top) + 54px));
+    font-size: 0.64rem;
+    padding: 6px 10px;
+  }
+
+  .ee-coord-card {
+    bottom: calc(4.8rem + env(safe-area-inset-bottom));
+    font-size: 0.64rem;
+    padding: 7px 10px;
+    gap: 8px;
+  }
+
+  .ee-attribution-pill {
+    bottom: calc(4.4rem + env(safe-area-inset-bottom));
+    right: 10px;
+    font-size: 0.52rem;
+    max-width: 72vw;
+  }
+}

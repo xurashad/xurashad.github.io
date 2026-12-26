@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Sparkles } from "lucide-react";
+import { memo, useState } from "react";
+import { MoveHorizontal, Sparkles, X } from "lucide-react";
 import {
   formatEffectiveCharge,
   formatEffectiveComposition,
@@ -21,7 +21,7 @@ interface Props {
   onClearFilters?: () => void;
 }
 
-function MatrixTile({
+const MatrixTile = memo(function MatrixTile({
   particle,
   selected,
   antimatter,
@@ -64,12 +64,12 @@ function MatrixTile({
       onClick={() => onSelect(particle)}
       onMouseEnter={() => onHover?.(particle)}
       onMouseLeave={() => onHover?.(null)}
-      className={`group relative flex flex-col justify-between text-left rounded-xl p-2.5 border transition-all duration-200 bg-[#070b18]/92 hover:bg-[#0b1126] ${opacityClass} ${
+      className={`group relative flex flex-col justify-between text-left rounded-xl p-2.5 border transition-all duration-200 bg-white/95 hover:bg-slate-50 dark:bg-[#070b18]/92 dark:hover:bg-[#0b1126] shadow-sm dark:shadow-none ${opacityClass} ${
         selected
-          ? "ring-2 ring-quantum/80 border-quantum/70 shadow-[0_0_24px_rgba(0,195,245,0.2)]"
+          ? "ring-2 ring-cyan-500/80 dark:ring-quantum/80 border-cyan-500/75 dark:border-quantum/70 shadow-[0_0_24px_rgba(0,195,245,0.2)]"
           : coupledState === "lit"
-            ? "border-white/40 shadow-lg"
-            : "border-black/15 dark:border-white/10 hover:border-white/25"
+            ? "border-slate-400/70 dark:border-white/40 shadow-lg"
+            : "border-slate-200/90 hover:border-slate-300 dark:border-white/10 dark:hover:border-white/25"
       }`}
       style={
         coupledState === "lit" && !selected
@@ -82,15 +82,15 @@ function MatrixTile({
     >
       {/* Top row: mass & partner chip */}
       <div className="flex items-center justify-between gap-1 w-full">
-        <span className="text-[9px] font-mono text-white/50 truncate">
+        <span className="text-[9px] font-mono text-slate-500 dark:text-white/50 truncate">
           {particle.mass}
         </span>
         {partner ? (
-          <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-400/25 shrink-0">
+          <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-violet-500/12 dark:bg-violet-500/15 text-violet-700 dark:text-violet-300 border border-violet-500/25 dark:border-violet-400/25 shrink-0">
             ↔ {partner.symbol}
           </span>
         ) : (
-          <span className="text-[9px] font-mono text-white/50 shrink-0">
+          <span className="text-[9px] font-mono text-slate-500 dark:text-white/50 shrink-0">
             {displayCharge}
           </span>
         )}
@@ -98,12 +98,14 @@ function MatrixTile({
 
       {/* Center: Live SVG glyph + symbol */}
       <div className="flex items-center gap-2 my-1.5">
-        <ParticleGlyph
-          particle={particle}
-          size={glyphSize}
-          antimatter={antimatter}
-          active={selected}
-        />
+        <div className="shrink-0 rounded-lg bg-[#070b18] p-0.5 dark:bg-transparent dark:p-0">
+          <ParticleGlyph
+            particle={particle}
+            size={glyphSize}
+            antimatter={antimatter}
+            active={selected}
+          />
+        </div>
         <div className="min-w-0">
           <div
             className="text-lg font-black font-mono leading-none"
@@ -111,11 +113,11 @@ function MatrixTile({
           >
             {displaySymbol}
           </div>
-          <div className="text-xs font-semibold text-white/90 mt-1 truncate">
+          <div className="text-xs font-semibold text-slate-900 dark:text-white/90 mt-1 truncate">
             {displayName}
           </div>
           {displayComp && (
-            <div className="text-[10px] font-mono text-white/50 truncate">
+            <div className="text-[10px] font-mono text-slate-500 dark:text-white/50 truncate">
               {displayComp}
             </div>
           )}
@@ -123,13 +125,13 @@ function MatrixTile({
       </div>
 
       {/* Bottom row: spin / family */}
-      <div className="flex items-center justify-between text-[9px] font-mono text-white/45 pt-1 border-t border-white/8 w-full">
+      <div className="flex items-center justify-between text-[9px] font-mono text-slate-500 dark:text-white/45 pt-1 border-t border-slate-200/80 dark:border-white/8 w-full">
         <span className="truncate">{particle.family}</span>
         <span className="shrink-0">s={particle.spin}</span>
       </div>
     </button>
   );
-}
+});
 
 function EmptyFilterNotice({ onClearFilters }: { onClearFilters?: () => void }) {
   return (
@@ -159,10 +161,15 @@ export function StandardModelMatrix({
   onClearFilters,
 }: Props) {
   const [hoveredParticle, setHoveredParticle] = useState<Particle | null>(null);
+  const [pinnedCouplingId, setPinnedCouplingId] = useState<string | null>(null);
+
+  const pinnedParticle = pinnedCouplingId ? getParticleById(pinnedCouplingId) ?? null : null;
+  const activeCouplingParticle =
+    tab === "standard_model" ? hoveredParticle ?? pinnedParticle : null;
 
   const couplingInfo =
-    tab === "standard_model" && hoveredParticle
-      ? getCoupledParticleIds(hoveredParticle)
+    tab === "standard_model" && activeCouplingParticle
+      ? getCoupledParticleIds(activeCouplingParticle)
       : null;
 
   const isEmptyMatch = matchingIds !== null && matchingIds.size === 0;
@@ -175,6 +182,13 @@ export function StandardModelMatrix({
     return couplingInfo.ids.has(id) ? "lit" : "dim";
   };
 
+  const handleTileSelect = (p: Particle) => {
+    if (tab === "standard_model") {
+      setPinnedCouplingId((prev) => (prev === p.id ? null : p.id));
+    }
+    onSelect(p);
+  };
+
   if (tab === "standard_model") {
     const rows = [
       { label: "Quarks", sub: "+2/3", ids: ["up", "charm", "top"], bosonId: "gluon" },
@@ -185,31 +199,52 @@ export function StandardModelMatrix({
     const higgs = getParticleById("higgs");
 
     return (
-      <div className="space-y-4">
+      <div className="space-y-3">
         {isEmptyMatch && <EmptyFilterNotice onClearFilters={onClearFilters} />}
 
-        {/* Live Force-Coupling Interaction Banner */}
+        {/* Live Force-Coupling Interaction Banner (tap or hover) */}
         <div
-          className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl border bg-white/80 dark:bg-black/40 border-black/10 dark:border-white/10 backdrop-blur-md text-xs transition-all"
+          className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-xl border bg-white/85 dark:bg-black/40 border-slate-200 dark:border-white/10 backdrop-blur-md text-xs transition-all"
           style={{
-            borderColor: hoveredParticle ? `${hoveredParticle.hex}77` : undefined,
+            borderColor: activeCouplingParticle ? `${activeCouplingParticle.hex}77` : undefined,
           }}
         >
-          <Sparkles
-            size={14}
-            className="shrink-0"
-            style={{ color: hoveredParticle ? hoveredParticle.hex : "#00a8d6" }}
-          />
-          <span className="text-foreground/80 font-mono text-[11px] leading-snug">
-            {couplingInfo
-              ? couplingInfo.summary
-              : "Hover any boson or fermion to illuminate its fundamental force couplings · Click to inspect in 3D"}
-          </span>
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+            <Sparkles
+              size={14}
+              className="shrink-0"
+              style={{ color: activeCouplingParticle ? activeCouplingParticle.hex : "#00a8d6" }}
+            />
+            <span className="text-foreground/80 font-mono text-[11px] leading-snug">
+              {couplingInfo
+                ? couplingInfo.summary
+                : "Tap or hover any particle to illuminate its force couplings & inspect in 3D"}
+            </span>
+          </div>
+
+          {pinnedCouplingId && (
+            <button
+              type="button"
+              onClick={() => setPinnedCouplingId(null)}
+              className="inline-flex items-center gap-1 min-h-[30px] px-2.5 py-1 rounded-lg text-[10px] font-mono border border-slate-300 dark:border-white/15 bg-slate-100 dark:bg-white/5 text-foreground/75 hover:text-foreground shrink-0"
+            >
+              <X size={11} />
+              Clear highlight
+            </button>
+          )}
         </div>
 
-        {/* 6-Track Standard Model Table (Row labels + 5 columns) */}
-        <div className="overflow-x-auto pb-2">
-          <div className="min-w-[840px] grid grid-cols-[100px_repeat(5,minmax(0,1fr))] gap-3">
+        {/* Compact mobile swipe hint */}
+        <div className="flex sm:hidden items-center justify-end gap-1.5 text-[10px] font-mono text-foreground/50 px-1">
+          <MoveHorizontal size={12} />
+          Swipe horizontally to view all 5 columns
+        </div>
+
+        {/* 6-Track Standard Model Table with scroll fade cues */}
+        <div className="relative">
+          <div className="pointer-events-none sm:hidden absolute top-0 bottom-2 right-0 w-8 bg-gradient-to-l from-background/95 to-transparent z-10" />
+          <div className="overflow-x-auto pb-2 overscroll-x-contain">
+            <div className="min-w-[840px] grid grid-cols-[100px_repeat(5,minmax(0,1fr))] gap-3">
             {/* Corner spacer + Column Headers */}
             <div className="text-[10px] font-mono uppercase tracking-widest px-2 py-1 rounded-lg text-center border border-black/10 dark:border-white/8 bg-black/[0.04] dark:bg-white/[0.03] text-foreground/45">
               Sector
@@ -259,7 +294,7 @@ export function StandardModelMatrix({
                       antimatter={antimatter}
                       dimmedByFilter={isDimmed(p.id)}
                       coupledState={getCoupledState(p.id)}
-                      onSelect={onSelect}
+                      onSelect={handleTileSelect}
                       onHover={setHoveredParticle}
                     />
                   );
@@ -277,7 +312,7 @@ export function StandardModelMatrix({
                       antimatter={antimatter}
                       dimmedByFilter={isDimmed(b.id)}
                       coupledState={getCoupledState(b.id)}
-                      onSelect={onSelect}
+                      onSelect={handleTileSelect}
                       onHover={setHoveredParticle}
                     />
                   );
@@ -294,7 +329,7 @@ export function StandardModelMatrix({
                         dimmedByFilter={isDimmed(higgs.id)}
                         coupledState={getCoupledState(higgs.id)}
                         glyphSize={54}
-                        onSelect={onSelect}
+                        onSelect={handleTileSelect}
                         onHover={setHoveredParticle}
                       />
                     </div>
@@ -302,6 +337,7 @@ export function StandardModelMatrix({
                 )}
               </div>
             ))}
+            </div>
           </div>
         </div>
       </div>
@@ -320,8 +356,15 @@ export function StandardModelMatrix({
       <div className="space-y-4">
         {isEmptyMatch && <EmptyFilterNotice onClearFilters={onClearFilters} />}
 
-        <div className="overflow-x-auto pb-2">
-          <div className="min-w-[780px] grid grid-cols-5 gap-3">
+        <div className="flex sm:hidden items-center justify-end gap-1.5 text-[10px] font-mono text-foreground/50 px-1">
+          <MoveHorizontal size={12} />
+          Swipe horizontally to view all 5 columns
+        </div>
+
+        <div className="relative">
+          <div className="pointer-events-none sm:hidden absolute top-0 bottom-2 right-0 w-8 bg-gradient-to-l from-background/95 to-transparent z-10" />
+          <div className="overflow-x-auto pb-2 overscroll-x-contain">
+            <div className="min-w-[780px] grid grid-cols-5 gap-3">
             {[
               "Gen I Sfermions",
               "Gen II Sfermions",
@@ -399,6 +442,7 @@ export function StandardModelMatrix({
                 )}
               </div>
             ))}
+            </div>
           </div>
         </div>
       </div>

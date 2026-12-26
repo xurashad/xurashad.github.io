@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import {
   Activity,
   AudioWaveform,
@@ -38,6 +39,7 @@ import {
 import {
   StudioCommandPalette,
   StudioCustomizeDrawer,
+  StudioMobileToolDrawer,
   StudioSessionMediaDrawer,
   StudioShortcutsModal,
   StudioToast,
@@ -66,22 +68,79 @@ import {
   type ToolId,
 } from "./lib/types";
 import { formatFileSize } from "./lib/mediaUtils";
-import { VideoTimelineEditor } from "./components/VideoTimelineEditor";
-import { VideoRecordersStudio } from "./components/VideoRecordersStudio";
-import { VideoCutTimingStudio } from "./components/VideoCutTimingStudio";
-import { VideoGeometryStudio } from "./components/VideoGeometryStudio";
-import { VideoAudioTextStudio } from "./components/VideoAudioTextStudio";
-import { VideoEffectsStudio } from "./components/VideoEffectsStudio";
-import { VideoCompositingStudio } from "./components/VideoCompositingStudio";
-import { AudioRecorderTrimStudio } from "./components/AudioRecorderTrimStudio";
-import { AudioProcessingStudio } from "./components/AudioProcessingStudio";
-import { AudioVisualSpeechStudio } from "./components/AudioVisualSpeechStudio";
-import { ImageLayerEditor } from "./components/ImageLayerEditor";
-import { ImageTransformConvertStudio } from "./components/ImageTransformConvertStudio";
-import { ImageAiEffectsStudio } from "./components/ImageAiEffectsStudio";
-import { ImageCreativeStudio } from "./components/ImageCreativeStudio";
-import { GifStudio } from "./components/GifStudio";
-import { UtilityMediaStudio } from "./components/UtilityMediaStudio";
+function StudioPanelLoading({ label = "Loading studio module…" }: { label?: string }) {
+  return (
+    <div className="rounded-2xl border border-foreground/10 dark:border-white/10 bg-background/60 backdrop-blur-md p-6 sm:p-10 flex flex-col items-center justify-center gap-3 min-h-[280px]">
+      <div className="w-8 h-8 rounded-full border-2 border-quantum/30 border-t-quantum animate-spin" />
+      <p className="text-xs font-mono text-foreground/60">{label}</p>
+    </div>
+  );
+}
+
+const VideoTimelineEditor = dynamic(
+  () => import("./components/VideoTimelineEditor").then((m) => m.VideoTimelineEditor),
+  { ssr: false, loading: () => <StudioPanelLoading label="Loading CapCut Video Studio…" /> }
+);
+const VideoRecordersStudio = dynamic(
+  () => import("./components/VideoRecordersStudio").then((m) => m.VideoRecordersStudio),
+  { ssr: false, loading: () => <StudioPanelLoading label="Loading Recorder Studio…" /> }
+);
+const VideoCutTimingStudio = dynamic(
+  () => import("./components/VideoCutTimingStudio").then((m) => m.VideoCutTimingStudio),
+  { ssr: false, loading: () => <StudioPanelLoading label="Loading Cut & Timing Studio…" /> }
+);
+const VideoGeometryStudio = dynamic(
+  () => import("./components/VideoGeometryStudio").then((m) => m.VideoGeometryStudio),
+  { ssr: false, loading: () => <StudioPanelLoading label="Loading Video Geometry Studio…" /> }
+);
+const VideoAudioTextStudio = dynamic(
+  () => import("./components/VideoAudioTextStudio").then((m) => m.VideoAudioTextStudio),
+  { ssr: false, loading: () => <StudioPanelLoading label="Loading Audio & Text Studio…" /> }
+);
+const VideoEffectsStudio = dynamic(
+  () => import("./components/VideoEffectsStudio").then((m) => m.VideoEffectsStudio),
+  { ssr: false, loading: () => <StudioPanelLoading label="Loading Video Effects Studio…" /> }
+);
+const VideoCompositingStudio = dynamic(
+  () => import("./components/VideoCompositingStudio").then((m) => m.VideoCompositingStudio),
+  { ssr: false, loading: () => <StudioPanelLoading label="Loading Compositing Studio…" /> }
+);
+const AudioRecorderTrimStudio = dynamic(
+  () => import("./components/AudioRecorderTrimStudio").then((m) => m.AudioRecorderTrimStudio),
+  { ssr: false, loading: () => <StudioPanelLoading label="Loading Audio Trim Studio…" /> }
+);
+const AudioProcessingStudio = dynamic(
+  () => import("./components/AudioProcessingStudio").then((m) => m.AudioProcessingStudio),
+  { ssr: false, loading: () => <StudioPanelLoading label="Loading Audio DSP Studio…" /> }
+);
+const AudioVisualSpeechStudio = dynamic(
+  () => import("./components/AudioVisualSpeechStudio").then((m) => m.AudioVisualSpeechStudio),
+  { ssr: false, loading: () => <StudioPanelLoading label="Loading Visualizer & Speech Studio…" /> }
+);
+const ImageLayerEditor = dynamic(
+  () => import("./components/ImageLayerEditor").then((m) => m.ImageLayerEditor),
+  { ssr: false, loading: () => <StudioPanelLoading label="Loading Layer Image Editor…" /> }
+);
+const ImageTransformConvertStudio = dynamic(
+  () => import("./components/ImageTransformConvertStudio").then((m) => m.ImageTransformConvertStudio),
+  { ssr: false, loading: () => <StudioPanelLoading label="Loading Image Transform Studio…" /> }
+);
+const ImageAiEffectsStudio = dynamic(
+  () => import("./components/ImageAiEffectsStudio").then((m) => m.ImageAiEffectsStudio),
+  { ssr: false, loading: () => <StudioPanelLoading label="Loading Image Effects Studio…" /> }
+);
+const ImageCreativeStudio = dynamic(
+  () => import("./components/ImageCreativeStudio").then((m) => m.ImageCreativeStudio),
+  { ssr: false, loading: () => <StudioPanelLoading label="Loading Image Creative Studio…" /> }
+);
+const GifStudio = dynamic(
+  () => import("./components/GifStudio").then((m) => m.GifStudio),
+  { ssr: false, loading: () => <StudioPanelLoading label="Loading GIF Studio…" /> }
+);
+const UtilityMediaStudio = dynamic(
+  () => import("./components/UtilityMediaStudio").then((m) => m.UtilityMediaStudio),
+  { ssr: false, loading: () => <StudioPanelLoading label="Loading Utility Studio…" /> }
+);
 
 const CATEGORY_ICON: Record<
   ToolCategory,
@@ -249,11 +308,20 @@ function ToolCard({
 
 const FAV_KEY = "mediaforge_favorites_v1";
 const RECENT_KEY = "mediaforge_recent_v1";
+const MAX_MOUNTED_STUDIOS = 3;
 const LIVE_STREAM_TOOLS: ReadonlySet<ActiveToolId> = new Set([
   "video-recorder",
   "screen-recorder",
   "voice-recorder",
 ]);
+
+function touchMountedLru(prev: ActiveToolId[], id: ActiveToolId): ActiveToolId[] {
+  const without = prev.filter((t) => t !== id);
+  const next = [...without, id];
+  return next.length > MAX_MOUNTED_STUDIOS
+    ? next.slice(next.length - MAX_MOUNTED_STUDIOS)
+    : next;
+}
 
 export function MediaToolsApp() {
   const [mode, setMode] = useState<ToolId>("select");
@@ -277,6 +345,7 @@ export function MediaToolsApp() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
@@ -335,7 +404,7 @@ export function MediaToolsApp() {
       if (t && TOOL_REGISTRY.some((item) => item.id === t)) {
         setMode(t);
         if (t !== "select" && !LIVE_STREAM_TOOLS.has(t)) {
-          setMountedTools((prev) => (prev.includes(t) ? prev : [...prev, t]));
+          setMountedTools((prev) => touchMountedLru(prev, t));
         }
       }
       refreshProjects();
@@ -403,7 +472,7 @@ export function MediaToolsApp() {
     }
     if (id !== "select") {
       if (!LIVE_STREAM_TOOLS.has(id)) {
-        setMountedTools((prev) => (prev.includes(id) ? prev : [...prev, id]));
+        setMountedTools((prev) => touchMountedLru(prev, id));
       }
       if (file || files.length > 0 || aspect) {
         setHandoffByTool((prev) => ({
@@ -436,6 +505,14 @@ export function MediaToolsApp() {
   };
 
   const back = () => selectTool("select", null, []);
+  const unloadMountedTool = (tid: ActiveToolId) => {
+    setMountedTools((prev) => prev.filter((id) => id !== tid));
+    if (mode === tid) {
+      back();
+    }
+    const label = getToolById(tid)?.shortTitle ?? tid;
+    showToast(`Unloaded ${label} to free memory`);
+  };
   const handleHandoff = (targetTool: ToolId, file: File) => {
     selectTool(targetTool, file, [file]);
   };
@@ -501,6 +578,7 @@ export function MediaToolsApp() {
         isFav={isActiveFav}
         showToolRail={prefs.showToolRail}
         onToggleToolRail={() => updatePrefs({ showToolRail: !prefs.showToolRail })}
+        onOpenMobileTools={() => setMobileToolsOpen(true)}
         onBackToHub={back}
         onToggleFav={() => {
           if (activeTool) toggleFav(activeTool.id);
@@ -1010,6 +1088,49 @@ export function MediaToolsApp() {
             </div>
           )}
 
+          {mountedTools.length > 0 && (
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[10px] font-mono text-foreground/55">
+              <span className="shrink-0 px-1.5 py-0.5 rounded-md bg-foreground/[0.04] border border-foreground/10">
+                Active: {mountedTools.length}/{MAX_MOUNTED_STUDIOS}
+              </span>
+              {mountedTools.map((tid) => {
+                const def = getToolById(tid);
+                if (!def) return null;
+                const isCur = tid === mode;
+                return (
+                  <div
+                    key={`tab-${tid}`}
+                    className={`shrink-0 inline-flex items-center rounded-lg border transition-colors ${
+                      isCur
+                        ? "border-quantum/45 bg-quantum/12 text-quantum"
+                        : "border-foreground/10 bg-foreground/[0.03] text-foreground/65 hover:text-foreground"
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => selectTool(tid)}
+                      className="px-2 py-1 truncate max-w-[140px] cursor-pointer"
+                      title={`Switch to ${def.title}`}
+                    >
+                      {def.shortTitle}
+                    </button>
+                    {!isCur && (
+                      <button
+                        type="button"
+                        onClick={() => unloadMountedTool(tid)}
+                        aria-label={`Close ${def.shortTitle}`}
+                        title={`Unload ${def.shortTitle} to free memory`}
+                        className="pr-1.5 pl-0.5 py-1 hover:text-crimson cursor-pointer"
+                      >
+                        <X size={10} />
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
           {/* Kept-Mounted Editing Studios (hidden cleanly when inactive; state preserved!) */}
           {mountedTools.map((tid) => {
             const h = handoffByTool[tid];
@@ -1208,6 +1329,16 @@ export function MediaToolsApp() {
           )}
         </div>
       </div>
+
+      <StudioMobileToolDrawer
+        open={mobileToolsOpen}
+        activeId={activeTool?.id ?? "video-editor"}
+        favorites={favorites}
+        recentIds={recentIds}
+        onSelectTool={(id) => selectTool(id)}
+        onBackToHub={back}
+        onClose={() => setMobileToolsOpen(false)}
+      />
 
       <StudioSessionMediaDrawer
         open={sessionDrawerOpen}

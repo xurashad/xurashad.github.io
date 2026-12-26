@@ -1,24 +1,59 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import dynamic from "next/dynamic";
 import { Code2, Command, Eye, Folder } from "lucide-react";
 import "katex/dist/katex.min.css";
 import { CodeEditor, type CodeEditorHandle } from "./components/CodeEditor";
 import { LeftSidebar } from "./components/LeftSidebar";
-import {
-  BibWizardModal,
-  type CommandPaletteEntry,
-  EquationBuilderModal,
-  HistoryModal,
-  SettingsModal,
-  ShortcutsModal,
-  STUDIO_SNIPPETS,
-  StudioCommandPaletteModal,
-  TableWizardModal,
-  TemplatesProjectsModal,
-} from "./components/Modals";
+import type { CommandPaletteEntry } from "./components/Modals";
 import { PreviewPane } from "./components/PreviewPane";
 import { TopBar } from "./components/TopBar";
+import { STUDIO_SNIPPETS } from "./lib/snippets";
+
+const TemplatesProjectsModal = dynamic(
+  () => import("./components/Modals").then((m) => m.TemplatesProjectsModal),
+  { ssr: false },
+);
+const TableWizardModal = dynamic(
+  () => import("./components/Modals").then((m) => m.TableWizardModal),
+  { ssr: false },
+);
+const EquationBuilderModal = dynamic(
+  () => import("./components/Modals").then((m) => m.EquationBuilderModal),
+  { ssr: false },
+);
+const BibWizardModal = dynamic(
+  () => import("./components/Modals").then((m) => m.BibWizardModal),
+  { ssr: false },
+);
+const HistoryModal = dynamic(
+  () => import("./components/Modals").then((m) => m.HistoryModal),
+  { ssr: false },
+);
+const SettingsModal = dynamic(
+  () => import("./components/Modals").then((m) => m.SettingsModal),
+  { ssr: false },
+);
+const ShortcutsModal = dynamic(
+  () => import("./components/Modals").then((m) => m.ShortcutsModal),
+  { ssr: false },
+);
+const StudioCommandPaletteModal = dynamic(
+  () => import("./components/Modals").then((m) => m.StudioCommandPaletteModal),
+  { ssr: false },
+);
+
+const DESKTOP_MQ = "(min-width: 1024px)";
+const subscribeDesktop = (cb: () => void) => {
+  if (typeof window === "undefined") return () => {};
+  const mq = window.matchMedia(DESKTOP_MQ);
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+};
+const getDesktopSnapshot = () =>
+  typeof window !== "undefined" ? window.matchMedia(DESKTOP_MQ).matches : true;
+const getDesktopServerSnapshot = () => true;
 import { submitTeXLiveNetForm, TEXLIVE_IFRAME_NAME } from "./lib/cloudCompiler";
 import {
   deleteFileFromHandle,
@@ -146,6 +181,11 @@ export function WeTeXStudio() {
   const [isCompiling, setIsCompiling] = useState(false);
 
   // Layout & UI state
+  const isDesktop = useSyncExternalStore(
+    subscribeDesktop,
+    getDesktopSnapshot,
+    getDesktopServerSnapshot,
+  );
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [sidebarTab, setSidebarTab] = useState<"files" | "outline" | "symbols">("files");
   const [layoutMode, setLayoutMode] = useState<"code" | "split" | "preview">("split");
@@ -1204,10 +1244,16 @@ export function WeTeXStudio() {
     }
   };
 
-  const startSplitDrag = (e: React.PointerEvent) => {
+  const startSplitDrag = (e: React.PointerEvent<HTMLDivElement>) => {
     e.preventDefault();
     const container = splitContainerRef.current;
     if (!container) return;
+    const target = e.currentTarget;
+    try {
+      target.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore pointer capture errors
+    }
     const onMove = (ev: PointerEvent) => {
       const rect = container.getBoundingClientRect();
       const pct = ((ev.clientX - rect.left) / Math.max(1, rect.width)) * 100;
@@ -1216,9 +1262,11 @@ export function WeTeXStudio() {
     const onUp = () => {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
     };
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
   };
 
   useEffect(() => {
@@ -1471,8 +1519,14 @@ export function WeTeXStudio() {
       ]
     : [];
 
+  const isLightChrome = settings.editorTheme === "paper-light";
+
   return (
-    <div className={`wt-root ${isFullscreen ? "wt-fullscreen-active" : ""}`}>
+    <div
+      className={`wt-root ${isLightChrome ? "wt-chrome-light" : ""} ${
+        isFullscreen ? "wt-fullscreen-active" : ""
+      }`}
+    >
       <input
         ref={globalUploadRef}
         type="file"
@@ -1572,7 +1626,7 @@ export function WeTeXStudio() {
       />
 
       {/* Mobile Pane Switcher */}
-      <div className="lg:hidden grid grid-cols-3 border-b border-slate-800 bg-[#080a18] text-xs font-medium">
+      <div className="wt-mobile-panes lg:hidden grid grid-cols-3 border-b border-slate-800 bg-[#080a18] text-xs font-medium">
         {(
           [
             { id: "files", label: "Files & Symbols", icon: Folder },
@@ -1662,13 +1716,13 @@ export function WeTeXStudio() {
           {layoutMode !== "preview" && (
             <div
               style={
-                layoutMode === "split"
+                isDesktop && layoutMode === "split"
                   ? { width: `${splitPct}%` }
-                  : { width: "100%" }
+                  : undefined
               }
               className={`${
                 mobilePane === "editor" ? "flex w-full" : "hidden lg:flex"
-              } ${layoutMode === "code" ? "lg:!w-full" : ""} flex-col min-w-0 h-full`}
+              } ${layoutMode === "code" ? "w-full lg:w-full" : ""} flex-col min-w-0 h-full`}
             >
               <CodeEditor
                 key={activeFile.path}
@@ -1709,8 +1763,10 @@ export function WeTeXStudio() {
           {layoutMode === "split" && (
             <div
               onPointerDown={startSplitDrag}
+              role="separator"
+              aria-orientation="vertical"
               title="Drag to resize Editor & Preview"
-              className="hidden lg:flex w-1.5 shrink-0 cursor-col-resize bg-slate-800/80 hover:bg-cyan-400/70 transition-colors items-center justify-center group"
+              className="wt-split-divider hidden lg:flex w-1.5 shrink-0 cursor-col-resize touch-none bg-slate-800/80 hover:bg-cyan-400/70 transition-colors items-center justify-center group"
             >
               <div className="w-0.5 h-10 rounded-full bg-slate-600 group-hover:bg-white" />
             </div>
@@ -1719,13 +1775,13 @@ export function WeTeXStudio() {
           {layoutMode !== "code" && (
             <div
               style={
-                layoutMode === "split"
+                isDesktop && layoutMode === "split"
                   ? { width: `${100 - splitPct}%` }
-                  : { width: "100%" }
+                  : undefined
               }
               className={`${
                 mobilePane === "preview" ? "flex w-full" : "hidden lg:flex"
-              } ${layoutMode === "preview" ? "lg:!w-full" : ""} flex-col min-w-0 h-full`}
+              } ${layoutMode === "preview" ? "w-full lg:w-full" : ""} flex-col min-w-0 h-full`}
             >
               <PreviewPane
                 result={compileResult}
@@ -1877,7 +1933,7 @@ export function WeTeXStudio() {
       )}
 
       {/* Bottom Studio Status Bar */}
-      <footer className="h-6 px-3 border-t border-slate-800/80 bg-[#070918] text-[10.5px] font-mono text-slate-400 flex items-center justify-between gap-3 shrink-0 select-none">
+      <footer className="wt-studio-footer h-6 px-3 border-t border-slate-800/80 bg-[#070918] text-[10.5px] font-mono text-slate-400 flex items-center justify-between gap-3 shrink-0 select-none">
         <div className="flex items-center gap-3 min-w-0">
           <span
             className={`inline-flex items-center gap-1.5 shrink-0 ${

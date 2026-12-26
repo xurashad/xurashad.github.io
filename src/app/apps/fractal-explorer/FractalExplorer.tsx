@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   Activity,
@@ -9,9 +10,11 @@ import {
   BoxSelect,
   Check,
   Columns2,
+  Crosshair,
   Download,
   Hand,
   HelpCircle,
+  Map as MapIcon,
   Maximize2,
   Minimize2,
   Minus,
@@ -28,12 +31,13 @@ import {
   Square,
   Undo2,
 } from "lucide-react";
-import { ExportModal } from "./ExportModal";
 import { FractalCanvas, type CanvasHandle } from "./FractalCanvas";
 import { InspectorSidebar, type SidebarTab } from "./InspectorSidebar";
 import { JuliaMiniCanvas } from "./JuliaMiniCanvas";
-import { PaletteEditor } from "./PaletteEditor";
-import { ShortcutsModal } from "./ShortcutsModal";
+
+const ExportModal = dynamic(() => import("./ExportModal").then((m) => m.ExportModal), { ssr: false });
+const PaletteEditor = dynamic(() => import("./PaletteEditor").then((m) => m.PaletteEditor), { ssr: false });
+const ShortcutsModal = dynamic(() => import("./ShortcutsModal").then((m) => m.ShortcutsModal), { ssr: false });
 import {
   clampZoom,
   complexSpanPerPixel,
@@ -80,7 +84,7 @@ interface HistoryState {
   future: FractalSettings[];
 }
 
-function ToolbarBtn({
+const ToolbarBtn = memo(function ToolbarBtn({
   onClick,
   disabled,
   active,
@@ -99,7 +103,7 @@ function ToolbarBtn({
       onClick={onClick}
       disabled={disabled}
       title={title}
-      className={`flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-all select-none shrink-0 ${disabled
+      className={`flex items-center justify-center gap-1.5 min-w-[40px] min-h-[40px] md:min-w-0 md:min-h-0 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-all select-none shrink-0 ${disabled
         ? "opacity-30 cursor-not-allowed border-slate-500/20 text-slate-400"
         : active
           ? "border-cyan-400/55 bg-cyan-400/20 text-cyan-100 shadow-[0_0_12px_rgba(0,195,245,0.16)]"
@@ -109,7 +113,7 @@ function ToolbarBtn({
       {children}
     </button>
   );
-}
+});
 
 export function FractalExplorer() {
   const [history, setHistory] = useState<HistoryState>(() => {
@@ -195,11 +199,36 @@ export function FractalExplorer() {
   const flyCancelRef = useRef<(() => void) | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const morphPhaseRef = useRef(0);
+  const liveAnimPatchRef = useRef<{
+    paletteOffset?: number;
+    juliaCx?: number;
+    juliaCy?: number;
+    power?: number;
+    camera?: CameraState;
+  } | null>(null);
   const recorderRef = useRef<{
     mr: MediaRecorder;
     chunks: Blob[];
     timer: ReturnType<typeof setInterval>;
+    rafId: number;
   } | null>(null);
+
+  const flushLiveAnimPatch = useCallback(() => {
+    const patch = liveAnimPatchRef.current;
+    if (!patch) return;
+    liveAnimPatchRef.current = null;
+    setHistory(prev => ({
+      ...prev,
+      current: {
+        ...prev.current,
+        ...(patch.paletteOffset !== undefined ? { paletteOffset: patch.paletteOffset } : {}),
+        ...(patch.juliaCx !== undefined ? { juliaCx: patch.juliaCx } : {}),
+        ...(patch.juliaCy !== undefined ? { juliaCy: patch.juliaCy } : {}),
+        ...(patch.power !== undefined ? { power: patch.power } : {}),
+        ...(patch.camera !== undefined ? { camera: patch.camera } : {}),
+      },
+    }));
+  }, []);
 
   useEffect(() => {
     settingsRef.current = settings;
@@ -337,14 +366,15 @@ export function FractalExplorer() {
   // ── Cancel All Motion / Fly on user gesture ────────────────────────────────
   const cancelAllAnimations = useCallback(() => {
     cancelFly();
+    flushLiveAnimPatch();
     setAnimations(a =>
       a.autoZoom || a.juliaMorph || a.powerMorph
         ? { ...a, autoZoom: false, juliaMorph: false, powerMorph: false }
         : a,
     );
-  }, [cancelFly]);
+  }, [cancelFly, flushLiveAnimPatch]);
 
-  // ── Unified Animation Loop (Palette Cycle, Auto-Zoom, Julia Morph, Power) ─
+  // ── Unified Animation Loop (Direct GPU Uniforms at 60fps, Paused on Hidden) ─
   const anyAnimActive =
     animations.cyclePalette ||
     animations.autoZoom ||
@@ -352,61 +382,100 @@ export function FractalExplorer() {
     animations.powerMorph;
 
   useEffect(() => {
-    if (!anyAnimActive) return;
+    if (!anyAnimActive) {
+      flushLiveAnimPatch();
+      return;
+    }
+
     let rafId = 0;
+    let isDisposed = false;
+    let isHidden = document.hidden;
     let lastTs = performance.now();
 
+    const stepFrame = (dt: number) => {
+      const base = settingsRef.current;
+      const cur = liveAnimPatchRef.current;
+      const s = {
+        paletteOffset: cur?.paletteOffset ?? base.paletteOffset,
+        camera: cur?.camera ?? base.camera,
+        juliaCx: cur?.juliaCx ?? base.juliaCx,
+        juliaCy: cur?.juliaCy ?? base.juliaCy,
+        power: cur?.power ?? base.power,
+      };
+
+      const patch: {
+        paletteOffset?: number;
+        juliaCx?: number;
+        juliaCy?: number;
+        power?: number;
+        camera?: CameraState;
+      } = {};
+      let reachedZoomLimit = false;
+
+      if (animations.cyclePalette) {
+        patch.paletteOffset = (((s.paletteOffset + dt * 0.14 * animations.cycleSpeed) % 1) + 1) % 1;
+      }
+
+      if (animations.autoZoom) {
+        const nextZoom = clampZoom(s.camera.zoom * Math.exp(dt * 0.72 * animations.zoomSpeed));
+        if (nextZoom >= 1e14) reachedZoomLimit = true;
+        patch.camera = { ...s.camera, zoom: nextZoom };
+      }
+
+      if (animations.juliaMorph) {
+        morphPhaseRef.current += dt * 0.75 * animations.morphSpeed;
+        const th = morphPhaseRef.current;
+        let cx = s.juliaCx;
+        let cy = s.juliaCy;
+        if (animations.morphPath === "cardioid") {
+          cx = 0.515 * Math.cos(th) - 0.255 * Math.cos(2 * th);
+          cy = 0.515 * Math.sin(th) - 0.255 * Math.sin(2 * th);
+        } else if (animations.morphPath === "circle") {
+          cx = -1.0 + 0.254 * Math.cos(th);
+          cy = 0.254 * Math.sin(th);
+        } else {
+          cx = -0.55 + 0.45 * Math.sin(th);
+          cy = 0.52 * Math.sin(2 * th);
+        }
+        patch.juliaCx = cx;
+        patch.juliaCy = cy;
+      }
+
+      if (animations.powerMorph && FRACTAL_FORMULAS[base.family].supportsPower) {
+        morphPhaseRef.current += dt * 0.55;
+        const d = 2.0 + 2.5 * (0.5 - 0.5 * Math.cos(morphPhaseRef.current));
+        patch.power = Number(d.toFixed(3));
+      }
+
+      if (Object.keys(patch).length === 0) return reachedZoomLimit;
+
+      // Fast path: drive GPU uniforms directly without re-rendering React tree!
+      const engine = mainCanvasRef.current?.getActiveEngine();
+      if (engine && engine !== "cpu-f64") {
+        const merged = { ...(liveAnimPatchRef.current ?? {}), ...patch };
+        liveAnimPatchRef.current = merged;
+        mainCanvasRef.current?.applyDynamicUniforms(patch);
+      } else {
+        setHistory(prev => ({
+          ...prev,
+          current: { ...prev.current, ...patch },
+        }));
+      }
+
+      return reachedZoomLimit;
+    };
+
     const tick = (now: number) => {
+      if (isDisposed || isHidden) {
+        rafId = 0;
+        return;
+      }
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
       lastTs = now;
 
-      let reachedZoomLimit = false;
-      setHistory(prev => {
-        const s = prev.current;
-        let next = s;
-
-        if (animations.cyclePalette) {
-          const offset = (((s.paletteOffset + dt * 0.14 * animations.cycleSpeed) % 1) + 1) % 1;
-          next = { ...next, paletteOffset: offset };
-        }
-
-        if (animations.autoZoom) {
-          const nextZoom = clampZoom(s.camera.zoom * Math.exp(dt * 0.72 * animations.zoomSpeed));
-          if (nextZoom >= 1e14) reachedZoomLimit = true;
-          next = {
-            ...next,
-            camera: { ...next.camera, zoom: nextZoom },
-          };
-        }
-
-        if (animations.juliaMorph) {
-          morphPhaseRef.current += dt * 0.75 * animations.morphSpeed;
-          const th = morphPhaseRef.current;
-          let cx = s.juliaCx;
-          let cy = s.juliaCy;
-          if (animations.morphPath === "cardioid") {
-            cx = 0.515 * Math.cos(th) - 0.255 * Math.cos(2 * th);
-            cy = 0.515 * Math.sin(th) - 0.255 * Math.sin(2 * th);
-          } else if (animations.morphPath === "circle") {
-            cx = -1.0 + 0.254 * Math.cos(th);
-            cy = 0.254 * Math.sin(th);
-          } else {
-            cx = -0.55 + 0.45 * Math.sin(th);
-            cy = 0.52 * Math.sin(2 * th);
-          }
-          next = { ...next, juliaCx: cx, juliaCy: cy };
-        }
-
-        if (animations.powerMorph && FRACTAL_FORMULAS[s.family].supportsPower) {
-          morphPhaseRef.current += dt * 0.55;
-          const d = 2.0 + 2.5 * (0.5 - 0.5 * Math.cos(morphPhaseRef.current));
-          next = { ...next, power: Number(d.toFixed(3)) };
-        }
-
-        return next === s ? prev : { ...prev, current: next };
-      });
-
+      const reachedZoomLimit = stepFrame(dt);
       if (reachedZoomLimit) {
+        flushLiveAnimPatch();
         setAnimations(a => ({ ...a, autoZoom: false }));
         showToast("Reached Float64 precision floor (10¹⁴×)");
         return;
@@ -414,9 +483,34 @@ export function FractalExplorer() {
       rafId = requestAnimationFrame(tick);
     };
 
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
-  }, [anyAnimActive, animations, showToast]);
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        isHidden = true;
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+        flushLiveAnimPatch();
+      } else {
+        isHidden = false;
+        lastTs = performance.now();
+        if (!rafId && !isDisposed) {
+          rafId = requestAnimationFrame(tick);
+        }
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    if (!isHidden) {
+      rafId = requestAnimationFrame(tick);
+    }
+    return () => {
+      isDisposed = true;
+      if (rafId) cancelAnimationFrame(rafId);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      flushLiveAnimPatch();
+    };
+  }, [anyAnimActive, animations, flushLiveAnimPatch, showToast]);
 
   // ── Formula, Preset, Bookmark & Coupling Actions ──────────────────────────
   const handleSelectFormula = useCallback(
@@ -509,6 +603,7 @@ export function FractalExplorer() {
   );
 
   const handleSaveBookmark = useCallback(() => {
+    flushLiveAnimPatch();
     const thumb = mainCanvasRef.current?.captureThumbnail();
     const meta = FRACTAL_FORMULAS[settings.family];
     const bm: UserBookmark = {
@@ -522,7 +617,7 @@ export function FractalExplorer() {
     setBookmarks(next);
     saveBookmarks(next);
     showToast("View bookmarked to Atlas");
-  }, [bookmarks, settings, showToast]);
+  }, [bookmarks, flushLiveAnimPatch, settings, showToast]);
 
   const handleDeleteBookmark = useCallback(
     (id: string) => {
@@ -540,6 +635,7 @@ export function FractalExplorer() {
   }, [commitChange, showToast]);
 
   const handleShareLink = useCallback(async () => {
+    flushLiveAnimPatch();
     const hash = encodeStateToHash(settings);
     try {
       window.history.replaceState(null, "", hash);
@@ -548,7 +644,7 @@ export function FractalExplorer() {
     } catch {
       showToast("URL hash updated in address bar");
     }
-  }, [settings, showToast]);
+  }, [flushLiveAnimPatch, settings, showToast]);
 
   const handleCopyCoords = useCallback(async () => {
     const text = `${settings.camera.centerX}, ${settings.camera.centerY} (${formatZoom(settings.camera.zoom)})`;
@@ -586,7 +682,10 @@ export function FractalExplorer() {
       };
 
       mr.onstop = () => {
-        if (recorderRef.current) clearInterval(recorderRef.current.timer);
+        if (recorderRef.current) {
+          clearInterval(recorderRef.current.timer);
+          if (recorderRef.current.rafId) cancelAnimationFrame(recorderRef.current.rafId);
+        }
         recorderRef.current = null;
         setIsRecording(false);
         setRecordSeconds(0);
@@ -600,11 +699,20 @@ export function FractalExplorer() {
         showToast("WebM video downloaded!");
       };
 
+      mainCanvasRef.current?.renderImmediate();
       mr.start(250);
       setIsRecording(true);
       setRecordSeconds(0);
       const timer = setInterval(() => setRecordSeconds(s => s + 1), 1000);
-      recorderRef.current = { mr, chunks, timer };
+      const pumpFrame = () => {
+        if (!recorderRef.current || recorderRef.current.mr.state === "inactive") return;
+        if (!document.hidden && mainCanvasRef.current?.getActiveEngine() !== "cpu-f64") {
+          mainCanvasRef.current?.renderImmediate();
+        }
+        recorderRef.current.rafId = requestAnimationFrame(pumpFrame);
+      };
+      const rafId = requestAnimationFrame(pumpFrame);
+      recorderRef.current = { mr, chunks, timer, rafId };
       showToast("Recording WebM canvas stream…");
     } catch {
       showToast("Could not start video recorder.");
@@ -616,6 +724,7 @@ export function FractalExplorer() {
     return () => {
       if (recorderRef.current) {
         clearInterval(recorderRef.current.timer);
+        if (recorderRef.current.rafId) cancelAnimationFrame(recorderRef.current.rafId);
         if (recorderRef.current.mr.state !== "inactive") recorderRef.current.mr.stop();
       }
     };
@@ -823,7 +932,7 @@ export function FractalExplorer() {
           href="/apps"
           title="Back to Apps"
           aria-label="Back to Apps"
-          className="flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-400/20 bg-white/[0.04] text-slate-200 hover:border-cyan-400/45 hover:text-cyan-200 hover:bg-white/10 transition-all select-none shrink-0"
+          className="flex items-center justify-center gap-1.5 min-w-[40px] min-h-[40px] md:min-w-0 md:min-h-0 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-400/20 bg-white/[0.04] text-slate-200 hover:border-cyan-400/45 hover:text-cyan-200 hover:bg-white/10 transition-all select-none shrink-0"
         >
           <ArrowLeft size={14} />
         </Link>
@@ -864,14 +973,37 @@ export function FractalExplorer() {
         <ToolbarBtn
           active={overlays.orbitProbe || tool === "orbit"}
           onClick={() => {
-            const next = !overlays.orbitProbe;
+            const next = tool !== "orbit";
             setOverlays(o => ({ ...o, orbitProbe: next }));
             setTool(next ? "orbit" : "pan");
+            if (next) showToast("Tap anywhere to probe & pin orbit Lyapunov trace");
           }}
-          title="Orbit Probe & Lyapunov Trace (O)"
+          title="Tap Orbit Probe & Lyapunov Trace (O)"
         >
           <Activity size={13} />
           <span className="hidden md:inline">Orbit</span>
+        </ToolbarBtn>
+        {formulaMeta.supportsJulia && (
+          <ToolbarBtn
+            active={tool === "julia-pick"}
+            onClick={() => {
+              const next = tool !== "julia-pick";
+              setTool(next ? "julia-pick" : "pan");
+              if (next) showToast("Tap any point to couple its Julia set seed c");
+            }}
+            title="Julia Seed Picker (Touch alternative to Shift+Click)"
+          >
+            <Crosshair size={13} />
+            <span className="hidden md:inline">Seed</span>
+          </ToolbarBtn>
+        )}
+        <ToolbarBtn
+          active={overlays.minimap}
+          onClick={() => setOverlays(o => ({ ...o, minimap: !o.minimap }))}
+          title="Toggle Viewport Minimap (M)"
+        >
+          <MapIcon size={13} />
+          <span className="hidden xl:inline">Map</span>
         </ToolbarBtn>
 
         <div className="h-4 w-px bg-slate-400/20 mx-0.5 shrink-0" />
@@ -985,9 +1117,18 @@ export function FractalExplorer() {
 
       {/* ── Main Workspace ─────────────────────────────────────────────────── */}
       <div className="relative flex-1 flex overflow-hidden min-h-0">
+        {/* Click-outside backdrop for mobile sidebar drawer */}
+        {sidebarOpen && (
+          <div
+            aria-hidden="true"
+            onClick={() => setSidebarOpen(false)}
+            className="min-[961px]:hidden fixed inset-0 z-30 bg-black/55 backdrop-blur-[2px]"
+          />
+        )}
+
         {/* Sidebar Inspector */}
         <aside
-          className={`fe-sidebar fe-sidebar-mobile flex-shrink-0 overflow-hidden transition-all duration-300 ${sidebarOpen ? "w-[288px]" : "w-0 border-r-0"
+          className={`fe-sidebar fe-sidebar-mobile flex-shrink-0 overflow-hidden transition-all duration-300 ${sidebarOpen ? "w-[288px]" : "w-0 border-r-0 pointer-events-none"
             }`}
         >
           <div className="w-[288px] h-full">
@@ -1122,9 +1263,9 @@ export function FractalExplorer() {
                 </div>
               )}
 
-            {/* Floating Minimap */}
+            {/* Floating Minimap (toggleable on BOTH mobile & desktop) */}
             {overlays.minimap && (
-              <div className="absolute bottom-3 left-3 z-20 hidden sm:block">
+              <div className="absolute bottom-3 left-3 z-20 max-w-[170px] sm:max-w-none scale-90 sm:scale-100 origin-bottom-left">
                 <JuliaMiniCanvas
                   mode="minimap"
                   settings={settings}
@@ -1346,6 +1487,10 @@ export function FractalExplorer() {
           settings={settings}
           viewportSize={{ w: renderStats.width, h: renderStats.height }}
           getActiveCanvas={() => mainCanvasRef.current?.getActiveCanvas() ?? null}
+          prepareCanvasForCapture={() => {
+            flushLiveAnimPatch();
+            mainCanvasRef.current?.renderImmediate();
+          }}
           onImportSettings={s => {
             commitChange(() => s);
             showToast("Imported JSON preset!");

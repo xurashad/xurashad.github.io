@@ -1,7 +1,8 @@
 "use client";
 
-import { memo, useCallback, useId, useRef, useState } from "react";
+import { memo, useCallback, useId, useMemo, useRef, useState } from "react";
 import { ChessPieceSVG } from "./ChessPieceSVG";
+import { computeAttackMap, opponent } from "./lib/chess";
 import { CHESS_THEMES } from "./lib/themes";
 import type {
   Board,
@@ -57,6 +58,9 @@ interface Props {
   focusedSquare?: Square | null;
   moveAnim?: MoveAnimationMeta | null;
   interactive?: boolean;
+  showAttackMap?: boolean;
+  arrowMode?: boolean;
+  clearArrowsNonce?: number;
 }
 
 const TONE_COLORS: Record<AnnotationTone, { stroke: string; fill: string }> = {
@@ -153,6 +157,9 @@ export const ChessBoard = memo(function ChessBoard({
   focusedSquare = null,
   moveAnim = null,
   interactive = true,
+  showAttackMap = false,
+  arrowMode = false,
+  clearArrowsNonce = 0,
 }: Props) {
   const theme = CHESS_THEMES[themeId] ?? CHESS_THEMES.celestial;
   const b2d = theme.board2d;
@@ -166,9 +173,53 @@ export const ChessBoard = memo(function ChessBoard({
   const [dragState, setDragState] = useState<DragRenderState | null>(null);
   const [sqHighlights, setSqHighlights] = useState<Record<string, AnnotationTone>>({});
   const [arrows, setArrows] = useState<TacticalArrow[]>([]);
+  const [arrowStart, setArrowStart] = useState<Square | null>(null);
+  const [seenClearNonce, setSeenClearNonce] = useState(clearArrowsNonce);
+
+  if (seenClearNonce !== clearArrowsNonce) {
+    setSeenClearNonce(clearArrowsNonce);
+    setSqHighlights({});
+    setArrows([]);
+    setArrowStart(null);
+  }
 
   const canInteract = interactive && !disabled;
   const activeDrag = canInteract ? dragState : null;
+
+  const attackMaps = useMemo(() => {
+    if (!showAttackMap) return null;
+    const active: Color = currentTurn ?? "WHITE";
+    return {
+      enemy: computeAttackMap(board, opponent(active)),
+      friendly: computeAttackMap(board, active),
+    };
+  }, [showAttackMap, board, currentTurn]);
+
+  const toggleUserAnnotation = useCallback((fromSq: Square, toSq: Square, tone: AnnotationTone) => {
+    if (fromSq.row === toSq.row && fromSq.col === toSq.col) {
+      const key = `${toSq.row}-${toSq.col}`;
+      setSqHighlights((prev) => {
+        const next = { ...prev };
+        if (next[key] === tone) delete next[key];
+        else next[key] = tone;
+        return next;
+      });
+    } else {
+      setArrows((prev) => {
+        const exists = prev.findIndex(
+          (a) =>
+            a.from.row === fromSq.row &&
+            a.from.col === fromSq.col &&
+            a.to.row === toSq.row &&
+            a.to.col === toSq.col
+        );
+        if (exists >= 0) {
+          return prev.filter((_, idx) => idx !== exists);
+        }
+        return [...prev, { from: fromSq, to: toSq, tone }];
+      });
+    }
+  }, []);
 
   const pointToSquare = useCallback(
     (clientX: number, clientY: number): Square | null => {
@@ -212,9 +263,12 @@ export const ChessBoard = memo(function ChessBoard({
 
       if (e.button !== 0 || !canInteract) return;
 
-      // Clear user annotations on left click
+      if (arrowMode) return;
+
+      // Clear user annotations on normal left click
       if (Object.keys(sqHighlights).length > 0) setSqHighlights({});
       if (arrows.length > 0) setArrows([]);
+      if (arrowStart) setArrowStart(null);
 
       const piece = board[sq.row][sq.col];
       const isMovablePiece = piece && (!currentTurn || piece.color === currentTurn);
@@ -230,7 +284,7 @@ export const ChessBoard = memo(function ChessBoard({
         };
       }
     },
-    [pointToSquare, canInteract, sqHighlights, arrows.length, board, currentTurn]
+    [pointToSquare, canInteract, arrowMode, sqHighlights, arrows.length, arrowStart, board, currentTurn]
   );
 
   const handleGridPointerMove = useCallback(
@@ -280,30 +334,7 @@ export const ChessBoard = memo(function ChessBoard({
         rightDragFromRef.current = null;
         const toSq = pointToSquare(e.clientX, e.clientY);
         if (!toSq) return;
-
-        if (fromSq.row === toSq.row && fromSq.col === toSq.col) {
-          const key = `${toSq.row}-${toSq.col}`;
-          setSqHighlights((prev) => {
-            const next = { ...prev };
-            if (next[key] === tone) delete next[key];
-            else next[key] = tone;
-            return next;
-          });
-        } else {
-          setArrows((prev) => {
-            const exists = prev.findIndex(
-              (a) =>
-                a.from.row === fromSq.row &&
-                a.from.col === fromSq.col &&
-                a.to.row === toSq.row &&
-                a.to.col === toSq.col
-            );
-            if (exists >= 0) {
-              return prev.filter((_, idx) => idx !== exists);
-            }
-            return [...prev, { from: fromSq, to: toSq, tone }];
-          });
-        }
+        toggleUserAnnotation(fromSq, toSq, tone);
         return;
       }
 
@@ -333,7 +364,7 @@ export const ChessBoard = memo(function ChessBoard({
         }
       }
     },
-    [canInteract, pointToSquare, onDropPiece, onSquareClick]
+    [canInteract, pointToSquare, onDropPiece, onSquareClick, toggleUserAnnotation]
   );
 
   const handleGridPointerCancel = useCallback(() => {
@@ -408,11 +439,15 @@ export const ChessBoard = memo(function ChessBoard({
                 hintMove &&
                 ((hintMove.from.row === r && hintMove.from.col === c) ||
                   (hintMove.to.row === r && hintMove.to.col === c));
+              const isEnemyAttacked = attackMaps ? attackMaps.enemy[r][c] : false;
+              const isFriendlyAttacked = attackMaps ? attackMaps.friendly[r][c] : false;
+              const isArrowOrigin = arrowStart?.row === r && arrowStart?.col === c;
 
               const piece = board[r][c];
               const isPlayableSquare =
                 canInteract &&
-                (isValidDest ||
+                (arrowMode ||
+                  isValidDest ||
                   (!!piece && (!currentTurn || piece.color === currentTurn)));
 
               const isBottomRow = r === (flipped ? 0 : 7);
@@ -426,6 +461,16 @@ export const ChessBoard = memo(function ChessBoard({
                   onClick={() => {
                     if (!canInteract) return;
                     if (performance.now() - suppressNextClickRef.current < 120) return;
+                    if (arrowMode) {
+                      const sq = { row: r, col: c };
+                      if (!arrowStart) {
+                        setArrowStart(sq);
+                      } else {
+                        toggleUserAnnotation(arrowStart, sq, "amber");
+                        setArrowStart(null);
+                      }
+                      return;
+                    }
                     onSquareClick({ row: r, col: c });
                   }}
                   className="relative flex items-center justify-center transition-[filter] duration-150 hover:brightness-110"
@@ -442,6 +487,36 @@ export const ChessBoard = memo(function ChessBoard({
                       opacity: b2d.veinOpacity,
                     }}
                   />
+
+                  {/* Attacked / Threatened Squares Heatmap Overlay */}
+                  {showAttackMap && (isEnemyAttacked || isFriendlyAttacked) && (
+                    <div
+                      className="absolute inset-0 pointer-events-none"
+                      style={{
+                        background:
+                          isEnemyAttacked && isFriendlyAttacked
+                            ? "rgba(251, 191, 36, 0.24)"
+                            : isEnemyAttacked
+                            ? "rgba(244, 63, 94, 0.28)"
+                            : "rgba(34, 211, 238, 0.16)",
+                        boxShadow:
+                          isEnemyAttacked && piece && piece.color === currentTurn
+                            ? "inset 0 0 0 2px rgba(244, 63, 94, 0.72)"
+                            : undefined,
+                      }}
+                    />
+                  )}
+
+                  {/* Tap-to-arrow origin marker */}
+                  {isArrowOrigin && (
+                    <div
+                      className="absolute inset-0.5 rounded-sm pointer-events-none z-10 animate-pulse"
+                      style={{
+                        border: "2.5px dashed rgba(251, 191, 36, 0.92)",
+                        background: "rgba(251, 191, 36, 0.2)",
+                      }}
+                    />
+                  )}
 
                   {/* Last move highlight */}
                   {(isLastFrom || isLastTo) && !isSelected && !isCheck && (

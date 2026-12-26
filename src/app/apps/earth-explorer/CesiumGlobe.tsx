@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useImperativeHandle, forwardRef } from "react";
+import { useCelestialQuality } from "@/lib/celestialPerformance";
 
 /* Types */
 export interface CameraInfo {
@@ -21,23 +22,62 @@ export type MapStyle =
   | "natgeo"
   | "ocean";
 
+export interface RulerPoint {
+  lat: number;
+  lon: number;
+}
+
+export interface RulerState {
+  points: RulerPoint[];
+  totalKm: number;
+}
+
 export interface CesiumGlobeHandle {
   zoomIn: () => void;
   zoomOut: () => void;
   resetNorth: () => void;
   toggleTilt: () => void;
+  undoRulerPoint: () => void;
+  clearRuler: () => void;
+  captureSnapshot: () => Promise<boolean>;
 }
 
 interface CesiumGlobeProps {
   onCameraChange: (info: CameraInfo) => void;
   onReady: () => void;
-  onCoordinateCopied: (lat: number, lon: number) => void;
+  onSurfaceTap: (lat: number, lon: number) => void;
+  onRulerChange?: (state: RulerState) => void;
+  rulerActive?: boolean;
+  initialView?: { lat: number; lon: number; alt: number };
   flyToTarget: { lat: number; lon: number; alt?: number; name?: string } | null;
   enableLighting: boolean;
+  solarTimeOffsetHours?: number;
   enableAtmosphere: boolean;
   enableAutoRotate: boolean;
   showLabels: boolean;
   mapStyle: MapStyle;
+}
+
+/* Haversine geodesic distance in km */
+function haversineKm(a: RulerPoint, b: RulerPoint): number {
+  const R = 6371.0088;
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = toRad(b.lat - a.lat);
+  const dLon = toRad(b.lon - a.lon);
+  const lat1 = toRad(a.lat);
+  const lat2 = toRad(b.lat);
+  const h =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+function computeTotalKm(pts: RulerPoint[]): number {
+  let sum = 0;
+  for (let i = 1; i < pts.length; i++) {
+    sum += haversineKm(pts[i - 1], pts[i]);
+  }
+  return sum;
 }
 
 /* Cesium CDN */
@@ -46,11 +86,19 @@ const CESIUM_BASE = `https://cesium.com/downloads/cesiumjs/releases/${CESIUM_VER
 
 type CesiumClass = new (...args: unknown[]) => unknown;
 
+interface CesiumEvent {
+  addEventListener(fn: () => void): void;
+  removeEventListener(fn: () => void): void;
+}
+
 interface CesiumCamera {
   positionCartographic?: { latitude: number; longitude: number; height: number };
   position: unknown;
   heading: number;
   pitch: number;
+  percentageChanged: number;
+  changed: CesiumEvent;
+  moveEnd: CesiumEvent;
   zoomIn(amount: number): void;
   zoomOut(amount: number): void;
   flyTo(options: Record<string, unknown>): void;
@@ -60,6 +108,7 @@ interface CesiumCamera {
 }
 
 interface CesiumViewerInstance {
+  resolutionScale: number;
   camera: CesiumCamera;
   entities: {
     add(opts: Record<string, unknown>): CesiumEntityInstance;
@@ -70,10 +119,9 @@ interface CesiumViewerInstance {
     addImageryProvider(provider: unknown): void;
   };
   clock: {
-    onTick: {
-      addEventListener(fn: () => void): void;
-      removeEventListener(fn: () => void): void;
-    };
+    currentTime: unknown;
+    shouldAnimate: boolean;
+    onTick: CesiumEvent;
   };
   scene: {
     camera: CesiumCamera;
@@ -81,7 +129,9 @@ interface CesiumViewerInstance {
     globe: { ellipsoid: unknown; enableLighting: boolean };
     skyAtmosphere?: { show: boolean };
     requestRender(): void;
+    render(): void;
   };
+  resize(): void;
   isDestroyed(): boolean;
   destroy(): void;
 }
@@ -103,11 +153,21 @@ interface CesiumGlobal {
   SkyAtmosphere: CesiumClass;
   ScreenSpaceEventHandler: new (canvas: HTMLCanvasElement) => CesiumScreenSpaceHandler;
   ScreenSpaceEventType: { LEFT_CLICK: number };
-  Cartesian3: { fromDegrees(lon: number, lat: number, height?: number): unknown; UNIT_Z: unknown };
+  Cartesian3: {
+    fromDegrees(lon: number, lat: number, height?: number): unknown;
+    fromDegreesArray(coords: number[]): unknown;
+    UNIT_Z: unknown;
+  };
   Cartesian2: CesiumClass;
   Cartographic: { fromCartesian(cartesian: unknown): { latitude: number; longitude: number } };
+  JulianDate: { fromDate(date: Date): unknown };
   Math: { toDegrees(rad: number): number; toRadians(deg: number): number };
-  Color: { fromCssColorString(css: string): unknown; WHITE: unknown; BLACK: unknown };
+  Color: {
+    fromCssColorString(css: string): { withAlpha(alpha: number): unknown };
+    WHITE: unknown;
+    BLACK: unknown;
+  };
+  PolylineGlowMaterialProperty: CesiumClass;
   LabelStyle: { FILL_AND_OUTLINE: unknown };
   HorizontalOrigin: { CENTER: unknown };
   VerticalOrigin: { CENTER: unknown; BOTTOM: unknown };
@@ -123,7 +183,6 @@ type WindowWithCesium = Window & {
 
 let cesiumLoadPromise: Promise<void> | null = null;
 
-/* Load Cesium via CDN */
 function loadCesium(): Promise<void> {
   if (typeof window === "undefined") return Promise.reject(new Error("No window"));
   if ((window as WindowWithCesium).Cesium) return Promise.resolve();
@@ -143,10 +202,14 @@ function loadCesium(): Promise<void> {
     const existing = document.getElementById(scriptId) as HTMLScriptElement | null;
     if (existing) {
       existing.addEventListener("load", () => resolve(), { once: true });
-      existing.addEventListener("error", () => {
-        cesiumLoadPromise = null;
-        reject(new Error("Failed to load CesiumJS from CDN"));
-      }, { once: true });
+      existing.addEventListener(
+        "error",
+        () => {
+          cesiumLoadPromise = null;
+          reject(new Error("Failed to load CesiumJS from CDN"));
+        },
+        { once: true }
+      );
       return;
     }
 
@@ -164,7 +227,6 @@ function loadCesium(): Promise<void> {
   return cesiumLoadPromise;
 }
 
-/* Create Base Imagery Provider using 100% Free Public Map Tile Servers (No API keys, No watermarks) */
 function createImageryProvider(Cesium: CesiumGlobal, style: MapStyle) {
   switch (style) {
     case "satellite":
@@ -224,7 +286,6 @@ function createImageryProvider(Cesium: CesiumGlobal, style: MapStyle) {
   }
 }
 
-/* Create Borders & City Labels Transparent Overlay (100% Free, Zero API Key) */
 function createLabelsOverlayProvider(Cesium: CesiumGlobal) {
   return new Cesium.UrlTemplateImageryProvider({
     url: "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
@@ -233,14 +294,26 @@ function createLabelsOverlayProvider(Cesium: CesiumGlobal) {
   });
 }
 
+function computeResolutionScale(quality: "high" | "balanced" | "lite"): number {
+  const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+  const clamped = Math.min(dpr, 2);
+  if (quality === "lite") return Math.min(clamped, 1.15);
+  if (quality === "balanced") return Math.min(clamped, 1.5);
+  return clamped;
+}
+
 /* Component */
 const CesiumGlobe = forwardRef<CesiumGlobeHandle, CesiumGlobeProps>(function CesiumGlobe(
   {
     onCameraChange,
     onReady,
-    onCoordinateCopied,
+    onSurfaceTap,
+    onRulerChange,
+    rulerActive = false,
+    initialView,
     flyToTarget,
     enableLighting,
+    solarTimeOffsetHours = 0,
     enableAtmosphere,
     enableAutoRotate,
     showLabels,
@@ -248,16 +321,98 @@ const CesiumGlobe = forwardRef<CesiumGlobeHandle, CesiumGlobeProps>(function Ces
   },
   ref
 ) {
+  const { quality } = useCelestialQuality();
   const containerRef = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<CesiumViewerInstance | null>(null);
   const labelEntityRef = useRef<CesiumEntityInstance | null>(null);
   const markerEntityRef = useRef<CesiumEntityInstance | null>(null);
+  const rulerEntitiesRef = useRef<CesiumEntityInstance[]>([]);
+  const rulerPointsRef = useRef<RulerPoint[]>([]);
+  const rulerActiveRef = useRef(rulerActive);
+  const onSurfaceTapRef = useRef(onSurfaceTap);
+  const onRulerChangeRef = useRef(onRulerChange);
+  const onCameraChangeRef = useRef(onCameraChange);
   const clickHandlerRef = useRef<CesiumScreenSpaceHandler | null>(null);
+  const resizeObserverRef = useRef<ResizeObserver | null>(null);
   const lastCamRef = useRef<CameraInfo | null>(null);
-  const cameraTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const camRafRef = useRef<number | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  /* Expose camera actions via ref */
+  useEffect(() => {
+    rulerActiveRef.current = rulerActive;
+  }, [rulerActive]);
+  useEffect(() => {
+    onSurfaceTapRef.current = onSurfaceTap;
+  }, [onSurfaceTap]);
+  useEffect(() => {
+    onRulerChangeRef.current = onRulerChange;
+  }, [onRulerChange]);
+  useEffect(() => {
+    onCameraChangeRef.current = onCameraChange;
+  }, [onCameraChange]);
+
+  /* Redraw geodesic ruler polyline and markers */
+  const syncRulerEntities = () => {
+    const viewer = viewerRef.current;
+    const Cesium = (window as WindowWithCesium).Cesium;
+    if (!viewer || viewer.isDestroyed() || !Cesium) return;
+
+    rulerEntitiesRef.current.forEach((ent) => viewer.entities.remove(ent));
+    rulerEntitiesRef.current = [];
+
+    const pts = rulerPointsRef.current;
+    pts.forEach((pt, idx) => {
+      const e = viewer.entities.add({
+        position: Cesium.Cartesian3.fromDegrees(pt.lon, pt.lat),
+        point: {
+          pixelSize: idx === 0 || idx === pts.length - 1 ? 10 : 8,
+          color: Cesium.Color.fromCssColorString("#f59e0b"),
+          outlineColor: Cesium.Color.WHITE,
+          outlineWidth: 2,
+          disableDepthTestDistance: Number.POSITIVE_INFINITY,
+        },
+        label: {
+          text: `${idx + 1}`,
+          font: "bold 11px 'JetBrains Mono', monospace",
+          fillColor: Cesium.Color.WHITE,
+          outlineColor: Cesium.Color.BLACK,
+          outlineWidth: 2,
+          style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+          verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
+          pixelOffset: new Cesium.Cartesian2(0, -10),
+          disableDepthTestDistance: Number.POSITIVE_INFINITY,
+        },
+      });
+      rulerEntitiesRef.current.push(e);
+    });
+
+    if (pts.length >= 2) {
+      const flat: number[] = [];
+      for (const p of pts) {
+        flat.push(p.lon, p.lat);
+      }
+      const line = viewer.entities.add({
+        polyline: {
+          positions: Cesium.Cartesian3.fromDegreesArray(flat),
+          width: 3.5,
+          clampToGround: false,
+          material: new Cesium.PolylineGlowMaterialProperty({
+            glowPower: 0.25,
+            color: Cesium.Color.fromCssColorString("#fbbf24"),
+          }),
+        },
+      });
+      rulerEntitiesRef.current.push(line);
+    }
+
+    viewer.scene.requestRender();
+    onRulerChangeRef.current?.({
+      points: [...pts],
+      totalKm: computeTotalKm(pts),
+    });
+  };
+
+  /* Expose camera, ruler & snapshot actions via ref */
   useImperativeHandle(ref, () => ({
     zoomIn: () => {
       const carto = viewerRef.current?.camera.positionCartographic;
@@ -290,7 +445,8 @@ const CesiumGlobe = forwardRef<CesiumGlobeHandle, CesiumGlobeProps>(function Ces
       if (!Cesium) return;
       const cam = viewerRef.current.camera;
       const curPitchDeg = Cesium.Math.toDegrees(cam.pitch);
-      const targetPitch = curPitchDeg > -60 ? Cesium.Math.toRadians(-90) : Cesium.Math.toRadians(-45);
+      const targetPitch =
+        curPitchDeg > -60 ? Cesium.Math.toRadians(-90) : Cesium.Math.toRadians(-45);
       cam.flyTo({
         destination: cam.position,
         orientation: {
@@ -301,11 +457,46 @@ const CesiumGlobe = forwardRef<CesiumGlobeHandle, CesiumGlobeProps>(function Ces
         duration: 0.8,
       });
     },
+    undoRulerPoint: () => {
+      if (rulerPointsRef.current.length === 0) return;
+      rulerPointsRef.current = rulerPointsRef.current.slice(0, -1);
+      syncRulerEntities();
+    },
+    clearRuler: () => {
+      rulerPointsRef.current = [];
+      syncRulerEntities();
+    },
+    captureSnapshot: async () => {
+      const viewer = viewerRef.current;
+      if (!viewer || viewer.isDestroyed()) return false;
+      try {
+        // Render synchronously and encode immediately before WebGL clears buffer
+        viewer.scene.render();
+        const dataUrl = viewer.scene.canvas.toDataURL("image/png");
+        const binary = atob(dataUrl.split(",")[1]);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        const blob = new Blob([bytes], { type: "image/png" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `earth-explorer-${Date.now()}.png`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        return true;
+      } catch {
+        return false;
+      }
+    },
   }));
 
   /* Initialize Cesium */
   useEffect(() => {
     let destroyed = false;
+    let removeCamChanged: (() => void) | null = null;
+    let removeMoveEnd: (() => void) | null = null;
 
     async function init() {
       try {
@@ -315,11 +506,10 @@ const CesiumGlobe = forwardRef<CesiumGlobeHandle, CesiumGlobeProps>(function Ces
         const Cesium = (window as WindowWithCesium).Cesium;
         if (!Cesium) throw new Error("CesiumJS failed to initialize");
 
-        // Set base URL for Cesium assets
         (window as WindowWithCesium).CESIUM_BASE_URL = `${CESIUM_BASE}/`;
 
         const viewer = new Cesium.Viewer(containerRef.current, {
-          baseLayer: false, // Explicitly avoid Cesium Ion default imagery
+          baseLayer: false,
           baseLayerPicker: false,
           geocoder: false,
           homeButton: false,
@@ -348,37 +538,51 @@ const CesiumGlobe = forwardRef<CesiumGlobeHandle, CesiumGlobeProps>(function Ces
           maximumRenderTimeChange: Infinity,
         });
 
+        // Clamp DPR & respect celestial quality setting
+        viewer.resolutionScale = computeResolutionScale(quality);
+
         // Add base map layer
         viewer.imageryLayers.addImageryProvider(createImageryProvider(Cesium, mapStyle));
         if (showLabels) {
           viewer.imageryLayers.addImageryProvider(createLabelsOverlayProvider(Cesium));
         }
 
-        // Enable atmosphere glow
         if (viewer.scene.skyAtmosphere) {
           viewer.scene.skyAtmosphere.show = enableAtmosphere;
         }
 
-        // Enable lighting
         viewer.scene.globe.enableLighting = enableLighting;
 
-        // Set initial camera - looking at full Earth
+        // Apply initial solar time offset
+        const startDate = new Date(Date.now() + solarTimeOffsetHours * 3600_000);
+        viewer.clock.currentTime = Cesium.JulianDate.fromDate(startDate);
+        viewer.clock.shouldAnimate = false;
+
+        // Set initial camera from URL hash or default overview
+        const startLat = initialView?.lat ?? 31.9;
+        const startLon = initialView?.lon ?? 35.2;
+        const startAlt = initialView?.alt ?? 15000000;
         viewer.camera.setView({
-          destination: Cesium.Cartesian3.fromDegrees(35.2, 31.9, 15000000),
+          destination: Cesium.Cartesian3.fromDegrees(startLon, startLat, startAlt),
         });
 
-        // Handle click - copy coordinates
+        // Click / Tap handler: ruler waypoint or non-intrusive surface tap card
         const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
         handler.setInputAction((click) => {
           const cartesian = viewer.camera.pickEllipsoid(
             click.position,
             viewer.scene.globe.ellipsoid
           );
-          if (cartesian) {
-            const carto = Cesium.Cartographic.fromCartesian(cartesian);
-            const lat = Cesium.Math.toDegrees(carto.latitude);
-            const lon = Cesium.Math.toDegrees(carto.longitude);
-            onCoordinateCopied(lat, lon);
+          if (!cartesian) return;
+          const carto = Cesium.Cartographic.fromCartesian(cartesian);
+          const lat = Cesium.Math.toDegrees(carto.latitude);
+          const lon = Cesium.Math.toDegrees(carto.longitude);
+
+          if (rulerActiveRef.current) {
+            rulerPointsRef.current = [...rulerPointsRef.current, { lat, lon }];
+            syncRulerEntities();
+          } else {
+            onSurfaceTapRef.current(lat, lon);
           }
         }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
         clickHandlerRef.current = handler;
@@ -408,12 +612,16 @@ const CesiumGlobe = forwardRef<CesiumGlobeHandle, CesiumGlobeProps>(function Ces
 
         viewerRef.current = viewer;
 
-        // Camera tracking interval (skip while tab hidden or camera static)
-        cameraTimerRef.current = setInterval(() => {
-          if (document.hidden || !viewer || viewer.isDestroyed()) return;
-          const cam = viewer.camera;
-          const carto = cam.positionCartographic;
-          if (carto) {
+        // Throttled camera change + moveEnd listeners (replaces 200ms setInterval!)
+        viewer.camera.percentageChanged = 0.015;
+        const emitCamera = () => {
+          if (camRafRef.current != null) return;
+          camRafRef.current = requestAnimationFrame(() => {
+            camRafRef.current = null;
+            if (!viewer || viewer.isDestroyed() || document.hidden) return;
+            const cam = viewer.camera;
+            const carto = cam.positionCartographic;
+            if (!carto) return;
             const nextCam: CameraInfo = {
               lat: Cesium.Math.toDegrees(carto.latitude),
               lon: Cesium.Math.toDegrees(carto.longitude),
@@ -431,11 +639,34 @@ const CesiumGlobe = forwardRef<CesiumGlobeHandle, CesiumGlobeProps>(function Ces
               Math.abs(prev.pitch - nextCam.pitch) > 0.05
             ) {
               lastCamRef.current = nextCam;
-              onCameraChange(nextCam);
+              onCameraChangeRef.current(nextCam);
             }
-          }
-        }, 200);
+          });
+        };
 
+        viewer.camera.changed.addEventListener(emitCamera);
+        viewer.camera.moveEnd.addEventListener(emitCamera);
+        removeCamChanged = () => {
+          if (!viewer.isDestroyed()) viewer.camera.changed.removeEventListener(emitCamera);
+        };
+        removeMoveEnd = () => {
+          if (!viewer.isDestroyed()) viewer.camera.moveEnd.removeEventListener(emitCamera);
+        };
+
+        // ResizeObserver keeps Cesium canvas crisp on viewport/orientation changes
+        if (typeof ResizeObserver !== "undefined" && containerRef.current) {
+          const ro = new ResizeObserver(() => {
+            if (viewerRef.current && !viewerRef.current.isDestroyed()) {
+              viewerRef.current.resize();
+              viewerRef.current.scene.requestRender();
+            }
+          });
+          ro.observe(containerRef.current);
+          resizeObserverRef.current = ro;
+        }
+
+        // Emit initial camera coordinates
+        emitCamera();
         viewer.scene.requestRender();
         onReady();
       } catch (e: unknown) {
@@ -449,7 +680,14 @@ const CesiumGlobe = forwardRef<CesiumGlobeHandle, CesiumGlobeProps>(function Ces
 
     return () => {
       destroyed = true;
-      if (cameraTimerRef.current) clearInterval(cameraTimerRef.current);
+      if (camRafRef.current != null) {
+        cancelAnimationFrame(camRafRef.current);
+        camRafRef.current = null;
+      }
+      removeCamChanged?.();
+      removeMoveEnd?.();
+      resizeObserverRef.current?.disconnect();
+      resizeObserverRef.current = null;
       if (clickHandlerRef.current) {
         clickHandlerRef.current.destroy();
         clickHandlerRef.current = null;
@@ -462,6 +700,14 @@ const CesiumGlobe = forwardRef<CesiumGlobeHandle, CesiumGlobeProps>(function Ces
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /* Dynamically adjust resolutionScale when celestial quality changes */
+  useEffect(() => {
+    const viewer = viewerRef.current;
+    if (!viewer || viewer.isDestroyed()) return;
+    viewer.resolutionScale = computeResolutionScale(quality);
+    viewer.scene.requestRender();
+  }, [quality]);
+
   /* Fly-to target with animated pin marker */
   useEffect(() => {
     if (!flyToTarget || !viewerRef.current) return;
@@ -470,16 +716,11 @@ const CesiumGlobe = forwardRef<CesiumGlobeHandle, CesiumGlobeProps>(function Ces
 
     const alt = flyToTarget.alt ?? 150000;
     viewerRef.current.camera.flyTo({
-      destination: Cesium.Cartesian3.fromDegrees(
-        flyToTarget.lon,
-        flyToTarget.lat,
-        alt
-      ),
+      destination: Cesium.Cartesian3.fromDegrees(flyToTarget.lon, flyToTarget.lat, alt),
       duration: 2.2,
       easingFunction: Cesium.EasingFunction.CUBIC_IN_OUT,
     });
 
-    // Add glowing destination pin if named
     if (markerEntityRef.current) {
       viewerRef.current.entities.remove(markerEntityRef.current);
       markerEntityRef.current = null;
@@ -520,6 +761,16 @@ const CesiumGlobe = forwardRef<CesiumGlobeHandle, CesiumGlobeProps>(function Ces
     viewerRef.current.scene.requestRender();
   }, [enableLighting]);
 
+  /* Solar-time scrubber offset (smoothly rotates Day/Night terminator) */
+  useEffect(() => {
+    const viewer = viewerRef.current;
+    const Cesium = (window as WindowWithCesium).Cesium;
+    if (!viewer || viewer.isDestroyed() || !Cesium) return;
+    const targetDate = new Date(Date.now() + solarTimeOffsetHours * 3600_000);
+    viewer.clock.currentTime = Cesium.JulianDate.fromDate(targetDate);
+    viewer.scene.requestRender();
+  }, [solarTimeOffsetHours, enableLighting]);
+
   /* Atmosphere toggle */
   useEffect(() => {
     if (!viewerRef.current) return;
@@ -529,16 +780,16 @@ const CesiumGlobe = forwardRef<CesiumGlobeHandle, CesiumGlobeProps>(function Ces
     }
   }, [enableAtmosphere]);
 
-  /* Auto-rotate globe */
+  /* Auto-rotate globe: ONLY subscribe to clock.onTick while enableAutoRotate is true */
   useEffect(() => {
-    if (!viewerRef.current) return;
+    if (!enableAutoRotate) return;
     const viewer = viewerRef.current;
     const Cesium = (window as WindowWithCesium).Cesium;
-    if (!Cesium) return;
+    if (!viewer || viewer.isDestroyed() || !Cesium) return;
 
     let lastTime = Date.now();
     const onTick = () => {
-      if (!enableAutoRotate || document.hidden) return;
+      if (document.hidden || viewer.isDestroyed()) return;
       const now = Date.now();
       const dt = Math.min((now - lastTime) / 1000, 0.1);
       lastTime = now;
@@ -546,10 +797,13 @@ const CesiumGlobe = forwardRef<CesiumGlobeHandle, CesiumGlobeProps>(function Ces
       viewer.scene.requestRender();
     };
 
+    viewer.clock.shouldAnimate = true;
     viewer.clock.onTick.addEventListener(onTick);
+    viewer.scene.requestRender();
     return () => {
-      if (viewer && !viewer.isDestroyed()) {
+      if (!viewer.isDestroyed()) {
         viewer.clock.onTick.removeEventListener(onTick);
+        viewer.clock.shouldAnimate = false;
       }
     };
   }, [enableAutoRotate]);
@@ -574,7 +828,6 @@ const CesiumGlobe = forwardRef<CesiumGlobeHandle, CesiumGlobeProps>(function Ces
     viewerRef.current.scene.requestRender();
   }, [mapStyle, showLabels]);
 
-  /* Error state */
   if (loadError) {
     return (
       <div className="flex items-center justify-center h-full bg-[#050510] text-foreground/50">
@@ -592,7 +845,12 @@ const CesiumGlobe = forwardRef<CesiumGlobeHandle, CesiumGlobeProps>(function Ces
     );
   }
 
-  return <div ref={containerRef} className="cesium-container" />;
+  return (
+    <div
+      ref={containerRef}
+      className={`cesium-container ${rulerActive ? "cursor-crosshair" : ""}`}
+    />
+  );
 });
 
 export default CesiumGlobe;

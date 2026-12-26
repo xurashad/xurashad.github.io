@@ -227,8 +227,14 @@ export async function loadFfmpeg(
         return;
       } catch (err) {
         lastErr = err;
-        cachedCoreBlobUrl = null;
-        cachedWasmBlobUrl = null;
+        if (cachedCoreBlobUrl) {
+          URL.revokeObjectURL(cachedCoreBlobUrl);
+          cachedCoreBlobUrl = null;
+        }
+        if (cachedWasmBlobUrl) {
+          URL.revokeObjectURL(cachedWasmBlobUrl);
+          cachedWasmBlobUrl = null;
+        }
       }
     }
     throw lastErr instanceof Error
@@ -247,6 +253,14 @@ export function abortFfmpeg(): void {
   if (workerInstance) {
     workerInstance.terminate();
     workerInstance = null;
+  }
+  if (cachedCoreBlobUrl) {
+    URL.revokeObjectURL(cachedCoreBlobUrl);
+    cachedCoreBlobUrl = null;
+  }
+  if (cachedWasmBlobUrl) {
+    URL.revokeObjectURL(cachedWasmBlobUrl);
+    cachedWasmBlobUrl = null;
   }
   loadedState = false;
   loadingPromise = null;

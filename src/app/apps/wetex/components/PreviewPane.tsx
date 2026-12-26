@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import {
   Activity,
   AlertCircle,
@@ -57,11 +57,18 @@ export interface PreviewPaneProps {
   isDownloadingPdf: boolean;
 }
 
-export function PreviewPane(props: PreviewPaneProps) {
+export const PreviewPane = memo(function PreviewPane(props: PreviewPaneProps) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const paperContentRef = useRef<HTMLDivElement>(null);
+  const [currentPage, setCurrentPage] = useState(1);
 
   const isRealPdf = props.settings.previewEngine === "real-pdf";
+  const totalPages = Math.max(1, props.result.pageCount);
+  const clampedPage = Math.min(currentPage, totalPages);
+  const activeCompileMs =
+    isRealPdf && props.cloudState.compileTimeMs > 0
+      ? props.cloudState.compileTimeMs
+      : props.result.stats.compileTimeMs;
   const activeDiagnostics =
     isRealPdf &&
     (props.cloudState.status === "error" || props.cloudState.diagnostics.length > 0)
@@ -151,13 +158,43 @@ export function PreviewPane(props: PreviewPaneProps) {
     slides[next].scrollIntoView({ behavior: "smooth", block: "center" });
   };
 
+  const scrollToPage = (pageNum: number) => {
+    const clamped = Math.max(1, Math.min(totalPages, pageNum));
+    setCurrentPage(clamped);
+    const scroller = scrollContainerRef.current;
+    if (!scroller) return;
+    if (props.result.isBeamer && paperContentRef.current) {
+      const slides = Array.from(paperContentRef.current.querySelectorAll<HTMLElement>(".wt-beamer-slide"));
+      if (slides[clamped - 1]) {
+        slides[clamped - 1].scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+    }
+    const maxScroll = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+    const ratio = totalPages > 1 ? (clamped - 1) / (totalPages - 1) : 0;
+    scroller.scrollTo({ top: maxScroll * ratio, behavior: "smooth" });
+  };
+
+  const handleFitZoom = () => {
+    const scroller = scrollContainerRef.current;
+    if (!scroller) {
+      props.onZoomChange(100);
+      return;
+    }
+    const available = Math.max(240, scroller.clientWidth - 48);
+    const fitPct = Math.round(Math.max(50, Math.min(140, (available / 780) * 100)));
+    props.onZoomChange(fitPct);
+  };
+
   const showInstantFallback =
     !isRealPdf || props.cloudState.status === "offline";
+  const isLightPaperStage =
+    showInstantFallback && props.settings.paperTheme !== "night";
 
   return (
-    <div className="h-full flex flex-col min-w-0 bg-[#0b0d1d]">
+    <div className="wt-preview-chrome h-full flex flex-col min-w-0 bg-[#0b0d1d]">
       {/* Preview Toolbar */}
-      <div className="px-2.5 py-1.5 border-b border-slate-700/50 bg-[#0d1024]/90 flex items-center gap-1.5 flex-wrap text-xs">
+      <div className="wt-preview-toolbar px-2.5 py-1.5 border-b border-slate-700/50 bg-[#0d1024]/90 flex items-center gap-1.5 overflow-x-auto wt-no-scrollbar sm:flex-wrap text-xs">
         {/* Preview Engine Mode Toggle */}
         <div className="flex items-center rounded-lg bg-white/[0.04] border border-slate-600/35 p-0.5">
           <button
@@ -220,27 +257,66 @@ export function PreviewPane(props: PreviewPaneProps) {
         {/* Instant Preview Controls */}
         {showInstantFallback && (
           <>
-            <div className="flex items-center gap-0.5 rounded-lg bg-white/[0.04] border border-slate-600/30 p-0.5">
+            <div className="flex items-center gap-0.5 rounded-lg bg-white/[0.04] border border-slate-600/30 p-0.5 shrink-0">
               <button
                 type="button"
                 onClick={() => props.onZoomChange(Math.max(50, props.zoom - 10))}
                 title="Zoom Out"
-                className="p-1 rounded hover:bg-white/10 text-slate-300 cursor-pointer"
+                className="min-w-[30px] min-h-[30px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-1 rounded hover:bg-white/10 text-slate-300 cursor-pointer"
               >
                 <ZoomOut size={13} />
               </button>
-              <span className="px-1.5 font-mono text-[11px] text-slate-200 min-w-[40px] text-center">
+              <button
+                type="button"
+                onClick={() => props.onZoomChange(100)}
+                title="Reset Zoom to 100%"
+                className="px-1.5 font-mono text-[11px] text-slate-200 min-w-[42px] text-center hover:bg-white/10 rounded cursor-pointer"
+              >
                 {props.zoom}%
-              </span>
+              </button>
               <button
                 type="button"
                 onClick={() => props.onZoomChange(Math.min(180, props.zoom + 10))}
                 title="Zoom In"
-                className="p-1 rounded hover:bg-white/10 text-slate-300 cursor-pointer"
+                className="min-w-[30px] min-h-[30px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-1 rounded hover:bg-white/10 text-slate-300 cursor-pointer"
               >
                 <ZoomIn size={13} />
               </button>
+              <button
+                type="button"
+                onClick={handleFitZoom}
+                title="Fit Page Width"
+                className="px-1.5 py-0.5 rounded hover:bg-white/10 text-[10px] font-mono text-cyan-300 border-l border-slate-600/30 cursor-pointer"
+              >
+                Fit
+              </button>
             </div>
+
+            {!props.result.isBeamer && totalPages > 1 && (
+              <div className="flex items-center gap-0.5 rounded-lg bg-white/[0.04] border border-slate-600/30 px-1 py-0.5 shrink-0">
+                <button
+                  type="button"
+                  disabled={clampedPage <= 1}
+                  onClick={() => scrollToPage(clampedPage - 1)}
+                  title="Previous Page"
+                  className="p-0.5 text-slate-300 hover:text-white disabled:opacity-35 cursor-pointer"
+                >
+                  <ChevronLeft size={12} />
+                </button>
+                <span className="text-[10.5px] font-mono text-slate-200 px-1 whitespace-nowrap">
+                  p.{clampedPage}/{totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={clampedPage >= totalPages}
+                  onClick={() => scrollToPage(clampedPage + 1)}
+                  title="Next Page"
+                  className="p-0.5 text-slate-300 hover:text-white disabled:opacity-35 cursor-pointer"
+                >
+                  <ChevronRight size={12} />
+                </button>
+              </div>
+            )}
 
             <div className="hidden sm:flex items-center gap-0.5 rounded-lg bg-white/[0.04] border border-slate-600/30 p-0.5">
               {(["classic", "cream", "sepia", "night"] as PaperTheme[]).map((theme) => (
@@ -470,7 +546,16 @@ export function PreviewPane(props: PreviewPaneProps) {
       ) : (
         <div
           ref={scrollContainerRef}
-          className="wt-preview-stage flex-1 overflow-auto wt-scroll p-4 sm:p-6"
+          onScroll={() => {
+            const el = scrollContainerRef.current;
+            if (!el || totalPages <= 1) return;
+            const maxScroll = el.scrollHeight - el.clientHeight;
+            if (maxScroll <= 0) return;
+            const pct = el.scrollTop / maxScroll;
+            const est = Math.min(totalPages, Math.max(1, Math.round(pct * (totalPages - 1)) + 1));
+            if (est !== currentPage) setCurrentPage(est);
+          }}
+          className={`wt-preview-stage ${isLightPaperStage ? "wt-stage-paper-light" : ""} flex-1 overflow-auto wt-scroll p-4 sm:p-6`}
         >
           <div
             style={{
@@ -668,12 +753,17 @@ export function PreviewPane(props: PreviewPaneProps) {
                       : "PDF Ready"
                     : "Compiled"}
             </span>
-            <span className="text-slate-500">
-              (
-              {isRealPdf && props.cloudState.compileTimeMs > 0
-                ? props.cloudState.compileTimeMs
-                : props.result.stats.compileTimeMs}{" "}
-              ms)
+            <span
+              className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono border ${
+                activeCompileMs < 60
+                  ? "border-emerald-400/30 bg-emerald-500/12 text-emerald-300"
+                  : activeCompileMs < 1500
+                    ? "border-cyan-400/30 bg-cyan-500/12 text-cyan-300"
+                    : "border-amber-400/30 bg-amber-500/12 text-amber-300"
+              }`}
+              title={isRealPdf ? "TeX Live 2026 compile latency" : "Local instant compile latency"}
+            >
+              {activeCompileMs} ms
             </span>
             {props.logsOpen ? <ChevronDown size={11} /> : <ChevronUp size={11} />}
           </button>
@@ -698,4 +788,4 @@ export function PreviewPane(props: PreviewPaneProps) {
       </footer>
     </div>
   );
-}
+});

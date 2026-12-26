@@ -3,6 +3,8 @@ import { buildEarthGeoMasks } from "./earthGeography";
 
 export const HERO_WIDTH = 1024;
 export const HERO_HEIGHT = 512;
+export const PREVIEW_WIDTH = 256;
+export const PREVIEW_HEIGHT = 128;
 
 const HERO_PROFILES = new Set([
   "earth",
@@ -144,8 +146,7 @@ function angularBlob(
   const sr = Math.sin(rad);
   const u = (dLon * cr - dLat * sr) / rLon;
   const v = (dLon * sr + dLat * cr) / rLat;
-  const dist2 = u * u + v * v;
-  return Math.exp(-dist2 * 1.45);
+  return Math.exp(-(u * u + v * v) * 1.45);
 }
 
 function wrapDeltaLon(lonDeg: number, centerLonDeg: number): number {
@@ -155,17 +156,21 @@ function wrapDeltaLon(lonDeg: number, centerLonDeg: number): number {
   return d;
 }
 
-/** Generate high-resolution 1024x512 equirectangular color + data maps for Solar System worlds. */
-export function generateHeroTextureData(
-  profile: string,
-  seed = 1,
-): { colorRgba: Uint8Array; dataRgba: Uint8Array } {
-  const n = HERO_WIDTH * HERO_HEIGHT;
-  const colorRgba = new Uint8Array(n * 4);
-  const dataRgba = new Uint8Array(n * 4);
-  const earthMasks = profile === "earth" ? buildEarthGeoMasks(HERO_WIDTH, HERO_HEIGHT) : null;
+export interface HeroTextureJob {
+  key: string;
+  profile: string;
+  seed: number;
+  width: number;
+  height: number;
+  nextRow: number;
+  colorRgba: Uint8Array;
+  dataRgba: Uint8Array;
+  earthMasks: ReturnType<typeof buildEarthGeoMasks> | null;
+  craters: Crater3D[];
+}
 
-  // 3D isotropic crater catalog (distort-free even near poles!)
+function createHeroJob(profile: string, seed: number, width: number, height: number): HeroTextureJob {
+  const n = width * height;
   const craters: Crater3D[] = [];
   if (profile === "moon" || profile === "mercury" || profile === "callisto" || profile === "mars" || profile === "ganymede") {
     const count = profile === "mercury" ? 92 : profile === "moon" ? 84 : profile === "callisto" ? 68 : 48;
@@ -194,23 +199,42 @@ export function generateHeroTextureData(
     }
   }
 
-  for (let y = 0; y < HERO_HEIGHT; y++) {
-    const v = (y + 0.5) / HERO_HEIGHT;
+  return {
+    key: `${profile}:${seed}`,
+    profile,
+    seed,
+    width,
+    height,
+    nextRow: 0,
+    colorRgba: new Uint8Array(n * 4),
+    dataRgba: new Uint8Array(n * 4),
+    earthMasks: profile === "earth" ? buildEarthGeoMasks(width, height) : null,
+    craters,
+  };
+}
+
+/** Generate up to `maxRows` scanlines of a hero texture job. Returns true when complete. */
+function stepHeroJobRows(job: HeroTextureJob, maxRows: number): boolean {
+  const { profile, seed, width, height, colorRgba, dataRgba, earthMasks, craters } = job;
+  const endRow = Math.min(height, job.nextRow + maxRows);
+
+  for (let y = job.nextRow; y < endRow; y++) {
+    const v = (y + 0.5) / height;
     const lat = (0.5 - v) * Math.PI;
     const latDeg = (lat * 180) / Math.PI;
     const latAbsDeg = Math.abs(latDeg);
     const cosLat = Math.cos(lat);
     const sinLat = Math.sin(lat);
 
-    for (let x = 0; x < HERO_WIDTH; x++) {
-      const u = (x + 0.5) / HERO_WIDTH;
+    for (let x = 0; x < width; x++) {
+      const u = (x + 0.5) / width;
       const lon = (u - 0.5) * Math.PI * 2;
       const lonDeg = (u - 0.5) * 360;
       const nx = cosLat * Math.cos(lon);
       const ny = sinLat;
       const nz = cosLat * Math.sin(lon);
 
-      const idx = y * HERO_WIDTH + x;
+      const idx = y * width + x;
       const p4 = idx * 4;
 
       let r = 0.5;
@@ -227,53 +251,56 @@ export function generateHeroTextureData(
         const ridge = ridged3D(nx * 12.0, ny * 12.0, nz * 12.0, seed + 88, 4);
         const micro = fbm3D(nx * 28.0, ny * 28.0, nz * 28.0, seed + 199, 3, 0.52);
 
-        // Natural coastal jaggedness (~+/- 1.4 px) while keeping continental outlines crisp
-        const coastSigned = rawCoast + (macro - 0.5) * 2.2 + (micro - 0.5) * 1.1;
+        const coastScale = width / 1024;
+        // Multi-frequency fractal shoreline warp dissolves polygonal edges into natural bays, peninsulas & fjords
+        const nearShoreEnv = Math.exp(-Math.pow(rawCoast / (14 * coastScale), 2));
+        const coastFractal =
+          (fbm3D(nx * 16.0, ny * 16.0, nz * 16.0, seed + 301, 4, 0.56) - 0.5) * 6.8 +
+          (fbm3D(nx * 42.0, ny * 42.0, nz * 42.0, seed + 607, 3, 0.55) - 0.5) * 2.9;
+        const coastSigned = rawCoast + (coastFractal * nearShoreEnv + (macro - 0.5) * 1.4) * coastScale;
 
         if (coastSigned < 0) {
-          // Real oceans, marginal seas & inland seas with bathymetry + coral reefs
           oceanMask = 1;
-          const shelf = smoothstep(-13.0, -0.3, coastSigned);
-          const shallowReef = smoothstep(-3.8, -0.1, coastSigned) * smoothstep(30, 8, latAbsDeg);
+          const shelf = smoothstep(-13.0 * coastScale, -0.3 * coastScale, coastSigned);
+          const shallowReef = smoothstep(-3.8 * coastScale, -0.1 * coastScale, coastSigned) * smoothstep(30, 8, latAbsDeg);
           const seaDepthVar = (macro - 0.5) * 0.045 + (micro - 0.5) * 0.025;
           [r, g, b] = mixRgb(
-            0.015 + seaDepthVar * 0.4,
-            0.062 + seaDepthVar * 0.6,
-            0.22 + seaDepthVar,
-            0.035 + seaDepthVar,
-            0.25 + seaDepthVar,
-            0.52,
-            shelf * 0.88,
+            0.013 + seaDepthVar * 0.4,
+            0.058 + seaDepthVar * 0.6,
+            0.215 + seaDepthVar,
+            0.032 + seaDepthVar,
+            0.26 + seaDepthVar,
+            0.54,
+            shelf * 0.9,
           );
           if (shallowReef > 0.02) {
-            [r, g, b] = mixRgb(r, g, b, 0.12, 0.58, 0.68, shallowReef * 0.72);
+            [r, g, b] = mixRgb(r, g, b, 0.11, 0.60, 0.70, shallowReef * 0.75);
           }
-          // Slightly colder pale Arctic/Southern Ocean water tone near poles
           const coldSea = smoothstep(56, 78, latAbsDeg);
           [r, g, b] = mixRgb(r, g, b, 0.045, 0.14, 0.28, coldSea * 0.45);
           elev = 0.08 + shelf * 0.28 + seaDepthVar * 0.4;
         } else {
-          // Real Earth continental biomes, major mountain belts, deserts & city-light corridors
-          const coastalPlain = smoothstep(0.0, 9.0, coastSigned);
+          const coastalPlain = smoothstep(0.0, 9.0 * coastScale, coastSigned);
           const cordillera =
-            angularBlob(latDeg, lonDeg, 33, 86, 8, 17, -12) * 1.15 + // Himalayas & Tibetan Plateau
-            angularBlob(latDeg, lonDeg, -18, -69, 22, 4.5, 6) * 1.1 + // Andes
-            angularBlob(latDeg, lonDeg, 47, -113, 18, 6.5, -24) * 0.95 + // Rockies / Sierra Nevada
-            angularBlob(latDeg, lonDeg, 46, 10, 3.8, 8, 5) * 0.78 + // Alps
-            angularBlob(latDeg, lonDeg, 41, 44, 5, 8, -10) * 0.72 + // Caucasus / Eastern Anatolia
-            angularBlob(latDeg, lonDeg, 33, 52, 6, 9, -25) * 0.68 + // Zagros / Iranian Plateau
-            angularBlob(latDeg, lonDeg, 60, 59, 10, 2.8, 5) * 0.52 + // Urals
-            angularBlob(latDeg, lonDeg, 8, 39, 7, 5.5, 10) * 0.65; // Ethiopian Highlands
+            angularBlob(latDeg, lonDeg, 33, 86, 8, 17, -12) * 1.18 +
+            angularBlob(latDeg, lonDeg, -18, -69, 22, 4.5, 6) * 1.12 +
+            angularBlob(latDeg, lonDeg, 47, -113, 18, 6.5, -24) * 0.95 +
+            angularBlob(latDeg, lonDeg, 46, 10, 3.8, 8, 5) * 0.8 +
+            angularBlob(latDeg, lonDeg, 41, 44, 5, 8, -10) * 0.72 +
+            angularBlob(latDeg, lonDeg, 33, 52, 6, 9, -25) * 0.68 +
+            angularBlob(latDeg, lonDeg, 60, 59, 10, 2.8, 5) * 0.52 +
+            angularBlob(latDeg, lonDeg, 8, 39, 7, 5.5, 10) * 0.65;
 
           const elevLand = clamp01(coastalPlain * 0.18 + ridge * (0.28 + 0.58 * cordillera) + micro * 0.14);
           elev = 0.44 + elevLand * 0.56;
+          // Directional topographic relief micro-contrast across cordilleras
+          const hillShade = (ridge - 0.5) * (0.22 + 0.42 * cordillera);
 
-          // Authentic regional aridity (Sahara, Arabia, Levant, Iran/Thar, Gobi, Australian Outback, Kalahari, Atacama, Sonoran)
           const sahara = angularBlob(latDeg, lonDeg, 23, 13, 10.5, 24, -4) * 1.25;
           const arabia = angularBlob(latDeg, lonDeg, 23, 46, 8.5, 10, -25) * 1.2;
           const centralAsiaDry =
             angularBlob(latDeg, lonDeg, 42, 63, 7, 15, 0) * 0.9 +
-            angularBlob(latDeg, lonDeg, 41, 95, 6.5, 16, -6) * 0.98; // Gobi / Taklamakan
+            angularBlob(latDeg, lonDeg, 41, 95, 6.5, 16, -6) * 0.98;
           const australiaDry = angularBlob(latDeg, lonDeg, -24, 132, 8.5, 14, -4) * 1.18;
           const swUsDry = angularBlob(latDeg, lonDeg, 33, -111, 7, 9, -20) * 0.88;
           const namibAtacama =
@@ -285,46 +312,43 @@ export function generateHeroTextureData(
               (macro - 0.5) * 0.25,
           );
 
-          // Lush tropical rainforests (Amazon, Congo, SE Asia) & humid temperate greens
           const rainforestBoost =
             angularBlob(latDeg, lonDeg, -4, -62, 11, 16, 0) +
             angularBlob(latDeg, lonDeg, 0, 21, 9, 12, 0) +
             angularBlob(latDeg, lonDeg, 1, 110, 12, 22, 0);
           const temperateHumidity =
-            angularBlob(latDeg, lonDeg, 49, 10, 10, 18, 0) * 0.72 + // Europe
-            angularBlob(latDeg, lonDeg, 38, -85, 10, 14, 0) * 0.78 + // Eastern North America
-            angularBlob(latDeg, lonDeg, 32, 112, 10, 12, 0) * 0.76 + // East China / Japan
-            angularBlob(latDeg, lonDeg, -42, 172, 6, 6, 0) * 0.75; // NZ
+            angularBlob(latDeg, lonDeg, 49, 10, 10, 18, 0) * 0.72 +
+            angularBlob(latDeg, lonDeg, 38, -85, 10, 14, 0) * 0.78 +
+            angularBlob(latDeg, lonDeg, 32, 112, 10, 12, 0) * 0.76 +
+            angularBlob(latDeg, lonDeg, -42, 172, 6, 6, 0) * 0.75;
 
-          // Base Mediterranean / grassland olive-tan transitioning into forest emerald & tropical jungle
           const borealFade = smoothstep(70, 48, latAbsDeg);
           const vegStrength = clamp01((1 - aridity * 0.92) * (0.42 + temperateHumidity * 0.45 + rainforestBoost * 0.42) * borealFade);
-          [r, g, b] = mixRgb(0.36, 0.34, 0.20, 0.14, 0.36, 0.13, vegStrength);
-          [r, g, b] = mixRgb(r, g, b, 0.06, 0.22, 0.08, clamp01(rainforestBoost * 0.65 * (1 - aridity)));
+          [r, g, b] = mixRgb(0.36, 0.34, 0.20, 0.13, 0.37, 0.12, vegStrength);
+          [r, g, b] = mixRgb(r, g, b, 0.05, 0.22, 0.075, clamp01(rainforestBoost * 0.68 * (1 - aridity)));
 
-          // Taiga conifers across Canada / Northern Eurasia
           const borealBand = smoothstep(48, 57, latAbsDeg) * smoothstep(71, 61, latAbsDeg) * (1 - aridity * 0.5);
           [r, g, b] = mixRgb(r, g, b, 0.11, 0.21, 0.12, borealBand * 0.75);
 
-          // Desert sand & Red Iron-Oxide Outback
           const desertDune = Math.sin(nx * 110 + nz * 80 + micro * 9) * 0.045;
-          [r, g, b] = mixRgb(r, g, b, 0.80 + desertDune, 0.66 + desertDune * 0.8, 0.44, smoothstep(0.38, 0.84, aridity));
+          [r, g, b] = mixRgb(r, g, b, 0.81 + desertDune, 0.66 + desertDune * 0.8, 0.43, smoothstep(0.38, 0.84, aridity));
           if (australiaDry > 0.35) {
-            [r, g, b] = mixRgb(r, g, b, 0.73 + desertDune, 0.38, 0.22, smoothstep(0.35, 0.82, australiaDry) * 0.82);
+            [r, g, b] = mixRgb(r, g, b, 0.74 + desertDune, 0.37, 0.21, smoothstep(0.35, 0.82, australiaDry) * 0.82);
           }
 
-          // Arctic tundra & exposed mountain rock / alpine snow caps
           const tundra = smoothstep(62, 72, latAbsDeg);
           [r, g, b] = mixRgb(r, g, b, 0.38, 0.39, 0.32, tundra * 0.7);
           const rockMix = smoothstep(0.56, 0.88, elevLand);
           [r, g, b] = mixRgb(r, g, b, 0.44, 0.41, 0.39, rockMix * 0.82);
-          const alpineSnow = smoothstep(0.77, 0.92, elevLand + (micro - 0.5) * 0.08);
-          [r, g, b] = mixRgb(r, g, b, 0.94, 0.96, 1.0, alpineSnow);
+          r = clamp01(r * (1.0 + hillShade * 0.35));
+          g = clamp01(g * (1.0 + hillShade * 0.32));
+          b = clamp01(b * (1.0 + hillShade * 0.28));
+          const alpineSnow = smoothstep(0.75, 0.90, elevLand + (micro - 0.5) * 0.08);
+          [r, g, b] = mixRgb(r, g, b, 0.95, 0.97, 1.0, alpineSnow);
 
-          // Greenland continental ice sheet + Antarctica continent ice cap
           const greenlandIce =
             latDeg > 60.5 && latDeg < 83.5 && lonDeg > -68 && lonDeg < -18
-              ? smoothstep(0.5, 4.0, coastSigned) * 0.96
+              ? smoothstep(0.5 * coastScale, 4.0 * coastScale, coastSigned) * 0.96
               : 0;
           const antarcticaIce = latDeg < -62.0 ? smoothstep(-62, -67, latDeg) * 0.98 : 0;
           const iceSheet = Math.max(greenlandIce, antarcticaIce);
@@ -333,34 +357,32 @@ export function generateHeroTextureData(
             elev = Math.max(elev, 0.58 + iceSheet * 0.14);
           }
 
-          // Authentic global night-side metropolitan lights strictly on non-polar land
           if (iceSheet < 0.35) {
-            const nearCoast = smoothstep(10.0, 0.5, coastSigned);
+            const nearCoast = smoothstep(10.0 * coastScale, 0.5 * coastScale, coastSigned);
             const metroCluster =
-              angularBlob(latDeg, lonDeg, 40.5, -75, 5.5, 8, 25) * 1.15 + // BosWash / US NE
-              angularBlob(latDeg, lonDeg, 41.5, -87, 4.5, 7, 0) * 0.9 + // Midwest / Great Lakes
-              angularBlob(latDeg, lonDeg, 35.5, -119, 4.5, 4.5, -20) * 0.95 + // California
-              angularBlob(latDeg, lonDeg, 31, -96, 4.5, 5.5, 0) * 0.8 + // Texas
-              angularBlob(latDeg, lonDeg, 19.4, -99.1, 3.0, 4.0, 0) * 0.85 + // Mexico City
-              angularBlob(latDeg, lonDeg, 49.5, 7.5, 6.5, 11.5, 8) * 1.15 + // Western/Central Europe + UK
-              angularBlob(latDeg, lonDeg, 44.5, 11.5, 4.0, 5.5, -10) * 0.95 + // Italy
-              angularBlob(latDeg, lonDeg, 55.7, 37.6, 4.0, 6.0, 0) * 0.85 + // Moscow
-              angularBlob(latDeg, lonDeg, 29.5, 31.2, 4.5, 2.2, 5) * 1.05 + // Nile Delta & Valley
-              angularBlob(latDeg, lonDeg, 25.0, 54.0, 3.5, 5.0, -25) * 0.78 + // Persian Gulf
-              angularBlob(latDeg, lonDeg, 25.5, 79.5, 8.0, 12.0, -10) * 1.15 + // India / Indo-Gangetic
-              angularBlob(latDeg, lonDeg, 34.0, 116.5, 8.0, 9.5, 10) * 1.2 + // Eastern China
-              angularBlob(latDeg, lonDeg, 36.2, 138.8, 3.8, 4.0, 25) * 1.15 + // Japan / Korea
-              angularBlob(latDeg, lonDeg, -7.2, 110.0, 2.5, 5.0, 0) * 0.9 + // Java
-              angularBlob(latDeg, lonDeg, -23.5, -46.5, 4.5, 5.5, 0) * 0.95 + // SE Brazil
-              angularBlob(latDeg, lonDeg, -34.6, -58.4, 3.2, 4.0, 0) * 0.8; // Buenos Aires
+              angularBlob(latDeg, lonDeg, 40.5, -75, 5.5, 8, 25) * 1.2 +
+              angularBlob(latDeg, lonDeg, 41.5, -87, 4.5, 7, 0) * 0.95 +
+              angularBlob(latDeg, lonDeg, 35.5, -119, 4.5, 4.5, -20) * 0.98 +
+              angularBlob(latDeg, lonDeg, 31, -96, 4.5, 5.5, 0) * 0.82 +
+              angularBlob(latDeg, lonDeg, 19.4, -99.1, 3.0, 4.0, 0) * 0.88 +
+              angularBlob(latDeg, lonDeg, 49.5, 7.5, 6.5, 11.5, 8) * 1.2 +
+              angularBlob(latDeg, lonDeg, 44.5, 11.5, 4.0, 5.5, -10) * 0.98 +
+              angularBlob(latDeg, lonDeg, 55.7, 37.6, 4.0, 6.0, 0) * 0.88 +
+              angularBlob(latDeg, lonDeg, 29.5, 31.2, 4.5, 2.2, 5) * 1.1 +
+              angularBlob(latDeg, lonDeg, 25.0, 54.0, 3.5, 5.0, -25) * 0.82 +
+              angularBlob(latDeg, lonDeg, 25.5, 79.5, 8.0, 12.0, -10) * 1.2 +
+              angularBlob(latDeg, lonDeg, 34.0, 116.5, 8.0, 9.5, 10) * 1.24 +
+              angularBlob(latDeg, lonDeg, 36.2, 138.8, 3.8, 4.0, 25) * 1.2 +
+              angularBlob(latDeg, lonDeg, -7.2, 110.0, 2.5, 5.0, 0) * 0.92 +
+              angularBlob(latDeg, lonDeg, -23.5, -46.5, 4.5, 5.5, 0) * 0.98 +
+              angularBlob(latDeg, lonDeg, -34.6, -58.4, 3.2, 4.0, 0) * 0.84;
             const cityNoise = fbm3D(nx * 36, ny * 36, nz * 36, seed + 444, 3, 0.58);
-            if (cityNoise > 0.44) {
-              city = clamp01((metroCluster * 0.95 + nearCoast * 0.16) * (cityNoise - 0.42) * 3.0);
+            if (cityNoise > 0.43) {
+              city = clamp01((metroCluster * 0.98 + nearCoast * 0.16) * (cityNoise - 0.41) * 3.1);
             }
           }
         }
 
-        // High-Arctic permanent sea-ice pack above 80 deg N
         const arcticSeaIce = smoothstep(79.5, 84.5, latDeg + (micro - 0.5) * 5.0);
         if (arcticSeaIce > 0.02) {
           [r, g, b] = mixRgb(r, g, b, 0.91, 0.95, 0.99, arcticSeaIce);
@@ -378,28 +400,26 @@ export function generateHeroTextureData(
           angularBlob(latDeg, lonDeg, 48, -28, 18, 26, 0) +
           angularBlob(latDeg, lonDeg, -18, 175, 16, 32, 0);
         const hellas = angularBlob(latDeg, lonDeg, -42, 70, 18, 24, 0);
-        const brightDust = angularBlob(latDeg, lonDeg, 16, -110, 22, 34, 0) + hellas * 0.55;
+        const brightDust = angularBlob(latDeg, lonDeg, 16, -110, 22, 34, 0) + hellas * 0.62;
 
-        [r, g, b] = mixRgb(0.66, 0.29, 0.15, 0.85, 0.48, 0.26, clamp01(rough * 0.68 + brightDust * 0.45));
-        [r, g, b] = mixRgb(r, g, b, 0.31, 0.19, 0.15, clamp01(basalt * 0.58 + (1 - rough) * 0.22));
-        elev = Math.max(0.06, elev - hellas * 0.22);
+        [r, g, b] = mixRgb(0.64, 0.26, 0.13, 0.89, 0.51, 0.27, clamp01(rough * 0.68 + brightDust * 0.48));
+        [r, g, b] = mixRgb(r, g, b, 0.27, 0.15, 0.12, clamp01(basalt * 0.64 + (1 - rough) * 0.24));
+        elev = Math.max(0.06, elev - hellas * 0.24);
 
-        // Valles Marineris chasm
         if (lonDeg > -95 && lonDeg < -38) {
           const canyonCenterLat = -13 + Math.sin(lonDeg * 0.15) * 2.5 + (fine - 0.5) * 1.4;
           const dCan = Math.abs(latDeg - canyonCenterLat);
-          const trench = Math.exp(-Math.pow(dCan / 1.9, 2)) * Math.sin(clamp01((lonDeg + 95) / 57) * Math.PI);
-          [r, g, b] = mixRgb(r, g, b, 0.22, 0.11, 0.08, trench * 0.88);
-          elev = Math.max(0.05, elev - trench * 0.42);
+          const trench = Math.exp(-Math.pow(dCan / 1.8, 2)) * Math.sin(clamp01((lonDeg + 95) / 57) * Math.PI);
+          [r, g, b] = mixRgb(r, g, b, 0.15, 0.072, 0.05, trench * 0.94);
+          elev = Math.max(0.03, elev - trench * 0.52);
         }
 
-        // Olympus Mons + Tharsis Montes chain
         const dOly = Math.hypot(latDeg - 18.6, wrapDeltaLon(lonDeg, -133.8));
         if (dOly < 11) {
           const shield = smoothstep(11, 2.5, dOly);
-          elev = Math.min(1, elev + shield * 0.44);
+          elev = Math.min(1, elev + shield * 0.45);
           [r, g, b] = mixRgb(r, g, b, 0.72, 0.42, 0.28, shield * 0.5);
-          if (dOly < 1.8) [r, g, b] = mixRgb(r, g, b, 0.34, 0.18, 0.14, 0.7);
+          if (dOly < 1.8) [r, g, b] = mixRgb(r, g, b, 0.34, 0.18, 0.14, 0.74);
         }
 
         for (let ci = 0; ci < craters.length; ci++) {
@@ -415,7 +435,6 @@ export function generateHeroTextureData(
           }
         }
 
-        // Compact Mars polar CO2/H2O ice caps above ~79 deg
         const cap = smoothstep(79, 86, latAbsDeg + (fine - 0.5) * 4);
         if (cap > 0.01) [r, g, b] = mixRgb(r, g, b, 0.94, 0.93, 0.91, cap);
       } else if (profile === "moon" || profile === "mercury") {
@@ -437,7 +456,7 @@ export function generateHeroTextureData(
         }
         const mariaMix = smoothstep(0.32, 0.85, maria);
         const highlandBase = profile === "mercury" ? 0.52 : 0.67;
-        const mariaBase = profile === "mercury" ? 0.30 : 0.25;
+        const mariaBase = profile === "mercury" ? 0.30 : 0.24;
         const lum = lerp(highlandBase, mariaBase, mariaMix) + (fine - 0.5) * 0.15;
         r = lum;
         g = lum * (profile === "mercury" ? 0.95 : 0.98);
@@ -452,7 +471,7 @@ export function generateHeroTextureData(
           if (c.hasRays && ang < c.rayRad) {
             const az = Math.atan2(ny - c.cy, nx - c.cx + nz - c.cz);
             const ray = Math.pow(Math.max(0, Math.sin(az * 9 + c.phase)), 5) * smoothstep(c.rayRad, c.radRad * 0.8, ang);
-            [r, g, b] = mixRgb(r, g, b, 0.90, 0.91, 0.94, ray * 0.52);
+            [r, g, b] = mixRgb(r, g, b, 0.90, 0.91, 0.94, ray * 0.55);
           }
           if (ang < c.radRad) {
             const rn = ang / c.radRad;
@@ -474,8 +493,8 @@ export function generateHeroTextureData(
         [r, g, b] = mixRgb(0.75, 0.56, 0.28, 0.97, 0.88, 0.66, mixVal);
         elev = 0.5 + (mixVal - 0.5) * 0.15;
       } else if (profile === "jupiter") {
-        const turb = (fbm3D(nx * 5.2, ny * 12.0, nz * 5.2, seed + 17, 5, 0.56) - 0.5) * 0.24;
-        const fineTurb = (fbm3D(nx * 18, ny * 34, nz * 18, seed + 93, 4, 0.55) - 0.5) * 0.16;
+        const turb = (fbm3D(nx * 5.2, ny * 12.0, nz * 5.2, seed + 17, 5, 0.56) - 0.5) * 0.25;
+        const fineTurb = (fbm3D(nx * 18, ny * 34, nz * 18, seed + 93, 4, 0.55) - 0.5) * 0.17;
         const lWarp = latDeg + turb * 38 + fineTurb * 15;
 
         const ez = Math.exp(-Math.pow(lWarp / 8.2, 2));
@@ -484,53 +503,51 @@ export function generateHeroTextureData(
         const ntb = Math.exp(-Math.pow((lWarp - 26) / 3.2, 2));
         const tempBelts = 0.5 + 0.5 * Math.cos(lWarp * 0.38 + fbm3D(nx * 9, ny * 20, nz * 9, seed + 221, 3, 0.5) * 2.6);
 
-        [r, g, b] = mixRgb(0.55, 0.38, 0.24, 0.95, 0.88, 0.75, tempBelts);
-        [r, g, b] = mixRgb(r, g, b, 0.97, 0.92, 0.83, ez * 0.92);
-        [r, g, b] = mixRgb(r, g, b, 0.50, 0.26, 0.15, Math.max(neb, Math.max(seb, ntb * 0.72)) * 0.92);
+        [r, g, b] = mixRgb(0.52, 0.35, 0.21, 0.96, 0.89, 0.76, tempBelts);
+        [r, g, b] = mixRgb(r, g, b, 0.97, 0.93, 0.84, ez * 0.93);
+        [r, g, b] = mixRgb(r, g, b, 0.48, 0.24, 0.13, Math.max(neb, Math.max(seb, ntb * 0.75)) * 0.94);
 
-        // Blue-grey festoons & white chevron barges along NEB southern border
         const festoonLat = Math.exp(-Math.pow((latDeg - 6.8 + turb * 16) / 2.4, 2));
         const festoonWave = Math.pow(clamp01(Math.sin(lon * 11 + turb * 6) * 0.5 + 0.5), 3);
-        [r, g, b] = mixRgb(r, g, b, 0.42, 0.51, 0.64, festoonLat * festoonWave * 0.76);
+        [r, g, b] = mixRgb(r, g, b, 0.40, 0.51, 0.65, festoonLat * festoonWave * 0.78);
 
-        // Great Red Spot (-22 deg S, lon 42 deg) with inner spiral & white hollow collar
         const dLatGrs = (latDeg + 22) / 6.8;
         const dLonGrs = wrapDeltaLon(lonDeg, 42) / 13.5;
         const rGrs = Math.hypot(dLonGrs, dLatGrs);
         if (rGrs < 1.32) {
-          const theta = Math.atan2(dLatGrs, dLonGrs) + (1.32 - rGrs) * 5.2;
-          const swirl = 0.5 + 0.5 * Math.sin(theta * 3 + rGrs * 14);
+          const theta = Math.atan2(dLatGrs, dLonGrs) + (1.32 - rGrs) * 5.8;
+          const swirl = 0.5 + 0.5 * Math.sin(theta * 3 + rGrs * 16);
           if (rGrs > 0.92) {
             const collar = smoothstep(1.32, 0.92, rGrs);
-            [r, g, b] = mixRgb(r, g, b, 0.97, 0.94, 0.89, collar * 0.84);
+            [r, g, b] = mixRgb(r, g, b, 0.97, 0.94, 0.89, collar * 0.86);
           } else {
             const core = smoothstep(0.95, 0.14, rGrs);
-            [r, g, b] = mixRgb(r, g, b, 0.88 - swirl * 0.16, 0.29 + swirl * 0.09, 0.15, core * 0.96);
+            [r, g, b] = mixRgb(r, g, b, 0.91 - swirl * 0.18, 0.28 + swirl * 0.10, 0.14, core * 0.97);
           }
         }
 
-        // White Oval BA (-33 deg S, lon -92 deg)
         const dOval = Math.hypot(wrapDeltaLon(lonDeg, -92) / 7.5, (latDeg + 33) / 4.0);
         if (dOval < 1.0) {
           [r, g, b] = mixRgb(r, g, b, 0.96, 0.94, 0.91, smoothstep(1.0, 0.25, dOval) * 0.85);
         }
 
         const polar = smoothstep(62, 82, latAbsDeg + turb * 20);
-        [r, g, b] = mixRgb(r, g, b, 0.40, 0.45, 0.52, polar * 0.84);
+        [r, g, b] = mixRgb(r, g, b, 0.38, 0.44, 0.54, polar * 0.86);
         elev = 0.5;
       } else if (profile === "saturn") {
         const n1 = fbm3D(nx * 3.8, ny * 14, nz * 3.8, seed + 61, 4, 0.52);
         const bands = Math.sin(lat * 22 + (n1 - 0.5) * 1.4) * 0.5 + 0.5;
         const fineBands = Math.sin(lat * 52 + (n1 - 0.5) * 2.0) * 0.5 + 0.5;
         const ez = Math.exp(-Math.pow(latDeg / 13.5, 2));
-        [r, g, b] = mixRgb(0.69, 0.57, 0.39, 0.92, 0.83, 0.63, bands * 0.58 + fineBands * 0.18 + 0.14);
-        [r, g, b] = mixRgb(r, g, b, 0.96, 0.90, 0.74, ez * 0.62);
+        [r, g, b] = mixRgb(0.68, 0.56, 0.38, 0.93, 0.84, 0.64, bands * 0.58 + fineBands * 0.18 + 0.14);
+        [r, g, b] = mixRgb(r, g, b, 0.97, 0.91, 0.74, ez * 0.64);
 
         if (latDeg > 66) {
           const hexRadius = 13.5 + 1.55 * Math.cos(6 * lon);
           const colat = 90 - latDeg;
-          const hexEdge = smoothstep(hexRadius + 2.2, hexRadius - 1.4, colat);
-          [r, g, b] = mixRgb(r, g, b, 0.38, 0.49, 0.49, hexEdge * 0.82);
+          const hexEdge = smoothstep(hexRadius + 1.6, hexRadius - 1.1, colat);
+          [r, g, b] = mixRgb(r, g, b, 0.34, 0.49, 0.52, hexEdge * 0.88);
+          if (colat < 3.6) [r, g, b] = mixRgb(r, g, b, 0.22, 0.32, 0.38, 0.75);
         } else if (latDeg < -70) {
           const sPole = smoothstep(-70, -84, latDeg);
           [r, g, b] = mixRgb(r, g, b, 0.46, 0.52, 0.51, sPole * 0.72);
@@ -587,12 +604,12 @@ export function generateHeroTextureData(
         elev = clamp01(0.45 + (n1 - 0.5) * 0.4 + (n2 - 0.5) * 0.25);
       } else if (profile === "europa") {
         const iceBase = fbm3D(nx * 5.5, ny * 5.5, nz * 5.5, seed + 41, 4, 0.52);
-        [r, g, b] = mixRgb(0.75, 0.73, 0.69, 0.96, 0.95, 0.93, smoothstep(0.28, 0.76, iceBase));
+        [r, g, b] = mixRgb(0.76, 0.74, 0.70, 0.97, 0.96, 0.94, smoothstep(0.28, 0.76, iceBase));
         const crackA = ridged3D(nx * 8.5, ny * 8.5, nz * 8.5, seed + 881, 3);
         const crackB = ridged3D(nx * 15, ny * 7.5, nz * 15, seed + 997, 2);
-        const lineae = Math.max(smoothstep(0.74, 0.93, crackA), smoothstep(0.76, 0.95, crackB) * 0.88);
-        [r, g, b] = mixRgb(r, g, b, 0.54, 0.29, 0.19, lineae * 0.86);
-        elev = clamp01(0.55 - lineae * 0.16 + (iceBase - 0.5) * 0.14);
+        const lineae = Math.max(smoothstep(0.71, 0.91, crackA), smoothstep(0.74, 0.94, crackB) * 0.92);
+        [r, g, b] = mixRgb(r, g, b, 0.56, 0.26, 0.16, lineae * 0.90);
+        elev = clamp01(0.55 - lineae * 0.19 + (iceBase - 0.5) * 0.14);
       } else if (profile === "ganymede" || profile === "callisto") {
         const darkMix = fbm3D(nx * 3.8, ny * 3.8, nz * 3.8, seed + 71, 5, 0.54);
         const groove = 0.5 + 0.5 * Math.sin(fbm3D(nx * 12, ny * 12, nz * 12, seed + 173, 3, 0.5) * 30);
@@ -667,37 +684,125 @@ export function generateHeroTextureData(
     }
   }
 
-  return { colorRgba, dataRgba };
+  job.nextRow = endRow;
+  return job.nextRow >= height;
 }
 
-const texCache = new Map<string, { colorTex: THREE.DataTexture; dataTex: THREE.DataTexture }>();
-
-export function getOrCreateHeroTextures(
+/** Generate full 1024x512 equirectangular color + data maps synchronously. */
+export function generateHeroTextureData(
   profile: string,
   seed = 1,
+): { colorRgba: Uint8Array; dataRgba: Uint8Array } {
+  const job = createHeroJob(profile, seed, HERO_WIDTH, HERO_HEIGHT);
+  stepHeroJobRows(job, HERO_HEIGHT);
+  return { colorRgba: job.colorRgba, dataRgba: job.dataRgba };
+}
+
+export interface HeroTextureEntry {
+  colorTex: THREE.DataTexture;
+  dataTex: THREE.DataTexture;
+  version: number;
+  isFullRes: boolean;
+}
+
+function buildDataTexturePair(
+  colorRgba: Uint8Array,
+  dataRgba: Uint8Array,
+  width: number,
+  height: number,
+  useMipmaps: boolean,
 ): { colorTex: THREE.DataTexture; dataTex: THREE.DataTexture } {
-  const key = `${profile}:${seed}`;
-  const cached = texCache.get(key);
-  if (cached) return cached;
-
-  const { colorRgba, dataRgba } = generateHeroTextureData(profile, seed);
-
-  const colorTex = new THREE.DataTexture(colorRgba, HERO_WIDTH, HERO_HEIGHT, THREE.RGBAFormat);
+  const colorTex = new THREE.DataTexture(colorRgba, width, height, THREE.RGBAFormat);
   colorTex.flipY = true;
   colorTex.wrapS = THREE.RepeatWrapping;
   colorTex.magFilter = THREE.LinearFilter;
-  colorTex.minFilter = THREE.LinearMipmapLinearFilter;
-  colorTex.generateMipmaps = true;
+  colorTex.minFilter = useMipmaps ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter;
+  colorTex.generateMipmaps = useMipmaps;
   colorTex.needsUpdate = true;
 
-  const dataTex = new THREE.DataTexture(dataRgba, HERO_WIDTH, HERO_HEIGHT, THREE.RGBAFormat);
+  const dataTex = new THREE.DataTexture(dataRgba, width, height, THREE.RGBAFormat);
   dataTex.flipY = true;
   dataTex.wrapS = THREE.RepeatWrapping;
   dataTex.magFilter = THREE.LinearFilter;
   dataTex.minFilter = THREE.LinearFilter;
   dataTex.needsUpdate = true;
 
-  const pair = { colorTex, dataTex };
-  texCache.set(key, pair);
-  return pair;
+  return { colorTex, dataTex };
+}
+
+const texCache = new Map<string, HeroTextureEntry>();
+const upgradeQueue: HeroTextureJob[] = [];
+const queuedKeys = new Set<string>();
+
+/** Return instant 256x128 preview texture and schedule non-blocking 1024x512 upgrade in background. */
+export function getOrCreateHeroTextures(profile: string, seed = 1): HeroTextureEntry {
+  const key = `${profile}:${seed}`;
+  const cached = texCache.get(key);
+  if (cached) return cached;
+
+  // Instant low-res preview (<2.5ms) eliminates multi-second startup stutter
+  const previewJob = createHeroJob(profile, seed, PREVIEW_WIDTH, PREVIEW_HEIGHT);
+  stepHeroJobRows(previewJob, PREVIEW_HEIGHT);
+  const { colorTex, dataTex } = buildDataTexturePair(
+    previewJob.colorRgba,
+    previewJob.dataRgba,
+    PREVIEW_WIDTH,
+    PREVIEW_HEIGHT,
+    false,
+  );
+  const entry: HeroTextureEntry = { colorTex, dataTex, version: 1, isFullRes: false };
+  texCache.set(key, entry);
+
+  if (!queuedKeys.has(key)) {
+    queuedKeys.add(key);
+    upgradeQueue.push(createHeroJob(profile, seed, HERO_WIDTH, HERO_HEIGHT));
+  }
+  return entry;
+}
+
+/** Promote a focused/selected planet's 1024x512 upgrade job to the front of the queue. */
+export function prioritizeHeroTexture(profile: string, seed = 1): void {
+  const key = `${profile}:${seed}`;
+  const idx = upgradeQueue.findIndex((j) => j.key === key);
+  if (idx > 0) {
+    const [job] = upgradeQueue.splice(idx, 1);
+    upgradeQueue.unshift(job);
+  }
+}
+
+/** Advance queued 1024x512 texture generation within `budgetMs` per frame. Returns true if an entry upgraded. */
+export function pumpHeroTextureQueue(budgetMs = 4.5): boolean {
+  if (upgradeQueue.length === 0) return false;
+  const start = performance.now();
+  let upgraded = false;
+
+  while (upgradeQueue.length > 0 && performance.now() - start < budgetMs) {
+    const job = upgradeQueue[0];
+    const done = stepHeroJobRows(job, 16);
+    if (done) {
+      upgradeQueue.shift();
+      queuedKeys.delete(job.key);
+      const entry = texCache.get(job.key);
+      if (entry && !entry.isFullRes) {
+        // Create brand-new 1024x512 DataTextures to avoid WebGL2 texSubImage2D dimension mismatch
+        const nextPair = buildDataTexturePair(
+          job.colorRgba,
+          job.dataRgba,
+          HERO_WIDTH,
+          HERO_HEIGHT,
+          true,
+        );
+        const oldColor = entry.colorTex;
+        const oldData = entry.dataTex;
+        entry.colorTex = nextPair.colorTex;
+        entry.dataTex = nextPair.dataTex;
+        entry.isFullRes = true;
+        entry.version += 1;
+        oldColor.dispose();
+        oldData.dispose();
+        upgraded = true;
+      }
+    }
+  }
+  return upgraded;
 }

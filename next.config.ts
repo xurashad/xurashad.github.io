@@ -7,7 +7,13 @@ const nextConfig: NextConfig = {
     unoptimized: true,
   },
   experimental: {
-    optimizePackageImports: ["framer-motion"],
+    optimizePackageImports: [
+      "framer-motion",
+      "three",
+      "@react-three/drei",
+      "@react-three/fiber",
+      "@supabase/supabase-js",
+    ],
   },
 };
 

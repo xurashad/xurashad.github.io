@@ -54,19 +54,34 @@ export const MODEL_GROUPS = [
 
 /* ─── Chat Types ──────────────────────────────────────────────────────────── */
 
+export interface StreamTelemetry {
+  ttftMs: number | null;
+  tokensPerSec: number | null;
+  elapsedSec: number;
+  promptTokens: number;
+  outputTokens: number;
+  streaming?: boolean;
+}
+
 export interface ChatMessage {
+  id?: string;
   role: "user" | "assistant";
   content: string;
   image?: string | null;
   reasoning?: string | null;
   reasoning_details?: unknown;
   generatedImages?: string[];
+  model?: string;
+  timestamp?: number;
+  telemetry?: StreamTelemetry;
 }
 
 export interface Chat {
   id: string;
   title: string;
   messages: ChatMessage[];
+  pinned?: boolean;
+  updatedAt?: number;
 }
 
 export interface ImageSettings {
@@ -77,6 +92,9 @@ export interface ImageSettings {
   seed: string;
   negative_prompt: string;
   mask_url: string;
+  systemPrompt: string;
+  temperature: string;
+  max_tokens: string;
 }
 
 export const DEFAULT_SETTINGS: ImageSettings = {
@@ -87,4 +105,7 @@ export const DEFAULT_SETTINGS: ImageSettings = {
   seed: "42",
   negative_prompt: "",
   mask_url: "",
+  systemPrompt: "",
+  temperature: "0.7",
+  max_tokens: "2048",
 };

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { forwardRef, memo, useEffect, useImperativeHandle, useRef, useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -13,6 +13,7 @@ import {
   NotebookPen,
   RefreshCw,
   Tag,
+  X,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
@@ -21,6 +22,10 @@ import type {
   PreviewWidth,
   RenderResult,
 } from "../lib/types";
+
+export interface PreviewPaneHandle {
+  scrollToRatio: (ratio: number) => void;
+}
 
 export interface PreviewPaneProps {
   result: RenderResult;
@@ -40,7 +45,6 @@ export interface PreviewPaneProps {
   onDoubleClickLine: (line: number) => void;
   onOpenFrontmatterModal: () => void;
   onCopyRichHtml: () => void;
-  externalScrollRatio: number | null;
   onPreviewScrollRatio: (ratio: number) => void;
 }
 
@@ -60,35 +64,52 @@ const WIDTH_OPTIONS: Array<{ id: PreviewWidth; label: string; maxWidth: string }
   { id: "mobile", label: "Mobile", maxWidth: "410px" },
 ];
 
-export function PreviewPane(props: PreviewPaneProps) {
+export const PreviewPane = memo(forwardRef<PreviewPaneHandle, PreviewPaneProps>(
+  function PreviewPane(props, ref) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const ignoringScrollRef = useRef(false);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const [fmCollapsed, setFmCollapsed] = useState(false);
   const [slideIdx, setSlideIdx] = useState(0);
   const [notesOpen, setNotesOpen] = useState(true);
   const [slideFullscreen, setSlideFullscreen] = useState(false);
+  const [lightboxSvg, setLightboxSvg] = useState<string | null>(null);
+  const [lightboxZoom, setLightboxZoom] = useState(125);
 
   const totalSlides = Math.max(1, props.result.slides.length);
   const clampedSlideIdx = Math.min(slideIdx, totalSlides - 1);
   const currentSlide = props.result.slides[clampedSlideIdx] ?? props.result.slides[0];
 
-  // Sync preview scroll from editor
+  // Imperative scroll sync (avoids root React state re-renders on scroll)
+  useImperativeHandle(
+    ref,
+    () => ({
+      scrollToRatio: (ratio: number) => {
+        if (!props.scrollSync || props.slideMode) return;
+        const el = scrollContainerRef.current;
+        if (!el) return;
+        const maxScroll = el.scrollHeight - el.clientHeight;
+        if (maxScroll <= 0) return;
+        ignoringScrollRef.current = true;
+        el.scrollTop = ratio * maxScroll;
+        requestAnimationFrame(() => {
+          ignoringScrollRef.current = false;
+        });
+      },
+    }),
+    [props.scrollSync, props.slideMode],
+  );
+
+  // Close Mermaid SVG Lightbox on Escape
   useEffect(() => {
-    if (!props.scrollSync || props.slideMode || props.externalScrollRatio === null) {
-      return;
-    }
-    const el = scrollContainerRef.current;
-    if (!el) return;
-    const maxScroll = el.scrollHeight - el.clientHeight;
-    if (maxScroll <= 0) return;
-    ignoringScrollRef.current = true;
-    el.scrollTop = props.externalScrollRatio * maxScroll;
-    const id = requestAnimationFrame(() => {
-      ignoringScrollRef.current = false;
-    });
-    return () => cancelAnimationFrame(id);
-  }, [props.externalScrollRatio, props.scrollSync, props.slideMode]);
+    if (!lightboxSvg) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setLightboxSvg(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [lightboxSvg]);
 
   // Keyboard navigation in Slide Mode
   useEffect(() => {
@@ -155,6 +176,36 @@ export function PreviewPane(props: PreviewPaneProps) {
           dest.scrollIntoView({ behavior: "smooth", block: "start" });
         }
       }
+      return;
+    }
+
+    // 4. Click-to-zoom Mermaid / Chart SVG Lightbox
+    const diagramEl = target.closest<HTMLElement>(".md-diagram");
+    if (diagramEl) {
+      const svgEl = diagramEl.querySelector("svg");
+      if (svgEl) {
+        setLightboxSvg(svgEl.outerHTML);
+        setLightboxZoom(125);
+      }
+    }
+  };
+
+  const handleSlideTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    const t = e.touches[0];
+    if (!t) return;
+    touchStartRef.current = { x: t.clientX, y: t.clientY };
+  };
+
+  const handleSlideTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    const t = e.changedTouches[0];
+    if (!start || !t) return;
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    if (Math.abs(dx) > 52 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      if (dx < 0) setSlideIdx((i) => Math.min(totalSlides - 1, i + 1));
+      else setSlideIdx((i) => Math.max(0, i - 1));
     }
   };
 
@@ -188,11 +239,11 @@ export function PreviewPane(props: PreviewPaneProps) {
   return (
     <section
       className={`h-full flex flex-col overflow-hidden md-preview-stage ${
-        slideFullscreen ? "fixed inset-0 z-[9200]" : ""
-      }`}
+        props.previewTheme === "sepia" ? "md-stage-sepia" : ""
+      } ${slideFullscreen ? "fixed inset-0 z-[9200]" : ""}`}
     >
       {/* Top Preview Toolbar */}
-      <div className="px-3 py-1.5 border-b border-slate-700/60 bg-[#0b0d1e]/90 flex items-center justify-between gap-2 flex-wrap text-xs select-none">
+      <div className="md-preview-toolbar px-3 py-1.5 border-b border-slate-700/60 bg-[#0b0d1e]/90 flex items-center justify-between gap-2 overflow-x-auto md-no-scrollbar sm:flex-wrap text-xs select-none">
         <div className="flex items-center gap-2 flex-wrap">
           <select
             value={props.previewTheme}
@@ -418,6 +469,8 @@ export function PreviewPane(props: PreviewPaneProps) {
           onClick={handleContainerClick}
           onChange={handleContainerChange}
           onDoubleClick={handleContainerDoubleClick}
+          onTouchStart={handleSlideTouchStart}
+          onTouchEnd={handleSlideTouchEnd}
           className="flex-1 flex flex-col overflow-hidden p-4 sm:p-6 gap-4"
         >
           {/* Progress Bar */}
@@ -507,8 +560,77 @@ export function PreviewPane(props: PreviewPaneProps) {
               </button>
             ))}
           </div>
+          <div className="sm:hidden text-center text-[10px] font-mono text-slate-400">
+            Swipe left or right to change slides
+          </div>
+        </div>
+      )}
+
+      {/* Click-to-zoom Mermaid / Chart SVG Lightbox */}
+      {lightboxSvg && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Diagram Zoom Lightbox"
+          onClick={() => setLightboxSvg(null)}
+          className="md-lightbox-backdrop"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="flex items-center justify-between gap-2 pb-3 text-xs text-slate-200"
+          >
+            <span className="font-mono uppercase tracking-wider text-cyan-300 text-[11px]">
+              Diagram Preview
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setLightboxZoom((z) => Math.max(50, z - 25))}
+                className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+                title="Zoom Out"
+              >
+                <ZoomOut size={15} />
+              </button>
+              <button
+                type="button"
+                onClick={() => setLightboxZoom(100)}
+                className="min-h-[36px] px-2.5 rounded-lg bg-white/10 hover:bg-white/20 font-mono text-xs text-white cursor-pointer"
+                title="Reset Zoom"
+              >
+                {lightboxZoom}%
+              </button>
+              <button
+                type="button"
+                onClick={() => setLightboxZoom((z) => Math.min(350, z + 25))}
+                className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+                title="Zoom In"
+              >
+                <ZoomIn size={15} />
+              </button>
+              <button
+                type="button"
+                onClick={() => setLightboxSvg(null)}
+                className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/40 text-rose-100 cursor-pointer ml-1"
+                title="Close Lightbox (Esc)"
+              >
+                <X size={16} />
+              </button>
+            </div>
+          </div>
+
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`flex-1 overflow-auto md-scroll rounded-2xl border border-white/15 p-6 flex items-center justify-center md-preview-${props.previewTheme}`}
+            style={{ background: "var(--md-doc-bg)" }}
+          >
+            <div
+              className="md-lightbox-svg-wrap transition-transform duration-150 origin-center"
+              style={{ transform: `scale(${lightboxZoom / 100})` }}
+              dangerouslySetInnerHTML={{ __html: lightboxSvg }}
+            />
+          </div>
         </div>
       )}
     </section>
   );
-}
+}));

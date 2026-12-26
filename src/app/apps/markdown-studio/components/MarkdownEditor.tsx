@@ -3,7 +3,9 @@
 import katex from "katex";
 import {
   forwardRef,
+  memo,
   useCallback,
+  useDeferredValue,
   useEffect,
   useImperativeHandle,
   useMemo,
@@ -142,16 +144,17 @@ function extractMathAtCursor(text: string, pos: number): string | null {
   return null;
 }
 
-export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(
+export const MarkdownEditor = memo(forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(
   function MarkdownEditor(props, ref) {
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const preRef = useRef<HTMLPreElement>(null);
     const gutterRef = useRef<HTMLDivElement>(null);
     const mirrorRef = useRef<HTMLDivElement>(null);
+    const activeLineBarRef = useRef<HTMLDivElement>(null);
+    const activeLineRef = useRef(1);
     const ignoringScrollRef = useRef(false);
 
     const [activeLine, setActiveLine] = useState(1);
-    const [scrollTop, setScrollTop] = useState(0);
     const [wrappedHeights, setWrappedHeights] = useState<number[]>([]);
     const [copiedPath, setCopiedPath] = useState(false);
     const [activeFormula, setActiveFormula] = useState<string | null>(null);
@@ -172,10 +175,11 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
     const [acRange, setAcRange] = useState<{ start: number; end: number } | null>(null);
     const [acPos, setAcPos] = useState<{ top: number; left: number }>({ top: 36, left: 40 });
 
+    const deferredContent = useDeferredValue(props.file.content);
     const lines = useMemo(() => props.file.content.split("\n"), [props.file.content]);
     const highlightedHtml = useMemo(
-      () => highlightSource(props.file.content, props.file.kind),
-      [props.file.content, props.file.kind],
+      () => highlightSource(deferredContent, props.file.kind),
+      [deferredContent, props.file.kind],
     );
 
     const diagByLine = useMemo(() => {
@@ -205,22 +209,47 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
       if (!props.settings.wordWrap || !mirrorRef.current) return;
       const children = Array.from(mirrorRef.current.children) as HTMLElement[];
       if (children.length === 0) return;
-      setWrappedHeights(children.map((c) => c.getBoundingClientRect().height));
+      const heights = children.map((c) => c.getBoundingClientRect().height);
+      setWrappedHeights((prev) => {
+        if (
+          prev.length === heights.length &&
+          prev.every((h, i) => Math.abs(h - heights[i]) < 0.5)
+        ) {
+          return prev;
+        }
+        return heights;
+      });
     }, [props.settings.wordWrap]);
+
+    const measureTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     useEffect(() => {
       if (!props.settings.wordWrap || !mirrorRef.current) return;
       const el = mirrorRef.current;
-      const ro = new ResizeObserver(measureWrapped);
+      let rafId = 0;
+      const ro = new ResizeObserver(() => {
+        cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(measureWrapped);
+      });
       ro.observe(el);
-      const raf = requestAnimationFrame(measureWrapped);
       return () => {
         ro.disconnect();
-        cancelAnimationFrame(raf);
+        cancelAnimationFrame(rafId);
+      };
+    }, [props.settings.wordWrap, measureWrapped]);
+
+    useEffect(() => {
+      if (!props.settings.wordWrap || !mirrorRef.current) return;
+      if (measureTimerRef.current) clearTimeout(measureTimerRef.current);
+      measureTimerRef.current = setTimeout(() => {
+        measureWrapped();
+      }, 120);
+      return () => {
+        if (measureTimerRef.current) clearTimeout(measureTimerRef.current);
       };
     }, [
       props.settings.wordWrap,
-      props.file.content,
+      deferredContent,
       props.settings.fontSize,
       props.settings.editorFontFamily,
       measureWrapped,
@@ -229,17 +258,21 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
     const syncScrollLayers = () => {
       const ta = textareaRef.current;
       if (!ta) return;
-      setScrollTop(ta.scrollTop);
+      const st = ta.scrollTop;
       if (preRef.current) {
-        preRef.current.scrollTop = ta.scrollTop;
+        preRef.current.scrollTop = st;
         preRef.current.scrollLeft = ta.scrollLeft;
       }
       if (gutterRef.current) {
-        gutterRef.current.scrollTop = ta.scrollTop;
+        gutterRef.current.scrollTop = st;
+      }
+      if (activeLineBarRef.current) {
+        const lh = props.settings.fontSize * 1.65;
+        activeLineBarRef.current.style.transform = `translateY(${16 + (activeLineRef.current - 1) * lh - st}px)`;
       }
       if (!ignoringScrollRef.current && props.settings.scrollSync) {
         const max = ta.scrollHeight - ta.clientHeight;
-        if (max > 0) props.onEditorScrollRatio(ta.scrollTop / max);
+        if (max > 0) props.onEditorScrollRatio(st / max);
       }
     };
 
@@ -372,10 +405,14 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
           const max = ta.scrollHeight - ta.clientHeight;
           if (max <= 0) return;
           ignoringScrollRef.current = true;
-          ta.scrollTop = ratio * max;
-          if (preRef.current) preRef.current.scrollTop = ta.scrollTop;
-          if (gutterRef.current) gutterRef.current.scrollTop = ta.scrollTop;
-          setScrollTop(ta.scrollTop);
+          const st = ratio * max;
+          ta.scrollTop = st;
+          if (preRef.current) preRef.current.scrollTop = st;
+          if (gutterRef.current) gutterRef.current.scrollTop = st;
+          if (activeLineBarRef.current) {
+            const lh = props.settings.fontSize * 1.65;
+            activeLineBarRef.current.style.transform = `translateY(${16 + (activeLineRef.current - 1) * lh - st}px)`;
+          }
           requestAnimationFrame(() => {
             ignoringScrollRef.current = false;
           });
@@ -819,6 +856,15 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
     };
 
     const lineHeightPx = props.settings.fontSize * 1.65;
+    useEffect(() => {
+      activeLineRef.current = activeLine;
+      if (activeLineBarRef.current) {
+        const st = textareaRef.current?.scrollTop ?? 0;
+        activeLineBarRef.current.style.transform = `translateY(${16 + (activeLine - 1) * lineHeightPx - st}px)`;
+        activeLineBarRef.current.style.height = `${lineHeightPx}px`;
+      }
+    }, [activeLine, lineHeightPx]);
+
     const fontFamilyCls =
       props.settings.editorFontFamily === "sans"
         ? "md-font-sans"
@@ -827,9 +873,9 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
           : "md-font-mono";
 
     return (
-      <section className="h-full flex flex-col overflow-hidden bg-[#070815]">
+      <section className="md-editor-shell h-full flex flex-col overflow-hidden bg-[#070815]">
         {/* Open Tabs Strip */}
-        <div className="flex items-center justify-between gap-2 px-2 py-1 border-b border-slate-700/60 bg-[#0b0d1e]/95 overflow-x-auto md-scroll select-none">
+        <div className="md-editor-tabs flex items-center justify-between gap-2 px-2 py-1 border-b border-slate-700/60 bg-[#0b0d1e]/95 overflow-x-auto md-scroll select-none">
           <div className="flex items-center gap-1 min-w-0">
             {props.openTabs.map((tabPath) => {
               const active = tabPath === props.file.path;
@@ -914,7 +960,7 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
         ) : (
           <>
             {/* Markdown Formatting Toolbar */}
-            <div className="px-2 py-1 border-b border-slate-800/90 bg-[#090b1b] flex items-center gap-0.5 flex-wrap select-none relative">
+            <div className="md-editor-toolbar px-2 py-1 border-b border-slate-800/90 bg-[#090b1b] flex items-center gap-0.5 overflow-x-auto md-no-scrollbar sm:flex-wrap select-none relative">
               {/* Heading Selector */}
               <div className="relative">
                 <button
@@ -1314,10 +1360,12 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
                 {/* Active line indicator bar */}
                 {!props.settings.wordWrap && (
                   <div
-                    className="md-active-line-bar"
+                    ref={activeLineBarRef}
+                    className="md-active-line-bar will-change-transform"
                     style={{
-                      top: `${16 + (activeLine - 1) * lineHeightPx - scrollTop}px`,
+                      top: 0,
                       height: `${lineHeightPx}px`,
+                      transform: `translateY(${16 + (activeLine - 1) * lineHeightPx}px)`,
                     }}
                   />
                 )}
@@ -1442,4 +1490,4 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
       </section>
     );
   },
-);
+));

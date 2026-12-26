@@ -4,7 +4,8 @@
 // Website Builder Pro — Canvas Element Renderer (27 Elements)
 // ============================================================
 
-import React, { useState, useCallback, useRef, useEffect } from 'react';
+import React, { useState, useCallback, useRef, useEffect, useMemo } from 'react';
+import { ArrowUp, ArrowDown, Copy } from 'lucide-react';
 import type {
   ElementNode, BuilderAction, ViewportMode, SelectionTarget,
   AssetData, FormField, AccordionItem, TabItem, SocialLinkItem, TableData,
@@ -14,6 +15,8 @@ import { stylesToReact, mergeResponsiveStyles, normalizeVideoEmbedUrl } from '..
 
 const UNSAFE_HTML_TAGS = new Set(['SCRIPT', 'IFRAME', 'FRAME', 'FRAMESET', 'OBJECT', 'EMBED', 'APPLET', 'BASE', 'META', 'LINK', 'STYLE', 'SVG', 'MATH']);
 const URL_ATTRS = new Set(['href', 'src', 'action', 'formaction', 'poster', 'xlink:href']);
+const SANITIZE_CACHE = new Map<string, string>();
+const MAX_SANITIZE_CACHE = 250;
 
 function sanitizeBuilderHtml(html: string): string {
   if (!html) return '';
@@ -22,6 +25,9 @@ function sanitizeBuilderHtml(html: string): string {
       .replace(/<script[\s\S]*?<\/script>/gi, '')
       .replace(/\son\w+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
   }
+  const cached = SANITIZE_CACHE.get(html);
+  if (cached !== undefined) return cached;
+
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const walk = (root: ParentNode) => {
     const children = Array.from(root.childNodes);
@@ -45,7 +51,13 @@ function sanitizeBuilderHtml(html: string): string {
     }
   };
   walk(doc.body);
-  return doc.body.innerHTML;
+  const result = doc.body.innerHTML;
+  if (SANITIZE_CACHE.size >= MAX_SANITIZE_CACHE) {
+    const firstKey = SANITIZE_CACHE.keys().next().value;
+    if (firstKey !== undefined) SANITIZE_CACHE.delete(firstKey);
+  }
+  SANITIZE_CACHE.set(html, result);
+  return result;
 }
 
 function getSafeIframeUrl(rawUrl: string | undefined): string | null {
@@ -81,7 +93,10 @@ function EditableTag({
 }: EditableTagProps) {
   const nodeRef = useRef<HTMLElement | null>(null);
 
-  const sanitizedContent = isPlainText ? content : sanitizeBuilderHtml(content);
+  const sanitizedContent = useMemo(
+    () => (isPlainText ? content : sanitizeBuilderHtml(content)),
+    [content, isPlainText],
+  );
 
   const attachRef = useCallback((node: HTMLElement | null) => {
     nodeRef.current = node;
@@ -156,7 +171,7 @@ interface CanvasElementProps {
   onContextMenu: (x: number, y: number, id: string, target: SelectionTarget) => void;
 }
 
-export default function CanvasElement({
+function CanvasElement({
   element,
   selectedId,
   editingId,
@@ -354,6 +369,39 @@ export default function CanvasElement({
     (element.responsiveStyles?.mobile && Object.keys(element.responsiveStyles.mobile).length > 0),
   );
   const hasAnim = Boolean(element.animation && element.animation.type !== 'none');
+
+  const spacingSummary = useMemo(() => {
+    const parts: string[] = [];
+    const padVals = [merged.paddingTop, merged.paddingRight, merged.paddingBottom, merged.paddingLeft].filter(Boolean);
+    const marVals = [merged.marginTop, merged.marginRight, merged.marginBottom, merged.marginLeft].filter(Boolean);
+    if (padVals.length > 0) {
+      const compact = (v?: string) => (v || '0').replace(/\s+/g, '');
+      parts.push(`P ${compact(merged.paddingTop)} ${compact(merged.paddingRight)} ${compact(merged.paddingBottom)} ${compact(merged.paddingLeft)}`);
+    }
+    if (marVals.length > 0) {
+      const compact = (v?: string) => (v || '0').replace(/\s+/g, '');
+      parts.push(`M ${compact(merged.marginTop)} ${compact(merged.marginRight)} ${compact(merged.marginBottom)} ${compact(merged.marginLeft)}`);
+    }
+    return parts.join(' · ');
+  }, [merged.paddingTop, merged.paddingRight, merged.paddingBottom, merged.paddingLeft, merged.marginTop, merged.marginRight, merged.marginBottom, merged.marginLeft]);
+
+  const handleMoveUp = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation();
+    dispatch({ type: 'MOVE_ELEMENT', payload: { elementId: element.id, direction: 'up' } });
+    dispatch({ type: 'SAVE_HISTORY', payload: { label: `Move ${element.type} up` } });
+  }, [dispatch, element.id, element.type]);
+
+  const handleMoveDown = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation();
+    dispatch({ type: 'MOVE_ELEMENT', payload: { elementId: element.id, direction: 'down' } });
+    dispatch({ type: 'SAVE_HISTORY', payload: { label: `Move ${element.type} down` } });
+  }, [dispatch, element.id, element.type]);
+
+  const handleDuplicate = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation();
+    dispatch({ type: 'DUPLICATE_ELEMENT', payload: { elementId: element.id } });
+    dispatch({ type: 'SAVE_HISTORY', payload: { label: `Duplicate ${element.type}` } });
+  }, [dispatch, element.id, element.type]);
 
   const renderContent = () => {
     switch (element.type) {
@@ -954,6 +1002,45 @@ export default function CanvasElement({
     >
       {renderContent()}
 
+      {(isSelected || isHovered) && spacingSummary && !isEditing && (
+        <div className="wb-el-spacing-badge" aria-hidden="true">
+          <span className="wb-el-spacing-type">{element.type}</span>
+          <span>{spacingSummary}</span>
+        </div>
+      )}
+
+      {isSelected && !isEditing && !element.locked && (
+        <div className="wb-el-float-actions" onClick={(e) => e.stopPropagation()}>
+          <button
+            type="button"
+            className="wb-el-action-btn"
+            onClick={handleMoveUp}
+            title="Move element up"
+            aria-label="Move element up"
+          >
+            <ArrowUp size={14} />
+          </button>
+          <button
+            type="button"
+            className="wb-el-action-btn"
+            onClick={handleMoveDown}
+            title="Move element down"
+            aria-label="Move element down"
+          >
+            <ArrowDown size={14} />
+          </button>
+          <button
+            type="button"
+            className="wb-el-action-btn"
+            onClick={handleDuplicate}
+            title="Duplicate element"
+            aria-label="Duplicate element"
+          >
+            <Copy size={14} />
+          </button>
+        </div>
+      )}
+
       {isSelected && (
         <div className="wb-el-badges">
           {Object.keys(element.hoverStyles).length > 0 && (
@@ -973,3 +1060,5 @@ export default function CanvasElement({
     </div>
   );
 }
+
+export default React.memo(CanvasElement);

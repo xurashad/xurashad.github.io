@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import {
   Loader2,
   PenLine,
@@ -11,6 +11,8 @@ import {
   Check,
   UserPlus,
   Plus,
+  SlidersHorizontal,
+  X,
 } from "lucide-react";
 import {
   DropZone,
@@ -21,10 +23,15 @@ import {
   InputField,
   ToggleSwitch,
   ResultBanner,
+  CanvasZoomBar,
   useInitialFile,
   type CommonToolProps,
 } from "./SharedUI";
-import { getPdfPageCount, renderPdfPageToDataUrl } from "../lib/pdfRenderer";
+import {
+  getPdfPageCount,
+  renderPdfPageToDataUrl,
+  evictCachedPdfDocument,
+} from "../lib/pdfRenderer";
 import {
   applySignatures,
   downloadBlob,
@@ -76,10 +83,23 @@ export function SignTool({
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState("");
   const [outputFile, setOutputFile] = useState<File | null>(null);
+  const [zoom, setZoom] = useState<number | null>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   const padRef = useRef<HTMLCanvasElement | null>(null);
   const isDrawingRef = useRef(false);
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const fileRef = useRef<File | null>(null);
+
+  useEffect(() => {
+    fileRef.current = file;
+  }, [file]);
+
+  useEffect(() => {
+    return () => {
+      evictCachedPdfDocument(fileRef.current);
+    };
+  }, []);
   const dragMove = useRef<{
     id: string;
     startX: number;
@@ -323,13 +343,13 @@ export function SignTool({
 
   return (
     <div className="space-y-4">
-      <div className="sticky top-11 z-20 glass border-b border-foreground/10 dark:border-white/10 px-4 py-3">
-        <div className="w-full flex flex-wrap items-center justify-between gap-3">
+      <div className="sticky top-11 z-20 glass border-b border-foreground/10 dark:border-white/10 px-3 sm:px-4 py-3">
+        <div className="w-full flex flex-wrap items-center justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => setSignMode("self")}
-              className={`text-xs font-semibold px-3 py-1.5 rounded-xl border cursor-pointer ${
+              className={`min-h-10 sm:min-h-0 text-xs font-semibold px-3 py-1.5 rounded-xl border cursor-pointer ${
                 signMode === "self"
                   ? "bg-quantum/15 border-quantum text-quantum"
                   : "border-foreground/12 dark:border-white/10 text-foreground/65"
@@ -340,7 +360,7 @@ export function SignTool({
             <button
               type="button"
               onClick={() => setSignMode("request")}
-              className={`text-xs font-semibold px-3 py-1.5 rounded-xl border cursor-pointer ${
+              className={`min-h-10 sm:min-h-0 text-xs font-semibold px-3 py-1.5 rounded-xl border cursor-pointer ${
                 signMode === "request"
                   ? "bg-quantum/15 border-quantum text-quantum"
                   : "border-foreground/12 dark:border-white/10 text-foreground/65"
@@ -350,8 +370,22 @@ export function SignTool({
             </button>
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
-            <ToolbarBtn variant="secondary" onClick={() => { setPhase("upload"); setFile(null); }}>
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+            <ToolbarBtn
+              variant={drawerOpen ? "primary" : "secondary"}
+              onClick={() => setDrawerOpen((v) => !v)}
+              className="lg:hidden"
+            >
+              <SlidersHorizontal size={13} /> Signature Pad
+            </ToolbarBtn>
+            <ToolbarBtn
+              variant="secondary"
+              onClick={() => {
+                evictCachedPdfDocument(file);
+                setPhase("upload");
+                setFile(null);
+              }}
+            >
               <Plus size={13} /> Change PDF
             </ToolbarBtn>
             <ToolbarBtn variant="danger" onClick={onBack}>
@@ -398,8 +432,25 @@ export function SignTool({
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 px-2">
-        <div className="lg:col-span-5 space-y-4">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 px-1 sm:px-2">
+        <div
+          className={`${
+            drawerOpen ? "block" : "hidden lg:block"
+          } lg:col-span-5 space-y-4`}
+        >
+          <div className="flex items-center justify-between lg:hidden px-1">
+            <span className="text-xs font-mono uppercase tracking-wider text-quantum">
+              {signMode === "self" ? "Signature Creator & Stamps" : "Recipients & Placeholders"}
+            </span>
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(false)}
+              aria-label="Close signature drawer"
+              className="min-w-9 min-h-9 flex items-center justify-center rounded-lg border border-foreground/12 dark:border-white/10 text-foreground/65 cursor-pointer"
+            >
+              <X size={14} />
+            </button>
+          </div>
           {signMode === "self" ? (
             <>
               <SectionCard title="Create Your Signature">
@@ -656,8 +707,8 @@ export function SignTool({
         </div>
 
         {/* Right Page Stage */}
-        <div className="lg:col-span-7 space-y-3">
-          <div className="flex items-center justify-between text-xs px-2">
+        <div className="lg:col-span-7 space-y-3 min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs px-1">
             <ToolbarBtn
               variant="secondary"
               disabled={activePage === 0}
@@ -667,25 +718,28 @@ export function SignTool({
                 )
               }
             >
-              ← Prev Page
+              ← Prev
             </ToolbarBtn>
             <span className="font-mono text-foreground/65">
-              Page {activePage + 1} / {pageCount} (drag stamps to position)
+              Page {activePage + 1} / {pageCount}
             </span>
-            <ToolbarBtn
-              variant="secondary"
-              disabled={activePage >= pageCount - 1}
-              onClick={() =>
-                void loadPage(file!, activePage + 1).then(() =>
-                  setActivePage(activePage + 1)
-                )
-              }
-            >
-              Next Page →
-            </ToolbarBtn>
+            <div className="flex items-center gap-2">
+              <CanvasZoomBar zoom={zoom} onChange={setZoom} />
+              <ToolbarBtn
+                variant="secondary"
+                disabled={activePage >= pageCount - 1}
+                onClick={() =>
+                  void loadPage(file!, activePage + 1).then(() =>
+                    setActivePage(activePage + 1)
+                  )
+                }
+              >
+                Next →
+              </ToolbarBtn>
+            </div>
           </div>
 
-          <div className="flex justify-center bg-slate-100 dark:bg-black/40 p-4 rounded-2xl">
+          <div className="flex justify-center bg-slate-100 dark:bg-black/40 p-2 sm:p-4 rounded-2xl overflow-auto overscroll-contain max-h-[75dvh]">
             <div
               ref={stageRef}
               onPointerMove={(e) => {
@@ -707,14 +761,23 @@ export function SignTool({
               onPointerUp={() => {
                 dragMove.current = null;
               }}
-              className="relative inline-block shadow-xl bg-white select-none touch-none"
+              onPointerCancel={() => {
+                dragMove.current = null;
+              }}
+              className="relative inline-block shadow-xl bg-white select-none touch-none shrink-0"
+              style={{
+                width: zoom === null ? undefined : `${Math.round(zoom * 100)}%`,
+                minWidth: zoom === null ? undefined : `${Math.round(zoom * 320)}px`,
+              }}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={previewUrl}
                 alt="Sign page"
                 draggable={false}
-                className="max-h-[600px] w-auto block pointer-events-none"
+                className={`${
+                  zoom === null ? "max-h-[66dvh] w-auto max-w-full" : "w-full h-auto"
+                } block pointer-events-none`}
               />
 
               {pagePlacements.map((p) => (

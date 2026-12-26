@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, AnimatePresence } from "framer-motion";
-import { useState } from "react";
+import { memo, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Atom, LayoutGrid, Zap, GitFork, TrendingUp,
@@ -10,6 +10,7 @@ import {
   QrCode, Gamepad2, Crown, ExternalLink,
   LayoutList, Filter, Sparkles, Braces, Infinity,
   ImagePlus, Paintbrush, Sigma, Pin, Clapperboard,
+  X, ArrowUpDown,
 } from "lucide-react";
 import { WaveDivider } from "@/components/ui";
 import { CelestialCard3D } from "@/components/celestial/CelestialCard3D";
@@ -449,7 +450,7 @@ const ACCENT = {
   },
 };
 
-function AppCard({
+const AppCard = memo(function AppCard({
   app,
   index,
   requiredPlan,
@@ -476,7 +477,7 @@ function AppCard({
       variant={app.accent}
       depth="subtle"
       fluxBorder
-      delay={Math.min(index * 0.04, 0.32)}
+      delay={Math.min(index * 0.03, 0.24)}
       wrapperClassName="h-full"
       className={`${compact ? "p-3.5" : "p-4 sm:p-5"} flex flex-col h-full relative overflow-hidden group`}
     >
@@ -486,7 +487,10 @@ function AppCard({
           <img
             src={`/images/apps_backgrounds/${app.image}`}
             alt={`${app.title} preview`}
+            width={640}
+            height={400}
             loading="lazy"
+            decoding="async"
             className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500 ease-out"
           />
           {/* Subtle vignette gradient */}
@@ -501,12 +505,12 @@ function AppCard({
                 onClick={onTogglePin}
                 title={pinned ? "Unpin app" : "Pin to account"}
                 aria-label={pinned ? `Unpin ${app.title}` : `Pin ${app.title}`}
-                className={`w-6 h-6 rounded-full backdrop-blur-md border flex items-center justify-center transition-colors cursor-pointer ${pinned
+                className={`w-8 h-8 sm:w-7 sm:h-7 rounded-full backdrop-blur-md border flex items-center justify-center transition-colors cursor-pointer ${pinned
                   ? "bg-quantum/25 border-quantum/55 text-quantum"
                   : "bg-black/60 border-white/20 text-white/85 hover:text-quantum"
                   }`}
               >
-                <Pin size={11} />
+                <Pin size={12} />
               </button>
             )}
           </div>
@@ -549,7 +553,7 @@ function AppCard({
       <div className="flex flex-wrap gap-2 mt-auto relative z-10">
         {app.links.map((l) => {
           const isExternal = l.href.startsWith("http") || Boolean(l.newTab);
-          const cls = `flex items-center gap-1.5 text-[11px] font-medium px-3 py-1.5 rounded-lg border transition-all duration-200 ${l.label === "Open App" || l.label === "Play" || l.label === "Launch" || l.label === "Focus Studio"
+          const cls = `flex items-center gap-1.5 text-[11px] font-medium px-3 py-2 sm:py-1.5 rounded-lg border transition-all duration-200 ${l.label === "Open App" || l.label === "Play" || l.label === "Launch" || l.label === "Focus Studio"
             ? ac.link
             : "bg-foreground/[0.05] dark:bg-white/5 text-foreground/65 hover:text-foreground hover:bg-foreground/10 dark:hover:bg-white/10 border-foreground/10 dark:border-white/10"
             }`;
@@ -576,10 +580,10 @@ function AppCard({
       <div className={`pointer-events-none absolute -bottom-6 -right-6 w-24 h-24 rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500 ${ac.glow}`} />
     </CelestialCard3D>
   );
-}
+});
 
 /* ─── List row ────────────────────────────────────────────────────────────── */
-function AppRow({
+const AppRow = memo(function AppRow({
   app,
   index,
   requiredPlan,
@@ -601,59 +605,62 @@ function AppRow({
 
   return (
     <motion.div
-      initial={{ opacity: 0, x: -18 }}
+      initial={{ opacity: 0, x: -12 }}
       animate={{ opacity: 1, x: 0 }}
-      transition={{ delay: index * 0.04, duration: 0.35 }}
+      transition={{ delay: Math.min(index * 0.025, 0.2), duration: 0.28 }}
       className={`glass-card border border-foreground/10 dark:border-white/6 p-3 sm:p-4 transition-all duration-300 ${ac.border} group`}
     >
-      <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-        {/* Preview Thumbnail in List View */}
+      <div className="flex flex-row items-center gap-3 sm:gap-4">
+        {/* Compact horizontal thumbnail on mobile */}
         {app.image && (
-          <div className="relative w-full sm:w-36 aspect-[16/10] sm:aspect-auto sm:h-22 rounded-lg overflow-hidden flex-shrink-0 border border-foreground/10 dark:border-white/8 bg-foreground/[0.06] dark:bg-black/40">
+          <div className="relative w-24 h-16 sm:w-36 sm:h-22 rounded-lg overflow-hidden flex-shrink-0 border border-foreground/10 dark:border-white/8 bg-foreground/[0.06] dark:bg-black/40">
             <img
               src={`/images/apps_backgrounds/${app.image}`}
               alt={`${app.title} preview`}
+              width={640}
+              height={400}
               loading="lazy"
+              decoding="async"
               className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent pointer-events-none" />
-            <div className={`absolute bottom-1.5 left-1.5 w-6 h-6 rounded-md ${ac.icon} flex items-center justify-center shadow`}>
-              <Icon size={12} />
+            <div className={`absolute bottom-1 left-1 sm:bottom-1.5 sm:left-1.5 w-5 h-5 sm:w-6 sm:h-6 rounded-md ${ac.icon} flex items-center justify-center shadow`}>
+              <Icon size={11} />
             </div>
           </div>
         )}
 
         <div className="flex-1 min-w-0">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
-            <div className="flex items-center gap-2">
-              <span className="font-semibold text-sm text-foreground/90">{app.title}</span>
+          <div className="flex flex-wrap items-center justify-between gap-1.5 mb-0.5 sm:mb-1">
+            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+              <span className="font-semibold text-xs sm:text-sm text-foreground/90 truncate">{app.title}</span>
               <TierBadge tier={requiredPlan} locked={locked} />
               {!app.mine && (
-                <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full bg-foreground/[0.05] dark:bg-white/5 text-foreground/45 dark:text-foreground/35 border border-foreground/10 dark:border-white/8">External</span>
+                <span className="hidden sm:inline-flex text-[9px] font-mono px-1.5 py-0.5 rounded-full bg-foreground/[0.05] dark:bg-white/5 text-foreground/45 dark:text-foreground/35 border border-foreground/10 dark:border-white/8">External</span>
               )}
             </div>
-            <span className={`text-[10px] font-mono uppercase tracking-widest ${ac.icon.split(" ")[1]}`}>{app.category}</span>
+            <span className={`hidden sm:inline text-[10px] font-mono uppercase tracking-widest ${ac.icon.split(" ")[1]}`}>{app.category}</span>
           </div>
-          <p className="text-xs text-foreground/55 dark:text-foreground/45 mb-2 line-clamp-1">{app.desc}</p>
-          <div className="flex flex-wrap gap-1">
+          <p className="text-[11px] sm:text-xs text-foreground/55 dark:text-foreground/45 mb-1.5 sm:mb-2 line-clamp-1">{app.desc}</p>
+          <div className="hidden sm:flex flex-wrap gap-1">
             {app.tags.slice(0, 3).map((t) => (
               <span key={t} className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-foreground/[0.05] dark:bg-white/5 text-foreground/50 dark:text-foreground/35 border border-foreground/10 dark:border-white/8">{t}</span>
             ))}
           </div>
         </div>
-        <div className="flex items-center gap-2 flex-shrink-0 self-end sm:self-center">
+        <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
           {canPin && onTogglePin && (
             <button
               type="button"
               onClick={onTogglePin}
               title={pinned ? "Unpin app" : "Pin to account"}
               aria-label={pinned ? `Unpin ${app.title}` : `Pin ${app.title}`}
-              className={`p-2 rounded-lg border transition-colors cursor-pointer ${pinned
+              className={`w-9 h-9 sm:w-8 sm:h-8 flex items-center justify-center rounded-lg border transition-colors cursor-pointer ${pinned
                 ? "bg-quantum/18 border-quantum/45 text-quantum"
                 : "border-foreground/12 dark:border-white/10 text-foreground/55 hover:text-quantum"
                 }`}
             >
-              <Pin size={12} />
+              <Pin size={13} />
             </button>
           )}
           {app.links[0].href.startsWith("http") || Boolean(app.links[0].newTab) ? (
@@ -661,14 +668,14 @@ function AppRow({
               href={app.links[0].href}
               target="_blank"
               rel="noopener noreferrer"
-              className={`flex items-center gap-1.5 text-[11px] font-medium px-3 py-1.5 rounded-lg border transition-all ${ac.link}`}
+              className={`flex items-center gap-1.5 text-[11px] font-medium px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-lg border transition-all ${ac.link}`}
             >
-              <ExternalLink size={10} /> {app.links[0].label}
+              <ExternalLink size={10} /> <span className="hidden sm:inline">{app.links[0].label}</span><span className="sm:hidden">Open</span>
             </a>
           ) : (
             <Link
               href={app.links[0].href}
-              className={`flex items-center gap-1.5 text-[11px] font-medium px-3 py-1.5 rounded-lg border transition-all ${ac.link}`}
+              className={`flex items-center gap-1.5 text-[11px] font-medium px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-lg border transition-all ${ac.link}`}
             >
               {app.links[0].label}
             </Link>
@@ -677,7 +684,11 @@ function AppRow({
       </div>
     </motion.div>
   );
-}
+});
+
+type SortMode = "featured" | "az" | "category";
+
+const VALID_CATEGORIES = new Set<string>(CATEGORIES.map((c) => c.label));
 
 /* ─── Page ────────────────────────────────────────────────────────────────── */
 export default function AppsPage() {
@@ -685,35 +696,94 @@ export default function AppsPage() {
   const [viewOverride, setViewOverride] = useState<"grid" | "list" | null>(null);
   const [category, setCategory] = useState<Category>("All");
   const [tierFilter, setTierFilter] = useState<"all" | "free" | "pro" | "max" | "pinned">("all");
+  const [sortMode, setSortMode] = useState<SortMode>("featured");
   const [search, setSearch] = useState("");
+  const deferredSearch = useDeferredValue(search);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const urlInitializedRef = useRef(false);
 
   const view = viewOverride ?? profile?.preferences?.defaultAppsView ?? "grid";
   const compact = Boolean(profile?.preferences?.compactCards);
-  const pinnedSlugs = profile?.favorite_apps ?? [];
+  const pinnedSlugs = useMemo(() => profile?.favorite_apps ?? [], [profile?.favorite_apps]);
 
-  const getAppSlug = (app: App): string | null =>
-    getAppSlugFromPathname(app.links[0]?.href);
+  // Hydrate initial filters from URL query without useSearchParams (static export safe)
+  useEffect(() => {
+    if (urlInitializedRef.current || typeof window === "undefined") return;
+    urlInitializedRef.current = true;
+    const params = new URLSearchParams(window.location.search);
+    const urlCat = params.get("cat");
+    const urlQuery = params.get("q");
+    const urlSort = params.get("sort");
+    if (urlCat && VALID_CATEGORIES.has(urlCat)) {
+      queueMicrotask(() => setCategory(urlCat as Category));
+    }
+    if (urlQuery) {
+      queueMicrotask(() => setSearch(urlQuery));
+    }
+    if (urlSort === "az" || urlSort === "category" || urlSort === "featured") {
+      queueMicrotask(() => setSortMode(urlSort));
+    }
+  }, []);
 
-  const getAppTier = (app: App): AccountTier => {
-    const slug = getAppSlug(app);
-    return (slug ? entitlements[slug]?.requiredPlan : undefined) ?? "free";
-  };
+  // Sync filters to URL query cleanly
+  useEffect(() => {
+    if (!urlInitializedRef.current || typeof window === "undefined") return;
+    const params = new URLSearchParams();
+    if (category !== "All") params.set("cat", category);
+    if (deferredSearch.trim()) params.set("q", deferredSearch.trim());
+    if (sortMode !== "featured") params.set("sort", sortMode);
+    const qs = params.toString();
+    const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`;
+    window.history.replaceState(null, "", nextUrl);
+  }, [category, deferredSearch, sortMode]);
 
-  const filtered = APPS.filter((a) => {
-    const matchCat = category === "All" || a.category === category;
-    const slug = getAppSlug(a);
-    const tier = getAppTier(a);
-    const matchTier =
-      tierFilter === "all" ||
-      (tierFilter === "pinned"
-        ? Boolean(slug && pinnedSlugs.includes(slug))
-        : tier === tierFilter);
-    const matchSearch = !search ||
-      a.title.toLowerCase().includes(search.toLowerCase()) ||
-      a.desc.toLowerCase().includes(search.toLowerCase()) ||
-      a.tags.some((t) => t.toLowerCase().includes(search.toLowerCase()));
-    return matchCat && matchTier && matchSearch;
-  });
+  // Press '/' to focus search
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const inInput =
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable);
+      if (e.key === "/" && !inInput && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  const filtered = useMemo(() => {
+    const q = deferredSearch.trim().toLowerCase();
+    const list = APPS.filter((a) => {
+      const matchCat = category === "All" || a.category === category;
+      const slug = getAppSlugFromPathname(a.links[0]?.href);
+      const tier = (slug ? entitlements[slug]?.requiredPlan : undefined) ?? "free";
+      const matchTier =
+        tierFilter === "all" ||
+        (tierFilter === "pinned"
+          ? Boolean(slug && pinnedSlugs.includes(slug))
+          : tier === tierFilter);
+      const matchSearch =
+        !q ||
+        a.title.toLowerCase().includes(q) ||
+        a.desc.toLowerCase().includes(q) ||
+        a.tags.some((t) => t.toLowerCase().includes(q));
+      return matchCat && matchTier && matchSearch;
+    });
+    if (sortMode === "az") {
+      return [...list].sort((a, b) => a.title.localeCompare(b.title));
+    }
+    if (sortMode === "category") {
+      return [...list].sort(
+        (a, b) => a.category.localeCompare(b.category) || a.title.localeCompare(b.title),
+      );
+    }
+    return list;
+  }, [category, tierFilter, deferredSearch, sortMode, entitlements, pinnedSlugs]);
 
   return (
     <div className="min-h-screen celestial-bg">
@@ -756,65 +826,80 @@ export default function AppsPage() {
           <CelestialRelic3D variant="astrolabe" size={96} className="hidden md:flex flex-shrink-0 mt-2" />
         </motion.div>
 
-        {/* ── Category tabs (scrollable single rail on mobile) ────────────── */}
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.15 }}
-          className="flex overflow-x-auto no-scrollbar sm:flex-wrap gap-2 mb-6 sm:mb-8 pb-2 -mx-4 px-4 sm:mx-0 sm:px-0"
-        >
-          {CATEGORIES.map((cat) => {
-            const count = cat.label === "All" ? APPS.length : APPS.filter((a) => a.category === cat.label).length;
-            const active = category === cat.label;
-            return (
-              <button
-                key={cat.label}
-                onClick={() => setCategory(cat.label)}
-                className={`shrink-0 relative flex items-center gap-2 text-xs font-mono px-3 py-2 rounded-xl border transition-all duration-200 cursor-pointer ${active
-                  ? "text-quantum border-quantum/40 shadow-[0_0_18px_rgba(0,229,255,0.16)]"
-                  : "border-foreground/10 dark:border-white/8 text-foreground/55 hover:border-foreground/25 dark:hover:border-white/18 hover:text-foreground/85"
-                  }`}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="apps-cat-glow"
-                    transition={{ type: "spring", stiffness: 360, damping: 28 }}
-                    className="absolute inset-0 rounded-xl bg-gradient-to-r from-quantum/16 via-aurora/12 to-nebula/16 pointer-events-none"
-                  />
-                )}
-                <span className="relative z-10">{cat.emoji}</span>
-                <span className="relative z-10">{cat.label}</span>
-                <span className={`relative z-10 text-[10px] opacity-60 ${active ? "text-quantum" : ""}`}>({count})</span>
-              </button>
-            );
-          })}
-        </motion.div>
+        {/* ── Category tabs (scrollable single rail on mobile with edge fades) ── */}
+        <div className="relative -mx-4 sm:mx-0 mb-6 sm:mb-8">
+          <div className="pointer-events-none sm:hidden absolute inset-y-0 left-0 w-4 bg-gradient-to-r from-background to-transparent z-10" />
+          <div className="pointer-events-none sm:hidden absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-background to-transparent z-10" />
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.15 }}
+            className="flex overflow-x-auto no-scrollbar sm:flex-wrap gap-2 pb-2 px-4 sm:px-0"
+          >
+            {CATEGORIES.map((cat) => {
+              const count = cat.label === "All" ? APPS.length : APPS.filter((a) => a.category === cat.label).length;
+              const active = category === cat.label;
+              return (
+                <button
+                  key={cat.label}
+                  onClick={() => setCategory(cat.label)}
+                  className={`shrink-0 relative flex items-center gap-2 text-xs font-mono px-3 py-2.5 sm:py-2 rounded-xl border transition-all duration-200 cursor-pointer ${active
+                    ? "text-quantum border-quantum/40 shadow-[0_0_18px_rgba(0,229,255,0.16)]"
+                    : "border-foreground/10 dark:border-white/8 text-foreground/55 hover:border-foreground/25 dark:hover:border-white/18 hover:text-foreground/85"
+                    }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="apps-cat-glow"
+                      transition={{ type: "spring", stiffness: 360, damping: 28 }}
+                      className="absolute inset-0 rounded-xl bg-gradient-to-r from-quantum/16 via-aurora/12 to-nebula/16 pointer-events-none"
+                    />
+                  )}
+                  <span className="relative z-10">{cat.emoji}</span>
+                  <span className="relative z-10">{cat.label}</span>
+                  <span className={`relative z-10 text-[10px] opacity-60 ${active ? "text-quantum" : ""}`}>({count})</span>
+                </button>
+              );
+            })}
+          </motion.div>
+        </div>
 
-        {/* ── Search + tier + view toggle ──────────────────────────────── */}
+        {/* ── Search + sort + tier + view toggle ──────────────────────── */}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.2 }}
-          className="flex flex-col sm:flex-row gap-3 mb-8"
+          className="flex flex-col lg:flex-row gap-3 mb-8"
         >
           <div className="relative flex-1 max-w-md">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/30" />
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/35 pointer-events-none" />
             <input
+              ref={searchInputRef}
               type="text"
-              placeholder="Search apps, tags…"
+              placeholder="Search apps, tags… (press /)"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-4 py-2.5 rounded-xl glass border border-foreground/10 dark:border-white/8 bg-transparent text-base sm:text-sm text-foreground/85 placeholder:text-foreground/35 focus:outline-none focus:border-quantum/40 transition-all"
+              className="w-full pl-9 pr-9 py-2.5 rounded-xl glass border border-foreground/10 dark:border-white/8 bg-transparent text-base sm:text-sm text-foreground/85 placeholder:text-foreground/35 focus:outline-none focus:border-quantum/40 transition-all"
             />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                aria-label="Clear search"
+                className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center rounded-lg text-foreground/45 hover:text-foreground hover:bg-foreground/[0.06] cursor-pointer"
+              >
+                <X size={13} />
+              </button>
+            )}
           </div>
-          <div className="flex items-center justify-between sm:justify-start gap-2.5">
+          <div className="flex flex-wrap sm:flex-nowrap items-center justify-between lg:justify-start gap-2">
             <div className="flex items-center gap-1 glass rounded-xl p-1 border border-foreground/10 dark:border-white/8 max-w-full overflow-x-auto no-scrollbar">
               {(["all", "free", "pro", "max", ...(user ? ["pinned" as const] : [])] as const).map((tier) => (
                 <button
                   key={tier}
                   type="button"
                   onClick={() => setTierFilter(tier)}
-                  className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-mono uppercase transition-all cursor-pointer ${tierFilter === tier
+                  className={`shrink-0 px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-lg text-xs font-mono uppercase transition-all cursor-pointer ${tierFilter === tier
                     ? tier === "max"
                       ? "bg-nebula-500/20 text-nebula-600 dark:text-nebula-200"
                       : tier === "pro"
@@ -827,17 +912,32 @@ export default function AppsPage() {
                 </button>
               ))}
             </div>
-            <div className="flex items-center gap-1 glass rounded-xl p-1 border border-foreground/10 dark:border-white/8 shrink-0">
-              {(["grid", "list"] as const).map((v) => (
-                <button
-                  key={v}
-                  onClick={() => setViewOverride(v)}
-                  className={`p-2 rounded-lg transition-all duration-200 ${view === v ? "bg-quantum/20 text-quantum" : "text-foreground/40 hover:text-foreground/70"}`}
-                  aria-label={v === "grid" ? "Grid view" : "List view"}
+            <div className="flex items-center gap-2 shrink-0">
+              <div className="relative flex items-center glass rounded-xl border border-foreground/10 dark:border-white/8">
+                <ArrowUpDown size={12} className="absolute left-2.5 text-foreground/45 pointer-events-none" />
+                <select
+                  aria-label="Sort apps"
+                  value={sortMode}
+                  onChange={(e) => setSortMode(e.target.value as SortMode)}
+                  className="appearance-none bg-transparent pl-7 pr-6 py-2 sm:py-1.5 text-xs font-mono text-foreground/75 focus:outline-none cursor-pointer rounded-xl"
                 >
-                  {v === "grid" ? <LayoutGrid size={15} /> : <LayoutList size={15} />}
-                </button>
-              ))}
+                  <option value="featured" className="bg-background text-foreground">Featured</option>
+                  <option value="az" className="bg-background text-foreground">A–Z</option>
+                  <option value="category" className="bg-background text-foreground">Category</option>
+                </select>
+              </div>
+              <div className="flex items-center gap-1 glass rounded-xl p-1 border border-foreground/10 dark:border-white/8 shrink-0">
+                {(["grid", "list"] as const).map((v) => (
+                  <button
+                    key={v}
+                    onClick={() => setViewOverride(v)}
+                    className={`p-2 rounded-lg transition-all duration-200 cursor-pointer ${view === v ? "bg-quantum/20 text-quantum" : "text-foreground/40 hover:text-foreground/70"}`}
+                    aria-label={v === "grid" ? "Grid view" : "List view"}
+                  >
+                    {v === "grid" ? <LayoutGrid size={15} /> : <LayoutList size={15} />}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         </motion.div>
@@ -846,9 +946,9 @@ export default function AppsPage() {
         <div className="text-xs font-mono text-foreground/30 mb-6 flex items-center gap-3">
           <Filter size={11} className="text-foreground/20" />
           Showing {filtered.length} of {APPS.length} apps
-          {(search || category !== "All" || tierFilter !== "all") && (
+          {(search || category !== "All" || tierFilter !== "all" || sortMode !== "featured") && (
             <button
-              onClick={() => { setSearch(""); setCategory("All"); setTierFilter("all"); }}
+              onClick={() => { setSearch(""); setCategory("All"); setTierFilter("all"); setSortMode("featured"); }}
               className="text-quantum/60 hover:text-quantum underline transition-colors cursor-pointer"
             >
               Clear
@@ -874,16 +974,16 @@ export default function AppsPage() {
             </motion.div>
           ) : (
             <motion.div
-              key={`${view}-${category}`}
+              key={view}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
+              transition={{ duration: 0.18 }}
               className={view === "grid" ? "grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5" : "flex flex-col gap-3"}
             >
               {filtered.map((app, i) => {
-                const slug = getAppSlug(app);
-                const tier = getAppTier(app);
+                const slug = getAppSlugFromPathname(app.links[0]?.href);
+                const tier = (slug ? entitlements[slug]?.requiredPlan : undefined) ?? "free";
                 const locked = !hasTierAccess(effectivePlan, tier);
                 const canPin = Boolean(user && slug);
                 const pinned = Boolean(slug && pinnedSlugs.includes(slug));

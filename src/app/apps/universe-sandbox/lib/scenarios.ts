@@ -30,7 +30,7 @@ import {
 } from "./constants";
 import { keplerToCartesian, rotateVecByTiltZ } from "./orbitalMath";
 import { buildDatasetSystem, spawnDatasetIntoScene } from "./datasets";
-import { generateGalaxy } from "./stellarCosmology";
+import { generateGalaxy, generateStarFormingNebula } from "./stellarCosmology";
 import type { CelestialBody, DebrisParticle, ScenarioDefinition } from "./types";
 
 function makeSolarSystem(opts?: {
@@ -668,18 +668,40 @@ function makeSolarSystem(opts?: {
     }
   }
 
-  // Main Asteroid Belt tracer particles (prograde CCW orbits matching right-handed +Y North)
+  // 1P/Halley's Comet streaking past perihelion with glowing emerald coma & dual ion/dust tails
+  const halleyKep = keplerToCartesian(M_SUN, 2.2e14, 17.83 * AU_M, 0.94, 18, 58.4, 111.3, 42);
+  const halley = createBody({
+    id: "halley",
+    name: "1P/Halley's Comet",
+    category: "comet",
+    subtype: "comet",
+    massKg: 2.2e14,
+    radiusM: 5.5e5, // slightly visible nucleus scale; coma/tails scale dynamically with solar flux
+    pos: halleyKep.pos,
+    vel: halleyKep.vel,
+    temperatureK: 260,
+    rotPeriodS: 52.8 * 3600,
+    colorHex: "#5eead4",
+    parentId: "sun",
+    composition: { iron: 0.05, silicate: 0.35, water: 0.55, hydrogenHelium: 0, co2: 0.03, n2: 0, o2: 0, ch4: 0.02, nh3: 0 },
+  });
+  bodies.push(halley);
+
+  // Main Asteroid Belt (1,200 bodies with Kirkwood resonance gaps), 160 Jupiter Trojans & 240 Kuiper Belt icy objects
   const debris: DebrisParticle[] = [];
   if (opts?.includeAsteroids !== false) {
-    for (let i = 0; i < 240; i++) {
-      const r = (2.15 + Math.random() * 1.15) * AU_M;
+    for (let i = 0; i < 1200; i++) {
+      let rAu = 2.12 + Math.random() * 1.18;
+      // Authentic Kirkwood 3:1 (2.50 AU) & 5:2 (2.82 AU) resonance gaps
+      if (Math.abs(rAu - 2.5) < 0.04 || Math.abs(rAu - 2.82) < 0.035) rAu += 0.07;
+      const r = rAu * AU_M;
       const angle = Math.random() * Math.PI * 2;
       const v = Math.sqrt((G_SI * M_SUN) / r);
       debris.push({
         id: `belt-${i}`,
         pos: [Math.cos(angle) * r, (Math.random() - 0.5) * 0.14 * AU_M, -Math.sin(angle) * r],
-        vel: [-Math.sin(angle) * v, 0, -Math.cos(angle) * v],
-        colorHex: i % 5 === 0 ? "#94a3b8" : "#64748b",
+        vel: [-Math.sin(angle) * v, (Math.random() - 0.5) * 600, -Math.cos(angle) * v],
+        colorHex: i % 5 === 0 ? "#cbd5e1" : i % 3 === 0 ? "#94a3b8" : "#64748b",
         tempK: 170,
         radiusM: 5e4,
         massKg: 1e16,
@@ -688,6 +710,57 @@ function makeSolarSystem(opts?: {
         ageS: 0,
         maxAgeS: 1e18,
         kind: "rock",
+        visualSize: 0.55 + Math.random() * 0.75,
+      });
+    }
+
+    // Jupiter L4 & L5 Trojan swarms
+    const jupBody = bodies.find((b) => b.id === "jupiter");
+    if (jupBody) {
+      const jupAng = Math.atan2(-jupBody.pos[2], jupBody.pos[0]);
+      const jupR = Math.hypot(jupBody.pos[0], jupBody.pos[2]);
+      const vTroj = Math.sqrt((G_SI * M_SUN) / jupR);
+      for (let i = 0; i < 160; i++) {
+        const lobe = i % 2 === 0 ? Math.PI / 3 : -Math.PI / 3;
+        const ang = jupAng + lobe + (Math.random() - 0.5) * 0.38;
+        const r = jupR * (0.94 + Math.random() * 0.12);
+        debris.push({
+          id: `trojan-${i}`,
+          pos: [Math.cos(ang) * r, (Math.random() - 0.5) * 0.25 * AU_M, -Math.sin(ang) * r],
+          vel: [-Math.sin(ang) * vTroj, 0, -Math.cos(ang) * vTroj],
+          colorHex: "#b0a695",
+          tempK: 120,
+          radiusM: 4e4,
+          massKg: 1e15,
+          charge: 0,
+          hasLifeSpores: false,
+          ageS: 0,
+          maxAgeS: 1e18,
+          kind: "rock",
+          visualSize: 0.65,
+        });
+      }
+    }
+
+    // Icy Kuiper Belt tracer ring (31–44 AU)
+    for (let i = 0; i < 240; i++) {
+      const r = (31 + Math.random() * 13) * AU_M;
+      const ang = Math.random() * Math.PI * 2;
+      const v = Math.sqrt((G_SI * M_SUN) / r);
+      debris.push({
+        id: `kuiper-${i}`,
+        pos: [Math.cos(ang) * r, (Math.random() - 0.5) * 1.4 * AU_M, -Math.sin(ang) * r],
+        vel: [-Math.sin(ang) * v, 0, -Math.cos(ang) * v],
+        colorHex: i % 2 === 0 ? "#bae6fd" : "#93c5fd",
+        tempK: 48,
+        radiusM: 6e4,
+        massKg: 1e15,
+        charge: 0,
+        hasLifeSpores: false,
+        ageS: 0,
+        maxAgeS: 1e18,
+        kind: "ice",
+        visualSize: 0.85,
       });
     }
   }
@@ -697,11 +770,126 @@ function makeSolarSystem(opts?: {
 
 export const SCENARIOS: ScenarioDefinition[] = [
   {
+    id: "gargantua-interstellar",
+    name: "Gargantua — Relativistic Black Hole",
+    category: "Relativity & High-Energy",
+    subtitle: "3D Raymarched Geodesic Lensing, Doppler Disk & Miller's World",
+    description: "True 3D Schwarzschild geodesic raymarched supermassive Kerr black hole with Doppler-beamed accretion disk bending over and under the event horizon shadow, orbited by ocean world Miller's Planet experiencing extreme gravitational time dilation.",
+    defaultTimeScale: 4200,
+    recommendedScaleMode: "realistic",
+    physicsOverrides: {
+      gravityLaw: "gr_pn",
+      enableRelativisticDrag: true,
+      grStrength: 1.5,
+      subStepsMax: 32,
+    },
+    viewOverrides: {
+      showSpacetimeGrid: false,
+      showGravitationalWaves: true,
+      showLabels: true,
+      bloomIntensity: 0.95,
+      starfieldBrightness: 1.15,
+    },
+    build: () => {
+      const mBh = 4.2e6 * M_SUN;
+      const rBh = (2 * G_SI * mBh) / (C_SI * C_SI);
+      const bh = createBody({
+        id: "gargantua",
+        name: "Gargantua",
+        category: "compact",
+        subtype: "black_hole",
+        massKg: mBh,
+        radiusM: rBh,
+        pos: [0, 0, 0],
+        vel: [0, 0, 0],
+        temperatureK: 1e-7,
+        luminosityW: 1.2 * L_SUN,
+        rotPeriodS: 3600,
+        colorHex: "#060610",
+        pinned: true,
+      });
+
+      const millerDist = rBh * 9.5;
+      const vMiller = Math.sqrt((G_SI * mBh) / millerDist);
+      const miller = createBody({
+        id: "millers-world",
+        name: "Miller's World",
+        category: "planet",
+        subtype: "ocean_world",
+        massKg: 1.3 * M_EARTH,
+        radiusM: Math.max(R_EARTH * 28, rBh * 0.22), // scaled cleanly for breathtaking close-up silhouette against accretion disk
+        pos: [millerDist, rBh * 0.25, millerDist * 0.35],
+        vel: [-vMiller * 0.33, 0, vMiller * 0.94],
+        temperatureK: 286,
+        colorHex: "#2563eb",
+        parentId: "gargantua",
+        visualProfile: "earth",
+        climate: { surfacePressurePa: 120000, oceanCoverage: 0.96, cloudCoverage: 0.55, atmosphereColorHex: "#38bdf8" },
+      });
+
+      const mannDist = rBh * 16.5;
+      const vMann = Math.sqrt((G_SI * mBh) / mannDist);
+      const mann = createBody({
+        id: "manns-world",
+        name: "Mann's World",
+        category: "planet",
+        subtype: "terrestrial",
+        massKg: 0.85 * M_EARTH,
+        radiusM: Math.max(R_EARTH * 24, rBh * 0.18),
+        pos: [-mannDist * 0.8, rBh * 1.4, -mannDist * 0.6],
+        vel: [vMann * 0.6, -vMann * 0.08, -vMann * 0.8],
+        temperatureK: 195,
+        colorHex: "#cbd5e1",
+        parentId: "gargantua",
+        visualProfile: "enceladus",
+        climate: { surfacePressurePa: 85000, oceanCoverage: 0.1, iceCoverage: 0.88, cloudCoverage: 0.48, atmosphereColorHex: "#bae6fd" },
+      });
+
+      const companionStar = createBody({
+        id: "pantagruel",
+        name: "Pantagruel (Neutron Beacon)",
+        category: "star",
+        subtype: "main_sequence",
+        massKg: 0.9 * M_SUN,
+        radiusM: Math.max(R_SUN, rBh * 0.45),
+        pos: [rBh * 22, rBh * 4.5, -rBh * 14],
+        vel: [0, 0, 0],
+        luminosityW: 2.2 * L_SUN,
+        temperatureK: 7200,
+        colorHex: kelvinToHex(7200),
+      });
+      const vStar = Math.sqrt((G_SI * mBh) / Math.hypot(companionStar.pos[0], companionStar.pos[1], companionStar.pos[2]));
+      companionStar.vel = [vStar * 0.54, 0, vStar * 0.84];
+
+      return { bodies: [bh, miller, mann, companionStar], focusId: "gargantua" };
+    },
+  },
+  {
+    id: "saturn-majesty",
+    name: "Saturn — Cassini Ring Close-Up",
+    category: "Real Systems",
+    subtitle: "Multi-Band Ice Rings, 3D Boulder Swarm, Enceladus & Titan",
+    description: "Hero Cassini-era close-up centered on Saturn with backlit Rayleigh/Mie atmosphere, north polar hexagon, soft oblate planetary shadow across Cassini & Encke gaps, GPU-animated 3D ice boulders, Titan, and icy Enceladus.",
+    defaultTimeScale: 1800,
+    recommendedScaleMode: "realistic",
+    viewOverrides: {
+      showEclipseShadows: true,
+      showAuroras: true,
+      showTrails: true,
+      bloomIntensity: 0.78,
+      ambientLight: 0.08,
+    },
+    build: () => {
+      const solar = makeSolarSystem({ includeAsteroids: false });
+      return { bodies: solar.bodies, debris: [], focusId: "saturn" };
+    },
+  },
+  {
     id: "solar-system",
     name: "Solar System (Full Ephemeris)",
     category: "Real Systems",
-    subtitle: "8 Planets, Pluto, Major Moons, 4 Ring Systems & Asteroid Belt",
-    description: "Complete J2000 N-body Solar System with true prograde/retrograde spins, equatorial rings (Jupiter, Saturn, Uranus, Neptune), habitable Earth, and 240 main-belt asteroids.",
+    subtitle: "8 Planets, Pluto, Halley's Comet, Major Moons, 4 Ring Systems & 1,600 Belt Bodies",
+    description: "Complete J2000 N-body Solar System with true prograde/retrograde spins, 1P/Halley's Comet with dual ion/dust tails, equatorial rings, Kirkwood-gapped Main Belt, Jupiter Trojans, and Kuiper Belt.",
     defaultTimeScale: 7 * DAY_S,
     recommendedScaleMode: "observatory",
     build: () => makeSolarSystem(),
@@ -1498,12 +1686,102 @@ export const SCENARIOS: ScenarioDefinition[] = [
     },
   },
   {
+    id: "crab-supernova-nebula",
+    name: "Supernova & Crab Nebula Forge",
+    category: "Relativity & High-Energy",
+    subtitle: "Armed Type II Core-Collapse, Kicked Pulsar & 3D Raymarched SNR",
+    description: "An 18 M☉ blue supergiant primed to detonate in ~2.5 seconds into a multi-stage Type II Supernova, unleashing Rayleigh-Taylor plasma filaments, an SN 1987A equatorial ring, a kicked millisecond Pulsar, and a persistent 3D volumetric Crab Nebula.",
+    defaultTimeScale: 86400 * 1.8,
+    recommendedScaleMode: "observatory",
+    viewOverrides: {
+      bloomIntensity: 0.78,
+      ambientLight: 0.04,
+      showTrails: true,
+    },
+    build: () => {
+      const supergiant = createBody({
+        id: "rigel-x",
+        name: "Rigel-X (18 M☉)",
+        category: "star",
+        subtype: "main_sequence",
+        massKg: 18 * M_SUN,
+        radiusM: 7.2 * R_SUN,
+        pos: [0, 0, 0],
+        vel: [0, 0, 0],
+        luminosityW: 2400 * L_SUN,
+        temperatureK: 14500,
+        colorHex: kelvinToHex(14500),
+      });
+      const innerOrb = keplerToCartesian(supergiant.massKg, M_EARTH, 1.9 * AU_M, 0.04, 2, 0, 0, 35);
+      const innerWorld = createBody({
+        id: "sn-planet-a",
+        name: "Ashfall World",
+        category: "planet",
+        subtype: "terrestrial",
+        massKg: 1.1 * M_EARTH,
+        radiusM: R_EARTH,
+        pos: innerOrb.pos,
+        vel: innerOrb.vel,
+        temperatureK: 420,
+        colorHex: "#60a5fa",
+        parentId: supergiant.id,
+        visualProfile: "earth",
+      });
+      const outerOrb = keplerToCartesian(supergiant.massKg, M_JUPITER, 4.6 * AU_M, 0.06, -3, 0, 0, 200);
+      const outerGiant = createBody({
+        id: "sn-planet-b",
+        name: "Cinder Giant",
+        category: "planet",
+        subtype: "gas_giant",
+        massKg: 2.2 * M_JUPITER,
+        radiusM: R_JUPITER,
+        pos: outerOrb.pos,
+        vel: outerOrb.vel,
+        temperatureK: 260,
+        colorHex: "#fbbf24",
+        parentId: supergiant.id,
+        visualProfile: "saturn",
+      });
+      return {
+        bodies: [supergiant, innerWorld, outerGiant],
+        timeline: [
+          {
+            id: "auto-sn-trigger",
+            label: "Core-Collapse Detonation",
+            enabled: true,
+            fired: false,
+            triggerType: "time",
+            triggerValue: 86400 * 4.5,
+            targetId: supergiant.id,
+            action: "supernova",
+          },
+        ],
+        focusId: supergiant.id,
+      };
+    },
+  },
+  {
+    id: "stellar-nursery-nebula",
+    name: "Orion Stellar Nursery — Nebula Forge",
+    category: "Real Systems",
+    subtitle: "3D Volumetric Molecular Clouds, O/B Trapezium & T-Tauri Protostars",
+    description: "Colossal H-alpha magenta and O-III teal star-forming nebula raymarched in real-time 3D with 2,200 sculpted gas wisps and embedded newborn O/B stars sculpting glowing Pillars-of-Creation cavities.",
+    defaultTimeScale: 86400 * 14,
+    recommendedScaleMode: "observatory",
+    viewOverrides: {
+      bloomIntensity: 0.72,
+      starfieldBrightness: 1.1,
+      showTrails: true,
+    },
+    build: () => generateStarFormingNebula({ name: "Orion Molecular Nursery", radiusM: 7.5 * AU_M, cloudCount: 2200 }),
+  },
+  {
     id: "theia-giant-impact",
     name: "Theia Giant Impact (Moon Origin)",
     category: "Relativity & High-Energy",
-    subtitle: "Oblique Proto-Earth Collision & Lunar Debris Disk",
-    description: "4.5 billion years ago, Mars-sized protoplanet Theia struck Proto-Earth at ~10 km/s, blasting silicate mantle vapor into orbit that accreted into the Moon.",
-    defaultTimeScale: 120,
+    subtitle: "Oblique Proto-Earth Collision, 45° Curtain Cone & Lunar Disk",
+    description: "4.5 billion years ago, Mars-sized protoplanet Theia struck Proto-Earth obliquely at ~10 km/s, blasting a 45° Maxwell excavation curtain, sweeping spiral magma arm, glowing silicate-vapor nebula, and antipodal shock eruption!",
+    defaultTimeScale: 180,
     recommendedScaleMode: "realistic",
     physicsOverrides: {
       collisionMode: "realistic",
@@ -1526,16 +1804,16 @@ export const SCENARIOS: ScenarioDefinition[] = [
         rotPeriodS: 18000,
         colorHex: "#d97706",
       });
-      const sep = 4.2 * R_EARTH;
+      const sep = 3.5 * R_EARTH;
       const theia = createBody({
         id: "theia-impactor",
         name: "Theia (Protoplanet)",
         category: "planet",
         subtype: "terrestrial",
-        massKg: M_MARS * 1.1,
+        massKg: M_MARS * 1.15,
         radiusM: R_MARS * 1.05,
-        pos: [sep, 0.25 * R_EARTH, -sep * 0.42],
-        vel: [-9200, -180, 2900],
+        pos: [sep, 0.22 * R_EARTH, -sep * 0.42],
+        vel: [-9600, -160, 2900],
         temperatureK: 1200,
         rotPeriodS: 32000,
         colorHex: "#b45309",

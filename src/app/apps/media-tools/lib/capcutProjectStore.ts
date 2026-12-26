@@ -1,6 +1,6 @@
 "use client";
 
-import JSZip from "jszip";
+import type JSZip from "jszip";
 import type {
   CapCutAudioTrack,
   CapCutGlobalFilter,
@@ -484,6 +484,7 @@ export async function duplicateSavedProject(
 }
 
 export async function exportProjectAsZip(payload: SaveProjectPayload): Promise<Blob> {
+  const JSZip = (await import("jszip")).default;
   const now = Date.now();
   const { record, mediaList } = dehydrateProject(payload, now);
   const zip = new JSZip();
@@ -505,6 +506,7 @@ export async function importProjectFromZip(
   file: File,
   newProjectId?: string
 ): Promise<HydratedProject> {
+  const JSZip = (await import("jszip")).default;
   const zip = await JSZip.loadAsync(file);
   const projEntry = zip.file("project.json");
   if (!projEntry) {

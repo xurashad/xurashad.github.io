@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import React, { useState } from "react";
 import { Check, ArrowLeftRight, Lock, Unlock } from "lucide-react";
 import { CROP_PRESETS, type CropRect } from "./types";
 
@@ -14,7 +14,7 @@ interface CropPanelProps {
   canvasHeight: number;
 }
 
-export function CropPanel({
+export const CropPanel = React.memo(function CropPanel({
   currentCrop,
   cropPresetIndex,
   onSetCrop,
@@ -186,4 +186,4 @@ export function CropPanel({
       </button>
     </div>
   );
-}
+});

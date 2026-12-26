@@ -69,11 +69,36 @@ export const TileParticleCanvas = forwardRef<TileParticleHandle>(
       if (!canvas) return;
       syncCanvasSize();
 
-      const observer = new ResizeObserver(() => syncCanvasSize());
+      const observer = new ResizeObserver((entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const width = entry.contentRect.width;
+        const height = entry.contentRect.height;
+        if (width <= 0 || height <= 0) return;
+        if (
+          sizeRef.current.width !== width ||
+          sizeRef.current.height !== height ||
+          sizeRef.current.dpr !== dpr
+        ) {
+          sizeRef.current = { width, height, dpr };
+          canvas.width = Math.round(width * dpr);
+          canvas.height = Math.round(height * dpr);
+        }
+      });
       observer.observe(canvas);
+
+      const onVisibility = () => {
+        if (document.hidden && rafRef.current !== null) {
+          cancelAnimationFrame(rafRef.current);
+          rafRef.current = null;
+        }
+      };
+      document.addEventListener("visibilitychange", onVisibility);
 
       return () => {
         observer.disconnect();
+        document.removeEventListener("visibilitychange", onVisibility);
         if (rafRef.current !== null) {
           cancelAnimationFrame(rafRef.current);
           rafRef.current = null;
@@ -83,14 +108,14 @@ export const TileParticleCanvas = forwardRef<TileParticleHandle>(
 
     const ensureRunning = useCallback(() => {
       if (rafRef.current !== null) return;
+      if (typeof document !== "undefined" && document.hidden) return;
 
       const step = () => {
         const canvas = canvasRef.current;
-        if (!canvas) {
+        if (!canvas || (typeof document !== "undefined" && document.hidden)) {
           rafRef.current = null;
           return;
         }
-        syncCanvasSize();
         const ctx = canvas.getContext("2d");
         const { width, height, dpr } = sizeRef.current;
         if (!ctx || width <= 0 || height <= 0) {
@@ -135,7 +160,7 @@ export const TileParticleCanvas = forwardRef<TileParticleHandle>(
       };
 
       rafRef.current = requestAnimationFrame(step);
-    }, [syncCanvasSize]);
+    }, []);
 
     useImperativeHandle(
       ref,

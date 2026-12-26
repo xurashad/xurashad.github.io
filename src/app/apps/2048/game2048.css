@@ -179,6 +179,67 @@
   animation: g2048-ring-pulse 1.3s ease-in-out infinite;
 }
 
+@keyframes g2048-ghost-up {
+  0% { transform: translateY(18px); opacity: 0.15; }
+  50% { transform: translateY(0px); opacity: 0.85; }
+  100% { transform: translateY(-22px); opacity: 0.05; }
+}
+
+@keyframes g2048-ghost-down {
+  0% { transform: translateY(-18px); opacity: 0.15; }
+  50% { transform: translateY(0px); opacity: 0.85; }
+  100% { transform: translateY(22px); opacity: 0.05; }
+}
+
+@keyframes g2048-ghost-left {
+  0% { transform: translateX(18px); opacity: 0.15; }
+  50% { transform: translateX(0px); opacity: 0.85; }
+  100% { transform: translateX(-22px); opacity: 0.05; }
+}
+
+@keyframes g2048-ghost-right {
+  0% { transform: translateX(-18px); opacity: 0.15; }
+  50% { transform: translateX(0px); opacity: 0.85; }
+  100% { transform: translateX(22px); opacity: 0.05; }
+}
+
+.g2048-ghost-up { animation: g2048-ghost-up 1.25s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+.g2048-ghost-down { animation: g2048-ghost-down 1.25s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+.g2048-ghost-left { animation: g2048-ghost-left 1.25s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+.g2048-ghost-right { animation: g2048-ghost-right 1.25s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+
+.g2048-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.g2048-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.g2048-scroll-fade {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 14px,
+    black calc(100% - 14px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 14px,
+    black calc(100% - 14px),
+    transparent 100%
+  );
+}
+
+@media (min-width: 640px) {
+  .g2048-scroll-fade {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .g2048-tile-spawn,
   .g2048-tile-merge,
@@ -191,7 +252,11 @@
   .g2048-nudge-right,
   .g2048-overlay-in,
   .g2048-shimmer-sheen,
-  .g2048-ring-pulse {
+  .g2048-ring-pulse,
+  .g2048-ghost-up,
+  .g2048-ghost-down,
+  .g2048-ghost-left,
+  .g2048-ghost-right {
     animation: none !important;
   }
 }

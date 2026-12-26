@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import { ChevronDown, ChevronUp, Crosshair, Eye, Layers, Search } from "lucide-react";
 import type { CelestialBody } from "../lib/types";
 
@@ -13,7 +13,7 @@ interface BodyOutlinerProps {
   onFocusBody: (id: string) => void;
 }
 
-export function BodyOutliner({
+export const BodyOutliner = memo(function BodyOutliner({
   bodies,
   selectedBodyId,
   expanded: controlledExpanded,
@@ -72,7 +72,7 @@ export function BodyOutliner({
 
   return (
     <div
-      className={`absolute left-2 top-2 md:left-16 md:top-auto md:bottom-3 z-20 us-glass rounded-2xl overflow-hidden text-xs pointer-events-auto transition-all ${
+      className={`absolute left-2 top-11 md:left-16 md:top-auto md:bottom-3 z-20 us-glass rounded-2xl overflow-hidden text-xs pointer-events-auto transition-all ${
         expanded ? "w-[calc(100vw-1rem)] max-w-xs md:w-72" : "w-auto md:w-72"
       }`}
       onPointerDown={(e) => e.stopPropagation()}
@@ -106,7 +106,7 @@ export function BodyOutliner({
             </div>
           )}
 
-          <div className="max-h-44 overflow-y-auto us-scroll space-y-0.5 pr-0.5">
+          <div className="max-h-[38dvh] md:max-h-44 overflow-y-auto us-scroll space-y-0.5 pr-0.5">
             {ordered.map(({ body, depth }) => {
               const selected = body.id === selectedBodyId;
               return (
@@ -155,4 +155,4 @@ export function BodyOutliner({
       )}
     </div>
   );
-}
+});

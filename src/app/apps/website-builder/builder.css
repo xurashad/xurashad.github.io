@@ -7,7 +7,7 @@
 html.wb-editor-active,
 html.wb-editor-active body {
   overflow: hidden !important;
-  height: 100vh !important;
+  height: 100dvh !important;
   margin: 0 !important;
   padding: 0 !important;
 }
@@ -67,7 +67,7 @@ html.wb-editor-active main {
   z-index: 100;
   display: flex;
   flex-direction: column;
-  height: 100vh !important;
+  height: 100dvh !important;
   width: 100vw !important;
   overflow: hidden;
   background: var(--wb-bg);
@@ -77,6 +77,37 @@ html.wb-editor-active main {
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Light theme studio UI chrome overrides */
+.wb-app[data-wb-theme="light"] {
+  --wb-bg: #eef1f6;
+  --wb-surface: #ffffff;
+  --wb-surface-2: #f4f6fa;
+  --wb-surface-3: #e8ecf3;
+  --wb-surface-hover: #dde3ee;
+  --wb-border: #d5dce7;
+  --wb-border-light: #bcc6d6;
+  --wb-text: #161822;
+  --wb-text-muted: #4c5368;
+  --wb-text-dim: #737b92;
+  --wb-accent: #4f46e5;
+  --wb-accent-hover: #4338ca;
+  --wb-accent-soft: rgba(79, 70, 229, 0.1);
+}
+.wb-app[data-wb-theme="light"] .wb-canvas {
+  background: #e5e9f2;
+}
+.wb-app[data-wb-theme="light"] .wb-el-float-actions,
+.wb-app[data-wb-theme="light"] .wb-quick-add-pop,
+.wb-app[data-wb-theme="light"] .wb-richtext-toolbar {
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+}
+.wb-app[data-wb-theme="light"] .wb-el-spacing-badge {
+  background: rgba(255, 255, 255, 0.92);
+  color: #334155;
+  border-color: #cbd5e1;
 }
 
 .wb-app h1,
@@ -1413,8 +1444,196 @@ html.wb-editor-active main {
 @media (max-width: 1200px) {
   .wb-app { --left-w: 248px; --right-w: 272px; }
 }
-@media (max-width: 960px) {
-  .wb-app { --left-w: 224px; --right-w: 248px; }
+
+/* Selected element floating quick-actions (Move Up / Down / Duplicate) */
+.wb-el-float-actions {
+  position: absolute;
+  bottom: -42px;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: rgba(17, 17, 26, 0.94);
+  border: 1px solid var(--wb-border-light);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  z-index: 25;
+  backdrop-filter: blur(8px);
+}
+.wb-el-action-btn {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: var(--wb-text-muted);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s;
+}
+.wb-el-action-btn:hover {
+  background: var(--wb-accent-soft);
+  color: var(--wb-accent-hover);
+}
+.wb-el-action-btn:active {
+  background: var(--wb-accent);
+  color: #fff;
+}
+
+/* Box-model / spacing indicator badge on hover & select */
+.wb-el-spacing-badge {
+  position: absolute;
+  top: -22px;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgba(15, 16, 26, 0.88);
+  border: 1px solid rgba(99, 102, 241, 0.35);
+  color: #c7d2fe;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 9.5px;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 18;
+}
+.wb-el-spacing-type {
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--wb-accent-hover);
+}
+
+/* Mobile bottom dock & slide-over drawer (<960px) */
+.wb-mobile-dock {
+  display: none;
+}
+.wb-mobile-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 70;
+  backdrop-filter: blur(2px);
+}
+.wb-mobile-drawer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(58px + env(safe-area-inset-bottom, 0px));
+  height: min(72dvh, 560px);
+  background: var(--wb-surface);
+  border-top: 1px solid var(--wb-border-light);
+  border-radius: 16px 16px 0 0;
+  display: flex;
+  flex-direction: column;
+  z-index: 75;
+  box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.wb-mobile-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--wb-border);
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--wb-text);
+  flex-shrink: 0;
+}
+.wb-mobile-drawer-close {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--wb-border);
+  border-radius: 8px;
+  background: var(--wb-surface-2);
+  color: var(--wb-text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.wb-mobile-drawer-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.wb-mobile-drawer-body .wb-left-sidebar,
+.wb-mobile-drawer-body .wb-right-sidebar {
+  width: 100% !important;
+  flex: 1;
+  border: none !important;
+  min-height: 0;
+}
+
+@media (max-width: 959px) {
+  .wb-desktop-panel-toggle,
+  .wb-hide-mobile {
+    display: none !important;
+  }
+  .wb-canvas-wrapper {
+    width: 100% !important;
+    flex: 1 1 100% !important;
+    min-width: 0 !important;
+  }
+  .wb-statusbar {
+    padding-bottom: 0;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  .wb-mobile-dock {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    align-items: center;
+    background: var(--wb-surface);
+    border-top: 1px solid var(--wb-border);
+    padding: 4px 6px calc(4px + env(safe-area-inset-bottom, 0px));
+    z-index: 80;
+    flex-shrink: 0;
+  }
+  .wb-mobile-dock-btn {
+    min-height: 48px;
+    border: none;
+    background: transparent;
+    color: var(--wb-text-muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font-size: 11px;
+    font-weight: 500;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .wb-mobile-dock-btn.active {
+    background: var(--wb-accent-soft);
+    color: var(--wb-accent-hover);
+  }
+  .wb-element-item {
+    min-height: 54px;
+    padding: 12px 8px;
+  }
+  .wb-el-action-btn {
+    width: 40px;
+    height: 40px;
+  }
+  .wb-el-float-actions {
+    bottom: -46px;
+  }
+  .wb-topbar-btn {
+    min-height: 36px;
+    padding: 6px 8px;
+  }
 }
 
 /* Inline Editing Focus & Bottom Section Quick-Add Direction */

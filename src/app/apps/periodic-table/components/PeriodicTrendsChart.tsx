@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { TrendingUp, ChevronDown } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { TrendingUp, ChevronDown, Download, ImageDown, Check } from "lucide-react";
 import {
   HEATMAP_PROPERTIES,
   getCategoryInfo,
@@ -42,6 +42,13 @@ export function PeriodicTrendsChart({
   const [property, setProperty] = useState<HeatmapProperty>("atomic_radius");
   const [logScale, setLogScale] = useState(false);
   const [hoveredEl, setHoveredEl] = useState<Element | null>(null);
+  const [exportNote, setExportNote] = useState<string | null>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+
+  const flashExportNote = (msg: string) => {
+    setExportNote(msg);
+    setTimeout(() => setExportNote((cur) => (cur === msg ? null : cur)), 2000);
+  };
 
   const propMeta = HEATMAP_PROPERTIES.find((p) => p.key === property)!;
 
@@ -143,6 +150,112 @@ export function PeriodicTrendsChart({
         : `°${tempUnit}`
       : propMeta.unit;
 
+  const handleExportCSV = () => {
+    const header = [
+      "AtomicNumber",
+      "Symbol",
+      "Name",
+      "Period",
+      "Group",
+      "Category",
+      `${propMeta.label.replaceAll(",", "")}${displayUnit ? ` (${displayUnit})` : ""}`,
+    ];
+    const lines = [header.join(",")];
+    for (const { el, val } of points) {
+      const cat = getCategoryInfo(el.category).name;
+      lines.push(
+        [
+          el.number,
+          el.symbol,
+          `"${el.name}"`,
+          el.period,
+          el.group,
+          `"${cat}"`,
+          Number(val.toFixed(6)),
+        ].join(",")
+      );
+    }
+    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `periodic-trend-${property}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    flashExportNote("CSV exported");
+  };
+
+  const handleExportPNG = () => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const isDark = document.documentElement.classList.contains("dark");
+    const clone = svg.cloneNode(true) as SVGSVGElement;
+    clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    clone.setAttribute("width", String(W));
+    clone.setAttribute("height", String(H));
+
+    // Inline computed fills/strokes so standalone SVG renders accurately on canvas
+    const srcNodes = svg.querySelectorAll("rect,line,path,circle,text");
+    const dstNodes = clone.querySelectorAll("rect,line,path,circle,text");
+    srcNodes.forEach((node, idx) => {
+      const dst = dstNodes[idx] as SVGElement | undefined;
+      if (!dst) return;
+      const cs = window.getComputedStyle(node);
+      if (cs.fill && cs.fill !== "none") dst.style.fill = cs.fill;
+      else if (node.getAttribute("fill") === "none") dst.style.fill = "none";
+      if (cs.stroke && cs.stroke !== "none") dst.style.stroke = cs.stroke;
+      if (cs.strokeWidth) dst.style.strokeWidth = cs.strokeWidth;
+      if (cs.fontFamily) dst.style.fontFamily = cs.fontFamily;
+      if (cs.fontSize) dst.style.fontSize = cs.fontSize;
+      if (cs.fontWeight) dst.style.fontWeight = cs.fontWeight;
+    });
+
+    const svgData = new XMLSerializer().serializeToString(clone);
+    const svgBlob = new Blob([svgData], { type: "image/svg+xml;charset=utf-8" });
+    const svgUrl = URL.createObjectURL(svgBlob);
+    const img = new Image();
+    img.onload = () => {
+      const scale = 2;
+      const canvas = document.createElement("canvas");
+      canvas.width = W * scale;
+      canvas.height = (H + 40) * scale;
+      const ctx = canvas.getContext("2d");
+      if (ctx) {
+        ctx.scale(scale, scale);
+        ctx.fillStyle = isDark ? "#0b0f1c" : "#ffffff";
+        ctx.fillRect(0, 0, W, H + 40);
+        ctx.fillStyle = isDark ? "#f8fafc" : "#0f172a";
+        ctx.font = "600 14px ui-sans-serif, system-ui, sans-serif";
+        ctx.fillText(
+          `Periodic Trend: ${propMeta.label}${displayUnit ? ` (${displayUnit})` : ""}${effectiveLog ? " [Log Y]" : ""}`,
+          padL,
+          24
+        );
+        ctx.drawImage(img, 0, 36, W, H);
+        canvas.toBlob((pngBlob) => {
+          if (pngBlob) {
+            const pngUrl = URL.createObjectURL(pngBlob);
+            const a = document.createElement("a");
+            a.href = pngUrl;
+            a.download = `periodic-trend-${property}.png`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(pngUrl);
+            flashExportNote("PNG exported");
+          }
+        }, "image/png");
+      }
+      URL.revokeObjectURL(svgUrl);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(svgUrl);
+    };
+    img.src = svgUrl;
+  };
+
   return (
     <div className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white/85 dark:bg-[#0b0f1c]/90 backdrop-blur-md p-4 sm:p-5 space-y-4">
       {/* Header Controls */}
@@ -161,13 +274,13 @@ export function PeriodicTrendsChart({
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
             <select
               value={property}
               onChange={(e) => setProperty(e.target.value as HeatmapProperty)}
               aria-label="Trend Y-axis property"
-              className="appearance-none pl-3 pr-8 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-white/12 bg-slate-50 dark:bg-white/[0.06] text-slate-800 dark:text-slate-100 cursor-pointer focus:outline-none focus:border-cyan-500/50"
+              className="appearance-none min-h-[38px] pl-3 pr-8 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-white/12 bg-slate-50 dark:bg-white/[0.06] text-slate-800 dark:text-slate-100 cursor-pointer focus:outline-none focus:border-cyan-500/50"
             >
               {HEATMAP_PROPERTIES.map((p) => (
                 <option
@@ -189,7 +302,7 @@ export function PeriodicTrendsChart({
             <button
               type="button"
               onClick={() => setLogScale((s) => !s)}
-              className={`px-2.5 py-1.5 rounded-lg text-xs font-mono border transition-colors ${
+              className={`min-h-[38px] px-2.5 py-1.5 rounded-lg text-xs font-mono border transition-colors ${
                 effectiveLog
                   ? "border-cyan-500/50 bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 font-semibold"
                   : "border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] text-slate-600 dark:text-slate-400"
@@ -197,6 +310,33 @@ export function PeriodicTrendsChart({
             >
               {effectiveLog ? "Log Y" : "Linear Y"}
             </button>
+          )}
+
+          <button
+            type="button"
+            onClick={handleExportPNG}
+            className="inline-flex items-center gap-1.5 min-h-[38px] px-2.5 py-1.5 rounded-lg text-xs font-mono border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 hover:border-cyan-500/50 hover:text-cyan-700 dark:hover:text-cyan-300 transition-colors"
+            title="Export chart as PNG image"
+          >
+            <ImageDown size={13} />
+            PNG
+          </button>
+
+          <button
+            type="button"
+            onClick={handleExportCSV}
+            className="inline-flex items-center gap-1.5 min-h-[38px] px-2.5 py-1.5 rounded-lg text-xs font-mono border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 hover:border-cyan-500/50 hover:text-cyan-700 dark:hover:text-cyan-300 transition-colors"
+            title="Export data table as CSV"
+          >
+            <Download size={13} />
+            CSV
+          </button>
+
+          {exportNote && (
+            <span className="inline-flex items-center gap-1 text-[11px] font-mono text-emerald-600 dark:text-emerald-400">
+              <Check size={12} />
+              {exportNote}
+            </span>
           )}
         </div>
       </div>
@@ -233,6 +373,7 @@ export function PeriodicTrendsChart({
       {/* Responsive SVG Chart */}
       <div className="w-full overflow-x-auto">
         <svg
+          ref={svgRef}
           viewBox={`0 0 ${W} ${H}`}
           className="w-full min-w-[640px] h-auto select-none"
           role="img"

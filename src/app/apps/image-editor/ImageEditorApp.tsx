@@ -5,7 +5,7 @@ import {
   Upload, Undo2, Redo2, ZoomIn, ZoomOut, Maximize, Minimize, Download, Image as ImageIcon,
   RotateCw, RotateCcw, FlipHorizontal2, FlipVertical2, Check, X,
   ChevronDown, ChevronUp, FileImage, Clipboard, RefreshCw, ImagePlus, Info,
-  SlidersHorizontal,
+  SlidersHorizontal, Columns2,
 } from "lucide-react";
 import { useImageEditor } from "./useImageEditor";
 import { EditorToolbar } from "./EditorToolbar";
@@ -114,6 +114,14 @@ export function ImageEditorApp() {
     setExportQuality,
     getCurrentDimensions,
     getBaseCanvas,
+    getPreviewCanvas,
+    setInteracting,
+    compareMode,
+    setCompareMode,
+    compareSplit,
+    setCompareSplit,
+    selectedTextId,
+    setSelectedTextId,
     render,
   } = useImageEditor();
   const dropRef = useRef<HTMLDivElement>(null);
@@ -131,21 +139,43 @@ export function ImageEditorApp() {
 
   const currentStrokeRef = useRef<{ x: number; y: number }[]>([]);
   const cropDragRef = useRef<CropDragState | null>(null);
+  const textDragRef = useRef<{ id: string; offsetX: number; offsetY: number } | null>(null);
+  const compareDragRef = useRef<boolean>(false);
   const [cropHoverZone, setCropHoverZone] = useState<CropDragType | null>(null);
   const isPanningRef = useRef(false);
   const lastPanRef = useRef({ x: 0, y: 0 });
   const pinchStartRef = useRef<{ dist: number; zoom: number } | null>(null);
 
+  const baseKey = `${state.historyIndex}:${state.editHistory.length}:${state.fileName}`;
+
+  // ResizeObserver so viewport/orientation resizes re-render canvas cleanly
+  useEffect(() => {
+    const container = canvasContainerRef.current;
+    if (!container || typeof ResizeObserver === "undefined") return;
+    let raf = 0;
+    const ro = new ResizeObserver(() => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => render());
+    });
+    ro.observe(container);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
+  }, [render, state.originalImage]);
+
   // Dynamic cursor based on tool + hover zone
   const canvasCursor = useMemo(() => {
+    if (compareMode) return 'ew-resize';
     if (state.activeTool === 'select') return 'grab';
     if (state.activeTool === 'draw') return 'crosshair';
+    if (state.activeTool === 'text') return 'move';
     if (state.activeTool === 'crop') {
       if (cropHoverZone) return CROP_CURSORS[cropHoverZone];
       return 'crosshair';
     }
     return 'default';
-  }, [state.activeTool, cropHoverZone]);
+  }, [state.activeTool, cropHoverZone, compareMode]);
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -271,19 +301,54 @@ export function ImageEditorApp() {
     [canvasRef, getBaseCanvas, state.panOffset, state.zoom]
   );
 
-  // Compute tolerance in image-space for crop handle hit detection
+  // Compute tolerance in image-space scaled by inverse display scale (~44px touch / 32px mouse)
   const getCropTolerance = useCallback((isTouch = false): number => {
     const canvas = canvasRef.current;
     const baseCanvas = getBaseCanvas();
-    if (!canvas || !baseCanvas) return isTouch ? 28 : 15;
+    if (!canvas || !baseCanvas) return isTouch ? 32 : 18;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return isTouch ? 32 : 18;
+    const imgAspect = baseCanvas.width / baseCanvas.height;
+    const canvasAspect = rect.width / rect.height;
+    const drawW = imgAspect > canvasAspect ? rect.width * 0.9 : rect.height * 0.9 * imgAspect;
+    const displayScale = (drawW / baseCanvas.width) * state.zoom;
+    const halfTargetPx = isTouch ? 24 : 16; // 48px touch / 32px mouse target diameter
+    return halfTargetPx / Math.max(displayScale, 0.0001);
+  }, [canvasRef, getBaseCanvas, state.zoom]);
+
+  // Helper: map clientX to normalized [0..1] X position inside drawn image for Before/After split
+  const getSplitFromClientX = useCallback((clientX: number): number | null => {
+    const canvas = canvasRef.current;
+    const baseCanvas = getBaseCanvas();
+    if (!canvas || !baseCanvas) return null;
     const rect = canvas.getBoundingClientRect();
     const imgAspect = baseCanvas.width / baseCanvas.height;
     const canvasAspect = rect.width / rect.height;
     const drawW = imgAspect > canvasAspect ? rect.width * 0.9 : rect.height * 0.9 * imgAspect;
-    const scaleX = baseCanvas.width / drawW;
-    const screenTolerance = isTouch ? 28 : 14;
-    return (screenTolerance * scaleX) / state.zoom;
-  }, [canvasRef, getBaseCanvas, state.zoom]);
+    const drawX = (rect.width - drawW) / 2 + state.panOffset.x;
+    const cx = rect.width / 2;
+    const mx = (clientX - rect.left - cx) / state.zoom + cx;
+    return Math.max(0.02, Math.min(0.98, (mx - drawX) / drawW));
+  }, [canvasRef, getBaseCanvas, state.panOffset.x, state.zoom]);
+
+  // Helper: hit-test text overlays in image coordinates (reverse order so top-most wins)
+  const hitTestTextOverlay = useCallback((imgX: number, imgY: number, pad = 12): { id: string; x: number; y: number } | null => {
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext("2d");
+    if (!ctx) return null;
+    for (let i = state.currentTextOverlays.length - 1; i >= 0; i--) {
+      const ov = state.currentTextOverlays[i];
+      ctx.save();
+      ctx.font = `${ov.italic ? "italic " : ""}${ov.bold ? "bold " : ""}${ov.fontSize}px ${ov.fontFamily}`;
+      const w = Math.max(40, ctx.measureText(ov.text).width);
+      const h = ov.fontSize * 1.2;
+      ctx.restore();
+      if (imgX >= ov.x - pad && imgX <= ov.x + w + pad && imgY >= ov.y - pad && imgY <= ov.y + h + pad) {
+        return { id: ov.id, x: ov.x, y: ov.y };
+      }
+    }
+    return null;
+  }, [canvasRef, state.currentTextOverlays]);
 
   // Non-passive wheel zoom: when pointer is inside canvas viewport, zoom image and prevent page scrolling
   useEffect(() => {
@@ -309,6 +374,28 @@ export function ImageEditorApp() {
   // Mouse Down
   const handleCanvasMouseDown = useCallback(
     (e: React.MouseEvent) => {
+      // Before/After split wipe dragging
+      if (compareMode && state.originalImage) {
+        compareDragRef.current = true;
+        const split = getSplitFromClientX(e.clientX);
+        if (split !== null) setCompareSplit(split);
+        return;
+      }
+
+      // Text overlay direct canvas drag
+      if (state.activeTool === "text" && state.originalImage && state.currentTextOverlays.length > 0) {
+        const coords = getCanvasImageCoords(e.clientX, e.clientY);
+        if (coords) {
+          const hit = hitTestTextOverlay(coords.x, coords.y, getCropTolerance(false) * 0.6);
+          if (hit) {
+            setSelectedTextId(hit.id);
+            textDragRef.current = { id: hit.id, offsetX: coords.x - hit.x, offsetY: coords.y - hit.y };
+            return;
+          }
+          setSelectedTextId(null);
+        }
+      }
+
       // Crop interaction
       if (state.activeTool === "crop" && state.currentCrop && state.originalImage) {
         const coords = getCanvasImageCoords(e.clientX, e.clientY);
@@ -341,12 +428,42 @@ export function ImageEditorApp() {
         lastPanRef.current = { x: e.clientX, y: e.clientY };
       }
     },
-    [state.activeTool, state.originalImage, state.currentCrop, getCanvasImageCoords, getCropTolerance]
+    [
+      compareMode,
+      state.activeTool,
+      state.originalImage,
+      state.currentCrop,
+      state.currentTextOverlays.length,
+      getCanvasImageCoords,
+      getCropTolerance,
+      getSplitFromClientX,
+      setCompareSplit,
+      hitTestTextOverlay,
+      setSelectedTextId,
+    ]
   );
 
   // Mouse Move
   const handleCanvasMouseMove = useCallback(
     (e: React.MouseEvent) => {
+      // Compare split dragging
+      if (compareDragRef.current && compareMode) {
+        const split = getSplitFromClientX(e.clientX);
+        if (split !== null) setCompareSplit(split);
+        return;
+      }
+
+      // Text overlay dragging
+      if (textDragRef.current && state.activeTool === "text") {
+        const coords = getCanvasImageCoords(e.clientX, e.clientY);
+        if (coords) {
+          const nextX = Math.round(coords.x - textDragRef.current.offsetX);
+          const nextY = Math.round(coords.y - textDragRef.current.offsetY);
+          updateTextOverlay(textDragRef.current.id, { x: nextX, y: nextY });
+        }
+        return;
+      }
+
       // Crop dragging
       if (cropDragRef.current && state.activeTool === "crop" && state.currentCrop) {
         const coords = getCanvasImageCoords(e.clientX, e.clientY);
@@ -428,12 +545,14 @@ export function ImageEditorApp() {
         lastPanRef.current = { x: e.clientX, y: e.clientY };
       }
     },
-    [isDrawing, state.activeTool, state.currentCrop, state.panOffset, canvasRef, getCurrentDimensions, render, setCrop, setPan, getCanvasImageCoords, getCropTolerance]
+    [isDrawing, compareMode, state.activeTool, state.currentCrop, state.panOffset, canvasRef, getCurrentDimensions, render, setCrop, setPan, getCanvasImageCoords, getCropTolerance, getSplitFromClientX, setCompareSplit, updateTextOverlay]
   );
 
   // Mouse Up
   const handleCanvasMouseUp = useCallback(() => {
     cropDragRef.current = null;
+    textDragRef.current = null;
+    compareDragRef.current = false;
 
     if (isDrawing && currentStrokeRef.current.length >= 2) {
       const stroke: DrawStroke = {
@@ -457,6 +576,25 @@ export function ImageEditorApp() {
     (e: React.TouchEvent) => {
       if (e.touches.length === 1) {
         const t = e.touches[0];
+        if (compareMode && state.originalImage) {
+          compareDragRef.current = true;
+          const split = getSplitFromClientX(t.clientX);
+          if (split !== null) setCompareSplit(split);
+          return;
+        }
+
+        if (state.activeTool === "text" && state.originalImage && state.currentTextOverlays.length > 0) {
+          const coords = getCanvasImageCoords(t.clientX, t.clientY);
+          if (coords) {
+            const hit = hitTestTextOverlay(coords.x, coords.y, getCropTolerance(true));
+            if (hit) {
+              setSelectedTextId(hit.id);
+              textDragRef.current = { id: hit.id, offsetX: coords.x - hit.x, offsetY: coords.y - hit.y };
+              return;
+            }
+          }
+        }
+
         if (state.activeTool === "crop" && state.currentCrop && state.originalImage) {
           const coords = getCanvasImageCoords(t.clientX, t.clientY);
           if (coords) {
@@ -494,7 +632,7 @@ export function ImageEditorApp() {
         pinchStartRef.current = { dist, zoom: state.zoom };
       }
     },
-    [state.activeTool, state.originalImage, state.currentCrop, state.zoom, getCanvasImageCoords, getCropTolerance]
+    [compareMode, state.activeTool, state.originalImage, state.currentCrop, state.currentTextOverlays.length, state.zoom, getCanvasImageCoords, getCropTolerance, getSplitFromClientX, setCompareSplit, hitTestTextOverlay, setSelectedTextId]
   );
 
   // Touch Move (Mobile & Tablet)
@@ -502,6 +640,23 @@ export function ImageEditorApp() {
     (e: React.TouchEvent) => {
       if (e.touches.length === 1) {
         const t = e.touches[0];
+
+        if (compareDragRef.current && compareMode) {
+          const split = getSplitFromClientX(t.clientX);
+          if (split !== null) setCompareSplit(split);
+          return;
+        }
+
+        if (textDragRef.current && state.activeTool === "text") {
+          const coords = getCanvasImageCoords(t.clientX, t.clientY);
+          if (coords) {
+            updateTextOverlay(textDragRef.current.id, {
+              x: Math.round(coords.x - textDragRef.current.offsetX),
+              y: Math.round(coords.y - textDragRef.current.offsetY),
+            });
+          }
+          return;
+        }
 
         // Crop drag
         if (cropDragRef.current && state.activeTool === "crop" && state.currentCrop) {
@@ -576,12 +731,14 @@ export function ImageEditorApp() {
         setZoom(newZoom);
       }
     },
-    [isDrawing, state.activeTool, state.currentCrop, state.panOffset, canvasRef, getCurrentDimensions, render, setCrop, setPan, setZoom, getCanvasImageCoords]
+    [isDrawing, compareMode, state.activeTool, state.currentCrop, state.panOffset, canvasRef, getCurrentDimensions, render, setCrop, setPan, setZoom, getCanvasImageCoords, getSplitFromClientX, setCompareSplit, updateTextOverlay]
   );
 
   // Touch End (Mobile & Tablet)
   const handleTouchEnd = useCallback(() => {
     cropDragRef.current = null;
+    textDragRef.current = null;
+    compareDragRef.current = false;
     pinchStartRef.current = null;
 
     if (isDrawing && currentStrokeRef.current.length >= 2) {
@@ -650,7 +807,7 @@ export function ImageEditorApp() {
     filters: "Select a filter to preview · Click apply to save",
     adjust: "Tweak brightness, contrast, and colours with sliders",
     draw: "Choose brush or eraser · Click & drag on image to paint",
-    text: "Add custom text overlays with custom styles and fonts",
+    text: "Drag text directly on image to reposition · Edit styles below",
     flip: "Flip horizontally or vertically",
   };
 
@@ -893,7 +1050,10 @@ export function ImageEditorApp() {
               applyAdjustmentsAction();
               if (isMobile) setMobileDrawerOpen(false);
             }}
+            onSetInteracting={setInteracting}
             getBaseCanvas={getBaseCanvas}
+            getPreviewCanvas={getPreviewCanvas}
+            baseKey={baseKey}
             hasImage={!!state.originalImage}
           />
         )}
@@ -915,7 +1075,10 @@ export function ImageEditorApp() {
               applyAdjustmentsAction();
               if (isMobile) setMobileDrawerOpen(false);
             }}
+            onSetInteracting={setInteracting}
             getBaseCanvas={getBaseCanvas}
+            getPreviewCanvas={getPreviewCanvas}
+            baseKey={baseKey}
             hasImage={!!state.originalImage}
           />
         )}
@@ -943,10 +1106,19 @@ export function ImageEditorApp() {
         {state.activeTool === "text" && (
           <TextPanel
             textOverlays={state.currentTextOverlays}
-            onAdd={addTextOverlay}
+            selectedTextId={selectedTextId}
+            onSelectText={setSelectedTextId}
+            onAdd={(overlay) => {
+              addTextOverlay(overlay);
+              setSelectedTextId(overlay.id);
+            }}
             onUpdate={updateTextOverlay}
-            onRemove={removeTextOverlay}
+            onRemove={(id) => {
+              if (selectedTextId === id) setSelectedTextId(null);
+              removeTextOverlay(id);
+            }}
             onApply={() => {
+              setSelectedTextId(null);
               applyTextOverlays();
               if (isMobile) setMobileDrawerOpen(false);
             }}
@@ -963,7 +1135,7 @@ export function ImageEditorApp() {
       ref={rootRef}
       className={`relative ${
         isFullscreen
-          ? "fixed inset-0 z-50 bg-background dark:bg-[#060410] p-2 sm:p-4 h-screen w-screen max-w-none flex flex-col"
+          ? "fixed inset-0 z-50 bg-background dark:bg-[#060410] p-2 sm:p-4 h-dvh w-screen max-w-none flex flex-col"
           : "flex flex-col flex-1 min-h-0 h-full w-full"
       }`}
     >
@@ -1070,6 +1242,24 @@ export function ImageEditorApp() {
             </div>
           )}
 
+          {/* Before / After Split Compare Toggle */}
+          {state.originalImage && (
+            <button
+              type="button"
+              onClick={() => setCompareMode((prev) => !prev)}
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 sm:py-2 rounded-xl border text-xs font-medium transition-all ${
+                compareMode
+                  ? "bg-quantum/20 border-quantum/50 text-quantum"
+                  : "border-foreground/10 dark:border-white/8 text-foreground/55 hover:text-foreground/85 hover:bg-foreground/[0.05] dark:hover:bg-white/5"
+              }`}
+              title="Toggle Before / After split wipe comparison"
+              aria-pressed={compareMode}
+            >
+              <Columns2 size={14} />
+              <span className="hidden sm:inline">Compare</span>
+            </button>
+          )}
+
           {/* Fullscreen Toggle */}
           <button
             onClick={handleToggleFullscreen}
@@ -1140,7 +1330,7 @@ export function ImageEditorApp() {
 
                 <button
                   onClick={() => {
-                    exportImage();
+                    void exportImage();
                     setShowExport(false);
                   }}
                   className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl
@@ -1278,6 +1468,14 @@ export function ImageEditorApp() {
                 onTouchEnd={handleTouchEnd}
               />
 
+              {/* Before / After quick hint pill when active */}
+              {compareMode && (
+                <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 px-3 py-1 rounded-full bg-background/90 dark:bg-black/75 border border-quantum/40 text-[10px] font-mono text-foreground/80 backdrop-blur-md pointer-events-none">
+                  <Columns2 size={12} className="text-quantum" />
+                  <span>Drag anywhere to wipe Before / After ({Math.round(compareSplit * 100)}%)</span>
+                </div>
+              )}
+
               {/* Mobile Floating Drawer Trigger (When drawer is collapsed and tool is active) */}
               {isMobile && !mobileDrawerOpen && state.activeTool !== "select" && (
                 <button
@@ -1376,7 +1574,7 @@ export function ImageEditorApp() {
           )}
 
           {/* Horizontal Bottom Tool Dock */}
-          <div className="glass-card rounded-2xl p-1 border border-foreground/10 dark:border-white/10 bg-background/90 dark:bg-[#080614]/90 backdrop-blur-lg shadow-lg">
+          <div className="glass-card rounded-2xl p-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] border border-foreground/10 dark:border-white/10 bg-background/90 dark:bg-[#080614]/90 backdrop-blur-lg shadow-lg">
             <EditorToolbar
               activeTool={state.activeTool}
               onSelectTool={handleToolSelect}

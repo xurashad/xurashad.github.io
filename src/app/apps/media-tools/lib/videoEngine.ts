@@ -182,6 +182,9 @@ export async function probeVideoFile(file: File | Blob): Promise<VideoMetadata> 
       height: video.videoHeight || 360,
     };
   } finally {
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
     URL.revokeObjectURL(url);
   }
 }
@@ -226,6 +229,9 @@ export async function extractVideoThumbnails(
     }
     return results;
   } finally {
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
     URL.revokeObjectURL(url);
   }
 }
@@ -1285,6 +1291,14 @@ export async function renderVideoPipeline(
     return { blob, ext, mimeType: mimeType || "video/webm" };
   } finally {
     stopKeepalive?.();
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+    if (extraAudioEl) {
+      extraAudioEl.pause();
+      extraAudioEl.removeAttribute("src");
+      extraAudioEl.load();
+    }
     stage.cleanup();
     URL.revokeObjectURL(url);
     if (extraAudioUrl) URL.revokeObjectURL(extraAudioUrl);
@@ -1381,6 +1395,9 @@ export async function renderReverseOrBoomerangVideo(
     frames.forEach((bmp) => bmp.close());
     return { blob, ext };
   } finally {
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
     URL.revokeObjectURL(url);
   }
 }
@@ -1532,6 +1549,14 @@ export async function renderChromaKeyVideo(
     return { blob, ext };
   } finally {
     stopKeepalive?.();
+    fgVideo.pause();
+    fgVideo.removeAttribute("src");
+    fgVideo.load();
+    if (bgVideo) {
+      bgVideo.pause();
+      bgVideo.removeAttribute("src");
+      bgVideo.load();
+    }
     stage.cleanup();
     URL.revokeObjectURL(fgUrl);
     if (bgUrl) URL.revokeObjectURL(bgUrl);

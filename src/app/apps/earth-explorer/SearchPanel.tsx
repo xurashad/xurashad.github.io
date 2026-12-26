@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useRef, useCallback, useEffect, memo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Search, MapPin, Clock, X, Compass } from "lucide-react";
 
@@ -44,7 +44,7 @@ function parseCoordinates(query: string): { lat: number; lon: number } | null {
   return null;
 }
 
-export default function SearchPanel({
+const SearchPanel = memo(function SearchPanel({
   onSelect,
   className = "",
   isMobileModal = false,
@@ -325,4 +325,6 @@ export default function SearchPanel({
       </AnimatePresence>
     </div>
   );
-}
+});
+
+export default SearchPanel;

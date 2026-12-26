@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import {
   Loader2,
   MousePointer2,
@@ -17,6 +17,8 @@ import {
   Trash2,
   Check,
   Plus,
+  SlidersHorizontal,
+  X,
 } from "lucide-react";
 import {
   DropZone,
@@ -29,10 +31,15 @@ import {
   RangeSlider,
   ToggleSwitch,
   ResultBanner,
+  CanvasZoomBar,
   useInitialFile,
   type CommonToolProps,
 } from "./SharedUI";
-import { getPdfPageCount, renderPdfPageToDataUrl } from "../lib/pdfRenderer";
+import {
+  getPdfPageCount,
+  renderPdfPageToDataUrl,
+  evictCachedPdfDocument,
+} from "../lib/pdfRenderer";
 import {
   applyEditAnnotations,
   downloadBlob,
@@ -75,8 +82,21 @@ export function EditPdfTool({
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState("");
   const [outputFile, setOutputFile] = useState<File | null>(null);
+  const [zoom, setZoom] = useState<number | null>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const fileRef = useRef<File | null>(null);
+
+  useEffect(() => {
+    fileRef.current = file;
+  }, [file]);
+
+  useEffect(() => {
+    return () => {
+      evictCachedPdfDocument(fileRef.current);
+    };
+  }, []);
   const drawState = useRef<{
     mode: "draw" | "move" | null;
     id: string;
@@ -381,9 +401,9 @@ export function EditPdfTool({
       />
 
       {/* Top Palette */}
-      <div className="sticky top-11 z-20 glass border-b border-foreground/10 dark:border-white/10 px-3 py-2.5">
+      <div className="sticky top-11 z-20 glass border-b border-foreground/10 dark:border-white/10 px-2 sm:px-3 py-2.5">
         <div className="w-full flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1 flex-wrap">
+          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full pb-0.5 sm:pb-0 sm:flex-wrap">
             {TOOLS.map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
@@ -395,7 +415,8 @@ export function EditPdfTool({
                     setTool(id);
                   }
                 }}
-                className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border transition-all cursor-pointer ${
+                aria-label={label}
+                className={`shrink-0 inline-flex items-center gap-1 min-h-10 min-w-10 justify-center sm:min-h-0 sm:min-w-0 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border transition-all cursor-pointer ${
                   tool === id
                     ? "bg-quantum/18 border-quantum text-quantum"
                     : "border-foreground/12 dark:border-white/10 text-foreground/70 hover:text-foreground"
@@ -408,18 +429,32 @@ export function EditPdfTool({
           </div>
 
           <div className="flex items-center gap-1.5 flex-wrap">
-            <ToolbarBtn variant="secondary" onClick={undo} disabled={!undoStack.length}>
+            <ToolbarBtn variant="secondary" onClick={undo} disabled={!undoStack.length} aria-label="Undo">
               <Undo2 size={13} />
             </ToolbarBtn>
-            <ToolbarBtn variant="secondary" onClick={redo} disabled={!redoStack.length}>
+            <ToolbarBtn variant="secondary" onClick={redo} disabled={!redoStack.length} aria-label="Redo">
               <Redo2 size={13} />
             </ToolbarBtn>
             {selected && (
-              <ToolbarBtn variant="danger" onClick={deleteSelected}>
+              <ToolbarBtn variant="danger" onClick={deleteSelected} aria-label="Delete selected">
                 <Trash2 size={13} />
               </ToolbarBtn>
             )}
-            <ToolbarBtn variant="secondary" onClick={() => { setPhase("upload"); setFile(null); }}>
+            <ToolbarBtn
+              variant={drawerOpen ? "primary" : "secondary"}
+              onClick={() => setDrawerOpen((v) => !v)}
+              className="lg:hidden"
+            >
+              <SlidersHorizontal size={13} /> Style
+            </ToolbarBtn>
+            <ToolbarBtn
+              variant="secondary"
+              onClick={() => {
+                evictCachedPdfDocument(file);
+                setPhase("upload");
+                setFile(null);
+              }}
+            >
               <Plus size={13} /> New
             </ToolbarBtn>
             <ToolbarBtn variant="danger" onClick={onBack}>
@@ -463,44 +498,54 @@ export function EditPdfTool({
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 px-2">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 px-1 sm:px-2">
         {/* Canvas */}
-        <div className="lg:col-span-8 space-y-3">
-          <div className="flex items-center justify-between text-xs px-2">
+        <div className="lg:col-span-8 space-y-3 min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs px-1">
             <ToolbarBtn
               variant="secondary"
               disabled={activePage === 0}
               onClick={() => void loadPage(file!, activePage - 1).then(() => setActivePage(activePage - 1))}
             >
-              ← Prev Page
+              ← Prev
             </ToolbarBtn>
             <span className="font-mono text-foreground/65">
               Page {activePage + 1} / {pageCount}
             </span>
-            <ToolbarBtn
-              variant="secondary"
-              disabled={activePage >= pageCount - 1}
-              onClick={() => void loadPage(file!, activePage + 1).then(() => setActivePage(activePage + 1))}
-            >
-              Next Page →
-            </ToolbarBtn>
+            <div className="flex items-center gap-2">
+              <CanvasZoomBar zoom={zoom} onChange={setZoom} />
+              <ToolbarBtn
+                variant="secondary"
+                disabled={activePage >= pageCount - 1}
+                onClick={() => void loadPage(file!, activePage + 1).then(() => setActivePage(activePage + 1))}
+              >
+                Next →
+              </ToolbarBtn>
+            </div>
           </div>
 
-          <div className="flex justify-center bg-slate-100 dark:bg-black/40 p-3 rounded-2xl overflow-auto">
+          <div className="flex justify-center bg-slate-100 dark:bg-black/40 p-2 sm:p-3 rounded-2xl overflow-auto overscroll-contain max-h-[75dvh]">
             <div
               ref={stageRef}
               onPointerDown={handleStagePointerDown}
               onPointerMove={handleStagePointerMove}
               onPointerUp={handleStagePointerUp}
-              className="relative inline-block shadow-2xl bg-white select-none touch-none"
-              style={{ cursor: tool === "select" ? "default" : "crosshair" }}
+              onPointerCancel={handleStagePointerUp}
+              className="relative inline-block shadow-2xl bg-white select-none touch-none shrink-0"
+              style={{
+                cursor: tool === "select" ? "default" : "crosshair",
+                width: zoom === null ? undefined : `${Math.round(zoom * 100)}%`,
+                minWidth: zoom === null ? undefined : `${Math.round(zoom * 320)}px`,
+              }}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={previewUrl}
                 alt="PDF page"
                 draggable={false}
-                className="max-h-[650px] w-auto block pointer-events-none"
+                className={`${
+                  zoom === null ? "max-h-[68dvh] w-auto max-w-full" : "w-full h-auto"
+                } block pointer-events-none`}
               />
 
               {/* SVG layer for shapes, lines, arrows, freehand */}
@@ -678,8 +723,25 @@ export function EditPdfTool({
           </div>
         </div>
 
-        {/* Right Inspector */}
-        <div className="lg:col-span-4 space-y-4">
+        {/* Right Inspector (always visible on lg+, collapsible drawer on mobile) */}
+        <div
+          className={`${
+            drawerOpen ? "block order-first lg:order-none" : "hidden lg:block"
+          } lg:col-span-4 space-y-4`}
+        >
+          <div className="flex items-center justify-between lg:hidden px-1">
+            <span className="text-xs font-mono uppercase tracking-wider text-quantum">
+              Inspector &amp; Layers
+            </span>
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(false)}
+              aria-label="Close inspector"
+              className="min-w-9 min-h-9 flex items-center justify-center rounded-lg border border-foreground/12 dark:border-white/10 text-foreground/65 cursor-pointer"
+            >
+              <X size={14} />
+            </button>
+          </div>
           <SectionCard title={selected ? `Selected: ${selected.kind}` : "Tool Style"}>
             {selected?.kind === "text" && (
               <div className="space-y-3">

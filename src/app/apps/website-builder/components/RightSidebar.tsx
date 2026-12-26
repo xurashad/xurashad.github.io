@@ -40,16 +40,17 @@ import {
 interface RightSidebarProps {
   state: BuilderState;
   dispatch: React.Dispatch<BuilderAction>;
+  forceOpen?: boolean;
 }
 
-export default function RightSidebar({ state, dispatch }: RightSidebarProps) {
+function RightSidebar({ state, dispatch, forceOpen = false }: RightSidebarProps) {
   const selectedElement = useMemo(() => getSelectedElement(state), [state]);
   const selectedSection = useMemo(() => getSelectedSection(state), [state]);
   const selectedColumn = useMemo(() => getSelectedColumn(state), [state]);
   const selectedRow = useMemo(() => getSelectedRow(state), [state]);
   const breadcrumb = useMemo(() => getBreadcrumb(state), [state]);
 
-  if (!state.rightSidebarOpen) return null;
+  if (!forceOpen && !state.rightSidebarOpen) return null;
 
   const tabs: { key: RightSidebarTab; icon: React.ReactNode; label: string }[] = [
     { key: 'layout', icon: <Box size={15} />, label: 'Layout' },
@@ -1615,3 +1616,5 @@ function ThemeTab({ state, dispatch }: { state: BuilderState; dispatch: React.Di
     </div>
   );
 }
+
+export default React.memo(RightSidebar);

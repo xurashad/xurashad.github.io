@@ -437,7 +437,7 @@ export function ElementDetailPanel({
             <button
               type="button"
               onClick={() => onCompareSelect(el)}
-              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+              className={`flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
                 compareSlot
                   ? "border-cyan-500 bg-cyan-500/15 text-cyan-700 dark:text-cyan-300"
                   : "border-slate-200 dark:border-white/12 bg-slate-50 dark:bg-white/[0.05] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10"
@@ -445,7 +445,7 @@ export function ElementDetailPanel({
               title="Add to side-by-side comparison"
             >
               <ArrowRightLeft size={13} />
-              <span className="hidden sm:inline">
+              <span>
                 {compareSlot ? `Slot ${compareSlot}` : "Compare"}
               </span>
             </button>

@@ -8,8 +8,6 @@
  * Device Mockups, Collages, Instagram Grid Splitter, and Favicon/PWA ZIP.
  */
 
-import { PDFDocument } from "@cantoo/pdf-lib";
-import JSZip from "jszip";
 import { stripExtension } from "./mediaUtils";
 
 export interface LoadedImage {
@@ -1143,6 +1141,7 @@ export async function imagesToPdfBlob(
   files: File[],
   pageSize: "fit" | "a4" | "letter" = "a4"
 ): Promise<Blob> {
+  const { PDFDocument } = await import("@cantoo/pdf-lib");
   const pdfDoc = await PDFDocument.create();
   for (const file of files) {
     const loaded = await loadImageFromFile(file);
@@ -1179,36 +1178,77 @@ export async function imagesToPdfBlob(
   return new Blob([new Uint8Array(bytes)], { type: "application/pdf" });
 }
 
+type PdfJsLibLike = {
+  GlobalWorkerOptions: { workerSrc: string };
+  getDocument: (src: { data: ArrayBuffer }) => {
+    promise: Promise<{
+      numPages: number;
+      getPage: (n: number) => Promise<{
+        getViewport: (o: { scale: number }) => { width: number; height: number };
+        render: (o: {
+          canvasContext: CanvasRenderingContext2D;
+          viewport: { width: number; height: number };
+        }) => { promise: Promise<void> };
+      }>;
+    }>;
+  };
+};
+
+let pdfJsLoadPromise: Promise<PdfJsLibLike> | null = null;
+const PDF_JS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+const PDF_JS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+async function ensurePdfJsLoaded(): Promise<PdfJsLibLike> {
+  const win = window as unknown as { pdfjsLib?: PdfJsLibLike };
+  if (win.pdfjsLib) {
+    win.pdfjsLib.GlobalWorkerOptions.workerSrc = PDF_JS_WORKER;
+    return win.pdfjsLib;
+  }
+  if (!pdfJsLoadPromise) {
+    pdfJsLoadPromise = new Promise<PdfJsLibLike>((resolve, reject) => {
+      const existing = document.querySelector<HTMLScriptElement>(
+        `script[src="${PDF_JS_CDN}"]`
+      );
+      const onReady = () => {
+        if (win.pdfjsLib) {
+          win.pdfjsLib.GlobalWorkerOptions.workerSrc = PDF_JS_WORKER;
+          resolve(win.pdfjsLib);
+        } else {
+          pdfJsLoadPromise = null;
+          reject(new Error("PDF.js loaded but window.pdfjsLib was not initialized."));
+        }
+      };
+      const onError = () => {
+        pdfJsLoadPromise = null;
+        reject(new Error("Failed to load PDF.js runtime from CDN."));
+      };
+      if (existing) {
+        existing.addEventListener("load", onReady, { once: true });
+        existing.addEventListener("error", onError, { once: true });
+        return;
+      }
+      const script = document.createElement("script");
+      script.src = PDF_JS_CDN;
+      script.async = true;
+      script.crossOrigin = "anonymous";
+      script.onload = onReady;
+      script.onerror = onError;
+      document.head.appendChild(script);
+    });
+  }
+  return pdfJsLoadPromise;
+}
+
 export async function pdfToImageZip(
   pdfFile: File,
   format: "png" | "jpeg" | "webp" = "png",
   scale = 2.0,
   onProgress?: (pct: number) => void
 ): Promise<{ zipBlob: Blob; previews: string[] }> {
-  const win = window as unknown as {
-    pdfjsLib?: {
-      GlobalWorkerOptions: { workerSrc: string };
-      getDocument: (src: { data: ArrayBuffer }) => {
-        promise: Promise<{
-          numPages: number;
-          getPage: (n: number) => Promise<{
-            getViewport: (o: { scale: number }) => { width: number; height: number };
-            render: (o: {
-              canvasContext: CanvasRenderingContext2D;
-              viewport: { width: number; height: number };
-            }) => { promise: Promise<void> };
-          }>;
-        }>;
-      };
-    };
-  };
-
-  const pdfjs = win.pdfjsLib;
-  if (!pdfjs) {
-    throw new Error("PDF.js runtime is still loading — please try again in a second.");
-  }
-  pdfjs.GlobalWorkerOptions.workerSrc =
-    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  const [pdfjs, { default: JSZip }] = await Promise.all([
+    ensurePdfJsLoaded(),
+    import("jszip"),
+  ]);
 
   const ab = await pdfFile.arrayBuffer();
   const doc = await pdfjs.getDocument({ data: ab }).promise;
@@ -1246,6 +1286,7 @@ export async function generateFaviconPwaPack(
   srcCanvas: HTMLCanvasElement,
   appName = "My Web App"
 ): Promise<Blob> {
+  const JSZip = (await import("jszip")).default;
   const zip = new JSZip();
   const icoBlob = await encodeWindowsIco(srcCanvas, [16, 32, 48]);
   zip.file("favicon.ico", icoBlob);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Mic, Sparkles, Volume2 } from "lucide-react";
 import {
   decodeAudioFile,
@@ -48,6 +48,19 @@ export function VideoAudioTextStudio({
 }: CommonMediaToolProps) {
   const [file, setFile] = useState<File | null>(null);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const videoUrlRef = useRef<string | null>(null);
+
+  const replaceVideoUrl = (next: string | null) => {
+    if (videoUrlRef.current) URL.revokeObjectURL(videoUrlRef.current);
+    videoUrlRef.current = next;
+    setVideoUrl(next);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (videoUrlRef.current) URL.revokeObjectURL(videoUrlRef.current);
+    };
+  }, []);
   const [duration, setDuration] = useState(5);
 
   // Volume / Mute / Mix
@@ -116,7 +129,7 @@ export function VideoAudioTextStudio({
     setOutputFile(null);
     setError(null);
     setExtractedFrames([]);
-    setVideoUrl(URL.createObjectURL(f));
+    replaceVideoUrl(URL.createObjectURL(f));
     try {
       const m = await probeVideoFile(f);
       setDuration(m.duration);
@@ -289,12 +302,12 @@ export function VideoAudioTextStudio({
         if (!logoFile) throw new Error("Please upload a logo/image overlay.");
         const logoUrl = URL.createObjectURL(logoFile);
         const img = new Image();
-        await new Promise<void>((res, rej) => {
-          img.onload = () => res();
-          img.onerror = () => rej(new Error("Invalid logo image."));
-          img.src = logoUrl;
-        });
         try {
+          await new Promise<void>((res, rej) => {
+            img.onload = () => res();
+            img.onerror = () => rej(new Error("Invalid logo image."));
+            img.src = logoUrl;
+          });
           const res = await renderVideoPipeline(
             file,
             {
@@ -623,7 +636,7 @@ export function VideoAudioTextStudio({
                 <Sparkles size={13} /> Process &amp; Export
               </ToolbarBtn>
               {file && (
-                <ToolbarBtn variant="secondary" onClick={() => { setFile(null); setVideoUrl(null); setOutputFile(null); }}>
+                <ToolbarBtn variant="secondary" onClick={() => { replaceVideoUrl(null); setFile(null); setOutputFile(null); }}>
                   Change Video
                 </ToolbarBtn>
               )}

@@ -2,9 +2,6 @@
  * Shared multimedia formatting, presets, ZIP packaging, and procedural demo media generators.
  */
 
-import JSZip from "jszip";
-import { GIFEncoder, quantize, applyPalette } from "gifenc";
-
 export function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -85,6 +82,7 @@ export async function sha256Hex(buffer: ArrayBuffer): Promise<string> {
 export async function zipFiles(
   entries: Array<{ name: string; data: Blob | Uint8Array | string }>
 ): Promise<Blob> {
+  const JSZip = (await import("jszip")).default;
   const zip = new JSZip();
   for (const entry of entries) {
     if (entry.data instanceof Uint8Array) {
@@ -304,6 +302,7 @@ export async function generateDemoAudio(durationSec = 4.5): Promise<File> {
 }
 
 export async function generateDemoGif(): Promise<File> {
+  const { GIFEncoder, quantize, applyPalette } = await import("gifenc");
   const width = 320;
   const height = 180;
   const canvas = document.createElement("canvas");

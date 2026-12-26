@@ -66,3 +66,21 @@ export function usesSharedFocusBar(
 export function isAppSlugFocusMode(slug: string | null | undefined): boolean {
   return Boolean(slug && !OVERVIEW_APP_SLUGS.has(slug));
 }
+
+export interface FocusShellConfig {
+  slug: string | null;
+  isFocusMode: boolean;
+  usesSharedBar: boolean;
+  isExternal: boolean;
+}
+
+export function getFocusShellConfig(
+  pathname: string | null | undefined,
+): FocusShellConfig {
+  const parsed = parseAppsPath(pathname);
+  const slug = parsed?.slug ?? null;
+  const isFocusMode = isFocusModePath(pathname);
+  const usesSharedBar = usesSharedFocusBar(pathname);
+  const isExternal = Boolean(slug && EXTERNAL_APP_SLUGS.has(slug));
+  return { slug, isFocusMode, usesSharedBar, isExternal };
+}

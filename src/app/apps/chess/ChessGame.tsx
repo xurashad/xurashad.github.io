@@ -14,6 +14,8 @@ import {
   Clock,
   Copy,
   Crown,
+  Eraser,
+  FileCode2,
   FlipVertical2,
   Hash,
   HelpCircle,
@@ -21,7 +23,9 @@ import {
   Lightbulb,
   Maximize2,
   Minimize2,
+  MousePointerClick,
   RotateCcw,
+  ShieldAlert,
   Sparkles,
   Swords,
   Undo2,
@@ -30,11 +34,20 @@ import {
   VolumeX,
   X,
 } from "lucide-react";
+import { useCelestialQuality } from "@/lib/celestialPerformance";
 import { ChessBoard } from "./ChessBoard";
+import { ChessClock } from "./ChessClock";
 import { ChessPieceSVG } from "./ChessPieceSVG";
-import { findBestMove, findHintMove, evaluateBoard } from "./lib/ai";
+import { EvalGraph } from "./EvalGraph";
+import { evaluateBoard } from "./lib/ai";
+import {
+  findBestMoveAsync,
+  findHintMoveAsync,
+  terminateChessAIWorker,
+} from "./lib/aiWorker";
 import {
   applyMove,
+  boardToFEN,
   calcStatus,
   cloneBoard,
   computeEnPassantTarget,
@@ -43,8 +56,11 @@ import {
   getPositionKey,
   isMoveLegal,
   legalMoves,
+  parseFEN,
   toAlgebraic,
 } from "./lib/chess";
+import { disposeChess3dCaches } from "./lib/chess3dAssets";
+import { detectOpening } from "./lib/openings";
 import { sounds } from "./lib/sound";
 import { CHESS_THEMES, THEME_ORDER } from "./lib/themes";
 import type {
@@ -87,6 +103,54 @@ const ChessBoard3D = dynamic(
 
 type GameScreen = "menu" | "playing";
 type ViewMode = "2d" | "3d";
+
+const CHESS_PREFS_KEY = "xurashad_chess_prefs_v1";
+
+interface PersistedChessPrefs {
+  themeId?: BoardThemeId;
+  viewMode?: ViewMode;
+  quality?: GraphicsQuality;
+}
+
+function loadChessPrefs(): PersistedChessPrefs {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = window.localStorage.getItem(CHESS_PREFS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Partial<PersistedChessPrefs>;
+    const out: PersistedChessPrefs = {};
+    if (
+      parsed.themeId === "celestial" ||
+      parsed.themeId === "marble" ||
+      parsed.themeId === "emerald" ||
+      parsed.themeId === "quantum"
+    ) {
+      out.themeId = parsed.themeId;
+    }
+    if (parsed.viewMode === "2d" || parsed.viewMode === "3d") {
+      out.viewMode = parsed.viewMode;
+    }
+    if (
+      parsed.quality === "lite" ||
+      parsed.quality === "balanced" ||
+      parsed.quality === "ultra"
+    ) {
+      out.quality = parsed.quality;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+function saveChessPrefs(prefs: PersistedChessPrefs): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(CHESS_PREFS_KEY, JSON.stringify(prefs));
+  } catch {
+    // Ignore quota / privacy mode errors
+  }
+}
 
 const INITIAL_POS_HASH = getPositionKey(createInitialBoard(), "WHITE", null);
 
@@ -139,18 +203,6 @@ function findCheckSquare(
     }
   }
   return null;
-}
-
-function formatClock(ms: number): string {
-  const clamped = Math.max(0, ms);
-  if (clamped < 10_000) {
-    const secs = (clamped / 1000).toFixed(1);
-    return `0:0${secs}`.replace("0:010.0", "0:10.0");
-  }
-  const totalSec = Math.ceil(clamped / 1000);
-  const mins = Math.floor(totalSec / 60);
-  const secs = totalSec % 60;
-  return `${mins}:${secs.toString().padStart(2, "0")}`;
 }
 
 function GlassPanel({
@@ -343,7 +395,12 @@ function PlayerHudBar({
   capturedPieceColor,
   lead,
   themeId,
-  timeMs,
+  baseMs,
+  incMs,
+  clockRunning,
+  moveCount,
+  clockResetKey,
+  onTimeout,
   timed,
   isThinking,
 }: {
@@ -355,12 +412,15 @@ function PlayerHudBar({
   capturedPieceColor: Color;
   lead: number;
   themeId: BoardThemeId;
-  timeMs: number;
+  baseMs: number;
+  incMs: number;
+  clockRunning: boolean;
+  moveCount: number;
+  clockResetKey: number;
+  onTimeout: (loser: Color) => void;
   timed: boolean;
   isThinking?: boolean;
 }) {
-  const lowTime = timed && timeMs < 20_000;
-
   return (
     <div
       className="w-full rounded-xl px-3 py-2 flex items-center justify-between gap-2 transition-all duration-200"
@@ -426,18 +486,16 @@ function PlayerHudBar({
       </div>
 
       {timed && (
-        <div
-          className={`px-2.5 py-1 rounded-lg font-mono text-sm font-bold flex items-center gap-1.5 shrink-0 border ${
-            lowTime && isActive
-              ? "bg-red-500/25 border-red-400/60 text-red-200 animate-pulse"
-              : isActive
-              ? "bg-cyan-500/20 border-cyan-400/45 text-cyan-100"
-              : "bg-white/5 border-white/10 text-slate-300"
-          }`}
-        >
-          <Clock size={12} className="opacity-75" />
-          <span>{formatClock(timeMs)}</span>
-        </div>
+        <ChessClock
+          side={sideColor}
+          baseMs={baseMs}
+          incMs={incMs}
+          running={clockRunning}
+          isActive={isActive}
+          moveCount={moveCount}
+          resetKey={clockResetKey}
+          onTimeout={onTimeout}
+        />
       )}
     </div>
   );
@@ -495,25 +553,248 @@ function EvalBar({
   );
 }
 
+function MobileEvalBar({
+  board,
+  status,
+  turn,
+}: {
+  board: Board;
+  status: GameStatus;
+  turn: Color;
+}) {
+  const cp = useMemo(() => evaluateBoard(board), [board]);
+  const isMate = status === "CHECKMATE";
+  const whitePct = isMate
+    ? turn === "BLACK"
+      ? 100
+      : 0
+    : 50 + 46 * Math.tanh(cp / 450);
+  const label = isMate ? "#" : `${cp >= 0 ? "+" : ""}${(cp / 100).toFixed(1)}`;
+
+  return (
+    <div
+      className="flex sm:hidden items-center gap-2 px-1"
+      title={`Position Evaluation: ${label}`}
+    >
+      <span className="text-[10px] font-mono text-slate-300 w-9 shrink-0 tabular-nums">
+        {label}
+      </span>
+      <div className="relative flex-1 h-2.5 rounded-full overflow-hidden border border-white/20 bg-slate-900">
+        <div
+          className="h-full transition-all duration-500 ease-out"
+          style={{
+            width: `${whitePct}%`,
+            background: "linear-gradient(90deg, #e2e8f0 0%, #f8fafc 100%)",
+          }}
+        />
+        <div className="absolute top-0 bottom-0 left-1/2 w-[1px] bg-cyan-400/75 pointer-events-none" />
+      </div>
+    </div>
+  );
+}
+
+// ── FEN Import / Export Modal ────────────────────────────────────────────────
+
+function FenModal({
+  open,
+  currentFen,
+  onClose,
+  onLoadFen,
+  onNotify,
+}: {
+  open: boolean;
+  currentFen: string;
+  onClose: () => void;
+  onLoadFen: (fen: string) => string | null;
+  onNotify: (msg: string, tone: "ok" | "err") => void;
+}) {
+  const [input, setInput] = useState(currentFen);
+  const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  if (!open) return null;
+
+  const handleCopy = () => {
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      navigator.clipboard
+        .writeText(currentFen)
+        .then(() => {
+          setCopied(true);
+          onNotify("FEN copied to clipboard", "ok");
+          setTimeout(() => setCopied(false), 1800);
+        })
+        .catch(() => onNotify("Clipboard unavailable", "err"));
+    }
+  };
+
+  const handleApply = () => {
+    const err = onLoadFen(input);
+    if (err) {
+      setError(err);
+    } else {
+      setError(null);
+      onClose();
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-label="FEN Import and Export"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-lg rounded-2xl p-5 text-slate-100 space-y-4"
+        style={{
+          background:
+            "linear-gradient(145deg, rgba(24, 15, 50, 0.98), rgba(11, 7, 26, 0.99))",
+          border: "1px solid rgba(167, 139, 250, 0.42)",
+          boxShadow: "0 20px 60px rgba(0, 0, 0, 0.6)",
+        }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <FileCode2 size={18} className="text-cyan-300" />
+            <h3 className="text-base font-bold">FEN Import / Export</h3>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close FEN modal"
+            className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-slate-300 hover:bg-white/10 transition-colors cursor-pointer"
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        <div className="space-y-1.5">
+          <label className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
+            Current Position FEN
+          </label>
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              readOnly
+              value={currentFen}
+              className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-black/45 border border-white/15 font-mono text-xs text-cyan-200 select-all"
+            />
+            <button
+              type="button"
+              onClick={handleCopy}
+              className="min-h-[40px] px-3 py-2 rounded-xl bg-cyan-500/20 border border-cyan-400/40 text-cyan-100 text-xs font-mono flex items-center gap-1.5 hover:bg-cyan-500/30 transition-colors cursor-pointer shrink-0"
+            >
+              {copied ? <Check size={14} /> : <Copy size={14} />}
+              <span>{copied ? "Copied" : "Copy"}</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <label
+            htmlFor="chess-fen-input"
+            className="text-[11px] font-mono uppercase tracking-wider text-slate-400"
+          >
+            Load Custom FEN
+          </label>
+          <textarea
+            id="chess-fen-input"
+            rows={2}
+            value={input}
+            onChange={(e) => {
+              setInput(e.target.value);
+              if (error) setError(null);
+            }}
+            placeholder="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+            className="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 focus:border-cyan-400/60 focus:outline-none font-mono text-xs text-slate-100 resize-none"
+          />
+          {error && (
+            <p className="text-xs text-rose-300 font-mono">{error}</p>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <button
+            type="button"
+            onClick={() => {
+              setInput("r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4");
+              setError(null);
+            }}
+            className="text-[11px] font-mono text-slate-400 hover:text-cyan-200 transition-colors cursor-pointer"
+          >
+            Sample: Scholar&apos;s Mate threat
+          </button>
+          <div className="flex items-center gap-2 ml-auto">
+            <button
+              type="button"
+              onClick={onClose}
+              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white/5 border border-white/15 text-xs font-medium text-slate-200 hover:bg-white/10 transition-colors cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleApply}
+              className="min-h-[40px] px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500/75 to-violet-500/75 border border-cyan-300/50 text-xs font-semibold text-white hover:brightness-110 transition-all cursor-pointer"
+            >
+              Load Position
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ── Main Game Component ──────────────────────────────────────────────────────
 
 export function ChessGame() {
+  const { quality: celestialTier } = useCelestialQuality();
+  const [savedPrefs] = useState<PersistedChessPrefs>(() => loadChessPrefs());
+
   const [screen, setScreen] = useState<GameScreen>("menu");
   const [mode, setMode] = useState<GameMode>("pvc");
   const [difficulty, setDifficulty] = useState<AIDifficulty>("medium");
   const [menuSide, setMenuSide] = useState<Color | "RANDOM">("WHITE");
   const [playerColor, setPlayerColor] = useState<Color>("WHITE");
 
-  const [viewMode, setViewMode] = useState<ViewMode>("3d");
-  const [themeId, setThemeId] = useState<BoardThemeId>("celestial");
-  const [quality, setQuality] = useState<GraphicsQuality>("balanced");
+  const [viewModeOverride, setViewModeOverride] = useState<ViewMode | null>(
+    () => savedPrefs.viewMode ?? null
+  );
+  const viewMode: ViewMode =
+    viewModeOverride ?? (celestialTier === "lite" ? "2d" : "3d");
+  const setViewMode = useCallback((next: ViewMode | ((prev: ViewMode) => ViewMode)) => {
+    setViewModeOverride((curr) => {
+      const resolvedPrev = curr ?? (celestialTier === "lite" ? "2d" : "3d");
+      return typeof next === "function" ? next(resolvedPrev) : next;
+    });
+  }, [celestialTier]);
+
+  const [themeId, setThemeId] = useState<BoardThemeId>(
+    () => savedPrefs.themeId ?? "celestial"
+  );
+  const [qualityOverride, setQualityOverride] = useState<GraphicsQuality | null>(
+    () => savedPrefs.quality ?? null
+  );
+  const quality: GraphicsQuality =
+    qualityOverride ?? (celestialTier === "high" ? "ultra" : celestialTier);
+  const setQuality = useCallback((next: GraphicsQuality) => {
+    setQualityOverride(next);
+  }, []);
   const [timeControl, setTimeControl] = useState<TimeControlId>("unlimited");
 
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [showCoordinates, setShowCoordinates] = useState(true);
   const [showEvalBar, setShowEvalBar] = useState(true);
+  const [showAttackMap, setShowAttackMap] = useState(false);
+  const [arrowMode, setArrowMode] = useState(false);
+  const [clearArrowsNonce, setClearArrowsNonce] = useState(0);
   const [focusMode, setFocusMode] = useState(false);
   const [showControlsHelp, setShowControlsHelp] = useState(false);
+  const [showFenModal, setShowFenModal] = useState(false);
+  const [toast, setToast] = useState<{ msg: string; tone: "ok" | "err" } | null>(null);
 
   const [board, setBoard] = useState<Board>(createInitialBoard);
   const [turn, setTurn] = useState<Color>("WHITE");
@@ -532,18 +813,44 @@ export function ChessGame() {
   const [pendingPromo, setPendingPromo] = useState<Move | null>(null);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [notation, setNotation] = useState<string[]>([]);
+  const [evalHistory, setEvalHistory] = useState<number[]>([0]);
   const [replayIndex, setReplayIndex] = useState<number | null>(null);
 
   const [flipped, setFlipped] = useState(false);
   const [gameOverDismissed, setGameOverDismissed] = useState(false);
   const [pgnCopied, setPgnCopied] = useState(false);
-
-  const [whiteTimeMs, setWhiteTimeMs] = useState(0);
-  const [blackTimeMs, setBlackTimeMs] = useState(0);
+  const [clockResetKey, setClockResetKey] = useState(0);
 
   const notationScrollRef = useRef<HTMLDivElement | null>(null);
   const moveSeqRef = useRef(0);
-  const clockRef = useRef<{ white: number; black: number }>({ white: 0, black: 0 });
+  const hintReqRef = useRef(0);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Persist user preferences cleanly (only store explicit user overrides)
+  useEffect(() => {
+    saveChessPrefs({
+      themeId,
+      ...(viewModeOverride !== null ? { viewMode: viewModeOverride } : {}),
+      ...(qualityOverride !== null ? { quality: qualityOverride } : {}),
+    });
+  }, [themeId, viewModeOverride, qualityOverride]);
+
+  // Mount audio visibility handler & clean up worker/3D caches on unmount
+  useEffect(() => {
+    sounds.init();
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      sounds.cleanup();
+      terminateChessAIWorker();
+      disposeChess3dCaches();
+    };
+  }, []);
+
+  const showToast = useCallback((msg: string, tone: "ok" | "err" = "ok") => {
+    setToast({ msg, tone });
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToast(null), 2600);
+  }, []);
 
   const isGameOver =
     status === "CHECKMATE" ||
@@ -589,6 +896,24 @@ export function ChessGame() {
     clampedReplayIdx !== null ? history[clampedReplayIdx].status : status;
 
   const checkSquare = findCheckSquare(displayBoard, displayTurn, displayStatus);
+
+  const openingInfo = useMemo(() => {
+    const activeNotation =
+      clampedReplayIdx !== null ? notation.slice(0, clampedReplayIdx) : notation;
+    return detectOpening(activeNotation);
+  }, [notation, clampedReplayIdx]);
+
+  const currentFen = useMemo(
+    () =>
+      boardToFEN(
+        displayBoard,
+        displayTurn,
+        clampedReplayIdx !== null ? history[clampedReplayIdx].enPassantTarget : enPassantTarget,
+        clampedReplayIdx !== null ? history[clampedReplayIdx].halfMoveClock : halfMoveClock,
+        Math.floor((clampedReplayIdx !== null ? clampedReplayIdx : notation.length) / 2) + 1
+      ),
+    [displayBoard, displayTurn, clampedReplayIdx, history, enPassantTarget, halfMoveClock, notation.length]
+  );
 
   const { capturedByWhite, capturedByBlack, materialAdvantage } = useMemo(() => {
     let whiteMat = 0;
@@ -638,9 +963,9 @@ export function ChessGame() {
   // ── Reset & Start Helpers ──────────────────────────────────────────────────
 
   const reset = useCallback(
-    (chosenSide: Color = playerColor, tc: TimeControlId = timeControl) => {
-      const baseMs = TIME_CONTROLS[tc].baseMs;
-      clockRef.current = { white: baseMs, black: baseMs };
+    (chosenSide: Color = playerColor, _tc: TimeControlId = timeControl) => {
+      void _tc;
+      hintReqRef.current += 1;
       setBoard(createInitialBoard());
       setTurn("WHITE");
       setStatus("IN_PROGRESS");
@@ -655,14 +980,55 @@ export function ChessGame() {
       setPendingPromo(null);
       setHistory([]);
       setNotation([]);
+      setEvalHistory([0]);
       setReplayIndex(null);
       setGameOverDismissed(false);
-      setWhiteTimeMs(baseMs);
-      setBlackTimeMs(baseMs);
+      setClockResetKey((k) => k + 1);
       setFlipped(chosenSide === "BLACK");
     },
     [playerColor, timeControl]
   );
+
+  const handleLoadFen = useCallback(
+    (rawFen: string): string | null => {
+      const parsed = parseFEN(rawFen);
+      if (parsed.error) return parsed.error;
+      hintReqRef.current += 1;
+      const newStatus = calcStatus(
+        parsed.board,
+        parsed.turn,
+        parsed.enPassantTarget,
+        parsed.halfMoveClock
+      );
+      setBoard(parsed.board);
+      setTurn(parsed.turn);
+      setEPTarget(parsed.enPassantTarget);
+      setHMClock(parsed.halfMoveClock);
+      setStatus(newStatus);
+      setTimeoutWinner(null);
+      setSelected(null);
+      setValidMoves([]);
+      setLastMove(null);
+      setMoveAnim(null);
+      setHintMove(null);
+      setPendingPromo(null);
+      setHistory([]);
+      setNotation([]);
+      setEvalHistory([evaluateBoard(parsed.board)]);
+      setReplayIndex(null);
+      setGameOverDismissed(false);
+      setClockResetKey((k) => k + 1);
+      showToast("Custom FEN position loaded", "ok");
+      return null;
+    },
+    [showToast]
+  );
+
+  const handleClockTimeout = useCallback((loser: Color) => {
+    setStatus("TIME_OUT");
+    setTimeoutWinner(loser === "WHITE" ? "BLACK" : "WHITE");
+    sounds.playVictory();
+  }, []);
 
   const startCustomGame = useCallback(
     (chosenMode: GameMode, chosenDiff: AIDifficulty, chosenSide: Color | "RANDOM") => {
@@ -683,48 +1049,7 @@ export function ChessGame() {
     [reset, timeControl]
   );
 
-  // ── Chess Clock Ticker ─────────────────────────────────────────────────────
-
-  useEffect(() => {
-    if (
-      screen !== "playing" ||
-      timeControl === "unlimited" ||
-      isGameOver ||
-      pendingPromo ||
-      history.length === 0
-    ) {
-      return;
-    }
-
-    let lastTick = performance.now();
-    const interval = setInterval(() => {
-      const now = performance.now();
-      const dt = now - lastTick;
-      lastTick = now;
-
-      if (turn === "WHITE") {
-        const next = Math.max(0, clockRef.current.white - dt);
-        clockRef.current.white = next;
-        setWhiteTimeMs(next);
-        if (next <= 0) {
-          setStatus("TIME_OUT");
-          setTimeoutWinner("BLACK");
-          sounds.playVictory();
-        }
-      } else {
-        const next = Math.max(0, clockRef.current.black - dt);
-        clockRef.current.black = next;
-        setBlackTimeMs(next);
-        if (next <= 0) {
-          setStatus("TIME_OUT");
-          setTimeoutWinner("WHITE");
-          sounds.playVictory();
-        }
-      }
-    }, 100);
-
-    return () => clearInterval(interval);
-  }, [screen, timeControl, isGameOver, pendingPromo, history.length, turn]);
+  // Clock ticking is isolated inside the memoized <ChessClock /> component.
 
   // ── Commit Move ────────────────────────────────────────────────────────────
 
@@ -795,18 +1120,6 @@ export function ChessGame() {
       else if (isCapture) sounds.playCapture();
       else sounds.playMove();
 
-      // Add time increment if active
-      const inc = TIME_CONTROLS[timeControl].incMs;
-      if (inc > 0 && newHistory.length > 1) {
-        if (currentTurn === "WHITE") {
-          clockRef.current.white += inc;
-          setWhiteTimeMs(clockRef.current.white);
-        } else {
-          clockRef.current.black += inc;
-          setBlackTimeMs(clockRef.current.black);
-        }
-      }
-
       moveSeqRef.current += 1;
       setMoveAnim({
         move: verifiedMove,
@@ -817,7 +1130,15 @@ export function ChessGame() {
         isPromotion: !!verifiedMove.promotion,
       });
 
+      const nextEval =
+        newStatus === "CHECKMATE"
+          ? nextTurn === "BLACK"
+            ? 10000
+            : -10000
+          : evaluateBoard(newBoard);
+
       setNotation((prev) => [...prev, note]);
+      setEvalHistory((prev) => [...prev, nextEval]);
       setHistory(newHistory);
       setBoard(newBoard);
       setTurn(nextTurn);
@@ -831,7 +1152,7 @@ export function ChessGame() {
       setReplayIndex(null);
       setGameOverDismissed(false);
     },
-    [history, status, lastMove, timeControl]
+    [history, status, lastMove]
   );
 
   // ── Square Click & Drag Drop ───────────────────────────────────────────────
@@ -958,6 +1279,7 @@ export function ChessGame() {
 
     setHistory(prev);
     setNotation((n) => n.slice(0, prev.length));
+    setEvalHistory((ev) => ev.slice(0, prev.length + 1));
     setBoard(cloneBoard(last.board));
     setTurn(last.turn);
     setStatus(last.status);
@@ -981,11 +1303,12 @@ export function ChessGame() {
       setHintMove(null);
       return;
     }
-    const best = findHintMove(board, turn, enPassantTarget);
-    if (best) {
+    const reqId = ++hintReqRef.current;
+    findHintMoveAsync(board, turn, enPassantTarget).then((best) => {
+      if (hintReqRef.current !== reqId || !best) return;
       setHintMove(best);
       sounds.playSelect();
-    }
+    });
   }, [
     isReplaying,
     isGameOver,
@@ -1055,25 +1378,29 @@ export function ChessGame() {
     [history.length]
   );
 
-  // ── AI Turn Execution ──────────────────────────────────────────────────────
+  // ── AI Turn Execution (off-thread Blob Web Worker with Zobrist TT) ─────────
 
   useEffect(() => {
     if (!aiThinking) return;
 
+    let cancelled = false;
     const ep = enPassantTarget;
     const b = cloneBoard(board);
     const hmc = halfMoveClock;
     const aiColor = turn;
-    const delay = difficulty === "easy" ? 480 : difficulty === "hard" ? 560 : 520;
+    const delay = difficulty === "easy" ? 280 : difficulty === "hard" ? 320 : 300;
 
     const timer = setTimeout(() => {
-      const move = findBestMove(b, aiColor, ep, difficulty);
-      if (move) {
+      findBestMoveAsync(b, aiColor, ep, difficulty).then((move) => {
+        if (cancelled || !move) return;
         commitMove(move, b, aiColor, ep, hmc);
-      }
+      });
     }, delay);
 
-    return () => clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [
     aiThinking,
     enPassantTarget,
@@ -1213,6 +1540,7 @@ export function ChessGame() {
     undo,
     stepReplayPrev,
     stepReplayNext,
+    setViewMode,
   ]);
 
   // ── Status Banner Text ─────────────────────────────────────────────────────
@@ -1654,7 +1982,7 @@ export function ChessGame() {
             <button
               type="button"
               onClick={() => setShowEvalBar((e) => !e)}
-              className={`hidden sm:flex p-1.5 rounded-lg border text-xs transition-all cursor-pointer ${
+              className={`flex p-1.5 rounded-lg border text-xs transition-all cursor-pointer ${
                 showEvalBar
                   ? "bg-white/15 border-white/25 text-emerald-300"
                   : "bg-white/5 border-white/10 text-slate-400 hover:text-white"
@@ -1663,6 +1991,60 @@ export function ChessGame() {
               aria-label="Toggle evaluation bar"
             >
               <Activity size={13} />
+            </button>
+
+            {viewMode === "2d" && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setShowAttackMap((v) => !v)}
+                  className={`flex p-1.5 rounded-lg border text-xs transition-all cursor-pointer ${
+                    showAttackMap
+                      ? "bg-rose-500/25 border-rose-400/50 text-rose-200"
+                      : "bg-white/5 border-white/10 text-slate-400 hover:text-white"
+                  }`}
+                  title="Toggle attacked / threatened squares heatmap"
+                  aria-label="Toggle attacked squares heatmap"
+                >
+                  <ShieldAlert size={13} />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setArrowMode((v) => !v)}
+                  className={`flex p-1.5 rounded-lg border text-xs transition-all cursor-pointer ${
+                    arrowMode
+                      ? "bg-amber-500/25 border-amber-400/55 text-amber-200"
+                      : "bg-white/5 border-white/10 text-slate-400 hover:text-white"
+                  }`}
+                  title="Tap-toggle Tactical Arrow Mode (touch friendly)"
+                  aria-label="Toggle tactical arrow mode"
+                >
+                  <MousePointerClick size={13} />
+                </button>
+
+                {arrowMode && (
+                  <button
+                    type="button"
+                    onClick={() => setClearArrowsNonce((n) => n + 1)}
+                    className="flex p-1.5 rounded-lg border bg-white/5 border-white/10 text-slate-300 hover:text-white text-xs transition-all cursor-pointer"
+                    title="Clear all arrows & marks"
+                    aria-label="Clear tactical arrows"
+                  >
+                    <Eraser size={13} />
+                  </button>
+                )}
+              </>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setShowFenModal(true)}
+              className="flex p-1.5 rounded-lg border bg-white/5 border-white/10 text-slate-300 hover:text-cyan-200 text-xs transition-all cursor-pointer"
+              title="FEN Import / Export"
+              aria-label="FEN Import / Export"
+            >
+              <FileCode2 size={13} />
             </button>
 
             <button
@@ -1680,6 +2062,33 @@ export function ChessGame() {
             </button>
           </div>
         </div>
+
+        {/* Non-blocking Toast */}
+        {toast && (
+          <div
+            className={`px-3.5 py-2 rounded-xl text-xs font-mono border text-center ${
+              toast.tone === "err"
+                ? "bg-rose-500/20 border-rose-400/45 text-rose-100"
+                : "bg-emerald-500/20 border-emerald-400/45 text-emerald-100"
+            }`}
+          >
+            {toast.msg}
+          </div>
+        )}
+
+        {/* Touch Arrow Mode Hint Banner */}
+        {viewMode === "2d" && arrowMode && (
+          <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-amber-500/18 border border-amber-400/45 text-amber-100 text-[11px] font-mono">
+            <span>Arrow Mode: Tap two squares to draw arrow, or same square to mark</span>
+            <button
+              type="button"
+              onClick={() => setArrowMode(false)}
+              className="px-2 py-0.5 rounded-md bg-amber-400/25 border border-amber-300/40 text-amber-50 cursor-pointer shrink-0"
+            >
+              Done
+            </button>
+          </div>
+        )}
 
         {/* Replay Inspection Banner */}
         {isReplaying && (
@@ -1713,10 +2122,24 @@ export function ChessGame() {
               : materialAdvantage.black
           }
           themeId={themeId}
-          timeMs={topColor === "WHITE" ? whiteTimeMs : blackTimeMs}
+          baseMs={TIME_CONTROLS[timeControl].baseMs}
+          incMs={TIME_CONTROLS[timeControl].incMs}
+          clockRunning={screen === "playing" && isTimed && !isGameOver && !pendingPromo && history.length > 0}
+          moveCount={history.length}
+          clockResetKey={clockResetKey}
+          onTimeout={handleClockTimeout}
           timed={isTimed}
           isThinking={aiThinking && turn === topColor}
         />
+
+        {/* Mobile Horizontal Eval Bar */}
+        {showEvalBar && (
+          <MobileEvalBar
+            board={displayBoard}
+            status={displayStatus}
+            turn={displayTurn}
+          />
+        )}
 
         {/* Board + Optional Eval Bar Row */}
         <div className="relative flex items-stretch gap-2.5">
@@ -1767,6 +2190,9 @@ export function ChessGame() {
                 hintMove={isReplaying ? null : hintMove}
                 focusedSquare={isReplaying ? null : focusedSquare}
                 moveAnim={isReplaying ? null : moveAnim}
+                showAttackMap={showAttackMap}
+                arrowMode={arrowMode}
+                clearArrowsNonce={clearArrowsNonce}
               />
             )}
 
@@ -1843,7 +2269,12 @@ export function ChessGame() {
               : materialAdvantage.black
           }
           themeId={themeId}
-          timeMs={bottomColor === "WHITE" ? whiteTimeMs : blackTimeMs}
+          baseMs={TIME_CONTROLS[timeControl].baseMs}
+          incMs={TIME_CONTROLS[timeControl].incMs}
+          clockRunning={screen === "playing" && isTimed && !isGameOver && !pendingPromo && history.length > 0}
+          moveCount={history.length}
+          clockResetKey={clockResetKey}
+          onTimeout={handleClockTimeout}
           timed={isTimed}
           isThinking={aiThinking && turn === bottomColor}
         />
@@ -1900,11 +2331,18 @@ export function ChessGame() {
             </div>
           </div>
 
-          <div className="flex items-center justify-center gap-2.5 text-[11px] font-mono text-slate-300/70">
+          <div className="flex items-center justify-center gap-2.5 text-[11px] font-mono text-slate-300/70 flex-wrap">
             <span>{mode === "pvp" ? "Pass & Play" : `AI · ${difficulty}`}</span>
             <span>•</span>
             <span>{TIME_CONTROLS[timeControl].label}</span>
           </div>
+
+          {openingInfo && (
+            <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-violet-500/20 border border-violet-400/35 text-[10px] font-mono text-violet-100 max-w-full">
+              <span className="font-bold text-cyan-300 shrink-0">{openingInfo.eco}</span>
+              <span className="truncate">{openingInfo.name}</span>
+            </div>
+          )}
         </GlassPanel>
 
         {/* Action Controls (Explicit buttons, zero ref-access lint risks) */}
@@ -1994,24 +2432,48 @@ export function ChessGame() {
             <span className="text-[10px] font-mono uppercase tracking-widest text-violet-200/75">
               Move Replay · {notation.length} {notation.length === 1 ? "ply" : "plies"}
             </span>
-            <button
-              type="button"
-              onClick={copyPGN}
-              disabled={notation.length === 0}
-              className="flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-mono bg-white/5 hover:bg-white/15 border border-white/10 text-slate-200 disabled:opacity-30 transition-colors cursor-pointer"
-              title="Copy game PGN"
-            >
-              {pgnCopied ? (
-                <>
-                  <Check size={11} className="text-emerald-300" /> Copied
-                </>
-              ) : (
-                <>
-                  <Copy size={11} /> PGN
-                </>
-              )}
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setShowFenModal(true)}
+                className="flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-mono bg-white/5 hover:bg-white/15 border border-white/10 text-slate-200 transition-colors cursor-pointer"
+                title="Import or export FEN"
+              >
+                <FileCode2 size={11} /> FEN
+              </button>
+              <button
+                type="button"
+                onClick={copyPGN}
+                disabled={notation.length === 0}
+                className="flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-mono bg-white/5 hover:bg-white/15 border border-white/10 text-slate-200 disabled:opacity-30 transition-colors cursor-pointer"
+                title="Copy game PGN"
+              >
+                {pgnCopied ? (
+                  <>
+                    <Check size={11} className="text-emerald-300" /> Copied
+                  </>
+                ) : (
+                  <>
+                    <Copy size={11} /> PGN
+                  </>
+                )}
+              </button>
+            </div>
           </div>
+
+          {/* Interactive Evaluation Advantage Graph */}
+          <EvalGraph
+            evals={evalHistory}
+            activePly={isReplaying ? (clampedReplayIdx ?? 0) : notation.length}
+            notation={notation}
+            onSelectPly={(ply) => {
+              setSelected(null);
+              setValidMoves([]);
+              setHintMove(null);
+              if (ply >= history.length) setReplayIndex(null);
+              else setReplayIndex(ply);
+            }}
+          />
 
           <div
             ref={notationScrollRef}
@@ -2169,6 +2631,17 @@ export function ChessGame() {
           )}
         </GlassPanel>
       </div>
+
+      {/* FEN Import / Export Modal */}
+      {showFenModal && (
+        <FenModal
+          open={showFenModal}
+          currentFen={currentFen}
+          onClose={() => setShowFenModal(false)}
+          onLoadFen={handleLoadFen}
+          onNotify={showToast}
+        />
+      )}
     </div>
   );
 }

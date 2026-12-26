@@ -109,13 +109,22 @@ export function AudioRecorderTrimStudio({
     return detectSilences(primary.buffer, silenceThreshDb, silenceMinSec);
   }, [primary, toolId, silenceThreshDb, silenceMinSec]);
 
-  // Draw static waveform
+  // Draw static waveform with clamped DPR for crisp HiDPI rendering
   useEffect(() => {
     const canvas = waveCanvasRef.current;
     if (!canvas || !primary) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    const cssW = rect.width > 10 ? Math.round(rect.width) : 900;
+    const cssH = rect.height > 10 ? Math.round(rect.height) : 180;
+    if (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) {
+      canvas.width = Math.round(cssW * dpr);
+      canvas.height = Math.round(cssH * dpr);
+    }
     const ctx = canvas.getContext("2d")!;
-    const w = canvas.width;
-    const h = canvas.height;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const w = cssW;
+    const h = cssH;
     ctx.fillStyle = "#070b1a";
     ctx.fillRect(0, 0, w, h);
 
@@ -191,16 +200,25 @@ export function AudioRecorderTrimStudio({
       const drawMeter = () => {
         const c = recCanvasRef.current;
         if (c) {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const rect = c.getBoundingClientRect();
+          const cssW = rect.width > 10 ? Math.round(rect.width) : 900;
+          const cssH = rect.height > 10 ? Math.round(rect.height) : 160;
+          if (c.width !== Math.round(cssW * dpr) || c.height !== Math.round(cssH * dpr)) {
+            c.width = Math.round(cssW * dpr);
+            c.height = Math.round(cssH * dpr);
+          }
           const ctx = c.getContext("2d")!;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
           analyser.getByteTimeDomainData(dataArr);
           ctx.fillStyle = "#070b1a";
-          ctx.fillRect(0, 0, c.width, c.height);
+          ctx.fillRect(0, 0, cssW, cssH);
           ctx.strokeStyle = "#00e5ff";
           ctx.lineWidth = 2;
           ctx.beginPath();
           for (let i = 0; i < dataArr.length; i++) {
-            const x = (i / (dataArr.length - 1)) * c.width;
-            const y = (dataArr[i] / 255) * c.height;
+            const x = (i / (dataArr.length - 1)) * cssW;
+            const y = (dataArr[i] / 255) * cssH;
             if (i === 0) ctx.moveTo(x, y);
             else ctx.lineTo(x, y);
           }

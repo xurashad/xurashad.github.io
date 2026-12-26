@@ -79,6 +79,23 @@ export function VideoCutTimingStudio({
 
   const [duration, setDuration] = useState(5);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const videoUrlRef = useRef<string | null>(null);
+  const mergeUrlsRef = useRef<Set<string>>(new Set());
+
+  const replaceVideoUrl = (next: string | null) => {
+    if (videoUrlRef.current) URL.revokeObjectURL(videoUrlRef.current);
+    videoUrlRef.current = next;
+    setVideoUrl(next);
+  };
+
+  useEffect(() => {
+    const mergeUrls = mergeUrlsRef.current;
+    return () => {
+      if (videoUrlRef.current) URL.revokeObjectURL(videoUrlRef.current);
+      mergeUrls.forEach((u) => URL.revokeObjectURL(u));
+      mergeUrls.clear();
+    };
+  }, []);
   const [trimStart, setTrimStart] = useState(0);
   const [trimEnd, setTrimEnd] = useState(5);
   const [cutMode, setCutMode] = useState<"keep" | "cut-middle">("keep");
@@ -104,10 +121,12 @@ export function VideoCutTimingStudio({
       for (const f of incoming) {
         try {
           const m = await probeVideoFile(f);
+          const u = URL.createObjectURL(f);
+          mergeUrlsRef.current.add(u);
           added.push({
             id: `mc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
             file: f,
-            url: URL.createObjectURL(f),
+            url: u,
             duration: m.duration,
             volume: 1,
             muted: false,
@@ -127,7 +146,7 @@ export function VideoCutTimingStudio({
     const f = incoming[0];
     setFiles([f]);
     const url = URL.createObjectURL(f);
-    setVideoUrl(url);
+    replaceVideoUrl(url);
     try {
       const meta = await probeVideoFile(f);
       setDuration(meta.duration);
@@ -557,9 +576,13 @@ export function VideoCutTimingStudio({
                         </button>
                         <button
                           type="button"
-                          onClick={() =>
-                            setMergeClips((prev) => prev.filter((x) => x.id !== mc.id))
-                          }
+                          onClick={() => {
+                            if (mergeUrlsRef.current.has(mc.url)) {
+                              URL.revokeObjectURL(mc.url);
+                              mergeUrlsRef.current.delete(mc.url);
+                            }
+                            setMergeClips((prev) => prev.filter((x) => x.id !== mc.id));
+                          }}
                           className="p-1 text-crimson/80 hover:text-crimson cursor-pointer"
                         >
                           <Trash2 size={12} />
@@ -817,9 +840,11 @@ export function VideoCutTimingStudio({
               <ToolbarBtn
                 variant="secondary"
                 onClick={() => {
+                  mergeUrlsRef.current.forEach((u) => URL.revokeObjectURL(u));
+                  mergeUrlsRef.current.clear();
+                  replaceVideoUrl(null);
                   setFiles([]);
                   setMergeClips([]);
-                  setVideoUrl(null);
                   setOutputFile(null);
                 }}
               >

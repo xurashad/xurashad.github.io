@@ -251,24 +251,29 @@ export function ElementCardsView({
                     {extra.uses[0] ?? formatDensityCompact(el.density)}
                   </span>
 
-                  <div className="flex items-center gap-1 shrink-0">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       type="button"
                       onClick={() => onCompareSelect(el)}
-                      className={`p-1.5 rounded-lg border text-[10px] transition-colors ${
+                      className={`inline-flex items-center gap-1 min-h-[38px] px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors ${
                         isComp
-                          ? "border-cyan-500 bg-cyan-500/20 text-cyan-600 dark:text-cyan-300"
-                          : "border-slate-200 dark:border-white/10 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10"
+                          ? "border-cyan-500 bg-cyan-500/20 text-cyan-700 dark:text-cyan-300"
+                          : "border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10"
                       }`}
                       title="Compare element"
                       aria-label={`Compare ${el.name}`}
                     >
                       <ArrowRightLeft size={12} />
+                      {compareA?.number === el.number
+                        ? "Slot A"
+                        : compareB?.number === el.number
+                          ? "Slot B"
+                          : "Compare"}
                     </button>
                     <button
                       type="button"
                       onClick={() => onSelectElement(el)}
-                      className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-white/10 text-white text-[11px] font-medium hover:bg-slate-800 dark:hover:bg-white/20 transition-colors"
+                      className="flex items-center gap-1 min-h-[38px] px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-white/10 text-white text-[11px] font-medium hover:bg-slate-800 dark:hover:bg-white/20 transition-colors"
                     >
                       <Atom size={12} />
                       Inspect

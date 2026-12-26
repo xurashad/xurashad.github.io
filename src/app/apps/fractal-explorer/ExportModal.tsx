@@ -10,6 +10,7 @@ interface Props {
   settings: FractalSettings;
   viewportSize: { w: number; h: number };
   getActiveCanvas: () => HTMLCanvasElement | null;
+  prepareCanvasForCapture?: () => void;
   onImportSettings: (s: FractalSettings) => void;
   onClose: () => void;
 }
@@ -26,6 +27,7 @@ export function ExportModal({
   settings,
   viewportSize,
   getActiveCanvas,
+  prepareCanvasForCapture,
   onImportSettings,
   onClose,
 }: Props) {
@@ -64,6 +66,7 @@ export function ExportModal({
     ) {
       const mime =
         format === "webp" ? "image/webp" : format === "jpeg" ? "image/jpeg" : "image/png";
+      prepareCanvasForCapture?.();
       activeCanvas.toBlob(
         blob => {
           if (blob) triggerDownload(blob, format);

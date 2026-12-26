@@ -1,6 +1,7 @@
 "use client";
 
 import React, { Component, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import dynamic from "next/dynamic";
 import {
   AU_M,
   DEFAULT_PHYSICS_SETTINGS,
@@ -14,7 +15,7 @@ import {
 import { UniverseEngine } from "./lib/physicsEngine";
 import { UniverseRenderer3D } from "./lib/renderer3d";
 import { UniverseAudioEngine } from "./lib/audioEngine";
-import { SnapshotHistoryManager } from "./lib/snapshotHistory";
+import { SnapshotHistoryManager, exportSimulationJson } from "./lib/snapshotHistory";
 import { SCENARIOS } from "./lib/scenarios";
 import {
   DATASET_CATALOG,
@@ -49,7 +50,12 @@ import { ToolDock } from "./components/ToolDock";
 import { InspectorPanel } from "./components/InspectorPanel";
 import { OverlayAndLawsDrawer } from "./components/OverlayAndLawsDrawer";
 import { BodyOutliner } from "./components/BodyOutliner";
-import { ScienceLabModals, type ActiveModalKind } from "./components/ScienceLabModals";
+import type { ActiveModalKind } from "./components/ScienceLabModals";
+
+const ScienceLabModals = dynamic(
+  () => import("./components/ScienceLabModals").then((m) => m.ScienceLabModals),
+  { ssr: false },
+);
 import type {
   CelestialBody,
   CoPilotMessage,
@@ -129,7 +135,10 @@ function UniverseSandboxCore() {
   const [view, setView] = useState<ViewSettings>(DEFAULT_VIEW_SETTINGS);
   const [physicsState, setPhysicsState] = useState<PhysicsSettings>(DEFAULT_PHYSICS_SETTINGS);
   const [paused, setPaused] = useState(false);
-  const [timeScale, setTimeScale] = useState(SCENARIOS[0].defaultTimeScale);
+  const [cinemaHudHidden, setCinemaHudHidden] = useState(false);
+  const [timeScale, setTimeScale] = useState(
+    (SCENARIOS.find((s) => s.id === "solar-system") ?? SCENARIOS[0]).defaultTimeScale,
+  );
   const [simTimeS, setSimTimeS] = useState(0);
   const [audioEnabled, setAudioEnabled] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -148,6 +157,16 @@ function UniverseSandboxCore() {
   const [hudVersion, setHudVersion] = useState(0);
   const [hoveringBody, setHoveringBody] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [pendingTouchSpawn, setPendingTouchSpawn] = useState<{
+    clientX: number;
+    clientY: number;
+    point64: Vec3;
+    label: string;
+  } | null>(null);
+  const pendingTouchSpawnRef = useRef(pendingTouchSpawn);
+  useEffect(() => {
+    pendingTouchSpawnRef.current = pendingTouchSpawn;
+  }, [pendingTouchSpawn]);
   const [copilotMessages, setCopilotMessages] = useState<CoPilotMessage[]>([
     {
       id: "cp-welcome",
@@ -162,18 +181,32 @@ function UniverseSandboxCore() {
   const toolOptionsRef = useRef(toolOptions);
   const viewRef = useRef(view);
   const selectedBodyIdRef = useRef(selectedBodyId);
-  const scenarioTitleRef = useRef(SCENARIOS[0].name);
+  const scenarioTitleRef = useRef((SCENARIOS.find((s) => s.id === "solar-system") ?? SCENARIOS[0]).name);
   const stopVideoCaptureRef = useRef<(() => void) | null>(null);
   const hoveredBodyIdRef = useRef<string | null>(null);
   const pointerDownPosRef = useRef<{ x: number; y: number } | null>(null);
   const draggingToolRef = useRef(false);
   const spawnDragStart64Ref = useRef<Vec3 | null>(null);
+  const activePointersRef = useRef(new Set<number>());
+  const lastTapRef = useRef<{ time: number; x: number; y: number; bodyId: string | null }>({
+    time: 0,
+    x: 0,
+    y: 0,
+    bodyId: null,
+  });
+  const mobileSheetOpenRef = useRef(false);
+
+  useEffect(() => {
+    mobileSheetOpenRef.current =
+      isMobile && (Boolean(selectedBodyId) || overlaysOpen || activeTool !== "select");
+  }, [isMobile, selectedBodyId, overlaysOpen, activeTool]);
 
   useEffect(() => {
     activeToolRef.current = activeTool;
     if (activeTool !== "spawn") {
       rendererRef.current?.clearSpawnPreview();
       spawnDragStart64Ref.current = null;
+      setPendingTouchSpawn(null);
     }
     if (activeTool !== "laser") {
       rendererRef.current?.hideLaserBeam();
@@ -211,6 +244,7 @@ function UniverseSandboxCore() {
     draggingToolRef.current = false;
     pointerDownPosRef.current = null;
     spawnDragStart64Ref.current = null;
+    setPendingTouchSpawn(null);
     rendererRef.current?.clearSpawnPreview();
     rendererRef.current?.hideLaserBeam();
     if (rendererRef.current) rendererRef.current.controls.enabled = true;
@@ -245,6 +279,7 @@ function UniverseSandboxCore() {
       engine.loadState({
         bodies: built.bodies,
         debris: built.debris,
+        nebulae: built.nebulae,
         timeBubbles: built.timeBubbles,
         timeline: built.timeline,
         simTimeS: 0,
@@ -271,7 +306,7 @@ function UniverseSandboxCore() {
 
       if (hist) {
         hist.clear();
-        hist.capture("Initial State", 0, engine.bodies, engine.debris, engine.timeBubbles, engine.settings);
+        hist.capture("Initial State", 0, engine.bodies, engine.debris, engine.timeBubbles, engine.settings, engine.nebulae);
         setSnapshots([...hist.ring]);
       }
       setHudVersion((v) => v + 1);
@@ -295,12 +330,24 @@ function UniverseSandboxCore() {
     audioRef.current = audio;
     historyRef.current = history;
 
-    const initialSc = SCENARIOS[0];
+    const initialSc = SCENARIOS.find((s) => s.id === "solar-system") ?? SCENARIOS[0];
     const built = initialSc.build();
+    engine.settings = {
+      ...DEFAULT_PHYSICS_SETTINGS,
+      ...(initialSc.physicsOverrides ?? {}),
+    };
     engine.timeScale = initialSc.defaultTimeScale;
-    engine.loadState({ bodies: built.bodies, debris: built.debris, simTimeS: 0 });
-    renderer.resetCameraForScenario(built.bodies, "sun");
-    history.capture("Initial State", 0, engine.bodies, engine.debris, engine.timeBubbles, engine.settings);
+    engine.loadState({ bodies: built.bodies, debris: built.debris, nebulae: built.nebulae, simTimeS: 0 });
+    const initView: ViewSettings = {
+      ...DEFAULT_VIEW_SETTINGS,
+      visualScaleMode: initialSc.recommendedScaleMode ?? DEFAULT_VIEW_SETTINGS.visualScaleMode,
+      ...(initialSc.viewOverrides ?? {}),
+    };
+    viewRef.current = initView;
+    setView(initView);
+    setPhysicsState({ ...engine.settings });
+    renderer.resetCameraForScenario(built.bodies, built.focusId ?? "sun");
+    history.capture("Initial State", 0, engine.bodies, engine.debris, engine.timeBubbles, engine.settings, engine.nebulae);
 
     let channel: BroadcastChannel | null = null;
     if (typeof BroadcastChannel !== "undefined") {
@@ -318,8 +365,8 @@ function UniverseSandboxCore() {
       };
     }
 
-    const onResize = () => renderer.resize();
-    window.addEventListener("resize", onResize);
+    const resizeObserver = new ResizeObserver(() => renderer.resize());
+    resizeObserver.observe(container);
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) {
@@ -343,6 +390,15 @@ function UniverseSandboxCore() {
       } else if (e.code === "KeyF" && selectedBodyIdRef.current) {
         const b = engine.bodies.find((x) => x.id === selectedBodyIdRef.current && x.alive);
         if (b) renderer.focusOnBodySmooth(b, engine.bodies, viewRef.current);
+      } else if (e.code === "KeyC") {
+        setView((v) => ({ ...v, cameraMode: v.cameraMode === "cinematic" ? "orbit" : "cinematic" }));
+        showToast(
+          viewRef.current.cameraMode === "cinematic"
+            ? "Exited Cinematic Auto-Director"
+            : "Cinematic Auto-Director Active (press C to exit)",
+        );
+      } else if (e.code === "KeyH") {
+        setCinemaHudHidden((prev) => !prev);
       }
     };
     const onKeyUp = (e: KeyboardEvent) => {
@@ -352,19 +408,33 @@ function UniverseSandboxCore() {
     window.addEventListener("keyup", onKeyUp);
 
     let rafId = 0;
+    let isDisposed = false;
+    let isHidden = document.hidden;
     let lastTime = performance.now();
     let hudTimer = 0;
     let snapTimer = 0;
     let fpsFrames = 0;
     let fpsAccum = 0;
+    let lastPushedSimTime = -1;
+    let lastPushedBodyCount = -1;
+    let lastPushedLogCount = -1;
+    let lastPushedPaused: boolean | null = null;
+    let lastPushedRecording = false;
 
     const tick = (now: number) => {
+      if (isDisposed || isHidden) {
+        rafId = 0;
+        return;
+      }
       rafId = requestAnimationFrame(tick);
-      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      const dt = Math.min(0.05, Math.max(0.0001, (now - lastTime) / 1000));
       lastTime = now;
 
       const stepEvents = engine.step(dt);
-      renderer.renderFrame(engine, viewRef.current, selectedBodyIdRef.current, now / 1000);
+      if (stepEvents.impactIntensity > 0.05) {
+        renderer.triggerImpactFeedback(stepEvents.impactIntensity);
+      }
+      renderer.renderFrame(engine, viewRef.current, selectedBodyIdRef.current, now / 1000, dt);
 
       // Zero-rerender 60fps 2D HUD Canvas: 1:1 Pinpoint Locator Beacons, De-overlapped Labels & Physical Scale Bar
       const hudCanvas = hudCanvasRef.current;
@@ -428,7 +498,10 @@ function UniverseSandboxCore() {
               return rank(a.category) - rank(b.category);
             });
 
+            const maxLabels = w < 768 ? 8 : 60;
+            let labelsDrawn = 0;
             for (const m of sorted) {
+              if (labelsDrawn >= maxLabels && !m.selected && m.id !== hoveredBodyIdRef.current) continue;
               if (m.x < 18 || m.x > w - 18 || m.y < 18 || m.y > h - 18) continue;
               const labelText = m.selected
                 ? `${m.name} (${m.tempK > 900 ? `${Math.round(m.tempK)}K` : `${Math.round(m.tempK - 273.15)}°C`})`
@@ -444,6 +517,7 @@ function UniverseSandboxCore() {
               );
               if (overlaps && !m.selected && m.id !== hoveredBodyIdRef.current) continue;
               placedBoxes.push({ x1: lx, y1: ly, x2: lx + tw, y2: ly + th });
+              labelsDrawn++;
 
               ctx.fillStyle = m.selected ? "rgba(8, 51, 68, 0.82)" : "rgba(6, 10, 24, 0.64)";
               ctx.strokeStyle = m.selected ? "rgba(34, 211, 238, 0.72)" : "rgba(148, 163, 184, 0.24)";
@@ -463,8 +537,8 @@ function UniverseSandboxCore() {
             }
           }
 
-          // Dynamic physical scale bar (bottom center-right)
-          if (vNow.showScaleBar) {
+          // Dynamic physical scale bar (hidden on mobile when a bottom sheet is open)
+          if (vNow.showScaleBar && !(w < 768 && mobileSheetOpenRef.current)) {
             const rawM = overlay.metersPerPixel * 96;
             const pow10 = Math.pow(10, Math.floor(Math.log10(Math.max(1, rawM))));
             const norm = rawM / pow10;
@@ -472,7 +546,7 @@ function UniverseSandboxCore() {
             const barM = nice * pow10;
             const barPx = Math.max(36, Math.min(160, barM / Math.max(1, overlay.metersPerPixel)));
             const bx = w - 16 - barPx;
-            const by = w < 768 ? h - 72 : h - 18;
+            const by = w < 768 ? h - 82 : h - 18;
 
             ctx.globalAlpha = 0.88;
             ctx.strokeStyle = "#67e8f9";
@@ -512,6 +586,7 @@ function UniverseSandboxCore() {
       // Composite recorded frame onto Video Studio stream if actively recording
       const rec = videoRecorderRef.current;
       if (rec && rec.isRecording()) {
+        renderer.renderImmediate();
         const scLabel = `${scenarioTitleRef.current} · t=${formatTimeDuration(engine.simTimeS)} · ${viewRef.current.visualScaleMode === "realistic" ? "1:1" : viewRef.current.visualScaleMode}`;
         const hitLimit = rec.compositeFrame(renderer.renderer.domElement, hudCanvasRef.current, scLabel);
         if (hitLimit) {
@@ -530,16 +605,33 @@ function UniverseSandboxCore() {
       hudTimer += dt;
       if (hudTimer >= 0.14) {
         hudTimer = 0;
-        setSimTimeS(engine.simTimeS);
-        if (rec && rec.isRecording()) {
-          setRecordingElapsedS(rec.getElapsedS());
+        const isRec = Boolean(rec && rec.isRecording());
+        const aliveCount = engine.bodies.reduce((acc, b) => acc + (b.alive ? 1 : 0), 0);
+        const logCount = engine.logs.length;
+        const simChanged =
+          engine.simTimeS !== lastPushedSimTime ||
+          aliveCount !== lastPushedBodyCount ||
+          logCount !== lastPushedLogCount ||
+          engine.paused !== lastPushedPaused ||
+          isRec !== lastPushedRecording;
+
+        if (isRec) {
+          setRecordingElapsedS(rec!.getElapsedS());
         }
-        setHudVersion((v) => v + 1);
+        if (!engine.paused || simChanged) {
+          lastPushedSimTime = engine.simTimeS;
+          lastPushedBodyCount = aliveCount;
+          lastPushedLogCount = logCount;
+          lastPushedPaused = engine.paused;
+          lastPushedRecording = isRec;
+          setSimTimeS(engine.simTimeS);
+          setHudVersion((v) => v + 1);
+        }
 
         const sel = engine.bodies.find((b) => b.id === selectedBodyIdRef.current && b.alive);
         audio.updateTelemetry({
           gwStrain: engine.gwStrainPlus,
-          orbitalHarmonyHz: 110 + (engine.bodies.filter((b) => b.alive).length % 8) * 22,
+          orbitalHarmonyHz: 110 + (aliveCount % 8) * 22,
           surfacePressurePa: sel?.climate.surfacePressurePa ?? 0,
           inSurfaceCamera: viewRef.current.cameraMode === "surface",
           hasPulsar: engine.bodies.some((b) => b.alive && (b.subtype === "pulsar" || b.subtype === "magnetar")),
@@ -556,16 +648,40 @@ function UniverseSandboxCore() {
           engine.debris,
           engine.timeBubbles,
           engine.settings,
+          engine.nebulae,
         );
         setSnapshots([...history.ring]);
       }
     };
 
-    rafId = requestAnimationFrame(tick);
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        isHidden = true;
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      } else {
+        isHidden = false;
+        lastTime = performance.now();
+        fpsFrames = 0;
+        fpsAccum = 0;
+        if (!rafId && !isDisposed) {
+          rafId = requestAnimationFrame(tick);
+        }
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    if (!isHidden) {
+      rafId = requestAnimationFrame(tick);
+    }
 
     return () => {
-      cancelAnimationFrame(rafId);
-      window.removeEventListener("resize", onResize);
+      isDisposed = true;
+      if (rafId) cancelAnimationFrame(rafId);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      resizeObserver.disconnect();
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
       channel?.close();
@@ -986,6 +1102,89 @@ function UniverseSandboxCore() {
     [showToast],
   );
 
+  const handleExportScenarioJson = useCallback(() => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    try {
+      const json = exportSimulationJson(engine.simTimeS, engine.bodies, engine.settings);
+      const blob = new Blob([json], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const safeName = (customSystemName ?? scenarioTitleRef.current)
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "");
+      a.href = url;
+      a.download = `universe-${safeName || "scenario"}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast("Exported shareable JSON scenario!");
+    } catch {
+      showToast("Failed to export scenario JSON.");
+    }
+  }, [customSystemName, showToast]);
+
+  const handleImportScenarioJson = useCallback(
+    (raw: string, filename = "scenario.json") => {
+      const engine = engineRef.current;
+      const renderer = rendererRef.current;
+      if (!engine || !renderer) return;
+      try {
+        const parsed = JSON.parse(raw) as {
+          format?: string;
+          simTimeS?: unknown;
+          physics?: Partial<PhysicsSettings>;
+          bodies?: unknown;
+        };
+        if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.bodies) || parsed.bodies.length === 0) {
+          throw new Error("Missing bodies array");
+        }
+        const isVec3 = (v: unknown): v is Vec3 =>
+          Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === "number" && Number.isFinite(n));
+        const validBodies = parsed.bodies.filter((item): item is CelestialBody => {
+          if (!item || typeof item !== "object") return false;
+          const b = item as Partial<CelestialBody>;
+          return (
+            typeof b.name === "string" &&
+            typeof b.massKg === "number" &&
+            Number.isFinite(b.massKg) &&
+            typeof b.radiusM === "number" &&
+            Number.isFinite(b.radiusM) &&
+            b.radiusM > 0 &&
+            isVec3(b.pos) &&
+            isVec3(b.vel)
+          );
+        });
+        if (validBodies.length === 0) {
+          throw new Error("No valid celestial bodies found");
+        }
+        const nextPhysics: PhysicsSettings = parsed.physics && typeof parsed.physics === "object"
+          ? { ...DEFAULT_PHYSICS_SETTINGS, ...parsed.physics }
+          : { ...DEFAULT_PHYSICS_SETTINGS };
+        const simTime = typeof parsed.simTimeS === "number" && Number.isFinite(parsed.simTimeS) ? parsed.simTimeS : 0;
+        engine.settings = nextPhysics;
+        setPhysicsState(nextPhysics);
+        engine.loadState({ bodies: validBodies, simTimeS: simTime });
+        setSimTimeS(simTime);
+        setCustomSystemName(filename.replace(/\.json$/i, ""));
+        scenarioTitleRef.current = filename.replace(/\.json$/i, "");
+        renderer.resetCameraForScenario(validBodies, validBodies[0]?.id);
+        setSelectedBodyId(validBodies[0]?.id ?? null);
+        if (historyRef.current) {
+          historyRef.current.clear();
+          historyRef.current.capture("Imported JSON", simTime, engine.bodies, engine.debris, engine.timeBubbles, engine.settings, engine.nebulae);
+          setSnapshots([...historyRef.current.ring]);
+        }
+        setHudVersion((v) => v + 1);
+        showToast(`Imported ${validBodies.length} ${validBodies.length === 1 ? "body" : "bodies"} from ${filename}`);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Invalid JSON format";
+        showToast(`Import failed: ${msg}`);
+      }
+    },
+    [showToast],
+  );
+
   const engine = engineRef.current;
   const bodies = engine?.bodies ?? [];
   const selectedBody = useMemo(
@@ -1008,7 +1207,7 @@ function UniverseSandboxCore() {
         view.relativisticOptics ? "us-relativity-optics" : ""
       }`}
     >
-      <TopControlBar
+      {!cinemaHudHidden && <TopControlBar
         scenarioName={customSystemName ?? currentScenario.name}
         simTimeS={simTimeS}
         timeScale={timeScale}
@@ -1108,7 +1307,9 @@ function UniverseSandboxCore() {
           }
         }}
         onOpenHelp={() => setActiveModal("help")}
-      />
+        onExportScenarioJson={handleExportScenarioJson}
+        onImportScenarioJson={handleImportScenarioJson}
+      />}
 
       {/* Main Workspace (UI panels are SIBLINGS of viewportRef — clicking UI NEVER hits canvas handlers!) */}
       <div className={`relative flex-1 min-h-0 w-full overflow-hidden us-band-${view.spectralBand}`}>
@@ -1123,7 +1324,18 @@ function UniverseSandboxCore() {
               : "cursor-crosshair"
           }`}
           onPointerDown={(e) => {
-            if (e.button !== 0) return;
+            activePointersRef.current.add(e.pointerId);
+            // Multi-touch (pinch-zoom / two-finger pan): immediately cancel active tool drag & restore OrbitControls
+            if (activePointersRef.current.size >= 2) {
+              draggingToolRef.current = false;
+              pointerDownPosRef.current = null;
+              spawnDragStart64Ref.current = null;
+              rendererRef.current?.hideLaserBeam();
+              rendererRef.current?.clearSpawnPreview();
+              if (rendererRef.current) rendererRef.current.controls.enabled = true;
+              return;
+            }
+            if (e.pointerType === "mouse" && e.button !== 0) return;
             if (e.target !== rendererRef.current?.renderer.domElement) return;
             pointerDownPosRef.current = { x: e.clientX, y: e.clientY };
 
@@ -1147,6 +1359,7 @@ function UniverseSandboxCore() {
             }
           }}
           onPointerMove={(e) => {
+            if (activePointersRef.current.size >= 2) return;
             if (activeToolRef.current === "spawn") {
               updateLiveSpawnGhost(e.clientX, e.clientY);
               return;
@@ -1155,7 +1368,7 @@ function UniverseSandboxCore() {
               handleCanvasInteraction(e.clientX, e.clientY, true);
               return;
             }
-            if (activeToolRef.current === "select" && rendererRef.current && engineRef.current) {
+            if (e.pointerType === "mouse" && activeToolRef.current === "select" && rendererRef.current && engineRef.current) {
               const pick = rendererRef.current.pickBodyAtScreenPos(e.clientX, e.clientY, engineRef.current.bodies);
               hoveredBodyIdRef.current = pick.bodyId;
               const isHover = Boolean(pick.bodyId);
@@ -1181,7 +1394,9 @@ function UniverseSandboxCore() {
             }
           }}
           onPointerUp={(e) => {
-            if (e.button !== 0) return;
+            activePointersRef.current.delete(e.pointerId);
+            if (activePointersRef.current.size > 0) return;
+            if (e.pointerType === "mouse" && e.button !== 0) return;
 
             if (spawnDragStart64Ref.current) {
               const container = viewportRef.current;
@@ -1212,30 +1427,131 @@ function UniverseSandboxCore() {
             const down = pointerDownPosRef.current;
             pointerDownPosRef.current = null;
             if (e.target !== rendererRef.current?.renderer.domElement) return;
-            if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6) {
+            const tapThresh = e.pointerType === "touch" ? 12 : 6;
+            if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < tapThresh) {
+              // Touch tap-to-preview placement for spawn tool:
+              // 1st tap shows ghost preview + confirm pill, 2nd tap places body
+              if (e.pointerType !== "mouse" && activeToolRef.current === "spawn") {
+                const container = viewportRef.current;
+                const renderer = rendererRef.current;
+                const pending = pendingTouchSpawnRef.current;
+                if (container && renderer) {
+                  if (pending && Math.hypot(e.clientX - pending.clientX, e.clientY - pending.clientY) < 42) {
+                    handleCanvasInteraction(pending.clientX, pending.clientY, false);
+                    setPendingTouchSpawn(null);
+                    renderer.clearSpawnPreview();
+                    return;
+                  }
+                  const rect = container.getBoundingClientRect();
+                  const ndcX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+                  const ndcY = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+                  const hit = renderer.raycastScene(ndcX, ndcY);
+                  updateLiveSpawnGhost(e.clientX, e.clientY);
+                  const tpl = OBJECT_CATALOG.find((t) => t.id === toolOptionsRef.current.spawnTemplateId) ?? OBJECT_CATALOG[0];
+                  setPendingTouchSpawn({
+                    clientX: e.clientX,
+                    clientY: e.clientY,
+                    point64: hit.point64,
+                    label: tpl.name,
+                  });
+                  return;
+                }
+              }
+
+              // Mobile double-tap-to-focus support
+              if (e.pointerType !== "mouse" && activeToolRef.current === "select" && rendererRef.current && engineRef.current) {
+                const pick = rendererRef.current.pickBodyAtScreenPos(e.clientX, e.clientY, engineRef.current.bodies);
+                const nowMs = performance.now();
+                const prev = lastTapRef.current;
+                if (
+                  pick.bodyId &&
+                  prev.bodyId === pick.bodyId &&
+                  nowMs - prev.time < 340 &&
+                  Math.hypot(e.clientX - prev.x, e.clientY - prev.y) < 30
+                ) {
+                  const target = engineRef.current.bodies.find((x) => x.id === pick.bodyId && x.alive);
+                  if (target) {
+                    setSelectedBodyId(target.id);
+                    rendererRef.current.focusOnBodySmooth(target, engineRef.current.bodies, viewRef.current);
+                    lastTapRef.current = { time: 0, x: 0, y: 0, bodyId: null };
+                    return;
+                  }
+                }
+                lastTapRef.current = { time: nowMs, x: e.clientX, y: e.clientY, bodyId: pick.bodyId };
+              }
               handleCanvasInteraction(e.clientX, e.clientY, false);
             }
           }}
-          onPointerCancel={() => {
-            draggingToolRef.current = false;
-            pointerDownPosRef.current = null;
-            spawnDragStart64Ref.current = null;
-            rendererRef.current?.hideLaserBeam();
-            rendererRef.current?.clearSpawnPreview();
-            if (rendererRef.current) rendererRef.current.controls.enabled = true;
+          onPointerCancel={(e) => {
+            activePointersRef.current.delete(e.pointerId);
+            if (activePointersRef.current.size === 0) {
+              draggingToolRef.current = false;
+              pointerDownPosRef.current = null;
+              spawnDragStart64Ref.current = null;
+              rendererRef.current?.hideLaserBeam();
+              rendererRef.current?.clearSpawnPreview();
+              if (rendererRef.current) rendererRef.current.controls.enabled = true;
+            }
           }}
         />
 
         {/* Zero-Rerender 60fps 2D Canvas HUD (1:1 Pinpoint Beacons, Labels & Scale Bar) */}
         <canvas
           ref={hudCanvasRef}
-          className="absolute inset-0 w-full h-full pointer-events-none z-10"
+          className={`absolute inset-0 w-full h-full pointer-events-none z-10 transition-opacity duration-300 ${
+            cinemaHudHidden ? "opacity-0" : "opacity-100"
+          }`}
         />
 
-        {/* Active Tool / Camera Mode Pill Banner */}
-        {(activeTool !== "select" || view.cameraMode !== "orbit") && (
+        {/* Minimal floating pill to exit Cinema Clean HUD Mode */}
+        {cinemaHudHidden && (
+          <button
+            type="button"
+            onClick={() => setCinemaHudHidden(false)}
+            className="absolute top-3 right-3 z-30 us-glass rounded-full px-3 py-1 text-[10px] font-mono text-cyan-200 border border-cyan-400/40 hover:bg-cyan-500/20 cursor-pointer"
+          >
+            Press H to show UI
+          </button>
+        )}
+
+        {/* Quick Visual Showcase Switcher (1-tap hero experiences on BOTH mobile & desktop) */}
+        {!cinemaHudHidden && (
           <div
-            className="absolute top-11 md:top-3 left-1/2 -translate-x-1/2 z-20 us-glass rounded-full px-3 py-1 flex items-center gap-2 text-[11px] font-mono border border-cyan-400/40 whitespace-nowrap"
+            className="flex absolute top-1.5 md:top-3 inset-x-2 md:inset-x-auto md:left-1/2 md:-translate-x-1/2 max-w-[calc(100vw-1rem)] md:max-w-none overflow-x-auto us-no-scrollbar z-20 us-glass rounded-full px-1.5 py-1 items-center gap-1 border border-slate-400/20 text-[10px] font-mono"
+            onPointerDown={(e) => e.stopPropagation()}
+            onPointerUp={(e) => e.stopPropagation()}
+          >
+            {(
+              [
+                ["solar-system", "Solar System"],
+                ["gargantua-interstellar", "Gargantua BH"],
+                ["saturn-majesty", "Saturn Rings"],
+                ["theia-giant-impact", "Theia Impact"],
+                ["crab-supernova-nebula", "Supernova"],
+                ["stellar-nursery-nebula", "Nebula"],
+                ["galaxy-collision", "Galaxy Merger"],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => loadScenario(id)}
+                className={`px-2 py-0.5 rounded-full transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  scenarioId === id && !customSystemName
+                    ? "bg-cyan-500/25 text-cyan-100 border border-cyan-400/45"
+                    : "text-slate-300 hover:text-white hover:bg-white/[0.06] border border-transparent"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Active Tool / Camera Mode Pill Banner */}
+        {!cinemaHudHidden && (activeTool !== "select" || view.cameraMode !== "orbit") && (
+          <div
+            className="absolute top-11 md:top-12 left-1/2 -translate-x-1/2 z-20 us-glass rounded-full px-3 py-1 flex items-center gap-2 text-[11px] font-mono border border-cyan-400/40 whitespace-nowrap"
             onPointerDown={(e) => e.stopPropagation()}
             onPointerUp={(e) => e.stopPropagation()}
           >
@@ -1255,7 +1571,7 @@ function UniverseSandboxCore() {
         )}
 
         {/* Left Tool Dock */}
-        <ToolDock
+        {!cinemaHudHidden && <ToolDock
           activeTool={activeTool}
           toolOptions={toolOptions}
           hasSelectedBody={Boolean(selectedBody)}
@@ -1266,7 +1582,9 @@ function UniverseSandboxCore() {
             const res = applyWeaponAction(selectedBody, toolOptions.weaponKind, toolOptions.weaponYieldScale, engine.simTimeS);
             engine.debris.push(...res.debris);
             engine.shockwaves.push(...res.shockwaves);
+            engine.pushNebulae(res.nebulae);
             if (res.spawned) engine.bodies.push(res.spawned);
+            rendererRef.current?.triggerImpactFeedback(0.85);
             audioRef.current?.playImpact(2.0, selectedBody.climate.surfacePressurePa);
             showToast(res.log);
             setHudVersion((v) => v + 1);
@@ -1299,10 +1617,10 @@ function UniverseSandboxCore() {
             showToast(`Terraforming updated on ${selectedBody.name}`);
             setHudVersion((v) => v + 1);
           }}
-        />
+        />}
 
         {/* Bottom-Left System Outliner */}
-        <BodyOutliner
+        {!cinemaHudHidden && <BodyOutliner
           bodies={bodies}
           selectedBodyId={selectedBodyId}
           expanded={effectiveOutlinerExpanded}
@@ -1327,10 +1645,10 @@ function UniverseSandboxCore() {
             const b = engine?.bodies.find((x) => x.id === id && x.alive);
             if (b && engine && rendererRef.current) rendererRef.current.focusOnBodySmooth(b, engine.bodies, view);
           }}
-        />
+        />}
 
         {/* Right Body Inspector */}
-        {!overlaysOpen && (!isMobile || activeTool === "select" || activeTool === "freeze_edit") && (
+        {!cinemaHudHidden && !overlaysOpen && (!isMobile || activeTool === "select" || activeTool === "freeze_edit") && (
           <InspectorPanel
             body={selectedBody}
             allBodies={bodies}
@@ -1392,6 +1710,8 @@ function UniverseSandboxCore() {
               const res = applyWeaponAction(b, kind, 1, engine.simTimeS);
               engine.debris.push(...res.debris);
               engine.shockwaves.push(...res.shockwaves);
+              engine.pushNebulae(res.nebulae);
+              rendererRef.current?.triggerImpactFeedback(0.85);
               audioRef.current?.playImpact(2, b.climate.surfacePressurePa);
               showToast(res.log);
               setHudVersion((v) => v + 1);
@@ -1403,6 +1723,8 @@ function UniverseSandboxCore() {
               const sn = triggerSupernova(b, engine.bodies, engine.simTimeS, kind === "kilonova", kind);
               engine.shockwaves.push(...sn.shockwaves);
               engine.debris.push(...sn.debris);
+              engine.pushNebulae(sn.nebulae);
+              rendererRef.current?.triggerImpactFeedback(1.0);
               audioRef.current?.playSupernova(kind === "kilonova");
               showToast(sn.summary);
               setHudVersion((v) => v + 1);
@@ -1432,7 +1754,7 @@ function UniverseSandboxCore() {
         )}
 
         {/* Overlays & Physics Laws Drawer */}
-        <OverlayAndLawsDrawer
+        {!cinemaHudHidden && <OverlayAndLawsDrawer
           open={overlaysOpen}
           view={view}
           physics={physicsState}
@@ -1444,7 +1766,7 @@ function UniverseSandboxCore() {
             engine.settings = { ...engine.settings, ...patch };
             setPhysicsState({ ...engine.settings });
           }}
-        />
+        />}
 
         {/* Classroom Lab Guide Banner (if active) */}
         {currentScenario.labGuide && (
@@ -1463,10 +1785,10 @@ function UniverseSandboxCore() {
           </div>
         )}
 
-        {/* Live Astrophysics Event Feed (top-right on mobile chip, bottom-right on desktop) */}
-        {view.showEventFeed && (engine?.logs.length ?? 0) > 0 && (
+        {/* Live Astrophysics Event Feed (below showcase strip on mobile, hidden while Outliner open) */}
+        {!cinemaHudHidden && view.showEventFeed && (engine?.logs.length ?? 0) > 0 && !(isMobile && effectiveOutlinerExpanded) && (
           <div
-            className={`absolute right-2 top-2 md:top-auto md:bottom-12 md:right-3 z-20 us-glass rounded-xl overflow-hidden text-[10px] font-mono border border-slate-500/25 ${
+            className={`absolute right-2 top-11 md:top-auto md:bottom-12 md:right-3 z-20 us-glass rounded-xl overflow-hidden text-[10px] font-mono border border-slate-500/25 ${
               effectiveEventFeedCollapsed ? "w-auto" : "w-64 sm:w-72 max-w-[calc(100vw-1rem)]"
             }`}
             onPointerDown={(e) => e.stopPropagation()}
@@ -1496,6 +1818,40 @@ function UniverseSandboxCore() {
           </div>
         )}
 
+        {/* Touch Spawn Confirmation Pill (tap-to-preview UX) */}
+        {!cinemaHudHidden && activeTool === "spawn" && pendingTouchSpawn && (
+          <div
+            className="absolute bottom-24 md:hidden left-1/2 -translate-x-1/2 z-30 us-glass rounded-full px-2.5 py-1.5 flex items-center gap-2 border border-cyan-400/50 shadow-2xl"
+            onPointerDown={(e) => e.stopPropagation()}
+            onPointerUp={(e) => e.stopPropagation()}
+          >
+            <span className="text-[11px] font-mono text-cyan-100 max-w-[140px] truncate pl-1">
+              {pendingTouchSpawn.label}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                handleCanvasInteraction(pendingTouchSpawn.clientX, pendingTouchSpawn.clientY, false);
+                setPendingTouchSpawn(null);
+                rendererRef.current?.clearSpawnPreview();
+              }}
+              className="min-h-[36px] px-3 py-1 rounded-full bg-cyan-500/30 border border-cyan-400/60 text-cyan-100 text-[11px] font-mono font-semibold cursor-pointer"
+            >
+              Place
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPendingTouchSpawn(null);
+                rendererRef.current?.clearSpawnPreview();
+              }}
+              className="min-h-[36px] px-2.5 py-1 rounded-full bg-white/10 text-slate-300 text-[11px] font-mono cursor-pointer"
+            >
+              Cancel
+            </button>
+          </div>
+        )}
+
         {/* Toast Notification */}
         {toastMsg && (
           <div className="absolute bottom-20 md:bottom-4 left-1/2 -translate-x-1/2 z-40 px-3.5 py-1.5 md:px-4 md:py-2 rounded-full us-glass border border-cyan-400/45 text-[11px] md:text-xs font-mono text-cyan-100 shadow-lg pointer-events-none max-w-[90vw] truncate">
@@ -1504,8 +1860,8 @@ function UniverseSandboxCore() {
         )}
       </div>
 
-      {/* Modals */}
-      <ScienceLabModals
+      {/* Modals (lazy-loaded on demand) */}
+      {activeModal !== null && <ScienceLabModals
         modal={activeModal}
         bodies={bodies}
         selectedBody={selectedBody}
@@ -1607,8 +1963,10 @@ function UniverseSandboxCore() {
           setHudVersion((v) => v + 1);
         }}
         onCaptureScreenshot={() => {
-          const canvas = rendererRef.current?.renderer.domElement;
-          if (!canvas) return;
+          const renderer = rendererRef.current;
+          const canvas = renderer?.renderer.domElement;
+          if (!renderer || !canvas) return;
+          renderer.renderImmediate();
           const url = canvas.toDataURL("image/png");
           const a = document.createElement("a");
           a.href = url;
@@ -1622,28 +1980,7 @@ function UniverseSandboxCore() {
         onToggleCinematicMode={() => {
           setView((v) => ({ ...v, cameraMode: v.cameraMode === "cinematic" ? "orbit" : "cinematic" }));
         }}
-        onImportJson={(raw) => {
-          if (!engine || !rendererRef.current) return;
-          try {
-            const parsed = JSON.parse(raw) as {
-              simTimeS?: number;
-              physics?: PhysicsSettings;
-              bodies?: CelestialBody[];
-            };
-            if (!Array.isArray(parsed.bodies)) throw new Error("Invalid save file");
-            if (parsed.physics) {
-              engine.settings = { ...DEFAULT_PHYSICS_SETTINGS, ...parsed.physics };
-              setPhysicsState({ ...engine.settings });
-            }
-            engine.loadState({ bodies: parsed.bodies, simTimeS: parsed.simTimeS ?? 0 });
-            rendererRef.current.resetCameraForScenario(parsed.bodies, parsed.bodies[0]?.id);
-            setSelectedBodyId(parsed.bodies[0]?.id ?? null);
-            setHudVersion((v) => v + 1);
-            showToast("Imported simulation JSON!");
-          } catch {
-            showToast("Failed to parse simulation JSON file.");
-          }
-        }}
+        onImportJson={(raw) => handleImportScenarioJson(raw, "imported-save.json")}
         onBroadcastCoOpSync={() => {
           const hist = historyRef.current;
           if (!engine || !hist || !coopChannelRef.current) {
@@ -1654,7 +1991,7 @@ function UniverseSandboxCore() {
           coopChannelRef.current.postMessage({ type: "sync-snapshot", payload: snap });
           showToast("Broadcasted state to open Co-Op tabs!");
         }}
-      />
+      />}
     </div>
   );
 }

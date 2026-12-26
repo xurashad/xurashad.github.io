@@ -6,6 +6,7 @@ import { triggerSupernova, updateStellarPropertiesFromMass } from "./stellarCosm
 import type {
   CelestialBody,
   DebrisParticle,
+  NebulaCloud,
   PhysicsSettings,
   ShockwaveEvent,
   Vec3,
@@ -15,8 +16,28 @@ import type {
 export interface CollisionOutcome {
   debris: DebrisParticle[];
   shockwaves: ShockwaveEvent[];
+  nebulae: NebulaCloud[];
   spawnedBodies: CelestialBody[];
   logs: string[];
+}
+
+/** Build an exact orthonormal impact coordinate frame (normal, tangent plane, downrange shear & binormal). */
+function buildImpactBasis(hitDir: Vec3, relVel: Vec3): {
+  n: Vec3;
+  t1: Vec3;
+  t2: Vec3;
+  downrange: Vec3;
+  binormal: Vec3;
+} {
+  const n = vecNorm(hitDir);
+  const upRef: Vec3 = Math.abs(n[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+  const t1 = vecNorm(vecCross(upRef, n));
+  const t2 = vecNorm(vecCross(n, t1));
+  const vTan = vecSub(relVel, vecScale(n, vecDot(relVel, n)));
+  const vTanLen = vecLen(vTan);
+  const downrange = vTanLen > 1e-4 ? vecScale(vTan, 1 / vTanLen) : t1;
+  const binormal = vecNorm(vecCross(n, downrange));
+  return { n, t1, t2, downrange, binormal };
 }
 
 /** Rotate a world-space direction vector into a body's local body-fixed reference frame. */
@@ -181,10 +202,11 @@ export function resolveCollisionPair(
 ): CollisionOutcome {
   const debris: DebrisParticle[] = [];
   const shockwaves: ShockwaveEvent[] = [];
+  const nebulae: NebulaCloud[] = [];
   const spawnedBodies: CelestialBody[] = [];
   const logs: string[] = [];
 
-  if (!a.alive || !b.alive) return { debris, shockwaves, spawnedBodies, logs };
+  if (!a.alive || !b.alive) return { debris, shockwaves, nebulae, spawnedBodies, logs };
 
   // Ensure primary is heavier body
   const [primary, secondary] = Math.abs(a.massKg) >= Math.abs(b.massKg) ? [a, b] : [b, a];
@@ -208,7 +230,7 @@ export function resolveCollisionPair(
     secondary.alive = false;
     secondary.destroyedAtS = simTimeS;
     logs.push(`${secondary.name} converted into Strange Matter upon touching ${primary.name}!`);
-    return { debris, shockwaves, spawnedBodies, logs };
+    return { debris, shockwaves, nebulae, spawnedBodies, logs };
   }
 
   // Micro-Black Hole punching clean tunnel through a planet if moving fast
@@ -229,7 +251,7 @@ export function resolveCollisionPair(
     // Push micro-BH slightly past exit side so it doesn't collide every tick
     secondary.pos = vecAdd(primary.pos, vecScale(vecNorm(relVel), primary.radiusM + secondary.radiusM + 1e5));
     logs.push(`Micro Black Hole punched a relativistic tunnel straight through ${primary.name}!`);
-    return { debris, shockwaves, spawnedBodies, logs };
+    return { debris, shockwaves, nebulae, spawnedBodies, logs };
   }
 
   // Black hole + Black hole GW merger (~5% mass-energy radiated!) OR TDE / absorption
@@ -262,7 +284,7 @@ export function resolveCollisionPair(
       logs.push(
         `Binary Black Hole Merger! ${(gwRadiated / M_SUN).toFixed(2)} M☉ converted directly into Gravitational Waves!`,
       );
-      return { debris, shockwaves, spawnedBodies, logs };
+      return { debris, shockwaves, nebulae, spawnedBodies, logs };
     }
 
     const isStarVictim = secondary.category === "star";
@@ -312,7 +334,7 @@ export function resolveCollisionPair(
         ? `Tidal Disruption Event! ${primary.name} shredded ${secondary.name} into a relativistic plasma flare!`
         : `${secondary.name} fell past ${primary.name}'s event horizon.`,
     );
-    return { debris, shockwaves, spawnedBodies, logs };
+    return { debris, shockwaves, nebulae, spawnedBodies, logs };
   }
 
   // White Dwarf Chandrasekhar Accretion Merger -> Type Ia Supernova
@@ -329,6 +351,7 @@ export function resolveCollisionPair(
     return {
       debris: sn.debris,
       shockwaves: sn.shockwaves,
+      nebulae: sn.nebulae,
       spawnedBodies,
       logs: [sn.summary],
     };
@@ -375,7 +398,7 @@ export function resolveCollisionPair(
       kind: "cme",
     });
     logs.push(`${secondary.name} plunged into ${primary.name}, erupting a massive Coronal Mass Ejection flare!`);
-    return { debris, shockwaves, spawnedBodies, logs };
+    return { debris, shockwaves, nebulae, spawnedBodies, logs };
   }
 
   // Pure Bounce / Billiard mode (user-selectable in Physics Laws)
@@ -409,7 +432,7 @@ export function resolveCollisionPair(
       kind: "impact",
     });
     logs.push(`Elastic bounce (e=${settings.collisionRestitution.toFixed(2)}): ${secondary.name} rebounded off ${primary.name}.`);
-    return { debris, shockwaves, spawnedBodies, logs };
+    return { debris, shockwaves, nebulae, spawnedBodies, logs };
   }
 
   // Stellar + Stellar merger -> hotter Blue Straggler / Mass-Luminosity recalibration
@@ -453,7 +476,7 @@ export function resolveCollisionPair(
       kind: "supernova",
     });
     logs.push(`Stellar merger! ${secondary.name} + ${primary.name} formed a ${primary.spectralClass} star!`);
-    return { debris, shockwaves, spawnedBodies, logs };
+    return { debris, shockwaves, nebulae, spawnedBodies, logs };
   }
 
   // Atmospheric airburst check for small meteoroids hitting thick atmosphere (sub-5 km)
@@ -476,7 +499,7 @@ export function resolveCollisionPair(
       kind: "airburst",
     });
     logs.push(`${secondary.name} suffered a Chelyabinsk-style atmospheric airburst over ${primary.name}!`);
-    return { debris, shockwaves, spawnedBodies, logs };
+    return { debris, shockwaves, nebulae, spawnedBodies, logs };
   }
 
   // Gas Giant + Small Impactor (Shoemaker-Levy 9 atmospheric plume)
@@ -519,7 +542,7 @@ export function resolveCollisionPair(
       kind: "airburst",
     });
     logs.push(`${secondary.name} exploded in ${primary.name}'s upper cloud deck, leaving a dark atmospheric scar!`);
-    return { debris, shockwaves, spawnedBodies, logs };
+    return { debris, shockwaves, nebulae, spawnedBodies, logs };
   }
 
   // Leinhardt-Stewart impact scaling: specific energy Q vs catastrophic disruption Q_RD*
@@ -596,7 +619,7 @@ export function resolveCollisionPair(
       kind: "impact",
     });
     logs.push(`Hit-and-Run grazing collision! ${secondary.name} tore across ${primary.name}, stripping mantle into a hot debris bridge!`);
-    return { debris, shockwaves, spawnedBodies, logs };
+    return { debris, shockwaves, nebulae, spawnedBodies, logs };
   }
 
   // SUPER-CATASTROPHIC FRAGMENTATION REGIME -> Spawns 4-6 real gravitational remnants + magma cloud
@@ -610,16 +633,21 @@ export function resolveCollisionPair(
     secondary.alive = false;
     secondary.destroyedAtS = simTimeS;
 
-    const remCount = 5;
+    const remCount = 6;
     const remnantMassTotal = totalM * 0.56;
     const debrisMassTotal = totalM * 0.44;
+    const basis = buildImpactBasis(hitDir, relVel);
 
     for (let i = 0; i < remCount; i++) {
       const ang = (i / remCount) * Math.PI * 2 + Math.random() * 0.4;
-      const outDir = vecNorm([Math.cos(ang), (Math.random() - 0.5) * 0.55, Math.sin(ang)]);
-      const fracM = i === 0 ? remnantMassTotal * 0.42 : (remnantMassTotal * 0.58) / (remCount - 1);
-      const fracR = Math.max(2e4, Math.cbrt((3 * fracM) / (4 * Math.PI * (i === 0 ? 6800 : 3200))));
-      const dispSpeed = Math.max(vEscMutual * 0.9, vRel * 0.35) * (0.7 + Math.random() * 0.7);
+      const outDir = vecNorm([
+        basis.t1[0] * Math.cos(ang) + basis.t2[0] * Math.sin(ang) + basis.n[0] * ((Math.random() - 0.5) * 0.65),
+        basis.t1[1] * Math.cos(ang) + basis.t2[1] * Math.sin(ang) + basis.n[1] * ((Math.random() - 0.5) * 0.65),
+        basis.t1[2] * Math.cos(ang) + basis.t2[2] * Math.sin(ang) + basis.n[2] * ((Math.random() - 0.5) * 0.65),
+      ]);
+      const fracM = i === 0 ? remnantMassTotal * 0.40 : (remnantMassTotal * 0.60) / (remCount - 1);
+      const fracR = Math.max(2e4, Math.cbrt((3 * fracM) / (4 * Math.PI * (i === 0 ? 7200 : 3200))));
+      const dispSpeed = Math.max(vEscMutual * 0.85, vRel * 0.32) * (0.65 + Math.random() * 0.72);
       spawnedBodies.push(
         createBody({
           name: i === 0 ? `${primary.name} Core Remnant` : `${primary.name} Frag-${i}`,
@@ -627,48 +655,111 @@ export function resolveCollisionPair(
           subtype: i === 0 ? "terrestrial" : "irregular_asteroid",
           massKg: fracM,
           radiusM: fracR,
-          pos: vecAdd(impactPoint, vecScale(outDir, sumR * (0.75 + i * 0.15))),
+          pos: vecAdd(impactPoint, vecScale(outDir, sumR * (0.75 + i * 0.14))),
           vel: vecAdd(mergedVel, vecScale(outDir, dispSpeed)),
-          temperatureK: 2200,
-          colorHex: i === 0 ? "#cbd5e1" : "#fb923c",
-          impactGlow: 0.9,
-          composition: i === 0 ? { iron: 0.86, silicate: 0.14 } : undefined,
+          temperatureK: i === 0 ? 2900 : 2100,
+          colorHex: i === 0 ? "#fef3c7" : "#fb923c",
+          impactGlow: 0.95,
+          composition: i === 0 ? { iron: 0.88, silicate: 0.12 } : undefined,
         }),
       );
     }
 
-    for (let i = 0; i < 260; i++) {
+    // Stratified interior disruption: 90 slow molten iron core chunks + 230 streaking mantle magma + 100 vaporized crust clouds
+    for (let i = 0; i < 420; i++) {
       const theta = Math.acos(2 * Math.random() - 1);
       const phi = Math.random() * Math.PI * 2;
-      const dir = vecNorm([Math.sin(theta) * Math.cos(phi), Math.cos(theta) * 0.6, Math.sin(theta) * Math.sin(phi)]);
-      const spd = Math.max(vEscMutual, vRel * 0.55) * (0.5 + Math.random() * 1.1);
-      debris.push({
-        id: `cat-${i}-${Math.random().toString(36).slice(2, 6)}`,
-        pos: vecAdd(impactPoint, vecScale(dir, sumR * (0.3 + Math.random() * 0.9))),
-        vel: vecAdd(mergedVel, vecScale(dir, spd)),
-        colorHex: i % 3 === 0 ? "#fde047" : i % 3 === 1 ? "#fb923c" : "#cbd5e1",
-        tempK: 2600,
-        radiusM: Math.max(1e4, primary.radiusM * 0.06),
-        massKg: debrisMassTotal / 260,
-        charge: 0,
-        hasLifeSpores: carriesLife && i % 4 === 0,
-        ageS: 0,
-        maxAgeS: 8e8,
-        kind: i % 3 === 2 ? "rock" : "magma",
-      });
+      const dir = vecNorm([Math.sin(theta) * Math.cos(phi), Math.cos(theta) * 0.62, Math.sin(theta) * Math.sin(phi)]);
+      if (i < 90) {
+        const spd = Math.max(vEscMutual * 0.45, vRel * 0.25) * (0.5 + Math.random() * 0.7);
+        debris.push({
+          id: `cat-core-${i}-${Math.random().toString(36).slice(2, 6)}`,
+          pos: vecAdd(impactPoint, vecScale(dir, sumR * (0.18 + Math.random() * 0.45))),
+          vel: vecAdd(mergedVel, vecScale(dir, spd)),
+          colorHex: "#fef08a",
+          tempK: 3400,
+          radiusM: Math.max(1e4, primary.radiusM * 0.08),
+          massKg: (debrisMassTotal * 0.35) / 90,
+          charge: 0,
+          hasLifeSpores: false,
+          ageS: 0,
+          maxAgeS: 9e8,
+          kind: "magma",
+          visualSize: 1.5,
+          streakScale: 1.1,
+        });
+      } else if (i < 320) {
+        const spd = Math.max(vEscMutual * 0.95, vRel * 0.58) * (0.65 + Math.random() * 1.1);
+        debris.push({
+          id: `cat-man-${i}-${Math.random().toString(36).slice(2, 6)}`,
+          pos: vecAdd(impactPoint, vecScale(dir, sumR * (0.35 + Math.random() * 0.8))),
+          vel: vecAdd(mergedVel, vecScale(dir, spd)),
+          colorHex: i % 3 === 0 ? "#fde047" : i % 3 === 1 ? "#fb923c" : "#ea580c",
+          tempK: 2600,
+          radiusM: Math.max(1e4, primary.radiusM * 0.055),
+          massKg: (debrisMassTotal * 0.5) / 230,
+          charge: 0,
+          hasLifeSpores: carriesLife && i % 5 === 0,
+          ageS: 0,
+          maxAgeS: 8e8,
+          kind: "magma",
+          visualSize: 1.05,
+          streakScale: 1.7,
+        });
+      } else {
+        const spd = Math.max(vEscMutual * 1.25, vRel * 0.72) * (0.7 + Math.random() * 0.9);
+        debris.push({
+          id: `cat-vap-${i}-${Math.random().toString(36).slice(2, 6)}`,
+          pos: vecAdd(impactPoint, vecScale(dir, sumR * (0.55 + Math.random() * 1.0))),
+          vel: vecAdd(mergedVel, vecScale(dir, spd)),
+          colorHex: i % 2 === 0 ? "#fb923c" : "#fca5a5",
+          tempK: 1900,
+          radiusM: Math.max(2e4, primary.radiusM * 0.14),
+          massKg: (debrisMassTotal * 0.15) / 100,
+          charge: 0.5,
+          hasLifeSpores: false,
+          ageS: 0,
+          maxAgeS: 3e8,
+          kind: "nebula",
+          visualSize: 2.6 + Math.random() * 1.6,
+        });
+      }
     }
+
+    nebulae.push({
+      id: `imp-vap-${Math.random().toString(36).slice(2, 7)}`,
+      name: `${primary.name} Vapor Cloud`,
+      pos: [...impactPoint],
+      vel: [...mergedVel],
+      radiusM: sumR * 1.4,
+      maxRadiusM: sumR * 9.5,
+      expansionSpeedMs: Math.max(vEscMutual * 0.9, vRel * 0.45),
+      ageS: 0,
+      realAgeS: 0,
+      style: "impact_vapor",
+      primaryHex: "#fef08a",
+      secondaryHex: "#fb923c",
+      tertiaryHex: "#dc2626",
+      axis: basis.n,
+      density: 0.85,
+      seed: Math.random() * 100,
+    });
 
     shockwaves.push({
       id: `cat-sw-${Math.random().toString(36).slice(2, 7)}`,
       pos: impactPoint,
       startTimeS: simTimeS,
-      maxRadiusM: sumR * 6,
-      durationS: 4.5,
+      maxRadiusM: sumR * 7.5,
+      durationS: 5,
+      realAgeS: 0,
+      realDurationS: 5.5,
       colorHex: "#f43f5e",
+      secondaryColorHex: "#fde047",
+      hasRing: true,
       kind: "impact",
     });
-    logs.push(`Catastrophic disruption! ${secondary.name} shattered ${primary.name} into ${remCount} gravitational remnants & a hot debris disk!`);
-    return { debris, shockwaves, spawnedBodies, logs };
+    logs.push(`Catastrophic disruption! ${secondary.name} shattered ${primary.name} into ${remCount} gravitational remnants, stratified magma streamers & a silicate-vapor cloud!`);
+    return { debris, shockwaves, nebulae, spawnedBodies, logs };
   }
 
   // MERGER / GIANT SPH IMPACT REGIMES
@@ -694,42 +785,167 @@ export function resolveCollisionPair(
     logs.push(`Mantle-stripping collision enriched ${primary.name}'s metallic core fraction.`);
   }
 
-  // SPH Giant Impact Mode vs standard crater ejecta
+  // Physically-Based Orthonormal Impact Frame + Multi-Population Ejecta Curtain
   const isSphGiant = settings.enableSphImpacts && massRatio > 0.015;
-  const ejectaCount = isSphGiant ? 340 : Math.min(140, Math.max(24, Math.floor(qRatio * 240)));
   const roche = computeRocheLimit(primary, secondary);
-  const orbTangent = vecNorm([-hitDir[2], 0.08, hitDir[0]]);
+  const basis = buildImpactBasis(hitDir, relVel);
+  const vEscPrim = Math.sqrt((2 * G_SI * primary.massKg) / Math.max(1, primary.radiusM));
+  const orbTangent = basis.downrange;
 
-  for (let i = 0; i < ejectaCount; i++) {
-    const spread = isSphGiant ? Math.PI : Math.PI * 0.55;
-    const theta = Math.random() * spread;
+  // Population 1: Exact 45° Maxwell Z-Model Excavation Curtain Cone
+  const coneCount = isSphGiant ? 240 : Math.min(180, Math.max(80, Math.floor(80 + qRatio * 180)));
+  for (let i = 0; i < coneCount; i++) {
     const phi = Math.random() * Math.PI * 2;
-    const tangent: Vec3 = [
-      hitDir[0] * Math.cos(theta) + Math.cos(phi) * Math.sin(theta),
-      hitDir[1] * Math.cos(theta) + (Math.random() - 0.5) * 0.65,
-      hitDir[2] * Math.cos(theta) + Math.sin(phi) * Math.sin(theta),
-    ];
-    const ejDir = vecNorm(tangent);
-    const vEsc = Math.sqrt((2 * G_SI * primary.massKg) / Math.max(1, primary.radiusM));
-    const speed = isSphGiant ? vEsc * (0.55 + Math.random() * 0.45) : vEsc * (0.35 + Math.random() * 0.85);
-    const velVec = isSphGiant
-      ? vecAdd(mergedVel, vecAdd(vecScale(ejDir, speed * 0.55), vecScale(orbTangent, vEsc * 0.55)))
-      : vecAdd(mergedVel, vecScale(ejDir, speed));
-
+    const coneAngleRad = ((42 + (Math.random() - 0.5) * 8) * Math.PI) / 180;
+    const radialNorm = Math.pow(Math.random(), 0.75); // 0=inner blazing jet, 1=outer slower rocky rim
+    const ca = Math.cos(coneAngleRad);
+    const sa = Math.sin(coneAngleRad);
+    const ejDir = vecNorm([
+      basis.n[0] * ca + (basis.t1[0] * Math.cos(phi) + basis.t2[0] * Math.sin(phi)) * sa,
+      basis.n[1] * ca + (basis.t1[1] * Math.cos(phi) + basis.t2[1] * Math.sin(phi)) * sa,
+      basis.n[2] * ca + (basis.t1[2] * Math.cos(phi) + basis.t2[2] * Math.sin(phi)) * sa,
+    ]);
+    const launchSpeed = vEscPrim * (1.28 - radialNorm * 0.85) * (isSphGiant ? 1.0 : 0.9);
+    const tempK = Math.round(3800 - radialNorm * 2400);
+    const colorHex = radialNorm < 0.25 ? "#fef9c3" : radialNorm < 0.62 ? "#fb923c" : "#c2410c";
+    const startOffset = vecAdd(
+      vecScale(ejDir, primary.radiusM * (0.12 + radialNorm * 0.28)),
+      vecScale(vecAdd(vecScale(basis.t1, Math.cos(phi)), vecScale(basis.t2, Math.sin(phi))), primary.radiusM * 0.08 * radialNorm),
+    );
     debris.push({
-      id: `ej-${i}-${Math.random().toString(36).slice(2, 6)}`,
-      pos: vecAdd(impactPoint, vecScale(ejDir, primary.radiusM * (isSphGiant ? 0.35 + Math.random() * 0.9 : 0.12))),
-      vel: velVec,
-      colorHex: i % 2 === 0 || isSphGiant ? (i % 3 === 0 ? "#fde047" : "#fb923c") : "#94a3b8",
-      tempK: i % 2 === 0 || isSphGiant ? 2100 : 650,
-      radiusM: Math.max(1e4, secondary.radiusM * 0.08),
-      massKg: Math.max(1e12, (secondary.massKg * 0.12) / ejectaCount),
+      id: `cone-${i}-${Math.random().toString(36).slice(2, 6)}`,
+      pos: vecAdd(impactPoint, startOffset),
+      vel: vecAdd(mergedVel, vecScale(ejDir, launchSpeed)),
+      colorHex,
+      tempK,
+      radiusM: Math.max(1e4, secondary.radiusM * 0.06),
+      massKg: Math.max(1e12, (secondary.massKg * 0.06) / coneCount),
       charge: 0,
-      hasLifeSpores: carriesLife && i % 4 === 0,
+      hasLifeSpores: carriesLife && i % 6 === 0,
       ageS: 0,
-      maxAgeS: isSphGiant ? 1e9 : 5e7,
-      kind: i % 2 === 0 || isSphGiant ? "magma" : "rock",
+      maxAgeS: isSphGiant ? 1.2e9 : 8e7,
+      kind: "magma",
+      visualSize: radialNorm < 0.3 ? 1.15 : 0.85,
+      streakScale: radialNorm < 0.35 ? 1.9 : 1.0,
     });
+  }
+
+  // Population 2: Oblique Downrange Shear Plume & Sweeping Spiral Tidal Arm (Theia-style)
+  if (impactParam > 0.14 && massRatio > 0.004) {
+    const armCount = isSphGiant ? 210 : 120;
+    for (let i = 0; i < armCount; i++) {
+      const f = i / armCount;
+      const spreadB = (Math.random() - 0.5) * 0.38;
+      const spreadN = 0.08 + Math.random() * 0.34;
+      const dir = vecNorm([
+        basis.downrange[0] * 0.88 + basis.n[0] * spreadN + basis.binormal[0] * spreadB,
+        basis.downrange[1] * 0.88 + basis.n[1] * spreadN + basis.binormal[1] * spreadB,
+        basis.downrange[2] * 0.88 + basis.n[2] * spreadN + basis.binormal[2] * spreadB,
+      ]);
+      const armSpeed = vEscPrim * (0.58 + f * 0.52);
+      debris.push({
+        id: `arm-${i}-${Math.random().toString(36).slice(2, 6)}`,
+        pos: vecAdd(impactPoint, vecScale(dir, primary.radiusM * (0.25 + f * 0.85))),
+        vel: vecAdd(mergedVel, vecScale(dir, armSpeed)),
+        colorHex: i % 3 === 0 ? "#fde047" : i % 3 === 1 ? "#fb923c" : "#f97316",
+        tempK: Math.round(2800 - f * 850),
+        radiusM: Math.max(1e4, secondary.radiusM * 0.08),
+        massKg: Math.max(1e12, (secondary.massKg * 0.08) / armCount),
+        charge: 0,
+        hasLifeSpores: false,
+        ageS: 0,
+        maxAgeS: 1.5e9,
+        kind: "magma",
+        visualSize: 1.0 + (1 - f) * 0.45,
+        streakScale: 1.65,
+      });
+    }
+  }
+
+  // Population 3: Billowing Silicate-Vapor Plume + Persistent 3D impact_vapor Nebula
+  const vapCount = isSphGiant ? 110 : 60;
+  for (let i = 0; i < vapCount; i++) {
+    const theta = Math.random() * Math.PI * 0.65;
+    const phi = Math.random() * Math.PI * 2;
+    const dir = vecNorm([
+      basis.n[0] * Math.cos(theta) + (basis.t1[0] * Math.cos(phi) + basis.t2[0] * Math.sin(phi)) * Math.sin(theta),
+      basis.n[1] * Math.cos(theta) + (basis.t1[1] * Math.cos(phi) + basis.t2[1] * Math.sin(phi)) * Math.sin(theta),
+      basis.n[2] * Math.cos(theta) + (basis.t1[2] * Math.cos(phi) + basis.t2[2] * Math.sin(phi)) * Math.sin(theta),
+    ]);
+    debris.push({
+      id: `vap-${i}-${Math.random().toString(36).slice(2, 6)}`,
+      pos: vecAdd(impactPoint, vecScale(dir, primary.radiusM * (0.15 + Math.random() * 0.65))),
+      vel: vecAdd(mergedVel, vecScale(dir, vEscPrim * (0.28 + Math.random() * 0.42))),
+      colorHex: i % 2 === 0 ? "#fed7aa" : "#fb923c",
+      tempK: 1750,
+      radiusM: Math.max(2e4, primary.radiusM * 0.16),
+      massKg: Math.max(1e10, (secondary.massKg * 0.004) / vapCount),
+      charge: 0,
+      hasLifeSpores: false,
+      ageS: 0,
+      maxAgeS: 4e8,
+      kind: "nebula",
+      visualSize: 2.2 + Math.random() * 2.0,
+    });
+  }
+  if (massRatio > 0.012) {
+    nebulae.push({
+      id: `imp-neb-${Math.random().toString(36).slice(2, 7)}`,
+      name: `${primary.name} Silicate Vapor Plume`,
+      pos: [...impactPoint],
+      vel: [...mergedVel],
+      radiusM: sumR * 1.15,
+      maxRadiusM: sumR * 6.8,
+      expansionSpeedMs: vEscPrim * 0.55,
+      ageS: 0,
+      realAgeS: 0,
+      style: "impact_vapor",
+      primaryHex: "#fef08a",
+      secondaryHex: "#fb923c",
+      tertiaryHex: "#b91c1c",
+      axis: basis.n,
+      density: 0.78,
+      seed: Math.random() * 100,
+    });
+  }
+
+  // Population 4: Antipodal Shock-Convergence Eruption on energetic impacts
+  if (qRatio > 0.12) {
+    const antiPos = vecSub(primary.pos, vecScale(basis.n, primary.radiusM));
+    shockwaves.push({
+      id: `anti-sw-${Math.random().toString(36).slice(2, 7)}`,
+      pos: antiPos,
+      startTimeS: simTimeS,
+      maxRadiusM: primary.radiusM * 2.2,
+      durationS: 3.0,
+      realAgeS: 0,
+      realDurationS: 3.4,
+      colorHex: "#f97316",
+      secondaryColorHex: "#fef08a",
+      kind: "impact",
+    });
+    for (let i = 0; i < 40; i++) {
+      const sp = vecNorm([
+        -basis.n[0] + (Math.random() - 0.5) * 0.65,
+        -basis.n[1] + (Math.random() - 0.5) * 0.65,
+        -basis.n[2] + (Math.random() - 0.5) * 0.65,
+      ]);
+      debris.push({
+        id: `anti-ej-${i}-${Math.random().toString(36).slice(2, 6)}`,
+        pos: antiPos,
+        vel: vecAdd(mergedVel, vecScale(sp, vEscPrim * (0.4 + Math.random() * 0.45))),
+        colorHex: "#fde047",
+        tempK: 2200,
+        radiusM: primary.radiusM * 0.04,
+        massKg: Math.max(1e12, (secondary.massKg * 0.005) / 40),
+        charge: 0,
+        hasLifeSpores: false,
+        ageS: 0,
+        maxAgeS: 1e8,
+        kind: "magma",
+        streakScale: 1.4,
+      });
+    }
   }
 
   // Ring-to-Moon coalescence for oblique SPH giant impacts (Theia-style)
@@ -769,12 +985,13 @@ export function resolveCollisionPair(
     id: `imp-${Math.random().toString(36).slice(2, 7)}`,
     pos: impactPoint,
     startTimeS: simTimeS,
-    maxRadiusM: Math.max(primary.radiusM * 3.5, secondary.radiusM * 8),
+    maxRadiusM: Math.max(primary.radiusM * 3.8, secondary.radiusM * 9),
     durationS: 3.8,
     realAgeS: 0,
-    realDurationS: 4.2,
+    realDurationS: 4.5,
     colorHex: "#fb923c",
     secondaryColorHex: "#fde047",
+    hasRing: true,
     kind: "impact",
   });
 
@@ -787,7 +1004,42 @@ export function resolveCollisionPair(
   secondary.destroyedAtS = simTimeS;
   logs.push(`${secondary.name} merged with ${primary.name} (${(keJ / 1e24).toFixed(2)} YJ impact energy).`);
 
-  return { debris, shockwaves, spawnedBodies, logs };
+  return { debris, shockwaves, nebulae, spawnedBodies, logs };
+}
+
+/** Peel glowing rock/ice/magma tidal streams from L1/L2 Lagrange bulges before Roche disruption. */
+export function emitPreImpactTidalStream(
+  body: CelestialBody,
+  primary: CelestialBody,
+  simTimeS: number,
+): DebrisParticle[] {
+  const dirToParent = vecNorm(vecSub(primary.pos, body.pos));
+  const vOrb = vecLen(vecSub(body.vel, primary.vel));
+  const pullSpeed = Math.max(600, vOrb * 0.14);
+  const out: DebrisParticle[] = [];
+  const isIcy = body.composition.water > 0.2 || body.subtype === "icy_moon";
+  for (let side = -1; side <= 1; side += 2) {
+    const start = vecAdd(body.pos, vecScale(dirToParent, side * body.radiusM * 1.05));
+    const spread: Vec3 = [(Math.random() - 0.5) * 0.28, (Math.random() - 0.5) * 0.16, (Math.random() - 0.5) * 0.28];
+    const dir = vecNorm(vecAdd(vecScale(dirToParent, side), spread));
+    out.push({
+      id: `tidal-${simTimeS.toFixed(0)}-${Math.random().toString(36).slice(2, 6)}`,
+      pos: start,
+      vel: vecAdd(body.vel, vecScale(dir, pullSpeed * (0.8 + Math.random() * 0.5))),
+      colorHex: isIcy ? "#bae6fd" : side > 0 ? "#fb923c" : "#cbd5e1",
+      tempK: isIcy ? 140 : 1200,
+      radiusM: Math.max(1e4, body.radiusM * 0.05),
+      massKg: Math.max(1e12, body.massKg * 1e-6),
+      charge: isIcy ? 0.2 : 0,
+      hasLifeSpores: false,
+      ageS: 0,
+      maxAgeS: 6e7,
+      kind: isIcy ? "ice" : side > 0 ? "magma" : "rock",
+      visualSize: 0.9,
+      streakScale: isIcy ? 0 : 1.1,
+    });
+  }
+  return out;
 }
 
 /** Check tidal disruption when a secondary crosses inside primary's Roche limit. */
@@ -876,9 +1128,10 @@ export function applyWeaponAction(
   kind: WeaponKind,
   yieldScale: number,
   simTimeS: number,
-): { debris: DebrisParticle[]; shockwaves: ShockwaveEvent[]; spawned?: CelestialBody; log: string } {
+): { debris: DebrisParticle[]; shockwaves: ShockwaveEvent[]; nebulae: NebulaCloud[]; spawned?: CelestialBody; log: string } {
   const debris: DebrisParticle[] = [];
   const shockwaves: ShockwaveEvent[] = [];
+  const nebulae: NebulaCloud[] = [];
 
   if (kind === "force_spin") {
     target.rotPeriodS = Math.max(120, Math.abs(target.rotPeriodS) * 0.15);
@@ -886,9 +1139,9 @@ export function applyWeaponAction(
     const breakPeriod = 2 * Math.PI * Math.sqrt(Math.pow(target.radiusM, 3) / Math.max(1, G_SI * Math.abs(target.massKg)));
     if (Math.abs(target.rotPeriodS) < breakPeriod * 1.05) {
       const frag = shatterByTidalOrSpin(target, null, "spin", simTimeS);
-      return { debris: frag.debris, shockwaves, log: frag.log };
+      return { debris: frag.debris, shockwaves, nebulae, log: frag.log };
     }
-    return { debris, shockwaves, log: `Accelerated ${target.name}'s spin to ${(target.rotPeriodS / 3600).toFixed(2)} hr.` };
+    return { debris, shockwaves, nebulae, log: `Accelerated ${target.name}'s spin to ${(target.rotPeriodS / 3600).toFixed(2)} hr.` };
   }
 
   if (kind === "strangelet") {
@@ -905,7 +1158,7 @@ export function applyWeaponAction(
       colorHex: "#c084fc",
       kind: "impact",
     });
-    return { debris, shockwaves, log: `Strangelet seed converted ${target.name} into ultra-dense Strange Matter!` };
+    return { debris, shockwaves, nebulae, log: `Strangelet seed converted ${target.name} into ultra-dense Strange Matter!` };
   }
 
   if (kind === "micro_bh") {
@@ -921,11 +1174,11 @@ export function applyWeaponAction(
       luminosityW: 1e24,
     });
     target.impactGlow = 1;
-    return { debris, shockwaves, spawned: bh, log: `Injected a Micro Black Hole into ${target.name}!` };
+    return { debris, shockwaves, nebulae, spawned: bh, log: `Injected a Micro Black Hole into ${target.name}!` };
   }
 
   if (kind === "vaporize") {
-    for (let i = 0; i < 110; i++) {
+    for (let i = 0; i < 180; i++) {
       const theta = Math.acos(2 * Math.random() - 1);
       const phi = Math.random() * Math.PI * 2;
       const dir: [number, number, number] = [
@@ -933,33 +1186,57 @@ export function applyWeaponAction(
         Math.cos(theta),
         Math.sin(theta) * Math.sin(phi),
       ];
+      const isNeb = i >= 110;
       debris.push({
         id: `vap-${i}-${Math.random().toString(36).slice(2, 6)}`,
         pos: vecAdd(target.pos, vecScale(dir, target.radiusM * 0.8)),
-        vel: vecAdd(target.vel, vecScale(dir, 9000 * yieldScale)),
-        colorHex: "#67e8f9",
+        vel: vecAdd(target.vel, vecScale(dir, (isNeb ? 6500 : 12000) * yieldScale)),
+        colorHex: isNeb ? "#38bdf8" : "#a5f3fc",
         tempK: 6500,
         radiusM: target.radiusM * 0.16,
-        massKg: target.massKg / 110,
+        massKg: target.massKg / 180,
         charge: 1,
         hasLifeSpores: false,
         ageS: 0,
         maxAgeS: 1e8,
-        kind: "gas",
+        kind: isNeb ? "nebula" : "plasma",
+        visualSize: isNeb ? 3.2 : 1.0,
+        streakScale: isNeb ? 0 : 1.5,
       });
     }
+    nebulae.push({
+      id: `vap-neb-${Math.random().toString(36).slice(2, 7)}`,
+      name: `${target.name} Plasma Cloud`,
+      pos: [...target.pos],
+      vel: [...target.vel],
+      radiusM: target.radiusM * 1.4,
+      maxRadiusM: target.radiusM * 14,
+      expansionSpeedMs: 8000 * yieldScale,
+      ageS: 0,
+      realAgeS: 0,
+      style: "impact_vapor",
+      primaryHex: "#e0f2fe",
+      secondaryHex: "#38bdf8",
+      tertiaryHex: "#6366f1",
+      axis: [0, 1, 0],
+      density: 0.9,
+      seed: Math.random() * 100,
+    });
     target.alive = false;
     target.destroyedAtS = simTimeS;
     shockwaves.push({
       id: `vap-sw-${Math.random().toString(36).slice(2, 7)}`,
       pos: [...target.pos],
       startTimeS: simTimeS,
-      maxRadiusM: target.radiusM * 5,
+      maxRadiusM: target.radiusM * 6,
       durationS: 3.5,
+      realAgeS: 0,
+      realDurationS: 4.5,
       colorHex: "#38bdf8",
+      secondaryColorHex: "#e0f2fe",
       kind: "airburst",
     });
-    return { debris, shockwaves, log: `${target.name} was flash-vaporized into an expanding plasma-gas cloud.` };
+    return { debris, shockwaves, nebulae, log: `${target.name} was flash-vaporized into an expanding plasma nebula.` };
   }
 
   if (kind === "nuke_salvo") {
@@ -974,16 +1251,18 @@ export function applyWeaponAction(
       startTimeS: simTimeS,
       maxRadiusM: target.radiusM * 2.8,
       durationS: 3,
+      realAgeS: 0,
+      realDurationS: 3.5,
       colorHex: "#fbbf24",
       kind: "airburst",
     });
-    return { debris, shockwaves, log: `Thermonuclear salvo detonated across ${target.name} (+${(120 * yieldScale).toFixed(0)} K, nuclear winter aerosols).` };
+    return { debris, shockwaves, nebulae, log: `Thermonuclear salvo detonated across ${target.name} (+${(120 * yieldScale).toFixed(0)} K, nuclear winter aerosols).` };
   }
 
-  // "explode" or "antimatter"
+  // "explode" or "antimatter" — multi-layer streaks + expanding vapor/plasma nebula
   const isAnti = kind === "antimatter";
-  const blastSpeed = (isAnti ? 42000 : 14000) * yieldScale;
-  for (let i = 0; i < 120; i++) {
+  const blastSpeed = (isAnti ? 42000 : 15500) * yieldScale;
+  for (let i = 0; i < 260; i++) {
     const theta = Math.acos(2 * Math.random() - 1);
     const phi = Math.random() * Math.PI * 2;
     const dir: [number, number, number] = [
@@ -991,37 +1270,63 @@ export function applyWeaponAction(
       Math.cos(theta),
       Math.sin(theta) * Math.sin(phi),
     ];
+    const isVapor = i >= 190;
     debris.push({
       id: `exp-${i}-${Math.random().toString(36).slice(2, 6)}`,
-      pos: vecAdd(target.pos, vecScale(dir, target.radiusM * 0.6)),
-      vel: vecAdd(target.vel, vecScale(dir, blastSpeed * (0.5 + Math.random() * 0.9))),
-      colorHex: isAnti ? "#e879f9" : i % 2 === 0 ? "#fb923c" : "#fde047",
+      pos: vecAdd(target.pos, vecScale(dir, target.radiusM * (0.4 + Math.random() * 0.4))),
+      vel: vecAdd(target.vel, vecScale(dir, blastSpeed * (isVapor ? 0.55 : 0.45 + Math.random() * 1.0))),
+      colorHex: isAnti ? (isVapor ? "#c084fc" : "#f0abfc") : isVapor ? "#fb923c" : i % 2 === 0 ? "#fde047" : "#fb923c",
       tempK: isAnti ? 18000 : 4200,
       radiusM: target.radiusM * 0.12,
-      massKg: target.massKg / 120,
+      massKg: target.massKg / 260,
       charge: isAnti ? 1 : 0,
-      hasLifeSpores: target.biosphere.active && i % 4 === 0,
+      hasLifeSpores: target.biosphere.active && i % 5 === 0,
       ageS: 0,
       maxAgeS: 2e8,
-      kind: isAnti ? "plasma" : "magma",
+      kind: isVapor ? "nebula" : isAnti ? "plasma" : "magma",
+      visualSize: isVapor ? 2.8 : 1.05,
+      streakScale: isVapor ? 0 : 1.85,
     });
   }
+  nebulae.push({
+    id: `exp-neb-${Math.random().toString(36).slice(2, 7)}`,
+    name: `${target.name} ${isAnti ? "Gamma Remnant" : "Debris Cloud"}`,
+    pos: [...target.pos],
+    vel: [...target.vel],
+    radiusM: target.radiusM * 1.3,
+    maxRadiusM: target.radiusM * (isAnti ? 16 : 11),
+    expansionSpeedMs: blastSpeed * 0.42,
+    ageS: 0,
+    realAgeS: 0,
+    style: isAnti ? "kilonova_torus" : "impact_vapor",
+    primaryHex: isAnti ? "#e879f9" : "#fef08a",
+    secondaryHex: isAnti ? "#38bdf8" : "#fb923c",
+    tertiaryHex: isAnti ? "#ffffff" : "#b91c1c",
+    axis: [0, 1, 0],
+    density: 0.92,
+    seed: Math.random() * 100,
+  });
   target.alive = false;
   target.destroyedAtS = simTimeS;
   shockwaves.push({
     id: `exp-sw-${Math.random().toString(36).slice(2, 7)}`,
     pos: [...target.pos],
     startTimeS: simTimeS,
-    maxRadiusM: target.radiusM * (isAnti ? 8 : 5),
+    maxRadiusM: target.radiusM * (isAnti ? 9 : 6),
     durationS: 4,
+    realAgeS: 0,
+    realDurationS: 4.8,
     colorHex: isAnti ? "#e879f9" : "#fb923c",
+    secondaryColorHex: isAnti ? "#67e8f9" : "#fde047",
+    hasRing: true,
     kind: "impact",
   });
   return {
     debris,
     shockwaves,
+    nebulae,
     log: isAnti
-      ? `Antimatter annihilation obliterated ${target.name} in a gamma-plasma blast!`
-      : `${target.name} exploded into 120 incandescent fragments.`,
+      ? `Antimatter annihilation obliterated ${target.name} in a gamma-plasma nebula blast!`
+      : `${target.name} exploded into 260 incandescent streaks & an expanding vapor nebula!`,
   };
 }

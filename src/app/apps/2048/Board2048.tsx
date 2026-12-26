@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { memo, useRef } from "react";
 import {
   AlertTriangle,
   ArrowDown,
@@ -89,7 +89,7 @@ const HINT_ICON_MAP = {
   right: ArrowRight,
 } as const;
 
-export function Board2048({
+export const Board2048 = memo(function Board2048({
   state,
   theme,
   targetTile,
@@ -180,7 +180,7 @@ export function Board2048({
 
   return (
     <div
-      className={`relative w-full aspect-square rounded-2xl touch-none select-none transition-colors duration-300 ${nudgeClass}`}
+      className={`relative w-full aspect-square rounded-2xl touch-none overscroll-contain select-none transition-colors duration-300 ${nudgeClass}`}
       style={{
         background: theme.boardBg,
         border: `1.5px solid ${theme.boardBorder}`,
@@ -347,14 +347,55 @@ export function Board2048({
           </div>
         ))}
 
-        {/* Layer 3b: Hint directional beacon */}
+        {/* Layer 3b: Hint directional ghost arrow preview */}
         {HintIcon && hintDirection && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center"
+            className="pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-center rounded-xl overflow-hidden"
+            style={{
+              background: `radial-gradient(circle at center, ${theme.accentSoft} 0%, transparent 68%)`,
+            }}
           >
+            {/* Large translucent sweeping ghost arrow */}
             <div
-              className="flex items-center gap-2 px-4 py-2 rounded-full bg-slate-950/85 text-white border shadow-2xl g2048-ring-pulse backdrop-blur-md"
+              className={`absolute inset-0 flex items-center justify-center g2048-ghost-${hintDirection}`}
+            >
+              <svg
+                viewBox="0 0 120 120"
+                className="w-[54%] h-[54%] opacity-55 drop-shadow-[0_4px_18px_rgba(0,0,0,0.45)]"
+                style={{
+                  transform:
+                    hintDirection === "up"
+                      ? "rotate(0deg)"
+                      : hintDirection === "right"
+                        ? "rotate(90deg)"
+                        : hintDirection === "down"
+                          ? "rotate(180deg)"
+                          : "rotate(-90deg)",
+                }}
+              >
+                <path
+                  d="M60 16 L98 56 H76 V100 H44 V56 H22 Z"
+                  fill={theme.accentColor}
+                  fillOpacity="0.28"
+                  stroke={theme.accentColor}
+                  strokeWidth="4"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M42 46 L60 28 L78 46"
+                  fill="none"
+                  stroke="#ffffff"
+                  strokeOpacity="0.7"
+                  strokeWidth="3.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </div>
+
+            <div
+              className="relative flex items-center gap-2 px-4 py-2 rounded-full bg-slate-950/85 text-white border shadow-2xl g2048-ring-pulse backdrop-blur-md"
               style={{
                 borderColor: theme.accentColor,
                 boxShadow: `0 0 28px ${theme.accentSoft}`,
@@ -505,4 +546,4 @@ export function Board2048({
       )}
     </div>
   );
-}
+});

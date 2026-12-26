@@ -286,10 +286,30 @@ function clamp(v: number): number {
   return Math.max(0, Math.min(255, Math.round(v)));
 }
 
+const MAX_PROXY_EDGE = 1280;
+
+interface BaseCache {
+  image: HTMLImageElement;
+  history: EditOperation[];
+  historyLength: number;
+  historyIndex: number;
+  canvas: HTMLCanvasElement;
+  proxyCanvas: HTMLCanvasElement;
+}
+
 // ── Main hook ────────────────────────────────────────────────────────────────
 export function useImageEditor() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const offscreenRef = useRef<HTMLCanvasElement | null>(null);
+  const baseCacheRef = useRef<BaseCache | null>(null);
+  const isInteractingRef = useRef<boolean>(false);
+  const compareModeRef = useRef<boolean>(false);
+  const compareSplitRef = useRef<number>(0.5);
+  const selectedTextIdRef = useRef<string | null>(null);
+
+  const [compareMode, setCompareModeState] = useState(false);
+  const [compareSplit, setCompareSplitState] = useState(0.5);
+  const [selectedTextId, setSelectedTextIdState] = useState<string | null>(null);
 
   const [state, setState] = useState<EditorState>({
     originalImage: null,
@@ -313,81 +333,188 @@ export function useImageEditor() {
     exportQuality: 92,
   });
 
-  // Get the current working canvas (after all committed edits)
-  const getBaseCanvas = useCallback((): HTMLCanvasElement | null => {
-    if (!state.originalImage) return null;
+  // Compute or reuse cached committed-history base canvas + interactive proxy (<=1280px)
+  const ensureBaseCache = useCallback((): BaseCache | null => {
+    const img = state.originalImage;
+    if (!img) {
+      baseCacheRef.current = null;
+      return null;
+    }
+
+    const cached = baseCacheRef.current;
+    if (
+      cached &&
+      cached.image === img &&
+      cached.history === state.editHistory &&
+      cached.historyLength === state.editHistory.length &&
+      cached.historyIndex === state.historyIndex
+    ) {
+      return cached;
+    }
 
     const canvas = document.createElement("canvas");
-    let w = state.originalImage.naturalWidth;
-    let h = state.originalImage.naturalHeight;
-    canvas.width = w;
-    canvas.height = h;
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
     const ctx = canvas.getContext("2d")!;
-    ctx.drawImage(state.originalImage, 0, 0);
+    ctx.drawImage(img, 0, 0);
 
-    // Apply committed edit history
     const ops = state.editHistory.slice(0, state.historyIndex + 1);
     for (const op of ops) {
       applyOperation(canvas, ctx, op);
-      w = canvas.width;
-      h = canvas.height;
     }
 
-    return canvas;
+    // Build downscaled proxy for snappy live slider drags on large photos
+    const longEdge = Math.max(canvas.width, canvas.height);
+    let proxyCanvas = canvas;
+    if (longEdge > MAX_PROXY_EDGE) {
+      const scale = MAX_PROXY_EDGE / longEdge;
+      proxyCanvas = document.createElement("canvas");
+      proxyCanvas.width = Math.max(1, Math.round(canvas.width * scale));
+      proxyCanvas.height = Math.max(1, Math.round(canvas.height * scale));
+      const pCtx = proxyCanvas.getContext("2d")!;
+      pCtx.imageSmoothingEnabled = true;
+      pCtx.imageSmoothingQuality = "high";
+      pCtx.drawImage(canvas, 0, 0, proxyCanvas.width, proxyCanvas.height);
+    }
+
+    const nextCache: BaseCache = {
+      image: img,
+      history: state.editHistory,
+      historyLength: state.editHistory.length,
+      historyIndex: state.historyIndex,
+      canvas,
+      proxyCanvas,
+    };
+    baseCacheRef.current = nextCache;
+    return nextCache;
   }, [state.originalImage, state.editHistory, state.historyIndex]);
+
+  // Get the cached committed-history base canvas
+  const getBaseCanvas = useCallback((): HTMLCanvasElement | null => {
+    return ensureBaseCache()?.canvas ?? null;
+  }, [ensureBaseCache]);
+
+  const getPreviewCanvas = useCallback((): HTMLCanvasElement | null => {
+    return offscreenRef.current;
+  }, []);
+
+  const setCompareMode = useCallback((next: boolean | ((prev: boolean) => boolean)) => {
+    setCompareModeState((prev) => {
+      const val = typeof next === "function" ? next(prev) : next;
+      compareModeRef.current = val;
+      return val;
+    });
+  }, []);
+
+  const setCompareSplit = useCallback((split: number) => {
+    const clamped = Math.max(0.02, Math.min(0.98, split));
+    compareSplitRef.current = clamped;
+    setCompareSplitState(clamped);
+  }, []);
+
+  const setSelectedTextId = useCallback((id: string | null) => {
+    selectedTextIdRef.current = id;
+    setSelectedTextIdState(id);
+  }, []);
+
+  // Build composite preview canvas (either full-res or downscaled proxy)
+  const buildCompositeCanvas = useCallback(
+    (source: HTMLCanvasElement, scaleX = 1, scaleY = 1): HTMLCanvasElement => {
+      const out = document.createElement("canvas");
+      out.width = source.width;
+      out.height = source.height;
+      const ctx = out.getContext("2d")!;
+      ctx.drawImage(source, 0, 0);
+
+      if (state.currentFilter !== "none") {
+        applyFilterToCtx(ctx, state.currentFilter, out.width, out.height);
+      }
+
+      const hasAdj = Object.values(state.currentAdjustments).some((v) => v !== 0);
+      if (hasAdj) {
+        const scaledAdj: AdjustmentValues =
+          scaleX === 1
+            ? state.currentAdjustments
+            : { ...state.currentAdjustments, blur: state.currentAdjustments.blur * scaleX };
+        applyAdjustments(ctx, scaledAdj, out.width, out.height);
+      }
+
+      if (state.currentStrokes.length > 0) {
+        if (scaleX === 1 && scaleY === 1) {
+          drawStrokes(ctx, state.currentStrokes);
+        } else {
+          ctx.save();
+          ctx.scale(scaleX, scaleY);
+          drawStrokes(ctx, state.currentStrokes);
+          ctx.restore();
+        }
+      }
+
+      if (state.currentTextOverlays.length > 0) {
+        if (scaleX === 1 && scaleY === 1) {
+          drawTextOverlays(ctx, state.currentTextOverlays);
+        } else {
+          ctx.save();
+          ctx.scale(scaleX, scaleY);
+          drawTextOverlays(ctx, state.currentTextOverlays);
+          ctx.restore();
+        }
+      }
+
+      return out;
+    },
+    [state.currentFilter, state.currentAdjustments, state.currentStrokes, state.currentTextOverlays]
+  );
 
   // Render to the display canvas
   const render = useCallback(() => {
     const displayCanvas = canvasRef.current;
     if (!displayCanvas || !state.originalImage) return;
 
-    const baseCanvas = getBaseCanvas();
-    if (!baseCanvas) return;
+    const cache = ensureBaseCache();
+    if (!cache) return;
 
-    // Apply current (uncommitted) operations for live preview
-    const previewCanvas = document.createElement("canvas");
-    previewCanvas.width = baseCanvas.width;
-    previewCanvas.height = baseCanvas.height;
-    const previewCtx = previewCanvas.getContext("2d")!;
-    previewCtx.drawImage(baseCanvas, 0, 0);
+    const useProxy = isInteractingRef.current && cache.proxyCanvas !== cache.canvas;
+    const baseSource = useProxy ? cache.proxyCanvas : cache.canvas;
+    const scaleX = baseSource.width / cache.canvas.width;
+    const scaleY = baseSource.height / cache.canvas.height;
 
-    // Apply current filter
-    if (state.currentFilter !== "none") {
-      applyFilterToCtx(previewCtx, state.currentFilter, previewCanvas.width, previewCanvas.height);
-    }
+    const hasLiveEdits =
+      state.currentFilter !== "none" ||
+      Object.values(state.currentAdjustments).some((v) => v !== 0) ||
+      state.currentStrokes.length > 0 ||
+      state.currentTextOverlays.length > 0;
 
-    // Apply current adjustments
-    const hasAdj = Object.values(state.currentAdjustments).some((v) => v !== 0);
-    if (hasAdj) {
-      applyAdjustments(previewCtx, state.currentAdjustments, previewCanvas.width, previewCanvas.height);
-    }
+    // Skip duplicating canvas when there are no uncommitted live edits
+    const previewCanvas = hasLiveEdits
+      ? buildCompositeCanvas(baseSource, scaleX, scaleY)
+      : baseSource;
 
-    // Draw strokes
-    if (state.currentStrokes.length > 0) {
-      drawStrokes(previewCtx, state.currentStrokes);
-    }
-
-    // Draw text overlays
-    if (state.currentTextOverlays.length > 0) {
-      drawTextOverlays(previewCtx, state.currentTextOverlays);
-    }
-
-    // Save reference for export
+    // Save reference for histogram / quick export (export re-renders full-res when proxied)
     offscreenRef.current = previewCanvas;
 
-    // Render to display canvas with zoom/pan
-    const dpr = window.devicePixelRatio || 1;
+    // Render to display canvas with DPR clamped <= 2
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const rect = displayCanvas.getBoundingClientRect();
-    displayCanvas.width = rect.width * dpr;
-    displayCanvas.height = rect.height * dpr;
+    if (rect.width <= 0 || rect.height <= 0) return;
+
+    const targetW = Math.round(rect.width * dpr);
+    const targetH = Math.round(rect.height * dpr);
+    if (displayCanvas.width !== targetW || displayCanvas.height !== targetH) {
+      displayCanvas.width = targetW;
+      displayCanvas.height = targetH;
+    }
+
     const ctx = displayCanvas.getContext("2d")!;
-    ctx.scale(dpr, dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     // Clear with checkerboard
     drawCheckerboard(ctx, rect.width, rect.height);
 
-    // Calculate fitted dimensions
-    const imgAspect = previewCanvas.width / previewCanvas.height;
+    // Calculate fitted dimensions using logical full-res aspect ratio
+    const imgW = cache.canvas.width;
+    const imgH = cache.canvas.height;
+    const imgAspect = imgW / imgH;
     const canvasAspect = rect.width / rect.height;
     let drawW: number, drawH: number;
     if (imgAspect > canvasAspect) {
@@ -411,35 +538,107 @@ export function useImageEditor() {
 
     ctx.drawImage(previewCanvas, drawX, drawY, drawW, drawH);
 
+    // Before / After split wipe comparison directly on main canvas
+    if (compareModeRef.current && state.originalImage) {
+      const splitX = drawX + drawW * compareSplitRef.current;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(drawX, drawY, Math.max(0, splitX - drawX), drawH);
+      ctx.clip();
+      ctx.drawImage(state.originalImage, drawX, drawY, drawW, drawH);
+      ctx.restore();
+
+      // Divider line
+      ctx.save();
+      ctx.strokeStyle = "#00c3f5";
+      ctx.lineWidth = 2 / state.zoom;
+      ctx.shadowColor = "rgba(0,0,0,0.6)";
+      ctx.shadowBlur = 4;
+      ctx.beginPath();
+      ctx.moveTo(splitX, drawY);
+      ctx.lineTo(splitX, drawY + drawH);
+      ctx.stroke();
+
+      // Subtle corner labels
+      const badgeFont = `${Math.max(10, 11 / state.zoom)}px monospace`;
+      ctx.font = badgeFont;
+      ctx.textBaseline = "top";
+      ctx.shadowBlur = 0;
+
+      const pad = 6 / state.zoom;
+      const drawBadge = (label: string, bx: number, align: "left" | "right") => {
+        const metrics = ctx.measureText(label);
+        const bw = metrics.width + pad * 2;
+        const bh = 18 / state.zoom;
+        const x0 = align === "left" ? bx : bx - bw;
+        ctx.fillStyle = "rgba(0,0,0,0.65)";
+        ctx.beginPath();
+        ctx.roundRect(x0, drawY + pad, bw, bh, 4 / state.zoom);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.textAlign = "left";
+        ctx.fillText(label, x0 + pad, drawY + pad + 3.5 / state.zoom);
+      };
+
+      if (splitX - drawX > 52 / state.zoom) {
+        drawBadge("BEFORE", drawX + pad, "left");
+      }
+      if (drawX + drawW - splitX > 52 / state.zoom) {
+        drawBadge("AFTER", drawX + drawW - pad, "right");
+      }
+      ctx.restore();
+    }
+
+    // Highlight active text overlay bounding box when text tool is active
+    if (state.activeTool === "text" && state.currentTextOverlays.length > 0) {
+      const sX = drawW / imgW;
+      const sY = drawH / imgH;
+      for (const overlay of state.currentTextOverlays) {
+        const isSel = overlay.id === selectedTextIdRef.current;
+        ctx.save();
+        const fontStyle = `${overlay.italic ? "italic " : ""}${overlay.bold ? "bold " : ""}${overlay.fontSize}px ${overlay.fontFamily}`;
+        ctx.font = fontStyle;
+        const tw = Math.max(40, ctx.measureText(overlay.text).width);
+        const th = overlay.fontSize * 1.15;
+        const sx = drawX + overlay.x * sX;
+        const sy = drawY + overlay.y * sY;
+        const sw = tw * sX;
+        const sh = th * sY;
+
+        ctx.strokeStyle = isSel ? "#00c3f5" : "rgba(255,255,255,0.45)";
+        ctx.lineWidth = (isSel ? 1.5 : 1) / state.zoom;
+        ctx.setLineDash([4 / state.zoom, 3 / state.zoom]);
+        ctx.strokeRect(sx - 4 / state.zoom, sy - 2 / state.zoom, sw + 8 / state.zoom, sh + 4 / state.zoom);
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+    }
+
     // Draw crop overlay if cropping
     if (state.activeTool === "crop" && state.currentCrop) {
-      const scaleX = drawW / previewCanvas.width;
-      const scaleY = drawH / previewCanvas.height;
+      const scaleCropX = drawW / imgW;
+      const scaleCropY = drawH / imgH;
       const crop = state.currentCrop;
 
-      const cropScreenX = drawX + crop.x * scaleX;
-      const cropScreenY = drawY + crop.y * scaleY;
-      const cropScreenW = crop.width * scaleX;
-      const cropScreenH = crop.height * scaleY;
+      const cropScreenX = drawX + crop.x * scaleCropX;
+      const cropScreenY = drawY + crop.y * scaleCropY;
+      const cropScreenW = crop.width * scaleCropX;
+      const cropScreenH = crop.height * scaleCropY;
 
       // Dark overlay outside crop
       ctx.fillStyle = "rgba(0,0,0,0.6)";
-      // Top
-      ctx.fillRect(drawX, drawY, drawW, crop.y * scaleY);
-      // Bottom
+      ctx.fillRect(drawX, drawY, drawW, crop.y * scaleCropY);
       ctx.fillRect(
         drawX,
         cropScreenY + cropScreenH,
         drawW,
-        drawH - (crop.y + crop.height) * scaleY
+        drawH - (crop.y + crop.height) * scaleCropY
       );
-      // Left
-      ctx.fillRect(drawX, cropScreenY, crop.x * scaleX, cropScreenH);
-      // Right
+      ctx.fillRect(drawX, cropScreenY, crop.x * scaleCropX, cropScreenH);
       ctx.fillRect(
         cropScreenX + cropScreenW,
         cropScreenY,
-        drawW - (crop.x + crop.width) * scaleX,
+        drawW - (crop.x + crop.width) * scaleCropX,
         cropScreenH
       );
 
@@ -452,7 +651,7 @@ export function useImageEditor() {
       ctx.strokeRect(cropScreenX, cropScreenY, cropScreenW, cropScreenH);
       ctx.restore();
 
-      // Secondary inner border (white subtle)
+      // Secondary inner border
       ctx.strokeStyle = "rgba(255,255,255,0.15)";
       ctx.lineWidth = 0.5;
       ctx.strokeRect(cropScreenX + 1, cropScreenY + 1, cropScreenW - 2, cropScreenH - 2);
@@ -473,41 +672,32 @@ export function useImageEditor() {
       }
       ctx.setLineDash([]);
 
-      // L-shaped corner brackets (professional look)
+      // L-shaped corner brackets
       const bracketLen = Math.min(20, cropScreenW * 0.15, cropScreenH * 0.15);
       const bracketW = 3;
       ctx.save();
       ctx.shadowColor = "rgba(0,195,245,0.5)";
       ctx.shadowBlur = 6;
       ctx.fillStyle = "#00c3f5";
-
-      // Top-left
       ctx.fillRect(cropScreenX - 1, cropScreenY - 1, bracketLen, bracketW);
       ctx.fillRect(cropScreenX - 1, cropScreenY - 1, bracketW, bracketLen);
-      // Top-right
       ctx.fillRect(cropScreenX + cropScreenW - bracketLen + 1, cropScreenY - 1, bracketLen, bracketW);
       ctx.fillRect(cropScreenX + cropScreenW - bracketW + 1, cropScreenY - 1, bracketW, bracketLen);
-      // Bottom-left
       ctx.fillRect(cropScreenX - 1, cropScreenY + cropScreenH - bracketW + 1, bracketLen, bracketW);
       ctx.fillRect(cropScreenX - 1, cropScreenY + cropScreenH - bracketLen + 1, bracketW, bracketLen);
-      // Bottom-right
       ctx.fillRect(cropScreenX + cropScreenW - bracketLen + 1, cropScreenY + cropScreenH - bracketW + 1, bracketLen, bracketW);
       ctx.fillRect(cropScreenX + cropScreenW - bracketW + 1, cropScreenY + cropScreenH - bracketLen + 1, bracketW, bracketLen);
       ctx.restore();
 
-      // Edge midpoint handles (small bars)
+      // Edge midpoint handles
       ctx.fillStyle = "rgba(0,195,245,0.8)";
       const midW = 16, midH = 4;
-      // Top mid
       ctx.fillRect(cropScreenX + cropScreenW / 2 - midW / 2, cropScreenY - midH / 2, midW, midH);
-      // Bottom mid
       ctx.fillRect(cropScreenX + cropScreenW / 2 - midW / 2, cropScreenY + cropScreenH - midH / 2, midW, midH);
-      // Left mid
       ctx.fillRect(cropScreenX - midH / 2, cropScreenY + cropScreenH / 2 - midW / 2, midH, midW);
-      // Right mid
       ctx.fillRect(cropScreenX + cropScreenW - midH / 2, cropScreenY + cropScreenH / 2 - midW / 2, midH, midW);
 
-      // Dimension label inside crop area
+      // Dimension label
       const cropW = Math.round(crop.width);
       const cropH = Math.round(crop.height);
       const dimLabel = `${cropW} × ${cropH}`;
@@ -518,7 +708,6 @@ export function useImageEditor() {
       const labelPadX = 8, labelPadY = 4;
       const labelX = cropScreenX + cropScreenW / 2;
       const labelY = cropScreenY + cropScreenH + 16;
-      // Only draw if there's room below the crop
       if (labelY + 10 < drawY + drawH) {
         ctx.fillStyle = "rgba(0,0,0,0.7)";
         ctx.beginPath();
@@ -536,13 +725,21 @@ export function useImageEditor() {
     }
 
     ctx.restore();
-  }, [state, getBaseCanvas]);
+  }, [state, ensureBaseCache, buildCompositeCanvas]);
 
-  // Render on state changes
+  const setInteracting = useCallback((active: boolean) => {
+    if (isInteractingRef.current === active) return;
+    isInteractingRef.current = active;
+    if (!active) {
+      requestAnimationFrame(render);
+    }
+  }, [render]);
+
+  // Render on state & compare changes
   useEffect(() => {
     const raf = requestAnimationFrame(render);
     return () => cancelAnimationFrame(raf);
-  }, [render]);
+  }, [render, compareMode, compareSplit, selectedTextId]);
 
   // ── Actions ────────────────────────────────────────────────────────────────
 
@@ -860,23 +1057,32 @@ export function useImageEditor() {
     setState((prev) => ({ ...prev, drawTool: tool }));
   }, []);
 
-  const exportImage = useCallback(() => {
-    const canvas = offscreenRef.current;
-    if (!canvas) return;
+  const exportImage = useCallback(async () => {
+    const cache = ensureBaseCache();
+    if (!cache) return;
+
+    // Always export from full-resolution base canvas + live edits
+    const fullCanvas = buildCompositeCanvas(cache.canvas, 1, 1);
 
     const format = state.exportFormat;
     const quality = state.exportQuality / 100;
     const mimeType =
       format === "png" ? "image/png" : format === "jpeg" ? "image/jpeg" : "image/webp";
     const ext = format === "jpeg" ? "jpg" : format;
-
-    const dataUrl = canvas.toDataURL(mimeType, quality);
-    const a = document.createElement("a");
     const baseName = state.fileName.replace(/\.[^.]+$/, "") || "edited-image";
+
+    const blob = await new Promise<Blob | null>((resolve) => {
+      fullCanvas.toBlob(resolve, mimeType, quality);
+    });
+    if (!blob) return;
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
     a.download = `${baseName}-edited.${ext}`;
-    a.href = dataUrl;
+    a.href = url;
     a.click();
-  }, [state.exportFormat, state.exportQuality, state.fileName]);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }, [ensureBaseCache, buildCompositeCanvas, state.exportFormat, state.exportQuality, state.fileName]);
 
   const setExportFormat = useCallback((format: ExportFormat) => {
     setState((prev) => ({ ...prev, exportFormat: format }));
@@ -936,6 +1142,14 @@ export function useImageEditor() {
     setExportQuality,
     getCurrentDimensions,
     getBaseCanvas,
+    getPreviewCanvas,
+    setInteracting,
+    compareMode,
+    setCompareMode,
+    compareSplit,
+    setCompareSplit,
+    selectedTextId,
+    setSelectedTextId,
     render,
   };
 }

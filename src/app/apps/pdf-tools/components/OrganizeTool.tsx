@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useEffect, memo } from "react";
 import {
   Loader2,
   RotateCw,
@@ -22,7 +22,13 @@ import {
   useInitialFile,
   type CommonToolProps,
 } from "./SharedUI";
-import { renderPdfThumbnails } from "../lib/pdfRenderer";
+import {
+  getPdfPageCount,
+  renderPdfPageThumbnailUrl,
+  enqueueThumbnailTask,
+  evictCachedPdfDocument,
+  revokeBlobUrl,
+} from "../lib/pdfRenderer";
 import { organizePdf, downloadBlob, blobToFile } from "../lib/pdfOperations";
 import type { OrganizerPageItem } from "../lib/types";
 
@@ -31,6 +37,155 @@ type Phase = "upload" | "loading" | "loaded" | "processing" | "error";
 const isPdf = (f: File) =>
   f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf");
 
+const LazyOrganizerCard = memo(function LazyOrganizerCard({
+  item,
+  idx,
+  total,
+  thumbnailUrl,
+  requestThumbnail,
+  onDragStart,
+  onDragEnter,
+  onDragEnd,
+  onMove,
+  onRotate,
+  onDuplicate,
+  onRemove,
+}: {
+  item: OrganizerPageItem;
+  idx: number;
+  total: number;
+  thumbnailUrl: string;
+  requestThumbnail: (sourceFileId: string, sourcePageIndex: number) => void;
+  onDragStart: () => void;
+  onDragEnter: () => void;
+  onDragEnd: () => void;
+  onMove: (delta: -1 | 1) => void;
+  onRotate: () => void;
+  onDuplicate: () => void;
+  onRemove: () => void;
+}) {
+  const cardRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (item.isBlank || thumbnailUrl) return;
+    const el = cardRef.current;
+    if (!el) return;
+
+    if (typeof IntersectionObserver === "undefined") {
+      requestThumbnail(item.sourceFileId, item.sourcePageIndex);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          requestThumbnail(item.sourceFileId, item.sourcePageIndex);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "320px 0px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [item.isBlank, item.sourceFileId, item.sourcePageIndex, thumbnailUrl, requestThumbnail]);
+
+  return (
+    <div
+      ref={cardRef}
+      draggable
+      onDragStart={onDragStart}
+      onDragEnter={onDragEnter}
+      onDragEnd={onDragEnd}
+      onDragOver={(e) => e.preventDefault()}
+      className="rounded-xl overflow-hidden border border-foreground/12 dark:border-white/10 bg-white dark:bg-slate-900 hover:border-quantum/50 transition-all cursor-move flex flex-col"
+    >
+      <div className="relative aspect-[3/4] flex items-center justify-center bg-slate-100 dark:bg-black/40 p-1.5 overflow-hidden">
+        {item.isBlank ? (
+          <div className="w-full h-full border border-dashed border-slate-400/50 rounded flex flex-col items-center justify-center text-[11px] font-mono text-slate-500">
+            <span>Blank A4</span>
+          </div>
+        ) : thumbnailUrl ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={thumbnailUrl}
+            alt={`Page ${idx + 1}`}
+            loading="lazy"
+            decoding="async"
+            style={{
+              transform: `rotate(${item.rotationDelta}deg)`,
+              transition: "transform 180ms ease",
+            }}
+            className="max-w-full max-h-full object-contain shadow-sm"
+          />
+        ) : (
+          <div className="w-full h-full rounded bg-foreground/[0.05] dark:bg-white/[0.04] animate-pulse flex flex-col items-center justify-center gap-1.5 text-[10px] font-mono text-foreground/40">
+            <Loader2 size={14} className="animate-spin opacity-60" />
+            <span>P{item.sourcePageIndex + 1}</span>
+          </div>
+        )}
+        <span className="absolute top-1.5 right-1.5 bg-black/70 text-white text-[10px] font-mono font-bold rounded-full min-w-5 h-5 px-1.5 flex items-center justify-center">
+          {idx + 1}
+        </span>
+        {item.rotationDelta !== 0 && (
+          <span className="absolute top-1.5 left-1.5 bg-quantum text-white text-[9px] font-mono font-bold rounded-full px-1.5 py-0.5">
+            {item.rotationDelta}°
+          </span>
+        )}
+      </div>
+
+      <div className="flex items-center justify-between gap-0.5 px-1 py-1 border-t border-foreground/10 dark:border-white/10 bg-background/95">
+        <button
+          type="button"
+          onClick={() => onMove(-1)}
+          disabled={idx === 0}
+          title="Move left"
+          aria-label={`Move page ${idx + 1} left`}
+          className="min-h-9 min-w-7 sm:min-h-0 sm:min-w-0 p-1.5 sm:p-1 flex items-center justify-center rounded hover:bg-foreground/10 text-foreground/60 hover:text-quantum disabled:opacity-25 cursor-pointer"
+        >
+          <ArrowLeft size={12} />
+        </button>
+        <button
+          type="button"
+          onClick={onRotate}
+          title="Rotate 90°"
+          aria-label={`Rotate page ${idx + 1} 90 degrees`}
+          className="min-h-9 min-w-7 sm:min-h-0 sm:min-w-0 p-1.5 sm:p-1 flex items-center justify-center rounded hover:bg-foreground/10 text-foreground/60 hover:text-quantum cursor-pointer"
+        >
+          <RotateCw size={12} />
+        </button>
+        <button
+          type="button"
+          onClick={onDuplicate}
+          title="Duplicate"
+          aria-label={`Duplicate page ${idx + 1}`}
+          className="min-h-9 min-w-7 sm:min-h-0 sm:min-w-0 p-1.5 sm:p-1 flex items-center justify-center rounded hover:bg-foreground/10 text-foreground/60 hover:text-quantum cursor-pointer"
+        >
+          <Copy size={12} />
+        </button>
+        <button
+          type="button"
+          onClick={() => onMove(1)}
+          disabled={idx === total - 1}
+          title="Move right"
+          aria-label={`Move page ${idx + 1} right`}
+          className="min-h-9 min-w-7 sm:min-h-0 sm:min-w-0 p-1.5 sm:p-1 flex items-center justify-center rounded hover:bg-foreground/10 text-foreground/60 hover:text-quantum disabled:opacity-25 cursor-pointer"
+        >
+          <ArrowRight size={12} />
+        </button>
+        <button
+          type="button"
+          onClick={onRemove}
+          title="Delete page"
+          aria-label={`Delete page ${idx + 1}`}
+          className="min-h-9 min-w-7 sm:min-h-0 sm:min-w-0 p-1.5 sm:p-1 flex items-center justify-center rounded hover:bg-crimson/15 text-foreground/50 hover:text-crimson cursor-pointer"
+        >
+          <Trash2 size={12} />
+        </button>
+      </div>
+    </div>
+  );
+});
+
 export function OrganizeTool({
   onBack,
   initialFile,
@@ -38,14 +193,55 @@ export function OrganizeTool({
 }: CommonToolProps) {
   const [phase, setPhase] = useState<Phase>("upload");
   const [items, setItems] = useState<OrganizerPageItem[]>([]);
+  const [thumbMap, setThumbMap] = useState<Record<string, string>>({});
   const [primaryName, setPrimaryName] = useState("organized.pdf");
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState("");
   const [outputFile, setOutputFile] = useState<File | null>(null);
 
   const sourceFilesRef = useRef<Map<string, File>>(new Map());
+  const requestedThumbsRef = useRef<Set<string>>(new Set());
+  const thumbUrlsRef = useRef<Map<string, string>>(new Map());
+  const mountedRef = useRef(true);
   const dragIdx = useRef<number | null>(null);
   const overIdx = useRef<number | null>(null);
+
+  const cleanupResources = useCallback(() => {
+    thumbUrlsRef.current.forEach((url) => revokeBlobUrl(url));
+    thumbUrlsRef.current.clear();
+    requestedThumbsRef.current.clear();
+    sourceFilesRef.current.forEach((f) => evictCachedPdfDocument(f));
+    sourceFilesRef.current.clear();
+  }, []);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      cleanupResources();
+    };
+  }, [cleanupResources]);
+
+  const requestThumbnail = useCallback((sourceFileId: string, sourcePageIndex: number) => {
+    const key = `${sourceFileId}:${sourcePageIndex}`;
+    if (requestedThumbsRef.current.has(key) || thumbUrlsRef.current.has(key)) return;
+    const f = sourceFilesRef.current.get(sourceFileId);
+    if (!f) return;
+
+    requestedThumbsRef.current.add(key);
+    void enqueueThumbnailTask(async () => {
+      if (!mountedRef.current || !sourceFilesRef.current.has(sourceFileId)) return;
+      const { url } = await renderPdfPageThumbnailUrl(f, sourcePageIndex, 0.4);
+      if (!mountedRef.current || !sourceFilesRef.current.has(sourceFileId)) {
+        revokeBlobUrl(url);
+        return;
+      }
+      thumbUrlsRef.current.set(key, url);
+      setThumbMap((prev) => (prev[key] ? prev : { ...prev, [key]: url }));
+    }).catch(() => {
+      requestedThumbsRef.current.delete(key);
+    });
+  }, []);
 
   const appendPdf = useCallback(async (f: File, isInitial = false) => {
     if (!isPdf(f)) {
@@ -60,30 +256,31 @@ export function OrganizeTool({
     try {
       const fileId = crypto.randomUUID();
       sourceFilesRef.current.set(fileId, f);
-      const rendered = await renderPdfThumbnails(f, { scale: 0.4 });
-      const newItems: OrganizerPageItem[] = rendered.map((p) => ({
+      const count = await getPdfPageCount(f);
+      const newItems: OrganizerPageItem[] = Array.from({ length: count }, (_, i) => ({
         uid: crypto.randomUUID(),
         sourceFileId: fileId,
-        sourcePageIndex: p.id,
-        thumbnailUrl: p.imageUrl,
+        sourcePageIndex: i,
+        thumbnailUrl: "",
         rotationDelta: 0,
       }));
       setItems((prev) => [...prev, ...newItems]);
       setOutputFile(null);
       setPhase("loaded");
     } catch {
-      setError("Failed to render PDF pages.");
+      setError("Failed to open PDF pages.");
       setPhase("error");
     }
   }, []);
 
   const onInitialFile = useCallback(
     (f: File) => {
-      sourceFilesRef.current.clear();
+      cleanupResources();
+      setThumbMap({});
       setItems([]);
       void appendPdf(f, true);
     },
-    [appendPdf]
+    [appendPdf, cleanupResources]
   );
   useInitialFile(initialFile, onInitialFile);
 
@@ -99,7 +296,7 @@ export function OrganizeTool({
     overIdx.current = null;
   };
 
-  const moveItem = (idx: number, delta: -1 | 1) => {
+  const moveItem = useCallback((idx: number, delta: -1 | 1) => {
     const target = idx + delta;
     setItems((prev) => {
       if (target < 0 || target >= prev.length) return prev;
@@ -108,9 +305,9 @@ export function OrganizeTool({
       arr.splice(target, 0, item);
       return arr;
     });
-  };
+  }, []);
 
-  const rotateItem = (uid: string) => {
+  const rotateItem = useCallback((uid: string) => {
     setItems((prev) =>
       prev.map((it) =>
         it.uid === uid
@@ -118,9 +315,9 @@ export function OrganizeTool({
           : it
       )
     );
-  };
+  }, []);
 
-  const duplicateItem = (idx: number) => {
+  const duplicateItem = useCallback((idx: number) => {
     setItems((prev) => {
       const arr = [...prev];
       const clone: OrganizerPageItem = {
@@ -130,11 +327,11 @@ export function OrganizeTool({
       arr.splice(idx + 1, 0, clone);
       return arr;
     });
-  };
+  }, []);
 
-  const removeItem = (uid: string) => {
+  const removeItem = useCallback((uid: string) => {
     setItems((prev) => prev.filter((it) => it.uid !== uid));
-  };
+  }, []);
 
   const insertBlankPage = (atIndex?: number) => {
     const blank: OrganizerPageItem = {
@@ -189,7 +386,7 @@ export function OrganizeTool({
     return (
       <div className="flex flex-col items-center gap-4 py-20">
         <Loader2 size={36} className="text-quantum animate-spin" />
-        <p className="text-sm text-foreground/60">Loading PDF pages…</p>
+        <p className="text-sm text-foreground/60">Indexing PDF pages…</p>
       </div>
     );
   }
@@ -199,7 +396,8 @@ export function OrganizeTool({
       <ErrorBox
         message={error}
         onRetry={() => {
-          sourceFilesRef.current.clear();
+          cleanupResources();
+          setThumbMap({});
           setItems([]);
           setPhase("upload");
         }}
@@ -207,16 +405,21 @@ export function OrganizeTool({
     );
   }
 
+  const renderedCount = Object.keys(thumbMap).length;
+  const uniquePdfPages = new Set(
+    items.filter((i) => !i.isBlank).map((i) => `${i.sourceFileId}:${i.sourcePageIndex}`)
+  ).size;
+
   return (
     <div className="space-y-4">
-      <div className="sticky top-11 z-20 glass border-b border-foreground/10 dark:border-white/10 px-4 py-3">
+      <div className="sticky top-11 z-20 glass border-b border-foreground/10 dark:border-white/10 px-3 sm:px-4 py-3">
         <div className="w-full flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-sm font-bold text-quantum">
               {items.length} page{items.length !== 1 ? "s" : ""} in workspace
             </p>
             <p className="text-[11px] font-mono text-foreground/45">
-              Drag cards to reorder · Rotate, duplicate, or insert pages
+              Drag or tap arrows to reorder · Lazy-rendered ({renderedCount}/{uniquePdfPages} previews)
             </p>
           </div>
 
@@ -225,9 +428,9 @@ export function OrganizeTool({
               <FilePlus2 size={13} /> + Blank Page
             </ToolbarBtn>
             <ToolbarBtn variant="secondary" onClick={reverseOrder}>
-              <ArrowUpDown size={13} /> Reverse Order
+              <ArrowUpDown size={13} /> Reverse
             </ToolbarBtn>
-            <label className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-xl border border-foreground/12 dark:border-white/10 bg-foreground/[0.04] dark:bg-white/5 text-foreground/75 hover:bg-foreground/[0.08] dark:hover:bg-white/10 cursor-pointer transition-all">
+            <label className="inline-flex items-center justify-center gap-1.5 min-h-10 sm:min-h-0 text-xs font-semibold px-3 py-2 rounded-xl border border-foreground/12 dark:border-white/10 bg-foreground/[0.04] dark:bg-white/5 text-foreground/75 hover:bg-foreground/[0.08] dark:hover:bg-white/10 cursor-pointer transition-all">
               <Plus size={13} /> Insert PDF
               <input
                 type="file"
@@ -255,7 +458,7 @@ export function OrganizeTool({
                 </>
               ) : (
                 <>
-                  <Check size={13} /> Save Organized PDF
+                  <Check size={13} /> Save PDF
                 </>
               )}
             </ToolbarBtn>
@@ -270,7 +473,7 @@ export function OrganizeTool({
       )}
 
       {outputFile && (
-        <div className="w-full px-4">
+        <div className="w-full px-2 sm:px-4">
           <ResultBanner
             title="Organized PDF ready"
             subtitle={`${items.length} pages`}
@@ -282,95 +485,32 @@ export function OrganizeTool({
         </div>
       )}
 
-      <div className="p-4">
+      <div className="p-2 sm:p-4">
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7 gap-3">
-          {items.map((item, idx) => (
-            <div
-              key={item.uid}
-              draggable
-              onDragStart={() => {
-                dragIdx.current = idx;
-              }}
-              onDragEnter={() => {
-                overIdx.current = idx;
-              }}
-              onDragEnd={handleSort}
-              onDragOver={(e) => e.preventDefault()}
-              className="rounded-xl overflow-hidden border border-foreground/12 dark:border-white/10 bg-white dark:bg-slate-900 hover:border-quantum/50 transition-all cursor-move flex flex-col"
-            >
-              <div className="relative aspect-[3/4] flex items-center justify-center bg-slate-100 dark:bg-black/40 p-1.5 overflow-hidden">
-                {item.isBlank ? (
-                  <div className="w-full h-full border border-dashed border-slate-400/50 rounded flex flex-col items-center justify-center text-[11px] font-mono text-slate-500">
-                    <span>Blank A4</span>
-                  </div>
-                ) : (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img
-                    src={item.thumbnailUrl}
-                    alt={`Page ${idx + 1}`}
-                    style={{
-                      transform: `rotate(${item.rotationDelta}deg)`,
-                      transition: "transform 180ms ease",
-                    }}
-                    className="max-w-full max-h-full object-contain shadow-sm"
-                  />
-                )}
-                <span className="absolute top-1.5 right-1.5 bg-black/70 text-white text-[10px] font-mono font-bold rounded-full min-w-5 h-5 px-1.5 flex items-center justify-center">
-                  {idx + 1}
-                </span>
-                {item.rotationDelta !== 0 && (
-                  <span className="absolute top-1.5 left-1.5 bg-quantum text-white text-[9px] font-mono font-bold rounded-full px-1.5 py-0.5">
-                    {item.rotationDelta}°
-                  </span>
-                )}
-              </div>
-
-              <div className="flex items-center justify-between gap-0.5 px-1.5 py-1.5 border-t border-foreground/10 dark:border-white/10 bg-background/95">
-                <button
-                  type="button"
-                  onClick={() => moveItem(idx, -1)}
-                  disabled={idx === 0}
-                  title="Move left"
-                  className="p-1 rounded hover:bg-foreground/10 text-foreground/60 hover:text-quantum disabled:opacity-25 cursor-pointer"
-                >
-                  <ArrowLeft size={12} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => rotateItem(item.uid)}
-                  title="Rotate 90°"
-                  className="p-1 rounded hover:bg-foreground/10 text-foreground/60 hover:text-quantum cursor-pointer"
-                >
-                  <RotateCw size={12} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => duplicateItem(idx)}
-                  title="Duplicate"
-                  className="p-1 rounded hover:bg-foreground/10 text-foreground/60 hover:text-quantum cursor-pointer"
-                >
-                  <Copy size={12} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => moveItem(idx, 1)}
-                  disabled={idx === items.length - 1}
-                  title="Move right"
-                  className="p-1 rounded hover:bg-foreground/10 text-foreground/60 hover:text-quantum disabled:opacity-25 cursor-pointer"
-                >
-                  <ArrowRight size={12} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => removeItem(item.uid)}
-                  title="Delete page"
-                  className="p-1 rounded hover:bg-crimson/15 text-foreground/50 hover:text-crimson cursor-pointer"
-                >
-                  <Trash2 size={12} />
-                </button>
-              </div>
-            </div>
-          ))}
+          {items.map((item, idx) => {
+            const key = `${item.sourceFileId}:${item.sourcePageIndex}`;
+            return (
+              <LazyOrganizerCard
+                key={item.uid}
+                item={item}
+                idx={idx}
+                total={items.length}
+                thumbnailUrl={item.isBlank ? "" : thumbMap[key] ?? ""}
+                requestThumbnail={requestThumbnail}
+                onDragStart={() => {
+                  dragIdx.current = idx;
+                }}
+                onDragEnter={() => {
+                  overIdx.current = idx;
+                }}
+                onDragEnd={handleSort}
+                onMove={(delta) => moveItem(idx, delta)}
+                onRotate={() => rotateItem(item.uid)}
+                onDuplicate={() => duplicateItem(idx)}
+                onRemove={() => removeItem(item.uid)}
+              />
+            );
+          })}
         </div>
       </div>
     </div>

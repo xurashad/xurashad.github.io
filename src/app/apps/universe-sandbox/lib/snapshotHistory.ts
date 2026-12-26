@@ -1,6 +1,7 @@
 import type {
   CelestialBody,
   DebrisParticle,
+  NebulaCloud,
   PhysicsSettings,
   SimulationSnapshot,
   TelemetrySample,
@@ -58,6 +59,7 @@ export class SnapshotHistoryManager {
     debris: DebrisParticle[],
     timeBubbles: TimeBubble[],
     physics: PhysicsSettings,
+    nebulae?: NebulaCloud[],
   ): SimulationSnapshot {
     const snap: SimulationSnapshot = {
       id: `snap-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -65,6 +67,7 @@ export class SnapshotHistoryManager {
       simTimeS,
       bodies: bodies.map(cloneBody),
       debris: debris.slice(0, 400).map(cloneDebris),
+      nebulae: nebulae?.map((n) => ({ ...n, pos: [...n.pos], vel: [...n.vel], axis: [...n.axis] })),
       timeBubbles: timeBubbles.map((tb) => ({ ...tb, pos: [...tb.pos] })),
       physics: { ...physics },
     };
@@ -85,6 +88,7 @@ export class SnapshotHistoryManager {
   public cloneSnapshotForRestore(snap: SimulationSnapshot): {
     bodies: CelestialBody[];
     debris: DebrisParticle[];
+    nebulae: NebulaCloud[];
     timeBubbles: TimeBubble[];
     physics: PhysicsSettings;
     simTimeS: number;
@@ -92,6 +96,7 @@ export class SnapshotHistoryManager {
     return {
       bodies: snap.bodies.map(cloneBody),
       debris: snap.debris.map(cloneDebris),
+      nebulae: (snap.nebulae ?? []).map((n) => ({ ...n, pos: [...n.pos], vel: [...n.vel], axis: [...n.axis] })),
       timeBubbles: snap.timeBubbles.map((tb) => ({ ...tb, pos: [...tb.pos] })),
       physics: { ...snap.physics },
       simTimeS: snap.simTimeS,

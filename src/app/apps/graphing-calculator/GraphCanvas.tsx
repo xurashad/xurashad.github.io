@@ -3,13 +3,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   evalExplicitAt,
+  evaluateScalar,
   numericalDerivative,
+  numericalRiemannSum,
   numericalSecondDerivative,
   parseTablePoints,
   type WorkspaceRuntime,
 } from "./lib/analysis";
 import { getCanvasPalette, renderGraphToCanvas } from "./lib/exportGraph";
-import { compileScalarExpression, evalAst } from "./lib/mathEngine";
+import { compileScalarExpression, evalAst, type MathAst } from "./lib/mathEngine";
 import {
   DEFAULT_PARAMETRIC_DOMAIN,
   DEFAULT_POLAR_DOMAIN,
@@ -31,6 +33,11 @@ interface SnapTarget {
   label: string;
   slope?: number;
   curvature?: number;
+}
+
+interface CompiledBoundPair {
+  minAst: MathAst | null;
+  maxAst: MathAst | null;
 }
 
 interface Props {
@@ -66,12 +73,20 @@ export function GraphCanvas({
   onViewBoxChange,
   onCursorWorldChange,
 }: Props) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const baseCanvasRef = useRef<HTMLCanvasElement>(null);
+  const overlayCanvasRef = useRef<HTMLCanvasElement>(null);
   const scratchCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const viewBoxRef = useRef(viewBox);
   useEffect(() => {
     viewBoxRef.current = viewBox;
   }, [viewBox]);
+
+  const pendingViewBoxRef = useRef<ViewBox | null>(null);
+  const viewBoxRafRef = useRef<number | null>(null);
+  const onViewBoxChangeRef = useRef(onViewBoxChange);
+  useEffect(() => {
+    onViewBoxChangeRef.current = onViewBoxChange;
+  }, [onViewBoxChange]);
 
   const isPanningRef = useRef(false);
   const didDragRef = useRef(false);
@@ -106,6 +121,34 @@ export function GraphCanvas({
     [viewBox.yMin, rangeY, height],
   );
 
+  // Pre-compile polar / parametric / integral domain bound ASTs once per expression change
+  const compiledBoundsMap = useMemo(() => {
+    const fnNames = new Set(Object.keys(runtime.ctx.functions));
+    const sliderNames = new Set(Object.keys(runtime.ctx.sliders));
+    const map = new Map<number, CompiledBoundPair>();
+    const integralMap = new Map<number, CompiledBoundPair>();
+
+    for (const { equation, compiled } of runtime.items) {
+      if (compiled.error) continue;
+      if (compiled.type === "polar" || compiled.type === "parametric") {
+        const dom =
+          equation.domain ??
+          (compiled.type === "polar" ? DEFAULT_POLAR_DOMAIN : DEFAULT_PARAMETRIC_DOMAIN);
+        map.set(equation.id, {
+          minAst: compileScalarExpression(dom.minText, fnNames, sliderNames).ast,
+          maxAst: compileScalarExpression(dom.maxText, fnNames, sliderNames).ast,
+        });
+      }
+      if (equation.integral?.enabled) {
+        integralMap.set(equation.id, {
+          minAst: compileScalarExpression(equation.integral.aText, fnNames, sliderNames).ast,
+          maxAst: compileScalarExpression(equation.integral.bText, fnNames, sliderNames).ast,
+        });
+      }
+    }
+    return { domains: map, integrals: integralMap };
+  }, [runtime.items, runtime.ctx.functions, runtime.ctx.sliders]);
+
   const markInteracting = useCallback(() => {
     setIsInteracting(true);
     if (interactionTimerRef.current) clearTimeout(interactionTimerRef.current);
@@ -114,15 +157,35 @@ export function GraphCanvas({
     }, 150);
   }, []);
 
+  // Coalesce pan/wheel/touch ViewBox changes to at most 1 React update per animation frame
+  const scheduleViewBoxChange = useCallback(
+    (next: ViewBox) => {
+      viewBoxRef.current = next;
+      pendingViewBoxRef.current = next;
+      if (viewBoxRafRef.current === null) {
+        viewBoxRafRef.current = requestAnimationFrame(() => {
+          viewBoxRafRef.current = null;
+          const vb = pendingViewBoxRef.current;
+          pendingViewBoxRef.current = null;
+          if (vb) {
+            onViewBoxChangeRef.current(vb);
+          }
+        });
+      }
+    },
+    [],
+  );
+
   useEffect(() => {
     return () => {
       if (interactionTimerRef.current) clearTimeout(interactionTimerRef.current);
+      if (viewBoxRafRef.current !== null) cancelAnimationFrame(viewBoxRafRef.current);
     };
   }, []);
 
   const zoomAt = useCallback(
     (factor: number, clientX?: number, clientY?: number) => {
-      const canvas = canvasRef.current;
+      const canvas = baseCanvasRef.current;
       const v = viewBoxRef.current;
       let wx = (v.xMin + v.xMax) / 2;
       let wy = (v.yMin + v.yMax) / 2;
@@ -139,19 +202,19 @@ export function GraphCanvas({
         return;
       }
       markInteracting();
-      onViewBoxChange({
+      scheduleViewBoxChange({
         xMin: wx - (wx - v.xMin) * factor,
         xMax: wx + (v.xMax - wx) * factor,
         yMin: wy - (wy - v.yMin) * factor,
         yMax: wy + (v.yMax - wy) * factor,
       });
     },
-    [markInteracting, onViewBoxChange],
+    [markInteracting, scheduleViewBoxChange],
   );
 
-  // Native non-passive wheel listener for smooth pointer-centered zoom
+  // Native non-passive wheel & touchmove listeners (prevents iOS rubber-band scroll fighting)
   useEffect(() => {
-    const canvas = canvasRef.current;
+    const canvas = baseCanvasRef.current;
     if (!canvas) return;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
@@ -159,13 +222,21 @@ export function GraphCanvas({
       const factor = Math.pow(1.0018, clampedDelta);
       zoomAt(factor, e.clientX, e.clientY);
     };
+    const onNativeTouchMove = (e: TouchEvent) => {
+      e.preventDefault();
+    };
     canvas.addEventListener("wheel", onWheel, { passive: false });
-    return () => canvas.removeEventListener("wheel", onWheel);
+    canvas.addEventListener("touchmove", onNativeTouchMove, { passive: false });
+    return () => {
+      canvas.removeEventListener("wheel", onWheel);
+      canvas.removeEventListener("touchmove", onNativeTouchMove);
+    };
   }, [zoomAt]);
 
-  // Draw HiDPI canvas frame whenever state updates
+  // Layer 1: Cached Base Canvas (curves, grid, axes, implicit marching-squares, shaded inequalities)
+  // Does NOT depend on snapTarget, hoverKeyPoint, or tool!
   useEffect(() => {
-    const canvas = canvasRef.current;
+    const canvas = baseCanvasRef.current;
     if (!canvas || width <= 0 || height <= 0) return;
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -195,9 +266,120 @@ export function GraphCanvas({
       scratchCanvas: scratchCanvasRef.current,
     });
 
-    const palette = getCanvasPalette(resolvedTheme);
+    c.restore();
+  }, [
+    runtime,
+    viewBox,
+    settings,
+    resolvedTheme,
+    keyPoints,
+    activeEqId,
+    isInteracting,
+    width,
+    height,
+  ]);
 
-    // Draw Live Tangent Line + Snap Probe
+  // Layer 2: Lightweight Overlay Canvas (Riemann sum rectangles, crosshair, tangent line, snap dot)
+  useEffect(() => {
+    const overlay = overlayCanvasRef.current;
+    if (!overlay || width <= 0 || height <= 0) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const targetW = Math.round(width * dpr);
+    const targetH = Math.round(height * dpr);
+    if (overlay.width !== targetW) overlay.width = targetW;
+    if (overlay.height !== targetH) overlay.height = targetH;
+
+    const c = overlay.getContext("2d");
+    if (!c) return;
+
+    c.save();
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, width, height);
+
+    const palette = getCanvasPalette(resolvedTheme);
+    const yZeroPx = ty(0);
+
+    // Draw Riemann Sum Rectangles for equations with integral.riemannEnabled
+    for (const { equation, compiled } of runtime.items) {
+      if (
+        !equation.visible ||
+        compiled.error ||
+        compiled.missingParams.length > 0 ||
+        !compiled.ast ||
+        !equation.integral?.enabled ||
+        !equation.integral?.riemannEnabled
+      ) {
+        continue;
+      }
+      if (
+        compiled.type !== "explicit" &&
+        compiled.type !== "function" &&
+        compiled.type !== "horizontal"
+      ) {
+        continue;
+      }
+      const pair = compiledBoundsMap.integrals.get(equation.id);
+      const aVal = pair?.minAst ? evaluateScalar(pair.minAst, runtime.ctx) : NaN;
+      const bVal = pair?.maxAst ? evaluateScalar(pair.maxAst, runtime.ctx) : NaN;
+      if (!Number.isFinite(aVal) || !Number.isFinite(bVal) || Math.abs(bVal - aVal) < 1e-9) {
+        continue;
+      }
+      const n = equation.integral.riemannN ?? 12;
+      const rule = equation.integral.riemannRule ?? "mid";
+      const fn = (x: number) =>
+        evalExplicitAt(compiled.ast!, runtime.ctx, x, compiled.domainConditions);
+      const { rects, sum } = numericalRiemannSum(fn, Math.min(aVal, bVal), Math.max(aVal, bVal), n, rule);
+
+      c.save();
+      for (const r of rects) {
+        const sx0 = tx(r.x0);
+        const sx1 = tx(r.x1);
+        const syH = ty(r.height);
+        const top = Math.min(yZeroPx, syH);
+        const rectH = Math.abs(yZeroPx - syH);
+        const rw = sx1 - sx0;
+
+        c.fillStyle = equation.color;
+        c.globalAlpha = 0.24;
+        c.fillRect(sx0, top, rw, rectH);
+        c.globalAlpha = 0.78;
+        c.strokeStyle = equation.color;
+        c.lineWidth = n > 40 ? 0.65 : 1.15;
+        c.strokeRect(sx0, top, rw, rectH);
+
+        // Sample point dot on curve
+        if (n <= 30) {
+          c.globalAlpha = 0.95;
+          c.beginPath();
+          c.arc(tx(r.sampleX), syH, 2.4, 0, Math.PI * 2);
+          c.fill();
+        }
+      }
+
+      if (Number.isFinite(sum)) {
+        const midX = tx((aVal + bVal) / 2);
+        const badgeY = Math.max(38, Math.min(height - 32, yZeroPx + 22));
+        const label = `${rule[0].toUpperCase()}${n} = ${formatCoordinate(sum, 4)}`;
+        c.font = "600 10.5px var(--font-jetbrains), ui-monospace, monospace";
+        const tw = c.measureText(label).width + 12;
+        c.globalAlpha = 1;
+        c.fillStyle = palette.tooltipBg;
+        c.strokeStyle = equation.color;
+        c.lineWidth = 1.1;
+        c.beginPath();
+        c.roundRect(midX - tw / 2, badgeY - 10, tw, 20, 6);
+        c.fill();
+        c.stroke();
+        c.fillStyle = palette.tooltipText;
+        c.textAlign = "center";
+        c.textBaseline = "middle";
+        c.fillText(label, midX, badgeY);
+      }
+      c.restore();
+    }
+
+    // Draw Live Crosshair + Tangent Line + Snap Dot
     if (snapTarget) {
       c.save();
       c.strokeStyle = palette.crosshair;
@@ -223,9 +405,9 @@ export function GraphCanvas({
         const y1 = snapTarget.y + m * (x1 - snapTarget.x);
         const y2 = snapTarget.y + m * (x2 - snapTarget.x);
         c.strokeStyle = snapTarget.color;
-        c.globalAlpha = 0.88;
-        c.lineWidth = 1.8;
-        c.setLineDash([6, 4]);
+        c.globalAlpha = 0.9;
+        c.lineWidth = 2;
+        c.setLineDash([7, 4]);
         c.beginPath();
         c.moveTo(tx(x1), ty(y1));
         c.lineTo(tx(x2), ty(y2));
@@ -248,12 +430,10 @@ export function GraphCanvas({
     c.restore();
   }, [
     runtime,
+    compiledBoundsMap,
     viewBox,
-    settings,
+    settings.showTangentOnTrace,
     resolvedTheme,
-    keyPoints,
-    activeEqId,
-    isInteracting,
     width,
     height,
     snapTarget,
@@ -265,7 +445,7 @@ export function GraphCanvas({
   // Smart Multi-Curve Snap Search + Key Point Hit-Test
   const updateHoverProbe = useCallback(
     (clientX: number, clientY: number, isTouch = false) => {
-      const canvas = canvasRef.current;
+      const canvas = baseCanvasRef.current;
       if (!canvas || width <= 0 || height <= 0) return;
       const rect = canvas.getBoundingClientRect();
       const sx = clientX - rect.left;
@@ -370,12 +550,9 @@ export function GraphCanvas({
         // Polar r = f(theta)
         if (compiled.type === "polar" && compiled.ast) {
           const dom = equation.domain ?? DEFAULT_POLAR_DOMAIN;
-          const fnNames = new Set(Object.keys(ctx.functions));
-          const sliderNames = new Set(Object.keys(ctx.sliders));
-          const minAst = compileScalarExpression(dom.minText, fnNames, sliderNames).ast;
-          const maxAst = compileScalarExpression(dom.maxText, fnNames, sliderNames).ast;
-          const thMin = minAst ? evalAst(minAst, ctx) : dom.min;
-          const thMax = maxAst ? evalAst(maxAst, ctx) : dom.max;
+          const pair = compiledBoundsMap.domains.get(equation.id);
+          const thMin = pair?.minAst ? evalAst(pair.minAst, ctx) : dom.min;
+          const thMax = pair?.maxAst ? evalAst(pair.maxAst, ctx) : dom.max;
           const degFactor = settings.angleMode === "deg" ? Math.PI / 180 : 1;
 
           for (let i = 0; i <= 180; i += 1) {
@@ -407,12 +584,9 @@ export function GraphCanvas({
         // Parametric (x(t), y(t))
         if (compiled.type === "parametric" && compiled.astX && compiled.astY) {
           const dom = equation.domain ?? DEFAULT_PARAMETRIC_DOMAIN;
-          const fnNames = new Set(Object.keys(ctx.functions));
-          const sliderNames = new Set(Object.keys(ctx.sliders));
-          const minAst = compileScalarExpression(dom.minText, fnNames, sliderNames).ast;
-          const maxAst = compileScalarExpression(dom.maxText, fnNames, sliderNames).ast;
-          const tMin = minAst ? evalAst(minAst, ctx) : dom.min;
-          const tMax = maxAst ? evalAst(maxAst, ctx) : dom.max;
+          const pair = compiledBoundsMap.domains.get(equation.id);
+          const tMin = pair?.minAst ? evalAst(pair.minAst, ctx) : dom.min;
+          const tMax = pair?.maxAst ? evalAst(pair.maxAst, ctx) : dom.max;
 
           for (let i = 0; i <= 180; i += 1) {
             const tVal = tMin + (i / 180) * (tMax - tMin);
@@ -477,6 +651,7 @@ export function GraphCanvas({
       tx,
       ty,
       runtime,
+      compiledBoundsMap,
       activeEqId,
       tool,
     ],
@@ -486,7 +661,7 @@ export function GraphCanvas({
   const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
     if (e.button !== 0) return;
     didDragRef.current = false;
-    const rect = canvasRef.current?.getBoundingClientRect();
+    const rect = baseCanvasRef.current?.getBoundingClientRect();
     if (!rect) return;
     const sx = e.clientX - rect.left;
     const sy = e.clientY - rect.top;
@@ -501,7 +676,7 @@ export function GraphCanvas({
   };
 
   const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    const rect = canvasRef.current?.getBoundingClientRect();
+    const rect = baseCanvasRef.current?.getBoundingClientRect();
     if (!rect) return;
 
     if (boxZoomRect) {
@@ -521,7 +696,7 @@ export function GraphCanvas({
       const dx = (dxPx / width) * (v.xMax - v.xMin);
       const dy = (dyPx / height) * (v.yMax - v.yMin);
       markInteracting();
-      onViewBoxChange({
+      scheduleViewBoxChange({
         xMin: v.xMin - dx,
         xMax: v.xMax - dx,
         yMin: v.yMin + dy,
@@ -565,10 +740,10 @@ export function GraphCanvas({
             nxMax = cx + adjW / 2;
           }
         }
-        onViewBoxChange({ xMin: nxMin, xMax: nxMax, yMin: nyMin, yMax: nyMax });
+        scheduleViewBoxChange({ xMin: nxMin, xMax: nxMax, yMin: nyMin, yMax: nyMax });
       }
     },
-    [width, height, settings.squareAspect, onViewBoxChange],
+    [width, height, settings.squareAspect, scheduleViewBoxChange],
   );
 
   const handleMouseUp = (e: React.MouseEvent<HTMLCanvasElement>) => {
@@ -581,7 +756,7 @@ export function GraphCanvas({
     isPanningRef.current = false;
 
     if (!didDragRef.current && settings.showKeyPoints) {
-      const rect = canvasRef.current?.getBoundingClientRect();
+      const rect = baseCanvasRef.current?.getBoundingClientRect();
       if (rect) {
         const sx = e.clientX - rect.left;
         const sy = e.clientY - rect.top;
@@ -605,7 +780,7 @@ export function GraphCanvas({
 
   // Touch handlers (1-finger pan/tap/box-zoom/tangent-scrub, 2-finger simultaneous pinch + pan)
   const handleTouchStart = (e: React.TouchEvent<HTMLCanvasElement>) => {
-    const rect = canvasRef.current?.getBoundingClientRect();
+    const rect = baseCanvasRef.current?.getBoundingClientRect();
     if (e.touches.length === 1) {
       const t = e.touches[0];
       didTouchDragRef.current = false;
@@ -661,7 +836,7 @@ export function GraphCanvas({
       }
 
       if (touchBoxZoomRef.current) {
-        const rect = canvasRef.current?.getBoundingClientRect();
+        const rect = baseCanvasRef.current?.getBoundingClientRect();
         if (rect) {
           const sx = Math.max(0, Math.min(width, t.clientX - rect.left));
           const sy = Math.max(0, Math.min(height, t.clientY - rect.top));
@@ -683,7 +858,7 @@ export function GraphCanvas({
         const dx = (dxPx / width) * (v.xMax - v.xMin);
         const dy = (dyPx / height) * (v.yMax - v.yMin);
         markInteracting();
-        onViewBoxChange({
+        scheduleViewBoxChange({
           xMin: v.xMin - dx,
           xMax: v.xMax - dx,
           yMin: v.yMin + dy,
@@ -696,7 +871,7 @@ export function GraphCanvas({
       const newDist = Math.hypot(dx, dy);
       const mx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
       const my = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-      const canvas = canvasRef.current;
+      const canvas = baseCanvasRef.current;
       if (newDist > 10 && canvas) {
         const rect = canvas.getBoundingClientRect();
         const factor = pinchRef.current.dist / newDist;
@@ -721,7 +896,7 @@ export function GraphCanvas({
         const nextYR = ry * factor;
         if (nextXR >= 1e-8 && nextXR <= 1e8 && nextYR >= 1e-8 && nextYR <= 1e8) {
           markInteracting();
-          onViewBoxChange({
+          scheduleViewBoxChange({
             xMin: wx - (wx - panned.xMin) * factor,
             xMax: wx + (panned.xMax - wx) * factor,
             yMin: wy - (wy - panned.yMin) * factor,
@@ -759,7 +934,7 @@ export function GraphCanvas({
         zoomAt(0.6, cx, cy);
       } else {
         lastTapRef.current = { time: now, x: cx, y: cy };
-        const rect = canvasRef.current?.getBoundingClientRect();
+        const rect = baseCanvasRef.current?.getBoundingClientRect();
         let pinnedHit = false;
         if (rect && settings.showKeyPoints) {
           const sx = cx - rect.left;
@@ -823,7 +998,7 @@ export function GraphCanvas({
   return (
     <div className="relative w-full h-full select-none overflow-hidden">
       <canvas
-        ref={canvasRef}
+        ref={baseCanvasRef}
         className={`w-full h-full block touch-none ${cursorClass}`}
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
@@ -835,6 +1010,10 @@ export function GraphCanvas({
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
+      />
+      <canvas
+        ref={overlayCanvasRef}
+        className="absolute inset-0 w-full h-full block pointer-events-none"
       />
 
       {/* Box-Zoom Selection Overlay */}

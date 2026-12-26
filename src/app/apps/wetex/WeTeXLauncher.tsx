@@ -126,7 +126,7 @@ export function WeTeXLauncher() {
     });
 
   return (
-    <div className="min-h-screen py-14 px-4 sm:px-6 relative overflow-hidden">
+    <div className="min-h-dvh py-14 px-4 sm:px-6 relative overflow-hidden">
       {/* Ambient glows */}
       <div className="fixed inset-0 pointer-events-none -z-10">
         <div className="absolute top-20 left-1/4 w-96 h-96 rounded-full bg-violet-500/12 blur-[120px]" />

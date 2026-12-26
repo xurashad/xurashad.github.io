@@ -74,6 +74,15 @@ export class WebGLFractalRenderer {
   private progDS64: CompiledProgram | null = null;
   private ds64Failed = false;
   private contextLost = false;
+  private lastRenderState: {
+    settings: FractalSettings;
+    pixelW: number;
+    pixelH: number;
+    precision: "f32" | "ds64";
+    aaOverride?: 1 | 2 | 4;
+    prog: CompiledProgram;
+    useDS64: boolean;
+  } | null = null;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -102,7 +111,7 @@ export class WebGLFractalRenderer {
       depth: false,
       stencil: false,
       alpha: false,
-      preserveDrawingBuffer: true,
+      preserveDrawingBuffer: false,
       powerPreference: "high-performance",
     });
     if (!gl) {
@@ -334,12 +343,115 @@ export class WebGLFractalRenderer {
 
     gl.drawArrays(gl.TRIANGLES, 0, 6);
     gl.bindVertexArray(null);
+    this.lastRenderState = {
+      settings,
+      pixelW,
+      pixelH,
+      precision,
+      aaOverride,
+      prog,
+      useDS64: useDS64 && prog === this.progDS64,
+    };
     return { ok: true, effectiveIter };
+  }
+
+  /** Synchronously re-draw the cached frame into the WebGL backbuffer immediately before capture/export. */
+  public renderImmediate(): boolean {
+    const st = this.lastRenderState;
+    if (!st) return false;
+    return this.render(st.settings, st.pixelW, st.pixelH, st.precision, st.aaOverride).ok;
+  }
+
+  /** Fast 60fps direct uniform update + draw without triggering React re-renders. */
+  public applyDynamicUniforms(patch: {
+    paletteOffset?: number;
+    juliaCx?: number;
+    juliaCy?: number;
+    power?: number;
+    camera?: FractalSettings["camera"];
+  }): boolean {
+    const gl = this.gl;
+    const st = this.lastRenderState;
+    if (!gl || this.contextLost || !this.vao || !st) return false;
+
+    const nextSettings: FractalSettings = {
+      ...st.settings,
+      ...(patch.paletteOffset !== undefined ? { paletteOffset: patch.paletteOffset } : {}),
+      ...(patch.juliaCx !== undefined ? { juliaCx: patch.juliaCx } : {}),
+      ...(patch.juliaCy !== undefined ? { juliaCy: patch.juliaCy } : {}),
+      ...(patch.power !== undefined ? { power: patch.power } : {}),
+      ...(patch.camera !== undefined ? { camera: patch.camera } : {}),
+    };
+
+    // If power changed while using DS64 (which only supports p=2), fall back to full render
+    if (patch.power !== undefined && st.useDS64 && Math.abs(patch.power - 2) >= 1e-4) {
+      return this.render(nextSettings, st.pixelW, st.pixelH, "f32", st.aaOverride).ok;
+    }
+
+    const prog = st.prog;
+    const u = prog.uniforms;
+    gl.viewport(0, 0, st.pixelW, st.pixelH);
+    gl.useProgram(prog.program);
+    gl.bindVertexArray(this.vao);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.paletteTex);
+    gl.uniform1i(u.u_palette, 0);
+
+    if (patch.paletteOffset !== undefined) {
+      gl.uniform1f(u.u_paletteOffset, nextSettings.paletteOffset);
+    }
+    if (patch.power !== undefined) {
+      gl.uniform1f(u.u_power, nextSettings.power);
+    }
+    if (patch.juliaCx !== undefined || patch.juliaCy !== undefined) {
+      if (st.useDS64) {
+        const [jxH, jxL] = splitFloat64(nextSettings.juliaCx);
+        const [jyH, jyL] = splitFloat64(nextSettings.juliaCy);
+        gl.uniform2f(u.u_juliaCx_ds, jxH, jxL);
+        gl.uniform2f(u.u_juliaCy_ds, jyH, jyL);
+      } else {
+        gl.uniform2f(u.u_juliaC, nextSettings.juliaCx, nextSettings.juliaCy);
+      }
+    }
+    if (patch.camera !== undefined) {
+      const scale = complexSpanPerPixel(st.pixelH, nextSettings.camera.zoom);
+      const effectiveIter = computeAutoIterations(
+        nextSettings.maxIter,
+        nextSettings.camera.zoom,
+        nextSettings.autoIter,
+      );
+      gl.uniform1i(u.u_maxIter, Math.min(4096, effectiveIter));
+      const cosR = Math.cos(nextSettings.camera.rotation);
+      const sinR = Math.sin(nextSettings.camera.rotation);
+      if (st.useDS64) {
+        const [cxH, cxL] = splitFloat64(nextSettings.camera.centerX);
+        const [cyH, cyL] = splitFloat64(nextSettings.camera.centerY);
+        const [scH, scL] = splitFloat64(scale);
+        const [crH, crL] = splitFloat64(cosR);
+        const [srH, srL] = splitFloat64(sinR);
+        gl.uniform2f(u.u_centerX_ds, cxH, cxL);
+        gl.uniform2f(u.u_centerY_ds, cyH, cyL);
+        gl.uniform2f(u.u_scale_ds, scH, scL);
+        gl.uniform2f(u.u_cosR_ds, crH, crL);
+        gl.uniform2f(u.u_sinR_ds, srH, srL);
+      } else {
+        gl.uniform2f(u.u_center, nextSettings.camera.centerX, nextSettings.camera.centerY);
+        gl.uniform1f(u.u_scale, scale);
+        gl.uniform1f(u.u_cosR, cosR);
+        gl.uniform1f(u.u_sinR, sinR);
+      }
+    }
+
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    gl.bindVertexArray(null);
+    st.settings = nextSettings;
+    return true;
   }
 
   public dispose(): void {
     this.canvas.removeEventListener("webglcontextlost", this.handleLost);
     this.canvas.removeEventListener("webglcontextrestored", this.handleRestored);
+    this.lastRenderState = null;
     const gl = this.gl;
     if (!gl) return;
     if (this.progF32) gl.deleteProgram(this.progF32.program);

@@ -6,6 +6,9 @@ import { ARROW_SIZE, PARTICLE_COLOR } from "../lib/constants";
 
 interface Props {
   particle: Particle;
+  showMomentum?: boolean;
+  labelFill?: string;
+  labelHalo?: string;
 }
 
 // Pure helper to compute quadratic bezier point at parameter t (0 <= t <= 1)
@@ -42,7 +45,12 @@ function bezierTangent(
   };
 }
 
-export const ParticleLine = memo(function ParticleLine({ particle }: Props) {
+export const ParticleLine = memo(function ParticleLine({
+  particle,
+  showMomentum = false,
+  labelFill = "currentColor",
+  labelHalo = "rgba(0,0,0,0.45)",
+}: Props) {
   const { startX, startY, endX, endY, type, bend, reversed, label, color: customColor } = particle;
   const dx = endX - startX;
   const dy = endY - startY;
@@ -56,6 +64,49 @@ export const ParticleLine = memo(function ParticleLine({ particle }: Props) {
   const cpy = my + (dx / length) * bend;
   const curvePath = `M ${startX} ${startY} Q ${cpx} ${cpy} ${endX} ${endY}`;
   const color = customColor || PARTICLE_COLOR[type] || "#60a5fa";
+
+  // Optional small momentum flow arrow offset alongside the propagator
+  const renderMomentumArrow = () => {
+    if (!showMomentum || length < 36) return null;
+    const mid = bezierPoint(0.5, startX, startY, cpx, cpy, endX, endY);
+    const tan = bezierTangent(0.5, startX, startY, cpx, cpy, endX, endY);
+    const tl = Math.hypot(tan.dx, tan.dy);
+    if (!tl) return null;
+    const tx = tan.dx / tl;
+    const ty = tan.dy / tl;
+    const nx = -ty;
+    const ny = tx;
+    // Place momentum arrow on the opposite side of the label
+    const side = Math.abs(bend) > 5 ? (bend > 0 ? 15 : -15) : 15;
+    const cx = mid.x + nx * side;
+    const cy = mid.y + ny * side;
+    const halfLen = Math.min(18, length * 0.16);
+    const dir = reversed ? -1 : 1;
+    const x1 = cx - tx * halfLen * dir;
+    const y1 = cy - ty * halfLen * dir;
+    const x2 = cx + tx * halfLen * dir;
+    const y2 = cy + ty * halfLen * dir;
+    const angle = Math.atan2(ty * dir, tx * dir) * (180 / Math.PI);
+
+    return (
+      <g className="pointer-events-none select-none" opacity="0.72" data-momentum="true">
+        <line
+          x1={x1}
+          y1={y1}
+          x2={x2}
+          y2={y2}
+          stroke={labelFill}
+          strokeWidth="1.25"
+          strokeLinecap="round"
+        />
+        <path
+          d="M -4 -2.8 L 1.5 0 L -4 2.8 Z"
+          fill={labelFill}
+          transform={`translate(${x2},${y2}) rotate(${angle})`}
+        />
+      </g>
+    );
+  };
 
   // Label positioning helper (placed near midpoint, perpendicular to tangent)
   const renderLabel = () => {
@@ -75,14 +126,14 @@ export const ParticleLine = memo(function ParticleLine({ particle }: Props) {
       <text
         x={lx}
         y={ly}
-        fill="#f8f9fa"
+        fill={labelFill}
         fontSize="13"
         fontFamily="'JetBrains Mono', monospace"
         fontWeight="600"
         textAnchor="middle"
         dominantBaseline="central"
         className="select-none pointer-events-none"
-        style={{ filter: "drop-shadow(0 1px 3px rgba(0,0,0,0.9))" }}
+        style={{ filter: `drop-shadow(0 1px 2px ${labelHalo})` }}
       >
         {label}
       </text>
@@ -110,6 +161,7 @@ export const ParticleLine = memo(function ParticleLine({ particle }: Props) {
       return (
         <g>
           <path d={d} stroke={color} fill="none" strokeWidth="2.2" strokeLinecap="round" />
+          {renderMomentumArrow()}
           {renderLabel()}
         </g>
       );
@@ -136,6 +188,7 @@ export const ParticleLine = memo(function ParticleLine({ particle }: Props) {
       return (
         <g>
           <path d={d} stroke={color} fill="none" strokeWidth="2.8" strokeLinecap="round" />
+          {renderMomentumArrow()}
           {renderLabel()}
         </g>
       );
@@ -170,6 +223,7 @@ export const ParticleLine = memo(function ParticleLine({ particle }: Props) {
       return (
         <g>
           <path d={d} stroke={color} fill="none" strokeWidth="2.2" strokeLinecap="round" />
+          {renderMomentumArrow()}
           {renderLabel()}
         </g>
       );
@@ -180,6 +234,7 @@ export const ParticleLine = memo(function ParticleLine({ particle }: Props) {
       return (
         <g>
           <path d={curvePath} stroke={color} strokeWidth="2.2" strokeDasharray="6,4" fill="none" />
+          {renderMomentumArrow()}
           {renderLabel()}
         </g>
       );
@@ -189,6 +244,7 @@ export const ParticleLine = memo(function ParticleLine({ particle }: Props) {
       return (
         <g>
           <path d={curvePath} stroke={color} strokeWidth="2.2" strokeDasharray="2,5" strokeLinecap="round" fill="none" />
+          {renderMomentumArrow()}
           {renderLabel()}
         </g>
       );
@@ -198,6 +254,7 @@ export const ParticleLine = memo(function ParticleLine({ particle }: Props) {
       return (
         <g>
           <path d={curvePath} stroke={color} strokeWidth="2" fill="none" />
+          {renderMomentumArrow()}
           {renderLabel()}
         </g>
       );
@@ -219,6 +276,7 @@ export const ParticleLine = memo(function ParticleLine({ particle }: Props) {
             fill={color}
             transform={`translate(${arrowPt.x},${arrowPt.y}) rotate(${angle})`}
           />
+          {renderMomentumArrow()}
           {renderLabel()}
         </g>
       );

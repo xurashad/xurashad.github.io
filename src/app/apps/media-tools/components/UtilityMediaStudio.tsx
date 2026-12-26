@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import QRCode from "qrcode";
 import { Copy, Download, Sparkles } from "lucide-react";
 import { exportCanvasAsFormat, loadImageFromFile, type ImageExportFormat } from "../lib/imageEngine";
 import {
@@ -62,6 +61,27 @@ export function UtilityMediaStudio({
   const [compareBeforeUrl, setCompareBeforeUrl] = useState<string | null>(null);
   const [compareAfterUrl, setCompareAfterUrl] = useState<string | null>(null);
   const [base64Str, setBase64Str] = useState("");
+  const compareBeforeRef = useRef<string | null>(null);
+  const compareAfterRef = useRef<string | null>(null);
+
+  const replaceCompareBeforeUrl = (next: string | null) => {
+    if (compareBeforeRef.current) URL.revokeObjectURL(compareBeforeRef.current);
+    compareBeforeRef.current = next;
+    setCompareBeforeUrl(next);
+  };
+
+  const replaceCompareAfterUrl = (next: string | null) => {
+    if (compareAfterRef.current) URL.revokeObjectURL(compareAfterRef.current);
+    compareAfterRef.current = next;
+    setCompareAfterUrl(next);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (compareBeforeRef.current) URL.revokeObjectURL(compareBeforeRef.current);
+      if (compareAfterRef.current) URL.revokeObjectURL(compareAfterRef.current);
+    };
+  }, []);
 
   const [outputFile, setOutputFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -79,8 +99,9 @@ export function UtilityMediaStudio({
   const handleLoadCompareOrB64 = async (fs: File[]) => {
     const f = fs[0];
     if (!f) return;
-    setCompareBeforeUrl(URL.createObjectURL(f));
-    if (fs[1]) setCompareAfterUrl(URL.createObjectURL(fs[1]));
+    replaceCompareBeforeUrl(URL.createObjectURL(f));
+    if (fs[1]) replaceCompareAfterUrl(URL.createObjectURL(fs[1]));
+    else replaceCompareAfterUrl(null);
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === "string") setBase64Str(reader.result);
@@ -99,13 +120,19 @@ export function UtilityMediaStudio({
     if (toolId !== "qr-gradient-studio") return;
     const c = qrCanvasRef.current;
     if (!c) return;
+    let cancelled = false;
     if (studioTab === "qr") {
-      void QRCode.toCanvas(c, qrText || "MediaForge", {
-        width: qrSize,
-        margin: 2,
-        color: { dark: qrFg, light: qrBg },
-        errorCorrectionLevel: "H",
-      }).catch(() => {});
+      void import("qrcode")
+        .then(({ default: QRCode }) => {
+          if (cancelled) return;
+          return QRCode.toCanvas(c, qrText || "MediaForge", {
+            width: qrSize,
+            margin: 2,
+            color: { dark: qrFg, light: qrBg },
+            errorCorrectionLevel: "H",
+          });
+        })
+        .catch(() => {});
     } else {
       c.width = 1280;
       c.height = 720;
@@ -122,6 +149,9 @@ export function UtilityMediaStudio({
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, 1280, 720);
     }
+    return () => {
+      cancelled = true;
+    };
   }, [toolId, studioTab, qrText, qrFg, qrBg, qrSize, gradAngle, gradColorA, gradColorB, gradColorC]);
 
   if (toolId === "media-inspector") {
@@ -197,6 +227,7 @@ export function UtilityMediaStudio({
   if (toolId === "qr-gradient-studio") {
     const exportQrOrGrad = async (svg = false) => {
       if (studioTab === "qr" && svg) {
+        const QRCode = (await import("qrcode")).default;
         const svgStr = await QRCode.toString(qrText || "MediaForge", {
           type: "svg",
           color: { dark: qrFg, light: qrBg },
@@ -389,7 +420,7 @@ export function UtilityMediaStudio({
                 className="hidden"
                 onChange={(e) => {
                   const f = e.target.files?.[0];
-                  if (f) setCompareAfterUrl(URL.createObjectURL(f));
+                  if (f) replaceCompareAfterUrl(URL.createObjectURL(f));
                 }}
               />
             </label>
@@ -405,7 +436,7 @@ export function UtilityMediaStudio({
               <ToolbarBtn onClick={() => void navigator.clipboard?.writeText(base64Str)}>
                 <Copy size={13} /> Copy Base64
               </ToolbarBtn>
-              <ToolbarBtn variant="secondary" onClick={() => { setCompareBeforeUrl(null); setCompareAfterUrl(null); setBase64Str(""); }}>
+              <ToolbarBtn variant="secondary" onClick={() => { replaceCompareBeforeUrl(null); replaceCompareAfterUrl(null); setBase64Str(""); }}>
                 Reset
               </ToolbarBtn>
             </div>

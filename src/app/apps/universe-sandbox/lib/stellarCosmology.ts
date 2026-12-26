@@ -17,7 +17,7 @@ import {
   createBody,
   kelvinToHex,
 } from "./constants";
-import type { CelestialBody, DebrisParticle, PhysicsSettings, ShockwaveEvent, SupernovaType, Vec3 } from "./types";
+import type { CelestialBody, DebrisParticle, NebulaCloud, PhysicsSettings, ShockwaveEvent, SupernovaType, Vec3 } from "./types";
 
 /** Recompute realistic stellar radius, luminosity, temperature, and spectral class from mass & age. */
 export function updateStellarPropertiesFromMass(star: CelestialBody): void {
@@ -160,6 +160,7 @@ export function triggerSupernova(
 ): {
   shockwaves: ShockwaveEvent[];
   debris: DebrisParticle[];
+  nebulae: NebulaCloud[];
   summary: string;
 } {
   const mRatio = Math.max(0.2, body.massKg / M_SUN);
@@ -178,6 +179,7 @@ export function triggerSupernova(
 
   const debris: DebrisParticle[] = [];
   const shockwaves: ShockwaveEvent[] = [];
+  const nebulae: NebulaCloud[] = [];
 
   if (mode === "planetary_nebula") {
     shockwaves.push({
@@ -194,12 +196,43 @@ export function triggerSupernova(
       kind: "nebula",
     });
 
-    const count = 220;
-    for (let i = 0; i < count; i++) {
-      const theta = Math.acos(2 * Math.random() - 1);
+    // Persistent 3D Volumetric Ring/Helix Planetary Nebula anchored to the White Dwarf core
+    nebulae.push({
+      id: `pneb-${body.id}-${Math.random().toString(36).slice(2, 6)}`,
+      name: `${body.name} Planetary Nebula`,
+      pos: [...body.pos],
+      vel: [...body.vel],
+      radiusM: Math.max(0.22 * AU_M, body.radiusM * 6),
+      maxRadiusM: 4.5 * AU_M,
+      expansionSpeedMs: 55000,
+      ageS: 0,
+      realAgeS: 0,
+      style: "planetary_ring",
+      primaryHex: "#2dd4bf",
+      secondaryHex: "#fbbf24",
+      tertiaryHex: "#f43f5e",
+      axis: [0, 1, 0],
+      density: 0.95,
+      seed: Math.random() * 100,
+      hostBodyId: body.id,
+    });
+
+    // 480 sculpted barrel ring + radial cometary knots + billowing gas wisps
+    for (let i = 0; i < 480; i++) {
+      const isRing = i < 240;
+      const isWisp = i >= 340;
       const phi = Math.random() * Math.PI * 2;
-      const speed = 35000 + Math.random() * 45000;
+      const theta = isRing
+        ? Math.PI * 0.5 + (Math.random() - 0.5) * 0.58
+        : Math.acos(2 * Math.random() - 1);
+      const knot = 0.78 + 0.28 * Math.sin(phi * 11.0 + theta * 5.0);
+      const speed = (isRing ? 48000 : isWisp ? 38000 : 62000) * knot * (0.75 + Math.random() * 0.55);
       const dir: Vec3 = [Math.sin(theta) * Math.cos(phi), Math.cos(theta), Math.sin(theta) * Math.sin(phi)];
+      const col = isRing
+        ? i % 3 === 0 ? "#2dd4bf" : i % 3 === 1 ? "#38bdf8" : "#f472b6"
+        : isWisp
+          ? i % 2 === 0 ? "#14b8a6" : "#ec4899"
+          : "#fde68a";
       debris.push({
         id: `neb-ej-${i}-${Math.random().toString(36).slice(2, 6)}`,
         pos: [
@@ -208,15 +241,17 @@ export function triggerSupernova(
           body.pos[2] + dir[2] * Math.max(body.radiusM, 4e7),
         ],
         vel: [body.vel[0] + dir[0] * speed, body.vel[1] + dir[1] * speed, body.vel[2] + dir[2] * speed],
-        colorHex: i % 3 === 0 ? "#f472b6" : i % 3 === 1 ? "#2dd4bf" : "#38bdf8",
+        colorHex: col,
         tempK: 14000,
         radiusM: Math.max(1e6, body.radiusM * 0.08),
-        massKg: (body.massKg * 0.001) / count,
+        massKg: (body.massKg * 0.001) / 480,
         charge: 1,
         hasLifeSpores: false,
         ageS: 0,
         maxAgeS: 1e12,
-        kind: "gas",
+        kind: isWisp ? "nebula" : "plasma",
+        visualSize: isWisp ? 3.2 : 1.0,
+        streakScale: isWisp ? 0 : 1.3,
       });
     }
 
@@ -232,7 +267,8 @@ export function triggerSupernova(
     return {
       shockwaves,
       debris,
-      summary: `${body.name} shed a glowing Planetary Nebula shell, exposing a 28,000 K White Dwarf core!`,
+      nebulae,
+      summary: `${body.name} shed a sculpted 3D Planetary Ring Nebula, exposing a 28,000 K White Dwarf core!`,
     };
   }
 
@@ -284,27 +320,72 @@ export function triggerSupernova(
     });
   }
 
-  // Multi-layer expanding ejecta shell (fast outer H/He shock vs inner O/Si/Fe or r-process filaments)
-  const count = mode === "hypernova" || mode === "kilonova" ? 360 : 320;
-  for (let i = 0; i < count; i++) {
-    const theta = Math.acos(2 * Math.random() - 1);
-    const phi = Math.random() * Math.PI * 2;
-    const isInnerLayer = i % 3 === 0;
-    const baseSpeed =
+  // Persistent 3D Volumetric Remnant Nebula matching the exact explosion physics
+  nebulae.push({
+    id: `snr-neb-${body.id}-${Math.random().toString(36).slice(2, 6)}`,
+    name:
       mode === "kilonova"
-        ? isInnerLayer
-          ? 0.08 * C_SI
-          : 0.16 * C_SI
+        ? `${body.name} Kilonova Remnant`
         : mode === "hypernova"
-          ? isInnerLayer
-            ? 9e6
-            : 1.8e7
+          ? `${body.name} Bipolar Hourglass`
           : mode === "type_ia"
-            ? 1.2e7
-            : isInnerLayer
-              ? 4.2e6
-              : 9.5e6;
-    const speed = baseSpeed * (0.65 + Math.random() * 0.7);
+            ? `${body.name} Type Ia Remnant`
+            : `${body.name} Crab SNR Nebula`,
+    pos: [...body.pos],
+    vel: [...body.vel],
+    radiusM: Math.max(0.18 * AU_M, body.radiusM * 4.5),
+    maxRadiusM: mode === "kilonova" ? 3.2 * AU_M : mode === "hypernova" ? 12 * AU_M : 8.5 * AU_M,
+    expansionSpeedMs: mode === "kilonova" ? 0.04 * C_SI : mode === "hypernova" ? 5.2e6 : 3.2e6,
+    ageS: 0,
+    realAgeS: 0,
+    style:
+      mode === "kilonova"
+        ? "kilonova_torus"
+        : mode === "hypernova"
+          ? "bipolar_hourglass"
+          : "crab_snr",
+    primaryHex: mode === "kilonova" ? "#f59e0b" : mode === "hypernova" ? "#38bdf8" : mode === "type_ia" ? "#60a5fa" : "#06b6d4",
+    secondaryHex: mode === "kilonova" ? "#a855f7" : mode === "hypernova" ? "#f472b6" : mode === "type_ia" ? "#fbbf24" : "#f43f5e",
+    tertiaryHex: mode === "kilonova" ? "#fef08a" : mode === "hypernova" ? "#fef08a" : mode === "type_ia" ? "#e0f2fe" : "#2dd4bf",
+    axis: [0, 1, 0],
+    density: mode === "kilonova" ? 1.1 : 1.0,
+    seed: Math.random() * 100,
+    hostBodyId: mode === "type_ia" ? undefined : body.id,
+  });
+
+  // Multi-population Rayleigh-Taylor filamentary ejecta shell (640-780 particles!)
+  const count = mode === "hypernova" || mode === "kilonova" ? 720 : 680;
+  for (let i = 0; i < count; i++) {
+    const isEqRing = (mode === "type_ii" || mode === "hypernova") && i < 90;
+    const isNebWisp = i >= count - 200;
+    const theta = isEqRing
+      ? Math.PI * 0.5 + (Math.random() - 0.5) * 0.12
+      : Math.acos(2 * Math.random() - 1);
+    const phi = isEqRing ? (i / 90) * Math.PI * 2 + (Math.random() - 0.5) * 0.08 : Math.random() * Math.PI * 2;
+    const isInnerLayer = !isEqRing && !isNebWisp && i % 3 === 0;
+
+    // Cellular Rayleigh-Taylor filament clustering for authentic Crab / Tycho / SN 1987A structure
+    const rtClump =
+      mode === "kilonova"
+        ? 0.85 + 0.25 * Math.sin(theta * 4.0) * Math.cos(phi * 5.0)
+        : 0.72 + 0.34 * Math.sin(3 * theta) * Math.cos(5 * phi) + 0.22 * Math.sin(7 * theta) * Math.sin(4 * phi);
+
+    let baseSpeed =
+      mode === "kilonova"
+        ? isInnerLayer ? 0.07 * C_SI : 0.15 * C_SI
+        : mode === "hypernova"
+          ? isInnerLayer ? 8.5e6 : 1.85e7
+          : mode === "type_ia"
+            ? 1.25e7
+            : isInnerLayer ? 4.4e6 : 9.8e6;
+
+    // Hourglass bipolar lobe acceleration on Hypernova & Type II polar outflows
+    if ((mode === "hypernova" || mode === "type_ii") && !isEqRing) {
+      baseSpeed *= 0.72 + 0.56 * Math.pow(Math.abs(Math.cos(theta)), 1.6);
+    }
+    if (isEqRing) baseSpeed *= 0.68;
+
+    const speed = baseSpeed * rtClump * (0.72 + Math.random() * 0.58);
     const dir: Vec3 = [
       Math.sin(theta) * Math.cos(phi),
       Math.cos(theta),
@@ -313,13 +394,15 @@ export function triggerSupernova(
 
     let ejColor = "#38bdf8";
     if (mode === "kilonova") {
-      ejColor = Math.abs(dir[1]) < 0.35 ? "#f59e0b" : "#c084fc";
+      ejColor = Math.abs(dir[1]) < 0.38 ? (i % 2 === 0 ? "#f59e0b" : "#fb7185") : "#a855f7";
     } else if (mode === "type_ia") {
-      ejColor = i % 2 === 0 ? "#e0f2fe" : "#fde047";
+      ejColor = isNebWisp ? (i % 2 === 0 ? "#38bdf8" : "#fbbf24") : i % 2 === 0 ? "#e0f2fe" : "#fde047";
     } else if (mode === "hypernova") {
-      ejColor = i % 4 === 0 ? "#c084fc" : i % 2 === 0 ? "#38bdf8" : "#fde047";
+      ejColor = i % 4 === 0 ? "#c084fc" : i % 2 === 0 ? "#38bdf8" : "#f472b6";
+    } else if (isEqRing) {
+      ejColor = i % 2 === 0 ? "#f43f5e" : "#fbbf24";
     } else {
-      ejColor = isInnerLayer ? (i % 2 === 0 ? "#f43f5e" : "#fde047") : "#38bdf8";
+      ejColor = isInnerLayer ? (i % 2 === 0 ? "#2dd4bf" : "#fde047") : isNebWisp ? (i % 2 === 0 ? "#f43f5e" : "#38bdf8") : "#38bdf8";
     }
 
     debris.push({
@@ -342,7 +425,9 @@ export function triggerSupernova(
       hasLifeSpores: false,
       ageS: 0,
       maxAgeS: 1e11,
-      kind: "plasma",
+      kind: isNebWisp ? "nebula" : "plasma",
+      visualSize: isNebWisp ? 2.8 + Math.random() * 2.2 : isEqRing ? 1.35 : 0.95 + Math.random() * 0.45,
+      streakScale: isNebWisp ? 0 : isInnerLayer ? 1.2 : 1.95,
     });
   }
 
@@ -388,6 +473,7 @@ export function triggerSupernova(
     return {
       shockwaves,
       debris,
+      nebulae,
       summary: `${body.name} detonated in a thermonuclear Type Ia Supernova (complete disruption)!`,
     };
   }
@@ -424,13 +510,122 @@ export function triggerSupernova(
   return {
     shockwaves,
     debris,
+    nebulae,
     summary:
       mode === "kilonova"
-        ? `Kilonova & Short GRB forged heavy r-process gold/platinum and collapsed into a Black Hole!`
+        ? `Kilonova & Short GRB forged heavy r-process torus nebula and collapsed into a Black Hole!`
         : mode === "hypernova"
-          ? `Hypernova! ${body.name} collapsed into a spinning Kerr Black Hole firing twin GRB jets!`
-          : `${body.name} detonated in a core-collapse Type II Supernova, kicking a millisecond Pulsar!`,
+          ? `Hypernova! ${body.name} collapsed into a spinning Kerr Black Hole inside a Bipolar Hourglass Nebula!`
+          : `${body.name} detonated in a Type II Supernova, forging a glowing Crab SNR Nebula & kicked Pulsar!`,
   };
+}
+
+/** Generate a towering Orion / Pillars-of-Creation star-forming nebula with embedded O/B knots & T-Tauri protostars. */
+export function generateStarFormingNebula(opts?: {
+  name?: string;
+  radiusM?: number;
+  cloudCount?: number;
+}): { bodies: CelestialBody[]; debris: DebrisParticle[]; nebulae: NebulaCloud[]; focusId: string } {
+  const radiusM = opts?.radiusM ?? 7.5 * AU_M;
+  const cloudCount = opts?.cloudCount ?? 2200;
+
+  const nebula: NebulaCloud = {
+    id: "orion-nursery",
+    name: opts?.name ?? "Orion Molecular Nursery",
+    pos: [0, 0, 0],
+    vel: [0, 0, 0],
+    radiusM,
+    maxRadiusM: radiusM * 1.35,
+    expansionSpeedMs: 12000,
+    ageS: 0,
+    realAgeS: 0,
+    style: "star_nursery",
+    primaryHex: "#ec4899", // H-alpha magenta ionization
+    secondaryHex: "#06b6d4", // O-III teal cavity
+    tertiaryHex: "#fbbf24", // warm illuminated molecular dust
+    axis: [0.18, 0.96, 0.2],
+    density: 1.05,
+    seed: 17.3,
+  };
+
+  // Trapezium cluster: 4 brilliant newborn O/B stars sculpting the cavity + 2 T-Tauri protostars
+  const trapStars: CelestialBody[] = [
+    createBody({
+      id: "trapezium-a",
+      name: "Theta¹ Orionis C",
+      category: "star",
+      subtype: "main_sequence",
+      massKg: 14 * M_SUN,
+      radiusM: 4.8 * R_SUN,
+      pos: [0, 0, 0],
+      vel: [0, 0, 0],
+      luminosityW: 1800 * L_SUN,
+      temperatureK: 28000,
+      colorHex: kelvinToHex(28000),
+      pinned: true,
+    }),
+  ];
+
+  const compSpecs = [
+    { id: "trapezium-b", name: "Theta¹ Orionis A", m: 8.5, r: 3.6, d: 1.8, t: 19500, ang: 0.4 },
+    { id: "trapezium-c", name: "Theta¹ Orionis B", m: 6.2, r: 2.9, d: 2.6, t: 14200, ang: 2.3 },
+    { id: "ttauri-alpha", name: "Protostar Alpha", m: 1.4, r: 2.2, d: 3.8, t: 4300, ang: 4.1 },
+    { id: "ttauri-beta", name: "Protostar Beta", m: 0.9, r: 1.8, d: 4.6, t: 3650, ang: 5.4 },
+  ];
+  for (const s of compSpecs) {
+    const dist = s.d * AU_M;
+    const vOrb = Math.sqrt((G_SI * trapStars[0].massKg) / dist);
+    trapStars.push(
+      createBody({
+        id: s.id,
+        name: s.name,
+        category: "star",
+        subtype: "main_sequence",
+        massKg: s.m * M_SUN,
+        radiusM: s.r * R_SUN,
+        pos: [Math.cos(s.ang) * dist, (Math.random() - 0.5) * 0.45 * AU_M, -Math.sin(s.ang) * dist],
+        vel: [-Math.sin(s.ang) * vOrb, 0, -Math.cos(s.ang) * vOrb],
+        luminosityW: Math.pow(s.m, 3.0) * L_SUN * 0.25,
+        temperatureK: s.t,
+        colorHex: kelvinToHex(s.t),
+        parentId: trapStars[0].id,
+      }),
+    );
+  }
+
+  const debris: DebrisParticle[] = [];
+  for (let i = 0; i < cloudCount; i++) {
+    const theta = Math.acos(2 * Math.random() - 1);
+    const phi = Math.random() * Math.PI * 2;
+    const radial = radiusM * (0.22 + 0.78 * Math.pow(Math.random(), 0.72));
+    const isStarKnot = i % 9 === 0;
+    const pillarBias = Math.sin(phi * 3.0) * 0.28 + Math.cos(theta * 5.0) * 0.16;
+    const rFinal = radial * (1 + pillarBias * 0.22);
+    const px = Math.sin(theta) * Math.cos(phi) * rFinal;
+    const py = Math.cos(theta) * rFinal * 0.78;
+    const pz = Math.sin(theta) * Math.sin(phi) * rFinal;
+    const vOrb = Math.sqrt((G_SI * trapStars[0].massKg) / Math.max(1e9, rFinal)) * 0.85;
+    const tMag = Math.max(1, Math.hypot(px, pz));
+    const palette = ["#ec4899", "#f472b6", "#06b6d4", "#2dd4bf", "#fbbf24", "#c084fc"];
+    debris.push({
+      id: `nur-${i}`,
+      pos: [px, py, pz],
+      vel: [(-pz / tMag) * vOrb, (Math.random() - 0.5) * vOrb * 0.18, (px / tMag) * vOrb],
+      colorHex: isStarKnot ? (i % 2 === 0 ? "#e0f2fe" : "#fef08a") : palette[i % palette.length],
+      tempK: isStarKnot ? 18000 : 8500,
+      radiusM: R_SUN,
+      massKg: 1e14,
+      charge: 0,
+      hasLifeSpores: false,
+      ageS: 0,
+      maxAgeS: 1e18,
+      kind: isStarKnot ? "star" : "nebula",
+      visualSize: isStarKnot ? 1.45 + Math.random() * 1.1 : 3.0 + Math.random() * 2.8,
+      starburst: isStarKnot ? 0.8 : 0,
+    });
+  }
+
+  return { bodies: trapStars, debris, nebulae: [nebula], focusId: trapStars[0].id };
 }
 
 function orientDiskVec(v: Vec3, tiltDeg: number, rollDeg: number): Vec3 {

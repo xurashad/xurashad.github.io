@@ -275,7 +275,7 @@ export function ToolbarBtn({
   return (
     <button
       type={type}
-      className={`inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-xl border transition-all cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${variantCls[variant]} ${className}`}
+      className={`inline-flex items-center justify-center gap-1.5 min-h-10 sm:min-h-0 text-xs font-semibold px-3 py-2 rounded-xl border transition-all cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${variantCls[variant]} ${className}`}
       {...rest}
     >
       {children}
@@ -503,7 +503,7 @@ export function ResultBanner({
                 key={target.id}
                 type="button"
                 onClick={() => onHandoff(target.id, outputFile)}
-                className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded-lg border border-foreground/12 dark:border-white/10 bg-background/70 hover:border-quantum/45 hover:text-quantum transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 min-h-9 sm:min-h-0 text-[11px] font-medium px-2.5 py-1.5 sm:py-1 rounded-lg border border-foreground/12 dark:border-white/10 bg-background/70 hover:border-quantum/45 hover:text-quantum transition-colors cursor-pointer"
               >
                 {target.label}
                 <ArrowRight size={10} />
@@ -512,6 +512,70 @@ export function ResultBanner({
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+/* ─── Responsive Zoom Control Bar ────────────────────────────────────────── */
+
+export function CanvasZoomBar({
+  zoom,
+  onChange,
+  min = 0.5,
+  max = 2.5,
+  step = 0.25,
+}: {
+  zoom: number | null; // null = Fit
+  onChange: (next: number | null) => void;
+  min?: number;
+  max?: number;
+  step?: number;
+}) {
+  const effective = zoom ?? 1;
+  const label = zoom === null ? "Fit" : `${Math.round(zoom * 100)}%`;
+
+  return (
+    <div
+      className="inline-flex items-center rounded-xl border border-foreground/12 dark:border-white/10 bg-foreground/[0.04] dark:bg-white/5 overflow-hidden shrink-0"
+      role="group"
+      aria-label="Canvas zoom controls"
+    >
+      <button
+        type="button"
+        onClick={() => {
+          const next = Math.max(min, Math.round((effective - step) * 100) / 100);
+          onChange(next);
+        }}
+        disabled={zoom !== null && zoom <= min}
+        aria-label="Zoom out"
+        className="min-w-10 min-h-10 sm:min-w-8 sm:min-h-8 flex items-center justify-center text-sm font-mono text-foreground/75 hover:text-quantum hover:bg-foreground/[0.06] dark:hover:bg-white/10 disabled:opacity-35 cursor-pointer"
+      >
+        −
+      </button>
+      <button
+        type="button"
+        onClick={() => onChange(null)}
+        title="Reset to fit viewport"
+        className={`min-w-12 min-h-10 sm:min-h-8 px-2 text-[11px] font-mono font-semibold border-x border-foreground/12 dark:border-white/10 transition-colors cursor-pointer ${
+          zoom === null
+            ? "text-quantum bg-quantum/10"
+            : "text-foreground/75 hover:text-quantum"
+        }`}
+      >
+        {label}
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          const next = Math.min(max, Math.round((effective + step) * 100) / 100);
+          onChange(next);
+        }}
+        disabled={zoom !== null && zoom >= max}
+        aria-label="Zoom in"
+        className="min-w-10 min-h-10 sm:min-w-8 sm:min-h-8 flex items-center justify-center text-sm font-mono text-foreground/75 hover:text-quantum hover:bg-foreground/[0.06] dark:hover:bg-white/10 disabled:opacity-35 cursor-pointer"
+      >
+        +
+      </button>
     </div>
   );
 }

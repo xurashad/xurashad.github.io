@@ -290,27 +290,13 @@ export function generateResponsiveCSS(sections: SectionNode[]): string {
 
 /* ========== Live Editor Canvas CSS ========== */
 
-export function generateCanvasLiveCSS(project: BuilderProject, page: PageData | null): string {
-  const hoverRules: string[] = [];
-  const walkHover = (elements: ElementNode[]) => {
-    for (const el of elements) {
-      const css = stylesToCSS(el.hoverStyles, true);
-      if (css) {
-        hoverRules.push(`[data-builder-id="${el.id}"]:hover > :first-child { ${css}; }`);
-      }
-      if (el.children.length > 0) walkHover(el.children);
-    }
-  };
-  const liveSections = [...(page?.sections ?? []), project.footer];
-  for (const sec of liveSections) {
-    for (const row of sec.rows) {
-      for (const col of row.columns) {
-        walkHover(col.elements);
-      }
-    }
-  }
+const CANVAS_STATIC_CSS_CACHE = { value: '' };
+const CANVAS_LIVE_CSS_CACHE = new Map<string, string>();
+const MAX_CANVAS_CSS_CACHE = 48;
 
-  return `
+function getStaticCanvasCSS(): string {
+  if (!CANVAS_STATIC_CSS_CACHE.value) {
+    CANVAS_STATIC_CSS_CACHE.value = `
 /* Canvas Viewport Grid Responsiveness */
 .wb-canvas-row {
   display: grid;
@@ -339,15 +325,53 @@ export function generateCanvasLiveCSS(project: BuilderProject, page: PageData | 
 /* Widget styles on canvas */
 ${generateWidgetsCSS()}
 
-/* Live hover preview */
-${hoverRules.join('\n')}
-
 /* Entrance keyframes */
 ${generateAnimationsCSS()}
+`;
+  }
+  return CANVAS_STATIC_CSS_CACHE.value;
+}
+
+export function generateCanvasLiveCSS(project: BuilderProject, page: PageData | null): string {
+  const hoverRules: string[] = [];
+  const walkHover = (elements: ElementNode[]) => {
+    for (const el of elements) {
+      const css = stylesToCSS(el.hoverStyles, true);
+      if (css) {
+        hoverRules.push(`[data-builder-id="${el.id}"]:hover > :first-child { ${css}; }`);
+      }
+      if (el.children.length > 0) walkHover(el.children);
+    }
+  };
+  const liveSections = [...(page?.sections ?? []), project.footer];
+  for (const sec of liveSections) {
+    for (const row of sec.rows) {
+      for (const col of row.columns) {
+        walkHover(col.elements);
+      }
+    }
+  }
+
+  const hoverCss = hoverRules.join('\n');
+  const globalCss = project.settings.globalCSS || '';
+  const cacheKey = `${hoverCss}\0${globalCss}`;
+  const cached = CANVAS_LIVE_CSS_CACHE.get(cacheKey);
+  if (cached !== undefined) return cached;
+
+  const built = `${getStaticCanvasCSS()}
+/* Live hover preview */
+${hoverCss}
 
 /* User global CSS scoped inside canvas */
-${project.settings.globalCSS || ''}
+${globalCss}
 `;
+
+  if (CANVAS_LIVE_CSS_CACHE.size >= MAX_CANVAS_CSS_CACHE) {
+    const firstKey = CANVAS_LIVE_CSS_CACHE.keys().next().value;
+    if (firstKey !== undefined) CANVAS_LIVE_CSS_CACHE.delete(firstKey);
+  }
+  CANVAS_LIVE_CSS_CACHE.set(cacheKey, built);
+  return built;
 }
 
 /* ========== Shared Widgets & Animations CSS ========== */

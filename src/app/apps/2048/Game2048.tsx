@@ -22,14 +22,20 @@ import {
   Share2,
   ShieldCheck,
   Sparkles,
+  TrendingUp,
   Undo2,
+  Vibrate,
   Volume2,
   VolumeX,
   X,
 } from "lucide-react";
 import { Board2048, type CellPopup } from "./Board2048";
 import { HelpModal, StatsModal } from "./Game2048Modals";
-import { getBestMove, getHintRecommendation } from "./lib/ai";
+import {
+  requestBestMoveAsync,
+  requestHintAsync,
+  terminate2048AIWorker,
+} from "./lib/aiWorker";
 import {
   applyMove,
   applySmashPowerUp,
@@ -110,6 +116,114 @@ function formatTimer(seconds: number): string {
   return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 }
 
+function triggerHaptic(pattern: number | number[], enabled: boolean): void {
+  if (!enabled || typeof navigator === "undefined" || typeof navigator.vibrate !== "function") {
+    return;
+  }
+  try {
+    navigator.vibrate(pattern);
+  } catch {
+    // Ignore unsupported or blocked haptics
+  }
+}
+
+function ScoreSparkline({
+  history,
+  accentColor,
+}: {
+  history: { score: number; eff: number }[];
+  accentColor: string;
+}) {
+  if (history.length < 2) {
+    return (
+      <div className="h-14 rounded-xl border border-foreground/10 bg-foreground/[0.02] flex items-center justify-center text-[10px] font-mono text-foreground/45">
+        Slide tiles to plot score & efficiency trend
+      </div>
+    );
+  }
+
+  const w = 260;
+  const h = 56;
+  const padX = 4;
+  const padY = 6;
+  const innerW = w - padX * 2;
+  const innerH = h - padY * 2;
+
+  const maxScore = Math.max(1, ...history.map((p) => p.score));
+  const maxEff = Math.max(1, ...history.map((p) => p.eff));
+
+  const scorePts = history.map((p, i) => {
+    const x = padX + (i / Math.max(1, history.length - 1)) * innerW;
+    const y = padY + innerH - (p.score / maxScore) * innerH;
+    return [x, y] as const;
+  });
+
+  const effPts = history.map((p, i) => {
+    const x = padX + (i / Math.max(1, history.length - 1)) * innerW;
+    const y = padY + innerH - (p.eff / maxEff) * (innerH * 0.85);
+    return [x, y] as const;
+  });
+
+  const scoreLine = scorePts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  const scoreArea = `${padX},${h - padY} ${scoreLine} ${(padX + innerW).toFixed(1)},${h - padY}`;
+  const effLine = effPts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  const last = scorePts[scorePts.length - 1];
+  const latestEff = history[history.length - 1].eff;
+
+  return (
+    <div className="rounded-xl border border-foreground/10 bg-foreground/[0.02] p-2 space-y-1">
+      <div className="flex items-center justify-between text-[10px] font-mono text-foreground/55">
+        <span className="flex items-center gap-1">
+          <TrendingUp size={11} style={{ color: accentColor }} />
+          Score Curve
+        </span>
+        <span className="text-foreground/75">
+          {latestEff.toFixed(1)} pts/mv
+        </span>
+      </div>
+      <svg
+        viewBox={`0 0 ${w} ${h}`}
+        className="w-full h-12 overflow-visible"
+        role="img"
+        aria-label={`Score progression chart peaking at ${maxScore.toLocaleString()}`}
+      >
+        <defs>
+          <linearGradient id="g2048-spark-grad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={accentColor} stopOpacity="0.34" />
+            <stop offset="100%" stopColor={accentColor} stopOpacity="0.02" />
+          </linearGradient>
+        </defs>
+        <polygon points={scoreArea} fill="url(#g2048-spark-grad)" />
+        <polyline
+          points={effLine}
+          fill="none"
+          stroke="currentColor"
+          strokeOpacity="0.32"
+          strokeWidth="1.25"
+          strokeDasharray="3 3"
+          className="text-amber-500"
+        />
+        <polyline
+          points={scoreLine}
+          fill="none"
+          stroke={accentColor}
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <circle cx={last[0]} cy={last[1]} r="3" fill={accentColor} />
+      </svg>
+      <div className="flex items-center justify-between text-[9px] font-mono text-foreground/45">
+        <span>Peak {maxScore.toLocaleString()}</span>
+        <span className="flex items-center gap-1">
+          <span className="inline-block w-2.5 border-t border-dashed border-amber-500" />
+          pts/mv
+        </span>
+      </div>
+    </div>
+  );
+}
+
 export function Game2048() {
   const [boot] = useState<PersistedData>(() => loadPersistedData());
   const [gameState, setGameState] = useState<GameState>(
@@ -153,11 +267,24 @@ export function Game2048() {
   const [elapsedSeconds, setElapsedSeconds] = useState(
     () => boot.activeSession?.elapsedSeconds ?? 0
   );
+  const [scoreHistory, setScoreHistory] = useState<{ score: number; eff: number }[]>(() => {
+    const s = boot.activeSession;
+    if (!s || s.moveCount === 0) return [{ score: 0, eff: 0 }];
+    const pts = s.history.slice(-39).map((h) => ({
+      score: h.score,
+      eff: h.moveCount > 0 ? h.score / h.moveCount : 0,
+    }));
+    pts.push({ score: s.score, eff: s.moveCount > 0 ? s.score / s.moveCount : 0 });
+    return pts;
+  });
 
   // Imperative refs (only accessed inside callbacks & effects)
   const particleRef = useRef<TileParticleHandle | null>(null);
   const uiCounterRef = useRef(0);
   const elapsedRef = useRef(0);
+  const hintReqIdRef = useRef(0);
+  const persistPayloadRef = useRef<PersistedData | null>(null);
+  const persistTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const nudgeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -182,14 +309,23 @@ export function Game2048() {
     sound2048.enabled = prefs.soundEnabled;
   }, [prefs.soundEnabled]);
 
+  // Mount audio visibility listener & tear down AI worker/audio safely on unmount
+  useEffect(() => {
+    sound2048.init();
+    return () => {
+      sound2048.cleanup();
+      terminate2048AIWorker();
+    };
+  }, []);
+
   // Keep elapsedRef synced without reading/writing refs during render
   useEffect(() => {
     elapsedRef.current = elapsedSeconds;
   }, [elapsedSeconds]);
 
-  // Persist workspace data cleanly
+  // Debounced persistence (300ms) with flush on pagehide / beforeunload / unmount
   useEffect(() => {
-    savePersistedData({
+    persistPayloadRef.current = {
       version: 2,
       activeSession: { ...gameState, elapsedSeconds: elapsedRef.current },
       records,
@@ -197,8 +333,45 @@ export function Game2048() {
       career,
       achievements,
       prefs,
-    });
+    };
+
+    if (persistTimerRef.current) {
+      clearTimeout(persistTimerRef.current);
+    }
+    persistTimerRef.current = setTimeout(() => {
+      if (persistPayloadRef.current) {
+        savePersistedData(persistPayloadRef.current);
+      }
+      persistTimerRef.current = null;
+    }, 300);
   }, [gameState, records, dailyRecords, career, achievements, prefs]);
+
+  useEffect(() => {
+    const flushNow = () => {
+      if (persistTimerRef.current) {
+        clearTimeout(persistTimerRef.current);
+        persistTimerRef.current = null;
+      }
+      if (persistPayloadRef.current) {
+        savePersistedData({
+          ...persistPayloadRef.current,
+          activeSession: persistPayloadRef.current.activeSession
+            ? {
+                ...persistPayloadRef.current.activeSession,
+                elapsedSeconds: elapsedRef.current,
+              }
+            : null,
+        });
+      }
+    };
+    window.addEventListener("beforeunload", flushNow);
+    window.addEventListener("pagehide", flushNow);
+    return () => {
+      window.removeEventListener("beforeunload", flushNow);
+      window.removeEventListener("pagehide", flushNow);
+      flushNow();
+    };
+  }, []);
 
   // Cleanup all tracked timeouts on unmount
   useEffect(() => {
@@ -412,20 +585,30 @@ export function Game2048() {
       const { outcome } = result;
 
       setGameState(nextState);
+      setScoreHistory((prev) => {
+        const nextEff =
+          nextState.moveCount > 0 ? nextState.score / nextState.moveCount : 0;
+        const next = [...prev, { score: nextState.score, eff: nextEff }];
+        return next.length > 48 ? next.slice(next.length - 48) : next;
+      });
       recordProgression(gameState, nextState, outcome);
 
-      // Sound feedback
+      // Sound & haptic feedback
       if (outcome.newlyWon) {
         sound2048.playVictory();
+        triggerHaptic([35, 30, 55, 30, 80], prefs.hapticsEnabled);
       } else if (outcome.isGameOver) {
         sound2048.playGameOver();
+        triggerHaptic([40, 25, 40], prefs.hapticsEnabled);
       } else if (outcome.milestoneHit) {
         sound2048.playMilestone();
+        triggerHaptic([24, 20, 40], prefs.hapticsEnabled);
       } else if (outcome.mergeCount > 0) {
         sound2048.playMerge(
           tileRank(outcome.maxMergedValue, nextState.variant),
           outcome.mergeCount
         );
+        triggerHaptic(outcome.mergeCount >= 2 ? [14, 18, 22] : 10, prefs.hapticsEnabled);
       } else {
         sound2048.playSlide();
       }
@@ -489,6 +672,7 @@ export function Game2048() {
     },
     [
       gameState,
+      prefs.hapticsEnabled,
       recordProgression,
       scheduleFlashCleanup,
       targetTile,
@@ -515,6 +699,8 @@ export function Game2048() {
       setWinCountedForRun(false);
       setElapsedSeconds(0);
       elapsedRef.current = 0;
+      setScoreHistory([{ score: 0, eff: 0 }]);
+      hintReqIdRef.current += 1;
 
       const next = createInitialState({
         gridSize: opts.gridSize ?? gameState.gridSize,
@@ -566,6 +752,8 @@ export function Game2048() {
     setConfirmReset(false);
     sound2048.playUndo();
     setGameState((prev) => applyUndo(prev));
+    setScoreHistory((prev) => (prev.length > 1 ? prev.slice(0, -1) : prev));
+    hintReqIdRef.current += 1;
     setLiveStatus("Undid last move.");
   }, [gameState.dailyDate, gameState.history.length]);
 
@@ -579,12 +767,14 @@ export function Game2048() {
     setAutoAI(false);
     setActivePowerUp(null);
     setSelectedSwapId(null);
-    const rec = getHintRecommendation(gameState);
-    if (rec) {
+    const reqId = ++hintReqIdRef.current;
+    const snapshot = gameState;
+    requestHintAsync(snapshot).then((rec) => {
+      if (hintReqIdRef.current !== reqId || !rec) return;
       setHint(rec);
       setGameState((prev) => ({ ...prev, usedAssist: true }));
       setLiveStatus(`Hint suggests sliding ${rec.direction}. ${rec.reason}`);
-    }
+    });
   }, [gameState]);
 
   const togglePowerUp = useCallback(
@@ -679,6 +869,10 @@ export function Game2048() {
     setPrefs((prev) => ({ ...prev, soundEnabled: !prev.soundEnabled }));
   }, []);
 
+  const toggleHaptics = useCallback(() => {
+    setPrefs((prev) => ({ ...prev, hapticsEnabled: !prev.hapticsEnabled }));
+  }, []);
+
   const cycleAISpeed = useCallback(() => {
     setPrefs((prev) => {
       const idx = AI_SPEED_CYCLE.indexOf(prev.aiSpeed);
@@ -687,7 +881,7 @@ export function Game2048() {
     });
   }, []);
 
-  // Auto-AI loop
+  // Auto-AI loop via off-thread Blob Web Worker
   useEffect(() => {
     if (
       !autoAI ||
@@ -699,17 +893,23 @@ export function Game2048() {
       return;
     }
 
+    let cancelled = false;
     const delay = AI_DELAY_MS[prefs.aiSpeed];
     const id = setTimeout(() => {
-      const best = getBestMove(gameState);
-      if (!best) {
-        setAutoAI(false);
-        return;
-      }
-      executeMove(best, true);
+      requestBestMoveAsync(gameState).then((best) => {
+        if (cancelled) return;
+        if (!best) {
+          setAutoAI(false);
+          return;
+        }
+        executeMove(best, true);
+      });
     }, delay);
 
-    return () => clearTimeout(id);
+    return () => {
+      cancelled = true;
+      clearTimeout(id);
+    };
   }, [
     autoAI,
     executeMove,
@@ -855,9 +1055,9 @@ export function Game2048() {
       </div>
 
       {/* Top Mode, Grid & Utility Bar */}
-      <div className="w-full glass border border-[var(--surface-border)] p-3 flex flex-wrap items-center justify-between gap-3">
-        {/* Variants + Daily */}
-        <div className="flex flex-wrap items-center gap-1.5">
+      <div className="w-full glass border border-[var(--surface-border)] p-2.5 sm:p-3 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2.5">
+        {/* Variants + Daily (scrollable rail on narrow phones) */}
+        <div className="flex items-center gap-1.5 overflow-x-auto sm:overflow-visible g2048-no-scrollbar g2048-scroll-fade pb-0.5 sm:pb-0">
           {VARIANT_OPTIONS.map((v) => {
             const active = !gameState.dailyDate && gameState.variant === v.id;
             return (
@@ -868,7 +1068,7 @@ export function Game2048() {
                 onClick={() =>
                   startNewGame({ variant: v.id, dailyDate: null })
                 }
-                className={`px-3 py-1.5 rounded-xl text-xs font-mono transition-all cursor-pointer border ${active
+                className={`shrink-0 min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-mono transition-all cursor-pointer border ${active
                   ? "bg-quantum/15 text-quantum border-quantum/40 font-semibold shadow-sm"
                   : "border-foreground/10 text-foreground/65 hover:text-foreground hover:bg-foreground/[0.05]"
                   }`}
@@ -889,7 +1089,7 @@ export function Game2048() {
                 });
               }
             }}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-mono transition-all cursor-pointer border ${gameState.dailyDate
+            className={`shrink-0 min-h-[40px] flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-mono transition-all cursor-pointer border ${gameState.dailyDate
               ? "bg-amber-500/18 text-amber-500 border-amber-400/45 font-semibold shadow-sm"
               : "border-foreground/10 text-foreground/65 hover:text-foreground hover:bg-foreground/[0.05]"
               }`}
@@ -903,9 +1103,9 @@ export function Game2048() {
         </div>
 
         {/* Grid Sizes + Utility Icons */}
-        <div className="flex flex-wrap items-center gap-2 ml-auto">
+        <div className="flex items-center justify-between sm:justify-end gap-1.5 sm:gap-2 sm:ml-auto overflow-x-auto sm:overflow-visible g2048-no-scrollbar">
           <div
-            className="flex items-center gap-1 p-1 rounded-xl border border-foreground/10 bg-foreground/[0.03]"
+            className="shrink-0 flex items-center gap-0.5 p-1 rounded-xl border border-foreground/10 bg-foreground/[0.03]"
             title={
               gameState.dailyDate
                 ? "Daily Challenge always uses a 4×4 Classic board"
@@ -923,7 +1123,7 @@ export function Game2048() {
                   onClick={() =>
                     startNewGame({ gridSize: sz, dailyDate: null })
                   }
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-mono transition-all ${disabled ? "opacity-45 cursor-not-allowed" : "cursor-pointer"
+                  className={`min-h-[34px] min-w-[36px] px-2 py-1 rounded-lg text-[11px] font-mono transition-all ${disabled ? "opacity-45 cursor-not-allowed" : "cursor-pointer"
                     } ${active
                       ? "bg-foreground/12 text-foreground font-bold"
                       : "text-foreground/55 hover:text-foreground"
@@ -935,46 +1135,61 @@ export function Game2048() {
             })}
           </div>
 
-          <button
-            type="button"
-            onClick={toggleSound}
-            aria-label={prefs.soundEnabled ? "Mute sound" : "Unmute sound"}
-            title={prefs.soundEnabled ? "Mute SFX (M)" : "Unmute SFX (M)"}
-            className="p-2 rounded-xl border border-foreground/12 bg-foreground/[0.03] text-foreground/70 hover:text-foreground hover:bg-foreground/[0.07] transition-colors cursor-pointer"
-          >
-            {prefs.soundEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
-          </button>
+          <div className="shrink-0 flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={toggleSound}
+              aria-label={prefs.soundEnabled ? "Mute sound" : "Unmute sound"}
+              title={prefs.soundEnabled ? "Mute SFX (M)" : "Unmute SFX (M)"}
+              className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl border border-foreground/12 bg-foreground/[0.03] text-foreground/70 hover:text-foreground hover:bg-foreground/[0.07] transition-colors cursor-pointer"
+            >
+              {prefs.soundEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setShowStatsModal(true)}
-            aria-label="Open stats and achievements"
-            title="Career Stats & Achievements"
-            className="flex items-center gap-1.5 px-2.5 py-2 rounded-xl border border-foreground/12 bg-foreground/[0.03] text-foreground/75 hover:text-foreground hover:bg-foreground/[0.07] transition-colors text-xs font-mono cursor-pointer"
-          >
-            <BarChart3 size={15} />
-            <span className="hidden sm:inline">Stats</span>
-            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-500 font-semibold">
-              {achievements.length}/{ACHIEVEMENTS.length}
-            </span>
-          </button>
+            <button
+              type="button"
+              onClick={toggleHaptics}
+              aria-label={prefs.hapticsEnabled ? "Disable haptics" : "Enable haptics"}
+              title={prefs.hapticsEnabled ? "Haptics On" : "Haptics Off"}
+              className={`min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl border transition-colors cursor-pointer ${prefs.hapticsEnabled
+                ? "border-quantum/35 bg-quantum/10 text-quantum"
+                : "border-foreground/12 bg-foreground/[0.03] text-foreground/50 hover:text-foreground"
+                }`}
+            >
+              <Vibrate size={16} />
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setShowHelpModal(true)}
-            aria-label="Open guide and keyboard shortcuts"
-            title="How to Play & Shortcuts"
-            className="p-2 rounded-xl border border-foreground/12 bg-foreground/[0.03] text-foreground/70 hover:text-foreground hover:bg-foreground/[0.07] transition-colors cursor-pointer"
-          >
-            <HelpCircle size={16} />
-          </button>
+            <button
+              type="button"
+              onClick={() => setShowStatsModal(true)}
+              aria-label="Open stats and achievements"
+              title="Career Stats & Achievements"
+              className="min-h-[40px] flex items-center gap-1.5 px-2.5 py-2 rounded-xl border border-foreground/12 bg-foreground/[0.03] text-foreground/75 hover:text-foreground hover:bg-foreground/[0.07] transition-colors text-xs font-mono cursor-pointer"
+            >
+              <BarChart3 size={15} />
+              <span className="hidden sm:inline">Stats</span>
+              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-500 font-semibold">
+                {achievements.length}/{ACHIEVEMENTS.length}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowHelpModal(true)}
+              aria-label="Open guide and keyboard shortcuts"
+              title="How to Play & Shortcuts"
+              className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl border border-foreground/12 bg-foreground/[0.03] text-foreground/70 hover:text-foreground hover:bg-foreground/[0.07] transition-colors cursor-pointer"
+            >
+              <HelpCircle size={16} />
+            </button>
+          </div>
         </div>
       </div>
 
       {/* Main Two-Column Studio */}
       <div className="w-full grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)] xl:grid-cols-[minmax(0,1fr)_minmax(360px,460px)] gap-5 lg:gap-6 items-start flex-1">
         {/* Left Column: HUD + Board + Action Dock */}
-        <div className="flex flex-col gap-3.5 w-full max-w-[540px] mx-auto">
+        <div className="flex flex-col gap-3 w-full max-w-[min(540px,max(260px,calc(100dvh-220px)))] sm:max-w-[540px] mx-auto">
           {/* HUD Bar */}
           <div className="grid grid-cols-4 gap-2.5">
             {/* Score */}
@@ -1134,9 +1349,9 @@ export function Game2048() {
             copiedShare={copiedShare}
           />
 
-          {/* Tactical Action Dock */}
-          <div className="glass border border-[var(--surface-border)] p-2.5 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
+          {/* Tactical Action Dock (scrollable rail on <400px screens, >=40px touch targets) */}
+          <div className="glass border border-[var(--surface-border)] p-2 flex items-center justify-between gap-2 overflow-x-auto sm:overflow-visible sm:flex-wrap g2048-no-scrollbar g2048-scroll-fade">
+            <div className="flex items-center gap-1.5 shrink-0 sm:flex-wrap">
               {/* Undo */}
               <button
                 type="button"
@@ -1149,7 +1364,7 @@ export function Game2048() {
                     ? "Undo disabled in Daily Challenge"
                     : "Undo last move (Z / Ctrl+Z)"
                 }
-                className="flex items-center gap-1.5 px-2.5 py-2 rounded-xl border border-foreground/12 bg-foreground/[0.04] hover:bg-foreground/[0.09] disabled:opacity-35 disabled:cursor-not-allowed text-xs font-medium transition-colors cursor-pointer"
+                className="shrink-0 min-h-[40px] flex items-center gap-1.5 px-2.5 py-2 rounded-xl border border-foreground/12 bg-foreground/[0.04] hover:bg-foreground/[0.09] disabled:opacity-35 disabled:cursor-not-allowed text-xs font-medium transition-colors cursor-pointer"
               >
                 <Undo2 size={14} />
                 <span>Undo</span>
@@ -1172,7 +1387,7 @@ export function Game2048() {
                 }
                 onClick={() => togglePowerUp("swap")}
                 title="Swap any two tiles"
-                className={`flex items-center gap-1.5 px-2.5 py-2 rounded-xl border text-xs font-medium transition-colors disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer ${activePowerUp === "swap"
+                className={`shrink-0 min-h-[40px] flex items-center gap-1.5 px-2.5 py-2 rounded-xl border text-xs font-medium transition-colors disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer ${activePowerUp === "swap"
                   ? "border-quantum bg-quantum/20 text-quantum"
                   : "border-foreground/12 bg-foreground/[0.04] hover:bg-foreground/[0.09]"
                   }`}
@@ -1195,7 +1410,7 @@ export function Game2048() {
                 }
                 onClick={() => togglePowerUp("smash")}
                 title="Remove any single tile"
-                className={`flex items-center gap-1.5 px-2.5 py-2 rounded-xl border text-xs font-medium transition-colors disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer ${activePowerUp === "smash"
+                className={`shrink-0 min-h-[40px] flex items-center gap-1.5 px-2.5 py-2 rounded-xl border text-xs font-medium transition-colors disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer ${activePowerUp === "smash"
                   ? "border-rose-400 bg-rose-500/20 text-rose-400"
                   : "border-foreground/12 bg-foreground/[0.04] hover:bg-foreground/[0.09]"
                   }`}
@@ -1213,7 +1428,7 @@ export function Game2048() {
                 disabled={isBoardLocked}
                 onClick={handleTriggerHint}
                 title="Expectimax tactical hint (H)"
-                className={`flex items-center gap-1.5 px-2.5 py-2 rounded-xl border text-xs font-medium transition-colors disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer ${hint
+                className={`shrink-0 min-h-[40px] flex items-center gap-1.5 px-2.5 py-2 rounded-xl border text-xs font-medium transition-colors disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer ${hint
                   ? "border-amber-400/50 bg-amber-500/15 text-amber-500"
                   : "border-foreground/12 bg-foreground/[0.04] hover:bg-foreground/[0.09]"
                   }`}
@@ -1223,7 +1438,7 @@ export function Game2048() {
               </button>
 
               {/* Auto AI + Speed */}
-              <div className="flex items-center rounded-xl border border-foreground/12 overflow-hidden">
+              <div className="shrink-0 flex items-center rounded-xl border border-foreground/12 overflow-hidden">
                 <button
                   type="button"
                   disabled={isBoardLocked}
@@ -1233,7 +1448,7 @@ export function Game2048() {
                     setAutoAI((v) => !v);
                   }}
                   title="Toggle Expectimax Auto-Play"
-                  className={`flex items-center gap-1.5 px-2.5 py-2 text-xs font-medium transition-colors disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer ${autoAI
+                  className={`min-h-[40px] flex items-center gap-1.5 px-2.5 py-2 text-xs font-medium transition-colors disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer ${autoAI
                     ? "bg-quantum/20 text-quantum font-semibold"
                     : "bg-foreground/[0.04] hover:bg-foreground/[0.09]"
                     }`}
@@ -1245,14 +1460,14 @@ export function Game2048() {
                   type="button"
                   onClick={cycleAISpeed}
                   title="Cycle Auto-AI speed"
-                  className="px-2 py-2 text-[10px] font-mono uppercase border-l border-foreground/12 bg-foreground/[0.03] hover:bg-foreground/[0.08] text-foreground/70 cursor-pointer"
+                  className="min-h-[40px] px-2 py-2 text-[10px] font-mono uppercase border-l border-foreground/12 bg-foreground/[0.03] hover:bg-foreground/[0.08] text-foreground/70 cursor-pointer"
                 >
                   {prefs.aiSpeed === "normal" ? "Norm" : prefs.aiSpeed}
                 </button>
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 ml-auto">
+            <div className="flex items-center gap-1.5 shrink-0 ml-auto">
               {/* D-Pad toggle */}
               <button
                 type="button"
@@ -1261,7 +1476,7 @@ export function Game2048() {
                 }
                 title="Toggle on-screen directional pad"
                 aria-label="Toggle on-screen directional pad"
-                className={`p-2 rounded-xl border transition-colors cursor-pointer ${prefs.showDPad
+                className={`min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl border transition-colors cursor-pointer ${prefs.showDPad
                   ? "border-quantum/40 bg-quantum/15 text-quantum"
                   : "border-foreground/12 bg-foreground/[0.04] text-foreground/65 hover:text-foreground"
                   }`}
@@ -1274,7 +1489,7 @@ export function Game2048() {
                 type="button"
                 onClick={handleResetButton}
                 title="New Game (R)"
-                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${confirmReset
+                className={`shrink-0 min-h-[40px] flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${confirmReset
                   ? "border-rose-500/50 bg-rose-500/20 text-rose-500"
                   : "border-foreground/12 bg-foreground/[0.05] hover:bg-foreground/[0.1] text-foreground"
                   }`}
@@ -1454,6 +1669,12 @@ export function Game2048() {
                 </div>
               </div>
             )}
+
+            {/* Live Score & Merge-Efficiency Sparkline */}
+            <ScoreSparkline
+              history={scoreHistory}
+              accentColor={theme.accentColor}
+            />
           </div>
 
           {/* Card 3: Theme Switcher */}

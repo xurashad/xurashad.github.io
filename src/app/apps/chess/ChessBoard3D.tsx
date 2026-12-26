@@ -1438,7 +1438,7 @@ export const ChessBoard3D = memo(function ChessBoard3D({
   return (
     <div
       data-cursor={hoveredSquare || draggingPieceId ? "interactive" : undefined}
-      className={`relative w-full rounded-2xl overflow-hidden shadow-2xl transition-opacity duration-300 select-none ${disabled ? "opacity-85" : ""
+      className={`relative w-full rounded-2xl overflow-hidden shadow-2xl transition-opacity duration-300 select-none touch-none overscroll-contain ${disabled ? "opacity-85" : ""
         }`}
       style={{
         aspectRatio: "1 / 1",
@@ -1601,67 +1601,73 @@ export const ChessBoard3D = memo(function ChessBoard3D({
         />
       </Canvas>
 
-      {/* Top-Left Theme Badge */}
-      <div className="absolute top-3 left-3 z-30 flex items-center gap-1.5 bg-slate-950/75 backdrop-blur-md px-2.5 py-1 rounded-xl border border-white/15 shadow-lg pointer-events-none">
-        <Sparkles size={13} className="text-cyan-300" />
-        <span className="text-[11px] font-mono text-slate-100">{theme.name}</span>
-      </div>
+      {/* Responsive Top Overlay HUD (prevents <380px badge/camera collision) */}
+      <div className="absolute top-2.5 inset-x-2.5 z-30 flex items-center justify-between gap-1.5 pointer-events-none">
+        {/* Theme Badge */}
+        <div className="flex items-center gap-1.5 bg-slate-950/75 backdrop-blur-md px-2 py-1 rounded-xl border border-white/15 shadow-lg shrink-0">
+          <Sparkles size={13} className="text-cyan-300 shrink-0" />
+          <span className="hidden sm:inline text-[11px] font-mono text-slate-100 whitespace-nowrap">
+            {theme.name}
+          </span>
+        </div>
 
-      {/* Top-Right Camera Angle Quick Presets */}
-      <div className="absolute top-3 right-3 z-30 flex items-center gap-1 bg-slate-950/75 backdrop-blur-md p-1 rounded-xl border border-white/15 shadow-lg">
-        {(
-          [
-            { id: "classic", label: "Classic" },
-            { id: "hero", label: "Hero" },
-            { id: "top", label: "Top" },
-            { id: "flank", label: "Flank" },
-          ] as { id: CameraPreset; label: string }[]
-        ).map((cam) => (
+        {/* Camera Angle Quick Presets (horizontally compact on narrow phones) */}
+        <div className="pointer-events-auto flex items-center gap-0.5 sm:gap-1 bg-slate-950/75 backdrop-blur-md p-1 rounded-xl border border-white/15 shadow-lg overflow-x-auto max-w-[calc(100%-40px)]">
+          {(
+            [
+              { id: "classic", label: "Classic" },
+              { id: "hero", label: "Hero" },
+              { id: "top", label: "Top" },
+              { id: "flank", label: "Flank" },
+            ] as { id: CameraPreset; label: string }[]
+          ).map((cam) => (
+            <button
+              key={cam.id}
+              type="button"
+              onClick={() => {
+                setCameraPreset(cam.id);
+                setResetNonce((n) => n + 1);
+              }}
+              className={`shrink-0 px-1.5 sm:px-2 py-1 rounded-lg text-[10px] font-mono transition-all cursor-pointer ${cameraPreset === cam.id
+                ? "bg-violet-500/45 text-white border border-violet-300/60"
+                : "text-slate-300 hover:text-white border border-transparent"
+                }`}
+              title={`${cam.label} camera view`}
+            >
+              {cam.label}
+            </button>
+          ))}
+
           <button
-            key={cam.id}
             type="button"
-            onClick={() => {
-              setCameraPreset(cam.id);
-              setResetNonce((n) => n + 1);
-            }}
-            className={`px-2 py-1 rounded-lg text-[10px] font-mono transition-all cursor-pointer ${cameraPreset === cam.id
-              ? "bg-violet-500/45 text-white border border-violet-300/60"
+            onClick={() => setResetNonce((n) => n + 1)}
+            className="shrink-0 p-1 rounded-lg text-slate-300 hover:text-white transition-all cursor-pointer"
+            title="Recenter camera"
+            aria-label="Recenter camera"
+          >
+            <RotateCcw size={13} />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setAutoRotate((r) => !r)}
+            className={`shrink-0 p-1 rounded-lg text-xs transition-all cursor-pointer ${autoRotate
+              ? "bg-cyan-500/40 text-cyan-200 border border-cyan-400/50"
               : "text-slate-300 hover:text-white border border-transparent"
               }`}
-            title={`${cam.label} camera view`}
+            title={autoRotate ? "Pause orbit rotation" : "Auto-rotate view"}
+            aria-label={autoRotate ? "Pause orbit rotation" : "Auto-rotate view"}
           >
-            {cam.label}
+            <RotateCw size={13} className={autoRotate ? "animate-spin" : ""} />
           </button>
-        ))}
-
-        <button
-          type="button"
-          onClick={() => setResetNonce((n) => n + 1)}
-          className="p-1 rounded-lg text-slate-300 hover:text-white transition-all cursor-pointer"
-          title="Recenter camera"
-          aria-label="Recenter camera"
-        >
-          <RotateCcw size={13} />
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setAutoRotate((r) => !r)}
-          className={`p-1 rounded-lg text-xs transition-all cursor-pointer ${autoRotate
-            ? "bg-cyan-500/40 text-cyan-200 border border-cyan-400/50"
-            : "text-slate-300 hover:text-white border border-transparent"
-            }`}
-          title={autoRotate ? "Pause orbit rotation" : "Auto-rotate view"}
-          aria-label={autoRotate ? "Pause orbit rotation" : "Auto-rotate view"}
-        >
-          <RotateCw size={13} className={autoRotate ? "animate-spin" : ""} />
-        </button>
+        </div>
       </div>
 
       {/* Bottom Interactive Hint */}
-      <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-30 pointer-events-none bg-slate-950/70 backdrop-blur-sm px-3 py-0.5 rounded-full border border-white/10 text-[10px] font-mono text-slate-300 flex items-center gap-1.5 whitespace-nowrap">
-        <Compass size={11} className="text-cyan-300" />
-        <span>Drag piece to move · Drag space to orbit · Scroll to zoom</span>
+      <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-30 pointer-events-none bg-slate-950/70 backdrop-blur-sm px-2.5 sm:px-3 py-0.5 rounded-full border border-white/10 text-[10px] font-mono text-slate-300 flex items-center gap-1.5 max-w-[calc(100%-16px)] truncate">
+        <Compass size={11} className="text-cyan-300 shrink-0" />
+        <span className="sm:hidden truncate">Drag piece · Orbit · Pinch</span>
+        <span className="hidden sm:inline truncate">Drag piece to move · Drag space to orbit · Scroll to zoom</span>
       </div>
     </div>
   );

@@ -66,6 +66,7 @@ html.wt-editor-active main {
   backdrop-filter: blur(18px) saturate(180%);
   -webkit-backdrop-filter: blur(18px) saturate(180%);
   border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  padding-top: max(0.5rem, env(safe-area-inset-top));
 }
 
 .wt-sidebar {
@@ -976,4 +977,175 @@ html.wt-editor-active main {
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   padding: 1rem;
+}
+
+/* Horizontal mobile rail without visible scrollbar */
+.wt-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.wt-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Light Studio Chrome when paper-light editor theme is active */
+.wt-root.wt-chrome-light {
+  --wt-chrome-bg: #f8fafc;
+  --wt-chrome-elevated: #ffffff;
+  --wt-chrome-border: rgba(15, 23, 42, 0.12);
+  --wt-chrome-fg: #0f172a;
+  --wt-chrome-muted: #475569;
+  --wt-chrome-chip: rgba(15, 23, 42, 0.05);
+  background: #f1f5f9;
+  color: var(--wt-chrome-fg);
+  color-scheme: light;
+}
+
+.wt-root.wt-chrome-light .wt-topbar {
+  background: rgba(255, 255, 255, 0.92);
+  border-bottom-color: var(--wt-chrome-border);
+  color: var(--wt-chrome-fg);
+}
+
+.wt-root.wt-chrome-light .wt-sidebar {
+  background: #f8fafc;
+  border-right-color: var(--wt-chrome-border);
+  color: var(--wt-chrome-fg);
+}
+
+.wt-root.wt-chrome-light .wt-topbar [class*="text-slate-200"],
+.wt-root.wt-chrome-light .wt-topbar [class*="text-slate-300"],
+.wt-root.wt-chrome-light .wt-topbar [class*="text-white"],
+.wt-root.wt-chrome-light .wt-sidebar [class*="text-slate-200"],
+.wt-root.wt-chrome-light .wt-sidebar [class*="text-slate-300"],
+.wt-root.wt-chrome-light .wt-sidebar [class*="text-white"],
+.wt-root.wt-chrome-light .wt-studio-footer [class*="text-slate-300"],
+.wt-root.wt-chrome-light .wt-studio-footer [class*="text-slate-400"],
+.wt-root.wt-chrome-light .wt-mobile-panes [class*="text-white"],
+.wt-root.wt-chrome-light .wt-preview-chrome [class*="text-slate-200"],
+.wt-root.wt-chrome-light .wt-preview-chrome [class*="text-slate-300"],
+.wt-root.wt-chrome-light .wt-editor-toolbar [class*="text-slate-200"],
+.wt-root.wt-chrome-light .wt-editor-toolbar [class*="text-slate-300"] {
+  color: #1e293b;
+}
+
+.wt-root.wt-chrome-light .wt-topbar [class*="bg-white/"],
+.wt-root.wt-chrome-light .wt-sidebar [class*="bg-white/"],
+.wt-root.wt-chrome-light .wt-preview-chrome [class*="bg-white/"],
+.wt-root.wt-chrome-light .wt-editor-toolbar [class*="bg-white/"] {
+  background-color: rgba(15, 23, 42, 0.05);
+}
+
+.wt-root.wt-chrome-light .wt-topbar .wt-recompile-btn,
+.wt-root.wt-chrome-light .wt-topbar .wt-recompile-btn * {
+  color: #ffffff;
+}
+
+.wt-root.wt-chrome-light .wt-topbar [class*="bg-[#0b0d1e]"],
+.wt-root.wt-chrome-light .wt-topbar input {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: var(--wt-chrome-border);
+}
+
+.wt-root.wt-chrome-light .wt-preview-chrome,
+.wt-root.wt-chrome-light .wt-preview-toolbar,
+.wt-root.wt-chrome-light .wt-editor-toolbar,
+.wt-root.wt-chrome-light .wt-editor-tabs,
+.wt-root.wt-chrome-light .wt-studio-footer,
+.wt-root.wt-chrome-light .wt-mobile-panes {
+  background: #f8fafc !important;
+  border-color: var(--wt-chrome-border) !important;
+  color: #1e293b;
+}
+
+.wt-root.wt-chrome-light .wt-editor-tabs [class*="bg-[#0d1024]"] {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border-color: var(--wt-chrome-border) !important;
+}
+
+.wt-root.wt-chrome-light .wt-preview-stage {
+  background: #e2e8f0;
+}
+
+.wt-root.wt-chrome-light .wt-live-math-bar {
+  background: #f8fafc;
+  border-top-color: var(--wt-chrome-border);
+  color: #0f172a;
+}
+
+.wt-root.wt-chrome-light .wt-sidebar [class*="bg-slate-900"],
+.wt-root.wt-chrome-light .wt-editor-toolbar [class*="bg-slate-900"] {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: var(--wt-chrome-border);
+}
+
+.wt-root.wt-chrome-light .wt-sidebar [class*="text-slate-400"],
+.wt-root.wt-chrome-light .wt-sidebar [class*="text-slate-500"],
+.wt-root.wt-chrome-light .wt-topbar [class*="text-slate-400"],
+.wt-root.wt-chrome-light .wt-preview-chrome [class*="text-slate-400"],
+.wt-root.wt-chrome-light .wt-editor-toolbar [class*="text-slate-400"] {
+  color: #475569;
+}
+
+.wt-root.wt-chrome-light .wt-split-divider {
+  background: #cbd5e1;
+}
+
+.wt-root.wt-chrome-light .wt-preview-stage .wt-paper-sheet {
+  box-shadow: 0 12px 34px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(15, 23, 42, 0.06);
+}
+
+/* Softer drafting-desk backdrop when classic/cream/sepia paper is viewed in dark studio */
+.wt-preview-stage.wt-stage-paper-light {
+  background:
+    radial-gradient(circle at 50% 18%, rgba(148, 163, 184, 0.16), transparent 60%),
+    #e2e8f0;
+}
+
+.wt-preview-stage.wt-stage-paper-light .wt-paper-sheet {
+  box-shadow: 0 14px 40px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(15, 23, 42, 0.06);
+}
+
+/* Keep light chrome accents crisp on text-cyan / text-emerald */
+.wt-root.wt-chrome-light .wt-topbar [class*="text-cyan-300"],
+.wt-root.wt-chrome-light .wt-studio-footer [class*="text-cyan-300"],
+.wt-root.wt-chrome-light .wt-preview-chrome [class*="text-cyan-300"],
+.wt-root.wt-chrome-light .wt-sidebar [class*="text-cyan-300"],
+.wt-root.wt-chrome-light .wt-editor-toolbar [class*="text-cyan-300"] {
+  color: #0369a1;
+}
+
+.wt-root.wt-chrome-light .wt-topbar [class*="text-emerald-200"],
+.wt-root.wt-chrome-light .wt-topbar [class*="text-emerald-300"],
+.wt-root.wt-chrome-light .wt-preview-chrome [class*="text-emerald-200"],
+.wt-root.wt-chrome-light .wt-preview-chrome [class*="text-emerald-300"],
+.wt-root.wt-chrome-light .wt-studio-footer [class*="text-emerald-300"] {
+  color: #047857;
+}
+
+.wt-root.wt-chrome-light .wt-preview-chrome [class*="bg-[#070816]"],
+.wt-root.wt-chrome-light .wt-preview-chrome [class*="bg-[#060714]"] {
+  background: #f1f5f9 !important;
+  color: #0f172a;
+  border-color: var(--wt-chrome-border) !important;
+}
+
+.wt-root.wt-chrome-light .wt-preview-chrome [class*="text-amber-200"],
+.wt-root.wt-chrome-light .wt-preview-chrome [class*="text-amber-300"] {
+  color: #b45309;
+}
+
+.wt-root.wt-chrome-light .wt-topbar [class*="bg-slate-900"] {
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.wt-root.wt-chrome-light .wt-topbar [class*="border-slate-"],
+.wt-root.wt-chrome-light .wt-sidebar [class*="border-slate-"],
+.wt-root.wt-chrome-light .wt-preview-chrome [class*="border-slate-"],
+.wt-root.wt-chrome-light .wt-editor-toolbar [class*="border-slate-"] {
+  border-color: rgba(15, 23, 42, 0.14);
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { memo, useState } from "react";
 import { X } from "lucide-react";
 import { LIGHTING_PRESETS } from "../lib/constants";
 import type {
@@ -26,7 +26,7 @@ interface OverlayAndLawsDrawerProps {
   onUpdatePhysics: (patch: Partial<PhysicsSettings>) => void;
 }
 
-export function OverlayAndLawsDrawer(props: OverlayAndLawsDrawerProps) {
+export const OverlayAndLawsDrawer = memo(function OverlayAndLawsDrawer(props: OverlayAndLawsDrawerProps) {
   const { open, view, physics, stats, onClose, onUpdateView, onUpdatePhysics } = props;
   const [tab, setTab] = useState<"overlays" | "laws">("overlays");
 
@@ -34,7 +34,7 @@ export function OverlayAndLawsDrawer(props: OverlayAndLawsDrawerProps) {
 
   return (
     <div
-      className="absolute inset-x-2 bottom-16 max-h-[56dvh] md:inset-x-auto md:bottom-auto md:right-3 md:top-3 z-30 md:w-96 md:max-h-[calc(100dvh-4.5rem)] us-glass rounded-2xl flex flex-col overflow-hidden text-xs"
+      className="fixed inset-x-2 us-mobile-sheet max-h-[52dvh] md:absolute md:inset-x-auto md:bottom-auto md:right-3 md:top-3 z-30 md:w-96 md:max-h-[calc(100dvh-4.5rem)] us-glass rounded-2xl flex flex-col overflow-hidden text-xs"
       onPointerDown={(e) => e.stopPropagation()}
       onPointerUp={(e) => e.stopPropagation()}
     >
@@ -93,6 +93,20 @@ export function OverlayAndLawsDrawer(props: OverlayAndLawsDrawerProps) {
                   <option value="surface">First-Person Surface (WASD)</option>
                   <option value="cockpit">Spacecraft Cockpit (WASD+QE)</option>
                   <option value="cinematic">Cinematic Auto-Director</option>
+                </select>
+              </label>
+
+              <label className="block space-y-1">
+                <span className="text-[10px] font-mono text-slate-400">Graphics & LOD Quality</span>
+                <select
+                  value={view.lodLevel}
+                  onChange={(e) => onUpdateView({ lodLevel: e.target.value as ViewSettings["lodLevel"] })}
+                  className="w-full bg-slate-900/90 border border-slate-500/30 rounded-lg px-2 py-1 text-[11px]"
+                >
+                  <option value="auto">Auto (60fps Adaptive)</option>
+                  <option value="high">Ultra (Full Shaders & DPR)</option>
+                  <option value="balanced">Balanced (1.5× DPR)</option>
+                  <option value="lite">Performance (Lite / Mobile)</option>
                 </select>
               </label>
 
@@ -539,4 +553,4 @@ export function OverlayAndLawsDrawer(props: OverlayAndLawsDrawerProps) {
       </div>
     </div>
   );
-}
+});

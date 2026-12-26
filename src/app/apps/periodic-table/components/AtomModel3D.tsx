@@ -607,7 +607,7 @@ function CameraController({
   resetSignal: number;
   controlsRef: React.RefObject<ComponentRef<typeof OrbitControls> | null>;
 }) {
-  const { camera } = useThree();
+  const { camera, invalidate } = useThree();
 
   useEffect(() => {
     camera.position.set(0, targetZ * 0.22, targetZ);
@@ -616,7 +616,8 @@ function CameraController({
       controlsRef.current.target.set(0, 0, 0);
       controlsRef.current.update();
     }
-  }, [camera, targetZ, resetSignal, controlsRef]);
+    invalidate();
+  }, [camera, targetZ, resetSignal, controlsRef, invalidate]);
 
   return null;
 }
@@ -713,7 +714,32 @@ export function AtomModel3D({
   const [internalPlaying, setInternalPlaying] = useState(true);
   const [internalSpeed, setInternalSpeed] = useState(1);
   const [resetSignal, setResetSignal] = useState(0);
+  const [isDocHidden, setIsDocHidden] = useState(() =>
+    typeof document !== "undefined" ? document.hidden : false
+  );
+  const [isVisible, setIsVisible] = useState(true);
+  const containerRef = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<ComponentRef<typeof OrbitControls>>(null);
+
+  useEffect(() => {
+    const onVisibility = () => setIsDocHidden(document.hidden);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) setIsVisible(entry.isIntersecting);
+      },
+      { threshold: 0.05 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const activeMode = controlledMode ?? internalMode;
   const activeOrbital =
@@ -722,6 +748,7 @@ export function AtomModel3D({
       ? orbitalOverride.orb
       : element.block);
   const isPlaying = controlledPlaying ?? internalPlaying;
+  const shouldAnimate = isPlaying && !isDocHidden && isVisible;
   const activeSpeed = controlledSpeed ?? internalSpeed;
 
   const outerRadius = 0.95 + Math.max(0, element.shells.length - 1) * 0.56;
@@ -735,7 +762,8 @@ export function AtomModel3D({
 
   return (
     <div
-      className={`relative w-full h-full min-h-[240px] select-none ${className}`}
+      ref={containerRef}
+      className={`relative w-full h-full min-h-[240px] select-none touch-none ${className}`}
     >
       {/* Top HUD Controls */}
       {showControls && (
@@ -830,6 +858,7 @@ export function AtomModel3D({
       {/* Three.js Canvas inside Error Boundary */}
       <AtomWebGLErrorBoundary element={element}>
         <Canvas
+          frameloop={shouldAnimate ? "always" : "demand"}
           camera={{ position: [0, targetZ * 0.22, targetZ], fov: 46 }}
           gl={{ antialias: true, alpha: true }}
           dpr={[1, 2]}
@@ -851,7 +880,7 @@ export function AtomModel3D({
               element={element}
               mode={activeMode}
               orbital={activeOrbital}
-              playing={isPlaying}
+              playing={shouldAnimate}
               speed={activeSpeed}
             />
           </Suspense>

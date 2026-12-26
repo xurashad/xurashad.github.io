@@ -1,4 +1,4 @@
-import { C_SI, DEFAULT_PHYSICS_SETTINGS, G_SI, L_SUN, LY_M, YEAR_S, kelvinToHex } from "./constants";
+import { AU_M, C_SI, DEFAULT_PHYSICS_SETTINGS, G_SI, L_SUN, LY_M, YEAR_S, kelvinToHex } from "./constants";
 import {
   cartesianToKepler,
   computeRelativisticDilation,
@@ -17,11 +17,12 @@ import { stepClimateAndGeology } from "./climateGeology";
 import { stepAstrobiology } from "./astrobiology";
 import { stepCivilizations } from "./civilizations";
 import { stepStellarAndCompactPhysics, triggerSupernova } from "./stellarCosmology";
-import { applyWeaponAction, checkPanspermiaCapture, resolveCollisionPair, shatterByTidalOrSpin } from "./collisions";
+import { applyWeaponAction, checkPanspermiaCapture, emitPreImpactTidalStream, resolveCollisionPair, shatterByTidalOrSpin } from "./collisions";
 import type {
   CelestialBody,
   DebrisParticle,
   MassTransferStream,
+  NebulaCloud,
   PerformanceStats,
   PhysicsSettings,
   ShockwaveEvent,
@@ -165,6 +166,7 @@ function accumulateOctreeAcc(
 export class UniverseEngine {
   public bodies: CelestialBody[] = [];
   public debris: DebrisParticle[] = [];
+  public nebulae: NebulaCloud[] = [];
   public timeBubbles: TimeBubble[] = [];
   public massStreams: MassTransferStream[] = [];
   public shockwaves: ShockwaveEvent[] = [];
@@ -187,6 +189,45 @@ export class UniverseEngine {
   private trailAccumS = 0;
   private climateAccumS = 0;
   private telemetryAccumS = 0;
+  private cometEmitAccumS = 0;
+  private tidalEmitAccumS = 0;
+  private _bufCap = 0;
+  private _posBuf: Vec3[] = [];
+  private _velBuf: Vec3[] = [];
+  private _accBuf: Vec3[] = [];
+  private _rkP0: Vec3[] = [];
+  private _rkV0: Vec3[] = [];
+  private _rkPTmp: Vec3[] = [];
+  private _rkVTmp: Vec3[] = [];
+  private _rkK1: Vec3[] = [];
+  private _rkK2: Vec3[] = [];
+  private _rkK3: Vec3[] = [];
+  private _rkK4: Vec3[] = [];
+  private _rkK1p: Vec3[] = [];
+  private _rkK2p: Vec3[] = [];
+  private _rkK3p: Vec3[] = [];
+  private _rkK4p: Vec3[] = [];
+  private _tbMuls: number[] = [];
+  private _aliveIdx: number[] = [];
+  private _attCap = 0;
+  private _attX = new Float64Array(0);
+  private _attY = new Float64Array(0);
+  private _attZ = new Float64Array(0);
+  private _attVX = new Float64Array(0);
+  private _attVY = new Float64Array(0);
+  private _attVZ = new Float64Array(0);
+  private _attMass = new Float64Array(0);
+  private _attRad = new Float64Array(0);
+  private _attHaloM = new Float64Array(0);
+  private _attHaloRs = new Float64Array(0);
+  private _attMagT = new Float64Array(0);
+  private _attDynamo = new Uint8Array(0);
+  private _attIsGal = new Uint8Array(0);
+  private _attIsPlanet = new Uint8Array(0);
+  private _attIds: string[] = [];
+  private _attBodies: CelestialBody[] = [];
+  private _galAttIdx: number[] = [];
+  private _allAttIdx: number[] = [];
   private compiledCustomForce:
     | ((body: CelestialBody, bodies: CelestialBody[], G: number, t: number) => Vec3)
     | null = null;
@@ -219,12 +260,14 @@ export class UniverseEngine {
   public loadState(state: {
     bodies: CelestialBody[];
     debris?: DebrisParticle[];
+    nebulae?: NebulaCloud[];
     timeBubbles?: TimeBubble[];
     timeline?: TimelineEvent[];
     simTimeS?: number;
   }): void {
     this.bodies = state.bodies;
     this.debris = state.debris ?? [];
+    this.nebulae = state.nebulae ?? [];
     this.timeBubbles = state.timeBubbles ?? [];
     this.timeline = state.timeline ?? [];
     this.massStreams = [];
@@ -278,16 +321,67 @@ export class UniverseEngine {
     }
   }
 
+  private ensureScratchBuffers(n: number): void {
+    if (n <= this._bufCap) return;
+    const grow = (arr: Vec3[]) => {
+      while (arr.length < n) arr.push([0, 0, 0]);
+    };
+    grow(this._posBuf);
+    grow(this._velBuf);
+    grow(this._accBuf);
+    grow(this._rkP0);
+    grow(this._rkV0);
+    grow(this._rkPTmp);
+    grow(this._rkVTmp);
+    grow(this._rkK1);
+    grow(this._rkK2);
+    grow(this._rkK3);
+    grow(this._rkK4);
+    grow(this._rkK1p);
+    grow(this._rkK2p);
+    grow(this._rkK3p);
+    grow(this._rkK4p);
+    if (this._tbMuls.length < n) this._tbMuls.length = n;
+    this._bufCap = n;
+  }
+
+  private ensureAttractorBuffers(n: number): void {
+    if (n <= this._attCap) return;
+    const cap = Math.max(32, n * 2);
+    this._attX = new Float64Array(cap);
+    this._attY = new Float64Array(cap);
+    this._attZ = new Float64Array(cap);
+    this._attVX = new Float64Array(cap);
+    this._attVY = new Float64Array(cap);
+    this._attVZ = new Float64Array(cap);
+    this._attMass = new Float64Array(cap);
+    this._attRad = new Float64Array(cap);
+    this._attHaloM = new Float64Array(cap);
+    this._attHaloRs = new Float64Array(cap);
+    this._attMagT = new Float64Array(cap);
+    this._attDynamo = new Uint8Array(cap);
+    this._attIsGal = new Uint8Array(cap);
+    this._attIsPlanet = new Uint8Array(cap);
+    this._attCap = cap;
+  }
+
   /** Compute gravitational + relativistic + MOND + NFW + J2 + tidal + cosmological accelerations. */
-  public computeAccelerations(positions: Vec3[], velocities: Vec3[]): Vec3[] {
+  public computeAccelerations(positions: Vec3[], velocities: Vec3[], outAccs?: Vec3[]): Vec3[] {
     const n = this.bodies.length;
-    const accs: Vec3[] = Array.from({ length: n }, () => [0, 0, 0]);
+    this.ensureScratchBuffers(n);
+    const accs = outAccs ?? this._accBuf;
+    for (let i = 0; i < n; i++) {
+      accs[i][0] = 0;
+      accs[i][1] = 0;
+      accs[i][2] = 0;
+    }
     const G = G_SI * this.settings.gMultiplier;
     const c = C_SI * Math.max(0.05, this.settings.cMultiplier);
     const c2 = c * c;
     const soft2 = this.settings.softeningM * this.settings.softeningM;
 
-    const aliveIndices: number[] = [];
+    const aliveIndices = this._aliveIdx;
+    aliveIndices.length = 0;
     for (let i = 0; i < n; i++) {
       if (this.bodies[i].alive) aliveIndices.push(i);
     }
@@ -744,15 +838,26 @@ export class UniverseEngine {
     };
 
     const kick = (coeff: number) => {
-      const pos = this.bodies.map((b) => b.pos);
-      const vel = this.bodies.map((b) => b.vel);
-      const acc = this.computeAccelerations(pos, vel);
-      for (let i = 0; i < this.bodies.length; i++) {
+      const n = this.bodies.length;
+      this.ensureScratchBuffers(n);
+      for (let i = 0; i < n; i++) {
+        const b = this.bodies[i];
+        this._posBuf[i][0] = b.pos[0];
+        this._posBuf[i][1] = b.pos[1];
+        this._posBuf[i][2] = b.pos[2];
+        this._velBuf[i][0] = b.vel[0];
+        this._velBuf[i][1] = b.vel[1];
+        this._velBuf[i][2] = b.vel[2];
+      }
+      const acc = this.computeAccelerations(this._posBuf, this._velBuf, this._accBuf);
+      for (let i = 0; i < n; i++) {
         const b = this.bodies[i];
         if (!b.alive || b.pinned) continue;
         const tbMul = this.getTimeBubbleMultiplier(b.pos);
         const step = dt * coeff * tbMul;
-        b.acc = acc[i];
+        b.acc[0] = acc[i][0];
+        b.acc[1] = acc[i][1];
+        b.acc[2] = acc[i][2];
         b.vel[0] += acc[i][0] * step;
         b.vel[1] += acc[i][1] * step;
         b.vel[2] += acc[i][2] * step;
@@ -769,28 +874,44 @@ export class UniverseEngine {
   }
 
   private stepVerlet(dt: number): void {
-    const pos = this.bodies.map((b) => b.pos);
-    const vel = this.bodies.map((b) => b.vel);
-    const acc1 = this.computeAccelerations(pos, vel);
-    for (let i = 0; i < this.bodies.length; i++) {
+    const n = this.bodies.length;
+    this.ensureScratchBuffers(n);
+    for (let i = 0; i < n; i++) {
+      const b = this.bodies[i];
+      this._posBuf[i][0] = b.pos[0];
+      this._posBuf[i][1] = b.pos[1];
+      this._posBuf[i][2] = b.pos[2];
+      this._velBuf[i][0] = b.vel[0];
+      this._velBuf[i][1] = b.vel[1];
+      this._velBuf[i][2] = b.vel[2];
+      this._tbMuls[i] = b.alive && !b.pinned ? this.getTimeBubbleMultiplier(b.pos) : 0;
+    }
+    const acc1 = this.computeAccelerations(this._posBuf, this._velBuf, this._accBuf);
+    for (let i = 0; i < n; i++) {
       const b = this.bodies[i];
       if (!b.alive || b.pinned) continue;
-      const step = dt * this.getTimeBubbleMultiplier(b.pos);
+      const step = dt * this._tbMuls[i];
       b.vel[0] += 0.5 * step * acc1[i][0];
       b.vel[1] += 0.5 * step * acc1[i][1];
       b.vel[2] += 0.5 * step * acc1[i][2];
       b.pos[0] += step * b.vel[0];
       b.pos[1] += step * b.vel[1];
       b.pos[2] += step * b.vel[2];
+      this._posBuf[i][0] = b.pos[0];
+      this._posBuf[i][1] = b.pos[1];
+      this._posBuf[i][2] = b.pos[2];
+      this._velBuf[i][0] = b.vel[0];
+      this._velBuf[i][1] = b.vel[1];
+      this._velBuf[i][2] = b.vel[2];
     }
-    const pos2 = this.bodies.map((b) => b.pos);
-    const vel2 = this.bodies.map((b) => b.vel);
-    const acc2 = this.computeAccelerations(pos2, vel2);
-    for (let i = 0; i < this.bodies.length; i++) {
+    const acc2 = this.computeAccelerations(this._posBuf, this._velBuf, this._accBuf);
+    for (let i = 0; i < n; i++) {
       const b = this.bodies[i];
       if (!b.alive || b.pinned) continue;
-      const step = dt * this.getTimeBubbleMultiplier(b.pos);
-      b.acc = acc2[i];
+      const step = dt * this._tbMuls[i];
+      b.acc[0] = acc2[i][0];
+      b.acc[1] = acc2[i][1];
+      b.acc[2] = acc2[i][2];
       b.vel[0] += 0.5 * step * acc2[i][0];
       b.vel[1] += 0.5 * step * acc2[i][1];
       b.vel[2] += 0.5 * step * acc2[i][2];
@@ -799,39 +920,88 @@ export class UniverseEngine {
 
   private stepRK4(dt: number): void {
     const n = this.bodies.length;
-    const p0 = this.bodies.map((b) => [...b.pos] as Vec3);
-    const v0 = this.bodies.map((b) => [...b.vel] as Vec3);
-    const tbMuls = this.bodies.map((b) => (b.alive && !b.pinned ? this.getTimeBubbleMultiplier(b.pos) : 0));
+    this.ensureScratchBuffers(n);
+    const p0 = this._rkP0;
+    const v0 = this._rkV0;
+    const pTmp = this._rkPTmp;
+    const vTmp = this._rkVTmp;
+    const k1v = this._rkK1;
+    const k2v = this._rkK2;
+    const k3v = this._rkK3;
+    const k4v = this._rkK4;
+    const k2p = this._rkK2p;
+    const k3p = this._rkK3p;
+    const k4p = this._rkK4p;
+    const tbMuls = this._tbMuls;
 
-    const k1v = this.computeAccelerations(p0, v0);
-    const k1p = v0;
+    for (let i = 0; i < n; i++) {
+      const b = this.bodies[i];
+      p0[i][0] = b.pos[0];
+      p0[i][1] = b.pos[1];
+      p0[i][2] = b.pos[2];
+      v0[i][0] = b.vel[0];
+      v0[i][1] = b.vel[1];
+      v0[i][2] = b.vel[2];
+      tbMuls[i] = b.alive && !b.pinned ? this.getTimeBubbleMultiplier(b.pos) : 0;
+    }
 
-    const p2 = p0.map((p, i) => vecAdd(p, vecScale(k1p[i], 0.5 * dt * tbMuls[i])));
-    const v2 = v0.map((v, i) => vecAdd(v, vecScale(k1v[i], 0.5 * dt * tbMuls[i])));
-    const k2v = this.computeAccelerations(p2, v2);
-    const k2p = v2;
+    this.computeAccelerations(p0, v0, k1v);
 
-    const p3 = p0.map((p, i) => vecAdd(p, vecScale(k2p[i], 0.5 * dt * tbMuls[i])));
-    const v3 = v0.map((v, i) => vecAdd(v, vecScale(k2v[i], 0.5 * dt * tbMuls[i])));
-    const k3v = this.computeAccelerations(p3, v3);
-    const k3p = v3;
+    for (let i = 0; i < n; i++) {
+      const h = 0.5 * dt * tbMuls[i];
+      pTmp[i][0] = p0[i][0] + v0[i][0] * h;
+      pTmp[i][1] = p0[i][1] + v0[i][1] * h;
+      pTmp[i][2] = p0[i][2] + v0[i][2] * h;
+      vTmp[i][0] = v0[i][0] + k1v[i][0] * h;
+      vTmp[i][1] = v0[i][1] + k1v[i][1] * h;
+      vTmp[i][2] = v0[i][2] + k1v[i][2] * h;
+      k2p[i][0] = vTmp[i][0];
+      k2p[i][1] = vTmp[i][1];
+      k2p[i][2] = vTmp[i][2];
+    }
+    this.computeAccelerations(pTmp, vTmp, k2v);
 
-    const p4 = p0.map((p, i) => vecAdd(p, vecScale(k3p[i], dt * tbMuls[i])));
-    const v4 = v0.map((v, i) => vecAdd(v, vecScale(k3v[i], dt * tbMuls[i])));
-    const k4v = this.computeAccelerations(p4, v4);
-    const k4p = v4;
+    for (let i = 0; i < n; i++) {
+      const h = 0.5 * dt * tbMuls[i];
+      pTmp[i][0] = p0[i][0] + k2p[i][0] * h;
+      pTmp[i][1] = p0[i][1] + k2p[i][1] * h;
+      pTmp[i][2] = p0[i][2] + k2p[i][2] * h;
+      vTmp[i][0] = v0[i][0] + k2v[i][0] * h;
+      vTmp[i][1] = v0[i][1] + k2v[i][1] * h;
+      vTmp[i][2] = v0[i][2] + k2v[i][2] * h;
+      k3p[i][0] = vTmp[i][0];
+      k3p[i][1] = vTmp[i][1];
+      k3p[i][2] = vTmp[i][2];
+    }
+    this.computeAccelerations(pTmp, vTmp, k3v);
+
+    for (let i = 0; i < n; i++) {
+      const h = dt * tbMuls[i];
+      pTmp[i][0] = p0[i][0] + k3p[i][0] * h;
+      pTmp[i][1] = p0[i][1] + k3p[i][1] * h;
+      pTmp[i][2] = p0[i][2] + k3p[i][2] * h;
+      vTmp[i][0] = v0[i][0] + k3v[i][0] * h;
+      vTmp[i][1] = v0[i][1] + k3v[i][1] * h;
+      vTmp[i][2] = v0[i][2] + k3v[i][2] * h;
+      k4p[i][0] = vTmp[i][0];
+      k4p[i][1] = vTmp[i][1];
+      k4p[i][2] = vTmp[i][2];
+    }
+    this.computeAccelerations(pTmp, vTmp, k4v);
 
     for (let i = 0; i < n; i++) {
       const b = this.bodies[i];
       if (!b.alive || b.pinned) continue;
-      const step = dt * tbMuls[i];
-      b.pos[0] = p0[i][0] + (step / 6) * (k1p[i][0] + 2 * k2p[i][0] + 2 * k3p[i][0] + k4p[i][0]);
-      b.pos[1] = p0[i][1] + (step / 6) * (k1p[i][1] + 2 * k2p[i][1] + 2 * k3p[i][1] + k4p[i][1]);
-      b.pos[2] = p0[i][2] + (step / 6) * (k1p[i][2] + 2 * k2p[i][2] + 2 * k3p[i][2] + k4p[i][2]);
-      b.vel[0] = v0[i][0] + (step / 6) * (k1v[i][0] + 2 * k2v[i][0] + 2 * k3v[i][0] + k4v[i][0]);
-      b.vel[1] = v0[i][1] + (step / 6) * (k1v[i][1] + 2 * k2v[i][1] + 2 * k3v[i][1] + k4v[i][1]);
-      b.vel[2] = v0[i][2] + (step / 6) * (k1v[i][2] + 2 * k2v[i][2] + 2 * k3v[i][2] + k4v[i][2]);
-      b.acc = k1v[i];
+      const step6 = (dt * tbMuls[i]) / 6;
+      b.pos[0] = p0[i][0] + step6 * (v0[i][0] + 2 * k2p[i][0] + 2 * k3p[i][0] + k4p[i][0]);
+      b.pos[1] = p0[i][1] + step6 * (v0[i][1] + 2 * k2p[i][1] + 2 * k3p[i][1] + k4p[i][1]);
+      b.pos[2] = p0[i][2] + step6 * (v0[i][2] + 2 * k2p[i][2] + 2 * k3p[i][2] + k4p[i][2]);
+      b.vel[0] = v0[i][0] + step6 * (k1v[i][0] + 2 * k2v[i][0] + 2 * k3v[i][0] + k4v[i][0]);
+      b.vel[1] = v0[i][1] + step6 * (k1v[i][1] + 2 * k2v[i][1] + 2 * k3v[i][1] + k4v[i][1]);
+      b.vel[2] = v0[i][2] + step6 * (k1v[i][2] + 2 * k2v[i][2] + 2 * k3v[i][2] + k4v[i][2]);
+      b.acc[0] = k1v[i][0];
+      b.acc[1] = k1v[i][1];
+      b.acc[2] = k1v[i][2];
     }
   }
 
@@ -841,16 +1011,20 @@ export class UniverseEngine {
     hadSupernova: boolean;
     hadWormhole: boolean;
     impactSlowed: boolean;
+    impactIntensity: number;
+    impactPos: Vec3 | null;
   } {
     const t0 = performance.now();
     let hadCollision = false;
     let hadSupernova = false;
     let hadWormhole = false;
     let impactSlowed = false;
+    let impactIntensity = 0;
+    let impactPos: Vec3 | null = null;
 
     if (this.paused) {
       this.stats.physicsMs = 0;
-      return { hadCollision, hadSupernova, hadWormhole, impactSlowed };
+      return { hadCollision, hadSupernova, hadWormhole, impactSlowed, impactIntensity, impactPos };
     }
 
     const clampedFrameDt = Math.min(0.05, Math.max(0.001, realDtS));
@@ -935,17 +1109,27 @@ export class UniverseEngine {
                 const kn = triggerSupernova(a, this.bodies, this.simTimeS, true);
                 this.shockwaves.push(...kn.shockwaves);
                 this.debris.push(...kn.debris);
+                this.pushNebulae(kn.nebulae);
                 this.pushLog(kn.summary);
                 hadSupernova = true;
+                impactIntensity = Math.max(impactIntensity, 1.0);
+                impactPos = [a.pos[0], a.pos[1], a.pos[2]];
               } else {
                 const outcome = resolveCollisionPair(a, b, this.simTimeS, this.settings);
                 this.debris.push(...outcome.debris);
                 this.shockwaves.push(...outcome.shockwaves);
+                this.pushNebulae(outcome.nebulae);
                 if (outcome.spawnedBodies.length > 0 && this.bodies.filter((x) => x.alive).length < 85) {
                   this.bodies.push(...outcome.spawnedBodies);
                 }
                 for (const l of outcome.logs) this.pushLog(l);
                 hadCollision = true;
+                const relMass = Math.min(a.massKg, b.massKg) / Math.max(1e18, Math.max(a.massKg, b.massKg));
+                const intensity = Math.min(1, 0.28 + Math.log10(1 + relMass * 40) * 0.48);
+                if (intensity > impactIntensity) {
+                  impactIntensity = intensity;
+                  impactPos = [(a.pos[0] + b.pos[0]) * 0.5, (a.pos[1] + b.pos[1]) * 0.5, (a.pos[2] + b.pos[2]) * 0.5];
+                }
               }
             }
           }
@@ -1093,9 +1277,69 @@ export class UniverseEngine {
         const sn = triggerSupernova(star, this.bodies, this.simTimeS, kind === "kilonova", kind ?? "auto");
         this.shockwaves.push(...sn.shockwaves);
         this.debris.push(...sn.debris);
+        this.pushNebulae(sn.nebulae);
         this.pushLog(sn.summary);
         hadSupernova = true;
+        impactIntensity = Math.max(impactIntensity, 1.0);
+        impactPos = [star.pos[0], star.pos[1], star.pos[2]];
       });
+    }
+
+    // Live Pre-Impact Tidal Stream Peeling when a body nears Roche limit / catastrophic approach
+    this.tidalEmitAccumS += clampedFrameDt;
+    if (this.tidalEmitAccumS >= 0.08 && this.debris.length < 15200 && dtSimTotal > 0) {
+      this.tidalEmitAccumS = 0;
+      for (const b of this.bodies) {
+        if (!b.alive || b.pinned || b.category === "star" || b.category === "compact" || b.tidalStress < 0.78) continue;
+        const parent = findDominantParent(b, this.bodies);
+        if (!parent) continue;
+        this.debris.push(...emitPreImpactTidalStream(b, parent, this.simTimeS));
+      }
+    }
+
+    // Live Comet outgassing trail shedding within 4.2 AU of dominant star
+    if (stars.length > 0 && dtSimTotal > 0 && this.debris.length < 15200) {
+      this.cometEmitAccumS += clampedFrameDt;
+      if (this.cometEmitAccumS >= 0.09) {
+        this.cometEmitAccumS = 0;
+        const primaryStar = stars[0];
+        for (const b of this.bodies) {
+          if (!b.alive || b.subtype !== "comet") continue;
+          const dx = b.pos[0] - primaryStar.pos[0];
+          const dy = b.pos[1] - primaryStar.pos[1];
+          const dz = b.pos[2] - primaryStar.pos[2];
+          const dist = Math.hypot(dx, dy, dz);
+          if (dist < 4.2 * AU_M && dist > primaryStar.radiusM * 1.5) {
+            const invD = 1 / dist;
+            const activity = Math.max(0.15, Math.min(1.5, Math.pow((2.4 * AU_M) / dist, 1.2)));
+            const push = (14000 + Math.random() * 16000) * activity;
+            const isIon = Math.random() < 0.55;
+            this.debris.push({
+              id: `ct-${b.id}-${Math.random().toString(36).slice(2, 7)}`,
+              pos: [
+                b.pos[0] + (Math.random() - 0.5) * b.radiusM * 1.2,
+                b.pos[1] + (Math.random() - 0.5) * b.radiusM * 1.2,
+                b.pos[2] + (Math.random() - 0.5) * b.radiusM * 1.2,
+              ],
+              vel: [
+                b.vel[0] * (isIon ? 0.99 : 0.96) + dx * invD * push,
+                b.vel[1] * (isIon ? 0.99 : 0.96) + dy * invD * push,
+                b.vel[2] * (isIon ? 0.99 : 0.96) + dz * invD * push,
+              ],
+              colorHex: isIon ? "#7dd3fc" : "#fde68a",
+              tempK: 260,
+              radiusM: 2e4,
+              massKg: 1e10,
+              charge: isIon ? 1 : 0,
+              hasLifeSpores: false,
+              ageS: 0,
+              maxAgeS: 86400 * 140,
+              kind: isIon ? "plasma" : "ice",
+              visualSize: isIon ? 0.65 : 0.85,
+            });
+          }
+        }
+      }
     }
 
     // Climate, Astrobiology, Civilizations (strictly forward-time & uninflated at slow-motion speeds)
@@ -1116,15 +1360,34 @@ export class UniverseEngine {
     // Step Debris / SPH Particles (with Lorentz magnetosphere force & Lithopanspermia!)
     this.stepDebris(dtSimTotal);
 
-    // Update orbital trails
+    // Update orbital trails (distance threshold OR curvature turn > 4.5 deg eliminates polygonal inner orbits)
     this.trailAccumS += realDtS;
-    if (this.trailAccumS >= 0.04) {
+    if (this.trailAccumS >= 0.03) {
       this.trailAccumS = 0;
       for (const b of this.bodies) {
         if (!b.alive) continue;
-        const last = b.trail[b.trail.length - 1];
-        if (!last || vecLen(vecSub(b.pos, last)) > Math.max(b.radiusM * 0.4, 1e4)) {
+        const tLen = b.trail.length;
+        if (tLen === 0) {
           b.trail.push([b.pos[0], b.pos[1], b.pos[2]]);
+        } else {
+          const last = b.trail[tLen - 1];
+          const dx = b.pos[0] - last[0];
+          const dy = b.pos[1] - last[1];
+          const dz = b.pos[2] - last[2];
+          const dist = Math.hypot(dx, dy, dz);
+          let needPush = dist > Math.max(b.radiusM * 0.45, 1e4);
+          if (!needPush && tLen >= 2 && dist > 1) {
+            const prev = b.trail[tLen - 2];
+            const pdx = last[0] - prev[0];
+            const pdy = last[1] - prev[1];
+            const pdz = last[2] - prev[2];
+            const pDist = Math.hypot(pdx, pdy, pdz);
+            if (pDist > 1) {
+              const cosAng = (dx * pdx + dy * pdy + dz * pdz) / (dist * pDist);
+              if (cosAng < 0.9968) needPush = true; // > ~4.6 deg curve turn
+            }
+          }
+          if (needPush) b.trail.push([b.pos[0], b.pos[1], b.pos[2]]);
         }
         while (b.trail.length > this.maxTrailPoints) b.trail.shift();
       }
@@ -1144,6 +1407,32 @@ export class UniverseEngine {
       (sw) => (sw.realAgeS ?? 0) < (sw.realDurationS ?? 5),
     );
 
+    // Advance persistent 3D Volumetric Nebulae with Sedov-Taylor deceleration
+    for (const neb of this.nebulae) {
+      neb.ageS += Math.abs(dtSimTotal);
+      neb.realAgeS += clampedFrameDt;
+      if (neb.hostBodyId) {
+        const host = this.bodies.find((b) => b.alive && b.id === neb.hostBodyId);
+        if (host) {
+          neb.pos[0] += (host.pos[0] - neb.pos[0]) * 0.08;
+          neb.pos[1] += (host.pos[1] - neb.pos[1]) * 0.08;
+          neb.pos[2] += (host.pos[2] - neb.pos[2]) * 0.08;
+        }
+      } else {
+        neb.pos[0] += neb.vel[0] * dtSimTotal * 0.15;
+        neb.pos[1] += neb.vel[1] * dtSimTotal * 0.15;
+        neb.pos[2] += neb.vel[2] * dtSimTotal * 0.15;
+      }
+      if (neb.radiusM < neb.maxRadiusM) {
+        // Sedov-Taylor blast-wave deceleration R ~ t^(2/5)
+        const vEff = neb.expansionSpeedMs * Math.pow(1 + neb.realAgeS * 0.45, -0.58);
+        const visualGrow = (neb.maxRadiusM - neb.radiusM) * (0.28 * clampedFrameDt);
+        const physGrow = Math.abs(dtSimTotal) * vEff * 0.08;
+        neb.radiusM = Math.min(neb.maxRadiusM, neb.radiusM + Math.max(visualGrow * (neb.style === "star_nursery" ? 0.05 : 1), physGrow));
+      }
+    }
+    this.nebulae = this.nebulae.filter((n) => n.style !== "impact_vapor" || n.realAgeS < 28);
+
     // Record persistent telemetry periodically
     this.telemetryAccumS += realDtS;
     if (this.telemetryAccumS >= 0.35) {
@@ -1160,111 +1449,176 @@ export class UniverseEngine {
     this.stats.debrisCount = this.debris.length;
     this.stats.physicsMs = performance.now() - t0;
 
-    return { hadCollision, hadSupernova, hadWormhole, impactSlowed };
+    return { hadCollision, hadSupernova, hadWormhole, impactSlowed, impactIntensity, impactPos };
   }
 
   private stepDebris(dtSimS: number): void {
-    if (this.debris.length === 0) return;
+    const len = this.debris.length;
+    if (len === 0) return;
     const G = G_SI * this.settings.gMultiplier;
-    const majorBodies = this.bodies.filter(
-      (b) => b.alive && (Math.abs(b.massKg) > 1e20 || b.isGalaxyCore || b.climate.magneticFieldT > 1e-3),
-    );
-    const galaxyCores = majorBodies.filter((b) => b.isGalaxyCore || Math.abs(b.massKg) > 1e33);
+    const useLorentz = this.settings.enableLorentz;
+    const absDt = Math.abs(dtSimS);
+    const hasBubbles = this.timeBubbles.length > 0;
 
-    const debrisSubSteps = Math.max(1, Math.min(12, Math.ceil(Math.abs(dtSimS) / 2400)));
-    const galacticSubSteps = Math.max(1, Math.min(6, Math.ceil(Math.abs(dtSimS) / 4e4)));
-    const nextDebris: DebrisParticle[] = [];
+    // Flatten attractors into contiguous typed arrays once per frame (zero GC in 12k particle loop)
+    let attCount = 0;
+    this.ensureAttractorBuffers(this.bodies.length);
+    this._attIds.length = 0;
+    this._attBodies.length = 0;
+    this._galAttIdx.length = 0;
+    this._allAttIdx.length = 0;
 
-    for (const p of this.debris) {
-      p.ageS += Math.abs(dtSimS);
+    for (let i = 0; i < this.bodies.length; i++) {
+      const b = this.bodies[i];
+      if (!b.alive) continue;
+      if (!(Math.abs(b.massKg) > 1e20 || b.isGalaxyCore || b.climate.magneticFieldT > 1e-3)) continue;
+      const idx = attCount++;
+      this._attX[idx] = b.pos[0];
+      this._attY[idx] = b.pos[1];
+      this._attZ[idx] = b.pos[2];
+      this._attVX[idx] = b.vel[0];
+      this._attVY[idx] = b.vel[1];
+      this._attVZ[idx] = b.vel[2];
+      this._attMass[idx] = b.massKg;
+      this._attRad[idx] = b.radiusM;
+      this._attHaloM[idx] = b.haloNfw ? b.haloNfw.massKg : 0;
+      this._attHaloRs[idx] = b.haloNfw ? Math.max(1e6, b.haloNfw.scaleRadiusM) : 0;
+      this._attMagT[idx] = b.climate.magneticFieldT;
+      this._attDynamo[idx] = b.climate.dynamoActive ? 1 : 0;
+      this._attIsGal[idx] = b.isGalaxyCore ? 1 : 0;
+      this._attIsPlanet[idx] = b.category === "planet" ? 1 : 0;
+      this._attIds.push(b.id);
+      this._attBodies.push(b);
+      this._allAttIdx.push(idx);
+      if (b.isGalaxyCore || Math.abs(b.massKg) > 1e33) this._galAttIdx.push(idx);
+    }
+
+    const hasGalCores = this._galAttIdx.length > 0;
+    const galCoreCount = this._galAttIdx.length;
+    const debrisSubSteps = Math.max(1, Math.min(12, Math.ceil(absDt / 2400)));
+    const galacticSubSteps = Math.max(1, Math.min(6, Math.ceil(absDt / 4e4)));
+    const dampRing = Math.min(0.06, (absDt / (30 * 86400)) * 0.02);
+
+    const aX = this._attX;
+    const aY = this._attY;
+    const aZ = this._attZ;
+    const aVX = this._attVX;
+    const aVY = this._attVY;
+    const aVZ = this._attVZ;
+    const aM = this._attMass;
+    const aR = this._attRad;
+    const aHM = this._attHaloM;
+    const aHRs = this._attHaloRs;
+    const aMag = this._attMagT;
+    const aDyn = this._attDynamo;
+    const aGal = this._attIsGal;
+    const aPl = this._attIsPlanet;
+
+    let writeIdx = 0;
+    for (let i = 0; i < len; i++) {
+      const p = this.debris[i];
+      p.ageS += absDt;
       if (p.ageS > p.maxAgeS) continue;
 
       const isGalactic = p.kind === "star" || p.kind === "nebula";
-      const attractors = isGalactic && galaxyCores.length > 0 ? galaxyCores : majorBodies;
-      const nSub = isGalactic && galaxyCores.length > 0 ? galacticSubSteps : debrisSubSteps;
-      const tbMul = this.getTimeBubbleMultiplier(p.pos);
+      const idxList = isGalactic && hasGalCores ? this._galAttIdx : this._allAttIdx;
+      const idxLen = idxList.length;
+      const nSub = isGalactic && hasGalCores ? galacticSubSteps : debrisSubSteps;
+      const tbMul = hasBubbles ? this.getTimeBubbleMultiplier(p.pos) : 1;
       const step = (dtSimS / nSub) * tbMul;
       let absorbed = false;
       let closestHostD = Infinity;
       let closestOtherD = Infinity;
       let closestOtherScale = 1e12;
+      let px = p.pos[0];
+      let py = p.pos[1];
+      let pz = p.pos[2];
+      let pvx = p.vel[0];
+      let pvy = p.vel[1];
+      let pvz = p.vel[2];
 
       for (let s = 0; s < nSub; s++) {
         let ax = 0;
         let ay = 0;
         let az = 0;
 
-        for (const b of attractors) {
-          const dx = b.pos[0] - p.pos[0];
-          const dy = b.pos[1] - p.pos[1];
-          const dz = b.pos[2] - p.pos[2];
+        for (let k = 0; k < idxLen; k++) {
+          const ai = idxList[k];
+          const dx = aX[ai] - px;
+          const dy = aY[ai] - py;
+          const dz = aZ[ai] - pz;
           const d2Raw = dx * dx + dy * dy + dz * dz;
           const dRaw = Math.sqrt(d2Raw);
+          const rad = aR[ai];
 
-          if (isGalactic && b.isGalaxyCore) {
-            if (b.id === p.parentStarId) {
+          if (isGalactic && aGal[ai]) {
+            if (this._attIds[ai] === p.parentStarId) {
               if (dRaw < closestHostD) closestHostD = dRaw;
             } else if (dRaw < closestOtherD) {
               closestOtherD = dRaw;
-              closestOtherScale = b.haloNfw?.scaleRadiusM ?? 1e12;
+              closestOtherScale = aHRs[ai] > 0 ? aHRs[ai] : 1e12;
             }
           }
 
-          // Check physical surface capture / impact onto planet or star
-          if (dRaw < b.radiusM * 0.99 && !isGalactic) {
+          if (!isGalactic && dRaw < rad * 0.99) {
+            const body = this._attBodies[ai];
             if (p.hasLifeSpores) {
               checkPanspermiaCapture(p, this.bodies, (world) => {
                 this.pushLog(`Lithopanspermia! Microbial spores seeded life on ${world.name}!`);
               });
             }
-            b.massKg += Math.max(0, p.massKg);
-            b.impactGlow = Math.min(1, b.impactGlow + 0.012);
+            body.massKg += Math.max(0, p.massKg);
+            body.impactGlow = Math.min(1, body.impactGlow + 0.012);
             absorbed = true;
             break;
           }
 
-          const softR = isGalactic ? Math.max(b.radiusM * 1.5, (b.haloNfw?.scaleRadiusM ?? 1e11) * 0.08) : b.radiusM * 0.2;
+          const hRs = aHRs[ai];
+          const softR = isGalactic ? Math.max(rad * 1.5, (hRs > 0 ? hRs : 1e11) * 0.08) : rad * 0.2;
           const r2 = d2Raw + softR * softR;
           const r = Math.sqrt(r2);
-          let massEff = b.massKg;
-          if (b.haloNfw) {
-            const x = r / Math.max(1e6, b.haloNfw.scaleRadiusM);
-            massEff += b.haloNfw.massKg * (Math.log(1 + x) - x / (1 + x));
+          let massEff = aM[ai];
+          if (hRs > 0) {
+            const x = r / hRs;
+            massEff += aHM[ai] * (Math.log(1 + x) - x / (1 + x));
           }
           const f = (G * massEff) / (r2 * r);
           ax += f * dx;
           ay += f * dy;
           az += f * dz;
 
-          // Electromagnetic Lorentz force on charged dust / plasma plumes around magnetospheres
-          if (!isGalactic && this.settings.enableLorentz && p.charge !== 0 && b.climate.dynamoActive && r < b.radiusM * 18) {
-            const bField: Vec3 = [0, b.climate.magneticFieldT * Math.pow(b.radiusM / r, 3), 0];
-            const vRel = vecSub(p.vel, b.vel);
-            const lorentz = vecCross(vRel, bField);
+          if (!isGalactic && useLorentz && p.charge !== 0 && aDyn[ai] && r < rad * 18) {
+            const rr = rad / r;
+            const by = aMag[ai] * rr * rr * rr;
+            const rvz = pvz - aVZ[ai];
+            const rvx = pvx - aVX[ai];
             const qOverM = p.charge * 0.008;
-            ax += lorentz[0] * qOverM;
-            ay += lorentz[1] * qOverM;
-            az += lorentz[2] * qOverM;
+            ax += -rvz * by * qOverM;
+            az += rvx * by * qOverM;
           }
         }
 
         if (absorbed) break;
 
-        // Symplectic leapfrog kick-drift update
-        p.vel[0] += ax * step;
-        p.vel[1] += ay * step;
-        p.vel[2] += az * step;
-        p.pos[0] += p.vel[0] * step;
-        p.pos[1] += p.vel[1] * step;
-        p.pos[2] += p.vel[2] * step;
+        pvx += ax * step;
+        pvy += ay * step;
+        pvz += az * step;
+        px += pvx * step;
+        py += pvy * step;
+        pz += pvz * step;
       }
 
       if (absorbed) continue;
 
-      // Dynamic tidal starburst ignition during galactic close passages & merger
-      if (isGalactic && galaxyCores.length >= 2) {
-        const compressed =
-          closestOtherD < closestOtherScale * 2.2 && closestHostD < closestOtherScale * 2.6;
+      p.pos[0] = px;
+      p.pos[1] = py;
+      p.pos[2] = pz;
+      p.vel[0] = pvx;
+      p.vel[1] = pvy;
+      p.vel[2] = pvz;
+
+      if (isGalactic && galCoreCount >= 2) {
+        const compressed = closestOtherD < closestOtherScale * 2.2 && closestHostD < closestOtherScale * 2.6;
         if (compressed) {
           p.starburst = Math.min(1, (p.starburst ?? 0) + 0.08);
           if (p.starburst > 0.35 && p.kind === "nebula") {
@@ -1275,29 +1629,51 @@ export class UniverseEngine {
         }
       }
 
-      // Blackbody radiative cooling & equatorial ring plane damping
+      // True Stefan-Boltzmann T^4 radiative cooling (white -> yellow -> orange -> crimson -> cooled dark silicate rock!)
       if (p.tempK > 300 && !isGalactic) {
-        p.tempK = Math.max(220, p.tempK - Math.abs(dtSimS * tbMul) * 0.0025);
+        const sbCool = 2.2e-14 * Math.pow(p.tempK, 4) * absDt * tbMul;
+        const floorCool = absDt * tbMul * 0.0022;
+        p.tempK = Math.max(220, p.tempK - Math.min(p.tempK - 220, Math.max(sbCool, floorCool)));
         if (p.kind === "magma") {
-          p.colorHex = p.tempK > 650 ? kelvinToHex(Math.max(850, p.tempK)) : "#94a3b8";
+          if (p.tempK > 650) {
+            p.colorHex = kelvinToHex(Math.max(850, Math.min(6000, p.tempK)));
+          } else {
+            p.kind = "rock";
+            p.colorHex = "#94a3b8";
+            p.streakScale = 0;
+          }
         }
       }
 
       if (p.kind === "magma" || p.kind === "rock" || p.kind === "ice") {
-        const host = majorBodies.find(
-          (b) => b.category === "planet" && vecLen(vecSub(p.pos, b.pos)) < b.radiusM * 12,
-        );
-        if (host) {
-          const damp = Math.min(0.06, (Math.abs(dtSimS) / (30 * 86400)) * 0.02);
-          p.vel[1] += (host.vel[1] - p.vel[1]) * damp;
+        for (let ai = 0; ai < attCount; ai++) {
+          if (!aPl[ai]) continue;
+          const rMax = aR[ai] * 12;
+          const ddx = px - aX[ai];
+          const ddy = py - aY[ai];
+          const ddz = pz - aZ[ai];
+          if (ddx * ddx + ddy * ddy + ddz * ddz < rMax * rMax) {
+            p.vel[1] += (aVY[ai] - p.vel[1]) * dampRing;
+            break;
+          }
         }
       }
 
-      nextDebris.push(p);
+      this.debris[writeIdx++] = p;
     }
 
-    // Cap debris pool at 12,000 for rich spiral galaxies at 60fps
-    this.debris = nextDebris.length > 12000 ? nextDebris.slice(nextDebris.length - 12000) : nextDebris;
+    this.debris.length = writeIdx;
+    if (this.debris.length > 16000) {
+      this.debris.splice(0, this.debris.length - 16000);
+    }
+  }
+
+  public pushNebulae(list: NebulaCloud[]): void {
+    if (!list.length) return;
+    this.nebulae.push(...list);
+    if (this.nebulae.length > 12) {
+      this.nebulae.splice(0, this.nebulae.length - 12);
+    }
   }
 
   private computeGravitationalWaves(): void {
@@ -1418,6 +1794,7 @@ export class UniverseEngine {
           const sn = triggerSupernova(target, this.bodies, this.simTimeS, false);
           this.shockwaves.push(...sn.shockwaves);
           this.debris.push(...sn.debris);
+          this.pushNebulae(sn.nebulae);
           this.pushLog(`Timeline Event "${ev.label}": ${sn.summary}`);
         } else if (ev.action === "laser") {
           target.climate.meanTempK += 180;
@@ -1434,6 +1811,7 @@ export class UniverseEngine {
           const out = applyWeaponAction(target, "explode", 1, this.simTimeS);
           this.debris.push(...out.debris);
           this.shockwaves.push(...out.shockwaves);
+          this.pushNebulae(out.nebulae);
           this.pushLog(`Timeline Event "${ev.label}": ${out.log}`);
         }
       }

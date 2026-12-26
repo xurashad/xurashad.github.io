@@ -342,58 +342,83 @@ export function EmissionSpectrumBar({
         </div>
       )}
 
-      {/* Spectroscope bar */}
-      <div
-        className="relative w-full rounded-lg overflow-hidden border border-slate-300 dark:border-white/15 shadow-inner"
-        style={{
-          height,
-          background:
-            mode === "emission" ? "#04060c" : visibleRainbowGradient,
-        }}
-      >
-        {/* Faint continuous spectrum hint at bottom in emission mode */}
-        {mode === "emission" && !compact && (
-          <div
-            className="absolute bottom-0 left-0 right-0 h-1 opacity-45"
-            style={{ background: visibleRainbowGradient }}
-          />
-        )}
-
-        {lines.map((nm) => {
-          const pct = Math.max(
-            0.5,
-            Math.min(99.5, ((nm - SPEC_MIN) / (SPEC_MAX - SPEC_MIN)) * 100)
+      {/* Spectroscope bar with interactive floating tooltip */}
+      <div className="relative pt-1">
+        {interactive && activeNm !== null && (() => {
+          const tipPct = Math.max(
+            12,
+            Math.min(88, ((selectedLine - SPEC_MIN) / (SPEC_MAX - SPEC_MIN)) * 100)
           );
-          const color = wavelengthToRGB(nm);
-          const isSelected = interactive && activeNm === nm;
+          const tipColor = wavelengthToRGB(selectedLine);
           return (
-            <button
-              key={nm}
-              type="button"
-              disabled={!interactive}
-              onMouseEnter={() => interactive && setActiveNm(nm)}
-              onFocus={() => interactive && setActiveNm(nm)}
-              onClick={() => interactive && setActiveNm(nm)}
-              aria-label={`${nm} nanometers spectral line`}
-              className={`absolute top-0 bottom-0 -translate-x-1/2 ${
-                interactive ? "cursor-pointer group" : "cursor-default"
-              }`}
-              style={{ left: `${pct}%`, width: interactive ? 10 : 4 }}
+            <div
+              className="absolute -top-9 z-20 -translate-x-1/2 pointer-events-none flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-950/92 text-white border border-white/20 shadow-lg text-[10px] font-mono whitespace-nowrap"
+              style={{ left: `${tipPct}%` }}
             >
               <span
-                className="block mx-auto h-full transition-all"
-                style={{
-                  width: isSelected ? 3 : compact ? 2 : 2.5,
-                  backgroundColor: mode === "emission" ? color : "#05070d",
-                  boxShadow:
-                    mode === "emission"
-                      ? `0 0 ${isSelected ? 12 : 7}px ${color}, 0 0 2px #ffffff`
-                      : "0 0 3px rgba(0,0,0,0.8)",
-                }}
+                className="w-2.5 h-2.5 rounded-full border border-white/40 shrink-0"
+                style={{ backgroundColor: tipColor, boxShadow: `0 0 8px ${tipColor}` }}
               />
-            </button>
+              <span className="font-bold">{selectedLine.toFixed(1)} nm</span>
+              <span className="text-slate-300">· {photonEv} eV</span>
+            </div>
           );
-        })}
+        })()}
+
+        <div
+          className="relative w-full rounded-lg overflow-hidden border border-slate-300 dark:border-white/15 shadow-inner"
+          style={{
+            height,
+            background:
+              mode === "emission" ? "#04060c" : visibleRainbowGradient,
+          }}
+        >
+          {/* Faint continuous spectrum hint at bottom in emission mode */}
+          {mode === "emission" && !compact && (
+            <div
+              className="absolute bottom-0 left-0 right-0 h-1 opacity-45"
+              style={{ background: visibleRainbowGradient }}
+            />
+          )}
+
+          {lines.map((nm) => {
+            const pct = Math.max(
+              0.5,
+              Math.min(99.5, ((nm - SPEC_MIN) / (SPEC_MAX - SPEC_MIN)) * 100)
+            );
+            const color = wavelengthToRGB(nm);
+            const isSelected = interactive && activeNm === nm;
+            return (
+              <button
+                key={nm}
+                type="button"
+                disabled={!interactive}
+                onMouseEnter={() => interactive && setActiveNm(nm)}
+                onFocus={() => interactive && setActiveNm(nm)}
+                onClick={() =>
+                  interactive && setActiveNm((prev) => (prev === nm ? null : nm))
+                }
+                aria-label={`${nm} nanometers spectral line (${(1239.84198 / nm).toFixed(2)} eV)`}
+                className={`absolute top-0 bottom-0 -translate-x-1/2 ${
+                  interactive ? "cursor-pointer group" : "cursor-default"
+                }`}
+                style={{ left: `${pct}%`, width: interactive ? 18 : 4 }}
+              >
+                <span
+                  className="block mx-auto h-full transition-all"
+                  style={{
+                    width: isSelected ? 3.5 : compact ? 2 : 2.5,
+                    backgroundColor: mode === "emission" ? color : "#05070d",
+                    boxShadow:
+                      mode === "emission"
+                        ? `0 0 ${isSelected ? 14 : 7}px ${color}, 0 0 2px #ffffff`
+                        : "0 0 3px rgba(0,0,0,0.8)",
+                  }}
+                />
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Wavelength axis ticks */}

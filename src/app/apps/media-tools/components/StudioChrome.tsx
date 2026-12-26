@@ -63,6 +63,7 @@ interface StudioTopBarProps {
   isFav: boolean;
   showToolRail: boolean;
   onToggleToolRail: () => void;
+  onOpenMobileTools?: () => void;
   onBackToHub: () => void;
   onToggleFav: () => void;
   onOpenPalette: () => void;
@@ -80,6 +81,7 @@ export function StudioTopBar({
   isFav,
   showToolRail,
   onToggleToolRail,
+  onOpenMobileTools,
   onBackToHub,
   onToggleFav,
   onOpenPalette,
@@ -202,19 +204,31 @@ export function StudioTopBar({
         </button>
 
         {mode !== "select" && (
-          <button
-            type="button"
-            onClick={onToggleToolRail}
-            className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-mono border transition-colors cursor-pointer ${
-              showToolRail
-                ? "border-quantum/45 bg-quantum/15 text-quantum"
-                : "border-foreground/12 text-foreground/70 hover:text-quantum"
-            }`}
-            title="Toggle Quick Tool Sidebar"
-          >
-            <PanelLeft size={13} />
-            <span className="hidden lg:inline">Tools</span>
-          </button>
+          <>
+            <button
+              type="button"
+              onClick={onToggleToolRail}
+              className={`hidden lg:inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-mono border transition-colors cursor-pointer ${
+                showToolRail
+                  ? "border-quantum/45 bg-quantum/15 text-quantum"
+                  : "border-foreground/12 text-foreground/70 hover:text-quantum"
+              }`}
+              title="Toggle Quick Tool Sidebar"
+            >
+              <PanelLeft size={13} />
+              <span>Tools</span>
+            </button>
+            <button
+              type="button"
+              onClick={onOpenMobileTools ?? onToggleToolRail}
+              className="lg:hidden inline-flex items-center justify-center gap-1 px-2.5 min-h-[36px] rounded-lg text-[11px] font-mono border border-quantum/40 bg-quantum/10 text-quantum hover:bg-quantum/20 transition-colors cursor-pointer"
+              title="Browse All Tools"
+              aria-label="Open tool drawer"
+            >
+              <PanelLeft size={14} />
+              <span className="hidden sm:inline">Tools</span>
+            </button>
+          </>
         )}
 
         {onOpenSessionMedia && (
@@ -390,7 +404,7 @@ export function StudioCommandPalette({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-start justify-center pt-[12vh] px-4"
+      className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-start justify-center pt-[12dvh] px-4"
       onClick={onClose}
     >
       <div
@@ -1075,6 +1089,226 @@ export function StudioToolRail({
         })}
       </div>
     </aside>
+  );
+}
+
+/* ─── 5b. Responsive Mobile Slide-Over Tool Drawer (<lg) ─────────────────── */
+
+export function StudioMobileToolDrawer({
+  open,
+  activeId,
+  favorites,
+  recentIds,
+  onSelectTool,
+  onBackToHub,
+  onClose,
+}: {
+  open: boolean;
+  activeId: ActiveToolId;
+  favorites: ActiveToolId[];
+  recentIds: ActiveToolId[];
+  onSelectTool: (id: ActiveToolId) => void;
+  onBackToHub: () => void;
+  onClose: () => void;
+}) {
+  const [filter, setFilter] = useState("");
+  const q = filter.trim().toLowerCase();
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 lg:hidden bg-black/60 backdrop-blur-xs flex"
+      onClick={onClose}
+    >
+      <aside
+        onClick={(e) => e.stopPropagation()}
+        className="w-[86vw] max-w-xs h-dvh bg-background/97 dark:bg-[#080d1e]/98 backdrop-blur-xl border-r border-foreground/15 dark:border-white/12 p-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col gap-3 overflow-y-auto overscroll-contain shadow-2xl"
+      >
+        <div className="flex items-center justify-between gap-2 pb-2 border-b border-foreground/10">
+          <div className="flex items-center gap-2 text-sm font-serif font-bold">
+            <Clapperboard size={15} className="text-quantum" />
+            <span>Tools</span>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close tool drawer"
+            className="w-10 h-10 rounded-xl border border-foreground/12 flex items-center justify-center text-foreground/70 hover:text-foreground cursor-pointer"
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            onBackToHub();
+            onClose();
+          }}
+          className="w-full min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 rounded-xl border border-foreground/15 hover:border-quantum/45 text-xs font-mono text-foreground/85 hover:text-quantum cursor-pointer"
+        >
+          <LayoutGrid size={13} /> All {TOOL_REGISTRY.length} Tools
+        </button>
+
+        <div className="relative">
+          <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/40" />
+          <input
+            type="text"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+            placeholder="Filter tools…"
+            className="w-full min-h-[40px] pl-8 pr-8 rounded-xl border border-foreground/15 bg-foreground/[0.03] text-xs outline-none focus:border-quantum/50"
+          />
+          {filter && (
+            <button
+              type="button"
+              onClick={() => setFilter("")}
+              aria-label="Clear filter"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-foreground/45 hover:text-foreground cursor-pointer"
+            >
+              <X size={12} />
+            </button>
+          )}
+        </div>
+
+        {!q && (
+          <div className="space-y-1">
+            <div className="text-[10px] font-mono uppercase tracking-widest text-foreground/45 px-1">
+              Flagship Studios
+            </div>
+            {(["video-editor", "merge-videos", "image-editor-layers", "audio-equalizer"] as ActiveToolId[]).map(
+              (id) => {
+                const def = getToolById(id);
+                if (!def) return null;
+                return (
+                  <button
+                    key={`mrail-flag-${id}`}
+                    type="button"
+                    onClick={() => {
+                      onSelectTool(id);
+                      onClose();
+                    }}
+                    className={`w-full min-h-[40px] text-left px-3 py-2 rounded-xl text-xs flex items-center gap-2 cursor-pointer ${
+                      activeId === id
+                        ? "bg-quantum/18 text-quantum font-semibold"
+                        : "text-foreground/80 hover:bg-foreground/[0.05]"
+                    }`}
+                  >
+                    {id === "video-editor" ? <Film size={13} /> : <Sparkles size={13} />}
+                    <span className="truncate">{def.shortTitle}</span>
+                  </button>
+                );
+              }
+            )}
+          </div>
+        )}
+
+        {!q && favorites.length > 0 && (
+          <div className="space-y-1">
+            <div className="text-[10px] font-mono uppercase tracking-widest text-amber-400 px-1">
+              Pinned ({favorites.length})
+            </div>
+            {favorites.map((id) => {
+              const def = getToolById(id);
+              if (!def) return null;
+              return (
+                <button
+                  key={`mrail-fav-${id}`}
+                  type="button"
+                  onClick={() => {
+                    onSelectTool(id);
+                    onClose();
+                  }}
+                  className={`w-full min-h-[40px] text-left px-3 py-1.5 rounded-xl text-xs truncate cursor-pointer ${
+                    activeId === id
+                      ? "bg-quantum/18 text-quantum font-semibold"
+                      : "text-foreground/75 hover:bg-foreground/[0.05]"
+                  }`}
+                >
+                  ★ {def.shortTitle}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {!q && recentIds.length > 0 && (
+          <div className="space-y-1">
+            <div className="text-[10px] font-mono uppercase tracking-widest text-foreground/45 px-1">
+              Recent
+            </div>
+            {recentIds.slice(0, 4).map((id) => {
+              const def = getToolById(id);
+              if (!def) return null;
+              return (
+                <button
+                  key={`mrail-rec-${id}`}
+                  type="button"
+                  onClick={() => {
+                    onSelectTool(id);
+                    onClose();
+                  }}
+                  className={`w-full min-h-[40px] text-left px-3 py-1.5 rounded-xl text-xs truncate cursor-pointer ${
+                    activeId === id
+                      ? "bg-quantum/18 text-quantum font-semibold"
+                      : "text-foreground/70 hover:bg-foreground/[0.05]"
+                  }`}
+                >
+                  {def.shortTitle}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        <div className="space-y-3 pt-2 border-t border-foreground/10">
+          {CATEGORY_ORDER.map((catId) => {
+            const items = TOOL_REGISTRY.filter(
+              (t) =>
+                t.category === catId &&
+                (!q ||
+                  t.title.toLowerCase().includes(q) ||
+                  t.keywords.some((k) => k.toLowerCase().includes(q)))
+            );
+            if (items.length === 0) return null;
+            return (
+              <div key={`mcat-${catId}`} className="space-y-1">
+                <div className="text-[10px] font-mono uppercase tracking-widest text-foreground/45 px-1">
+                  {CATEGORY_META[catId].shortLabel} ({items.length})
+                </div>
+                {items.map((t) => (
+                  <button
+                    key={`mtool-${t.id}`}
+                    type="button"
+                    onClick={() => {
+                      onSelectTool(t.id);
+                      onClose();
+                    }}
+                    className={`w-full min-h-[40px] text-left px-3 py-1.5 rounded-xl text-xs truncate cursor-pointer ${
+                      activeId === t.id
+                        ? "bg-quantum/18 text-quantum font-semibold"
+                        : "text-foreground/75 hover:bg-foreground/[0.05]"
+                    }`}
+                  >
+                    {t.title}
+                  </button>
+                ))}
+              </div>
+            );
+          })}
+        </div>
+      </aside>
+    </div>
   );
 }
 

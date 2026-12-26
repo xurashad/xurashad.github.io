@@ -1,12 +1,14 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Copy,
   Download,
   ExternalLink,
@@ -46,32 +48,87 @@ import { MathComputeEngine } from "./lib/workerEngine";
 import { exportSequenceData } from "./lib/numberTheory";
 import { MathFormula } from "./components/MathFormula";
 import { SequenceVisualizer } from "./components/SequenceVisualizer";
-import { ConstantAnalyzer } from "./components/ConstantAnalyzer";
-import { NumberTheoryLab } from "./components/NumberTheoryLab";
 import "./sequences.css";
+
+const ConstantAnalyzer = dynamic(
+  () => import("./components/ConstantAnalyzer").then((m) => m.ConstantAnalyzer),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-56 rounded-2xl border border-slate-200 dark:border-white/10 bg-white/70 dark:bg-[#0b0f1c]/70 animate-pulse p-5 text-xs font-mono text-slate-400">
+        Loading Constant Analyzer…
+      </div>
+    ),
+  }
+);
+
+const NumberTheoryLab = dynamic(
+  () => import("./components/NumberTheoryLab").then((m) => m.NumberTheoryLab),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-72 rounded-2xl border border-slate-200 dark:border-white/10 bg-white/70 dark:bg-[#0b0f1c]/70 animate-pulse p-5 text-xs font-mono text-slate-400">
+        Loading Number Theory Lab…
+      </div>
+    ),
+  }
+);
 
 const TERMS_PER_PAGE = 120;
 
-export function SequencesStudio() {
-  const searchParams = useSearchParams();
+function readInitialSearchParam(name: string): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return new URLSearchParams(window.location.search).get(name);
+  } catch {
+    return null;
+  }
+}
 
-  // Read initial route state cleanly once via lazy useState initializers
+export function SequencesStudio() {
+  // Read initial route state cleanly once via lazy useState initializers (no bare useSearchParams)
   const [activeTab, setActiveTab] = useState<StudioTab>(() => {
-    const t = searchParams.get("tab");
+    const t = readInitialSearchParam("tab");
     if (t === "constants" || t === "lab" || t === "sequences") return t;
-    if (searchParams.get("const")) return "constants";
+    if (readInitialSearchParam("const")) return "constants";
     return "sequences";
   });
 
   const [seqId, setSeqId] = useState<SequenceId>(() => {
-    const s = searchParams.get("seq") as SequenceId | null;
+    const s = readInitialSearchParam("seq") as SequenceId | null;
     return s && SEQUENCES.some((x) => x.id === s) ? s : "fibonacci";
   });
 
   const [constId, setConstId] = useState<ConstantId>(() => {
-    const c = searchParams.get("const") as ConstantId | null;
+    const c = readInitialSearchParam("const") as ConstantId | null;
     return c && CONSTANTS.some((x) => x.id === c) ? c : "pi";
   });
+
+  // Collapsible mobile catalog drawers
+  const [mobileSeqCatalogOpen, setMobileSeqCatalogOpen] = useState(false);
+  const [mobileConstCatalogOpen, setMobileConstCatalogOpen] = useState(false);
+
+  // Sync active tab / sequence / constant to URL query params without triggering navigation
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set("tab", activeTab);
+      if (activeTab === "sequences") {
+        url.searchParams.set("seq", seqId);
+        url.searchParams.delete("const");
+      } else if (activeTab === "constants") {
+        url.searchParams.set("const", constId);
+        url.searchParams.delete("seq");
+      } else {
+        url.searchParams.delete("seq");
+        url.searchParams.delete("const");
+      }
+      window.history.replaceState(null, "", url.toString());
+    } catch {
+      // ignore URL errors in sandboxed contexts
+    }
+  }, [activeTab, seqId, constId]);
 
   // Catalog filters
   const [seqCategory, setSeqCategory] = useState<SequenceCategory | "all">("all");
@@ -149,6 +206,7 @@ export function SequencesStudio() {
     setError("");
     setTermFilter("");
     setTermPage(0);
+    setMobileSeqCatalogOpen(false);
   };
 
   const handleSelectConstant = (nextId: ConstantId) => {
@@ -156,6 +214,7 @@ export function SequencesStudio() {
     setConstId(nextId);
     setDigitsStr(String(nextMeta.defaultDigits));
     setError("");
+    setMobileConstCatalogOpen(false);
   };
 
   const effectiveMode: SequenceMode =
@@ -209,7 +268,7 @@ export function SequencesStudio() {
     (!constMeta.hasCustomParam || (numSqrtK >= 2 && numSqrtK <= 1_000_000_000));
 
   const handleStop = () => {
-    engineRef.current?.terminate();
+    engineRef.current?.cancel();
     setLoading(false);
     setProgress(0);
   };
@@ -236,7 +295,8 @@ export function SequencesStudio() {
       );
       setSeqResult(res);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to compute sequence.");
+      const msg = e instanceof Error ? e.message : "Failed to compute sequence.";
+      if (msg !== "Computation cancelled") setError(msg);
     } finally {
       setLoading(false);
       setProgress(0);
@@ -260,7 +320,8 @@ export function SequencesStudio() {
       );
       setConstResult(res);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to compute constant.");
+      const msg = e instanceof Error ? e.message : "Failed to compute constant.";
+      if (msg !== "Computation cancelled") setError(msg);
     } finally {
       setLoading(false);
       setProgress(0);
@@ -379,58 +440,72 @@ export function SequencesStudio() {
       {/* ══════════════════════════════════════════════════════════════════ */}
       {activeTab === "sequences" && (
         <div className="grid lg:grid-cols-12 gap-5 items-start">
-          {/* LEFT: Sequence Catalog */}
+          {/* LEFT: Sequence Catalog (collapsible drawer on mobile) */}
           <aside className="lg:col-span-4 xl:col-span-3 rounded-2xl border border-slate-200 dark:border-white/10 bg-white/85 dark:bg-[#0b0f1c]/90 backdrop-blur-md p-3.5 space-y-3">
-            <div className="flex flex-wrap gap-1">
-              {SEQUENCE_CATEGORIES.map((cat) => (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => setSeqCategory(cat.id)}
-                  className={`px-2 py-1 rounded-lg text-[10.5px] font-mono border transition-colors ${
-                    seqCategory === cat.id
-                      ? "border-cyan-500/50 bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 font-semibold"
-                      : "border-slate-200 dark:border-white/8 bg-slate-50 dark:bg-white/[0.03] text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/[0.07]"
-                  }`}
-                >
-                  {cat.label}
-                </button>
-              ))}
-            </div>
+            <button
+              type="button"
+              onClick={() => setMobileSeqCatalogOpen((o) => !o)}
+              className="w-full lg:hidden flex items-center justify-between gap-2 min-h-[40px] px-2 rounded-xl bg-slate-100/80 dark:bg-white/[0.04] text-xs font-semibold text-slate-800 dark:text-slate-100"
+              aria-expanded={mobileSeqCatalogOpen}
+            >
+              <span className="truncate">
+                Sequence: {seqMeta.name} ({SEQUENCES.length})
+              </span>
+              {mobileSeqCatalogOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+            </button>
 
-            <div className="max-h-[300px] lg:max-h-[640px] overflow-y-auto space-y-1.5 pr-1">
-              {visibleSequences.map((item) => {
-                const active = item.id === seqId;
-                return (
+            <div className={`${mobileSeqCatalogOpen ? "block" : "hidden"} lg:block space-y-3`}>
+              <div className="flex flex-wrap gap-1">
+                {SEQUENCE_CATEGORIES.map((cat) => (
                   <button
-                    key={item.id}
+                    key={cat.id}
                     type="button"
-                    onClick={() => handleSelectSequence(item.id)}
-                    className={`w-full text-left p-2.5 rounded-xl border transition-all ${
-                      active
-                        ? "border-cyan-500/55 bg-cyan-500/12 shadow-sm"
-                        : "border-slate-200/75 dark:border-white/[0.06] bg-slate-50/50 dark:bg-white/[0.02] hover:bg-slate-100/80 dark:hover:bg-white/[0.05]"
+                    onClick={() => setSeqCategory(cat.id)}
+                    className={`min-h-[34px] lg:min-h-0 px-2.5 lg:px-2 py-1 rounded-lg text-[10.5px] font-mono border transition-colors ${
+                      seqCategory === cat.id
+                        ? "border-cyan-500/50 bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 font-semibold"
+                        : "border-slate-200 dark:border-white/8 bg-slate-50 dark:bg-white/[0.03] text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/[0.07]"
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-slate-900 dark:text-white truncate">
-                        {item.name}
-                      </span>
-                      <span
-                        className="text-[9.5px] font-mono px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-white/10 text-slate-600 dark:text-slate-300 shrink-0"
-                        style={{
-                          borderLeft: `2px solid ${item.accentHex}`,
-                        }}
-                      >
-                        {item.oeis}
-                      </span>
-                    </div>
-                    <div className="text-[10.5px] font-mono text-slate-500 dark:text-slate-400 truncate mt-1">
-                      {item.preview}
-                    </div>
+                    {cat.label}
                   </button>
-                );
-              })}
+                ))}
+              </div>
+
+              <div className="max-h-[280px] lg:max-h-[640px] overflow-y-auto space-y-1.5 pr-1">
+                {visibleSequences.map((item) => {
+                  const active = item.id === seqId;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleSelectSequence(item.id)}
+                      className={`w-full text-left min-h-[44px] p-2.5 rounded-xl border transition-all ${
+                        active
+                          ? "border-cyan-500/55 bg-cyan-500/12 shadow-sm"
+                          : "border-slate-200/75 dark:border-white/[0.06] bg-slate-50/50 dark:bg-white/[0.02] hover:bg-slate-100/80 dark:hover:bg-white/[0.05]"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                          {item.name}
+                        </span>
+                        <span
+                          className="text-[9.5px] font-mono px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-white/10 text-slate-600 dark:text-slate-300 shrink-0"
+                          style={{
+                            borderLeft: `2px solid ${item.accentHex}`,
+                          }}
+                        >
+                          {item.oeis}
+                        </span>
+                      </div>
+                      <div className="text-[10.5px] font-mono text-slate-500 dark:text-slate-400 truncate mt-1">
+                        {item.preview}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </aside>
 
@@ -653,7 +728,7 @@ export function SequencesStudio() {
                           ? setSeqNthStr(String(p))
                           : setSeqCountStr(String(p))
                       }
-                      className="px-2 py-0.5 rounded-md text-[10.5px] font-mono border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10"
+                      className="min-h-[38px] sm:min-h-0 px-3 sm:px-2 py-1.5 sm:py-0.5 rounded-lg sm:rounded-md text-xs sm:text-[10.5px] font-mono border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10"
                     >
                       {p.toLocaleString()}
                     </button>
@@ -856,60 +931,74 @@ export function SequencesStudio() {
       {/* ══════════════════════════════════════════════════════════════════ */}
       {activeTab === "constants" && (
         <div className="grid lg:grid-cols-12 gap-5 items-start">
-          {/* LEFT: Constant Catalog */}
+          {/* LEFT: Constant Catalog (collapsible drawer on mobile) */}
           <aside className="lg:col-span-4 xl:col-span-3 rounded-2xl border border-slate-200 dark:border-white/10 bg-white/85 dark:bg-[#0b0f1c]/90 backdrop-blur-md p-3.5 space-y-3">
-            <div className="flex flex-wrap gap-1">
-              {CONSTANT_CATEGORIES.map((cat) => (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => setConstCategory(cat.id)}
-                  className={`px-2 py-1 rounded-lg text-[10.5px] font-mono border transition-colors ${
-                    constCategory === cat.id
-                      ? "border-cyan-500/50 bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 font-semibold"
-                      : "border-slate-200 dark:border-white/8 bg-slate-50 dark:bg-white/[0.03] text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/[0.07]"
-                  }`}
-                >
-                  {cat.label}
-                </button>
-              ))}
-            </div>
+            <button
+              type="button"
+              onClick={() => setMobileConstCatalogOpen((o) => !o)}
+              className="w-full lg:hidden flex items-center justify-between gap-2 min-h-[40px] px-2 rounded-xl bg-slate-100/80 dark:bg-white/[0.04] text-xs font-semibold text-slate-800 dark:text-slate-100"
+              aria-expanded={mobileConstCatalogOpen}
+            >
+              <span className="truncate">
+                Constant: {constMeta.symbol} {constMeta.name} ({CONSTANTS.length})
+              </span>
+              {mobileConstCatalogOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+            </button>
 
-            <div className="max-h-[300px] lg:max-h-[640px] overflow-y-auto space-y-1.5 pr-1">
-              {visibleConstants.map((item) => {
-                const active = item.id === constId;
-                return (
+            <div className={`${mobileConstCatalogOpen ? "block" : "hidden"} lg:block space-y-3`}>
+              <div className="flex flex-wrap gap-1">
+                {CONSTANT_CATEGORIES.map((cat) => (
                   <button
-                    key={item.id}
+                    key={cat.id}
                     type="button"
-                    onClick={() => handleSelectConstant(item.id)}
-                    className={`w-full text-left p-2.5 rounded-xl border transition-all flex items-center gap-3 ${
-                      active
-                        ? "border-cyan-500/55 bg-cyan-500/12 shadow-sm"
-                        : "border-slate-200/75 dark:border-white/[0.06] bg-slate-50/50 dark:bg-white/[0.02] hover:bg-slate-100/80 dark:hover:bg-white/[0.05]"
+                    onClick={() => setConstCategory(cat.id)}
+                    className={`min-h-[34px] lg:min-h-0 px-2.5 lg:px-2 py-1 rounded-lg text-[10.5px] font-mono border transition-colors ${
+                      constCategory === cat.id
+                        ? "border-cyan-500/50 bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 font-semibold"
+                        : "border-slate-200 dark:border-white/8 bg-slate-50 dark:bg-white/[0.03] text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/[0.07]"
                     }`}
                   >
-                    <div
-                      className="w-9 h-9 rounded-lg shrink-0 flex items-center justify-center font-serif text-base font-bold border"
-                      style={{
-                        backgroundColor: `${item.accentHex}18`,
-                        borderColor: `${item.accentHex}45`,
-                        color: item.accentHex,
-                      }}
-                    >
-                      {item.symbol}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="text-xs font-semibold text-slate-900 dark:text-white truncate">
-                        {item.name}
-                      </div>
-                      <div className="text-[10px] font-mono text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                        {item.referencePrefix.slice(0, 18)}…
-                      </div>
-                    </div>
+                    {cat.label}
                   </button>
-                );
-              })}
+                ))}
+              </div>
+
+              <div className="max-h-[280px] lg:max-h-[640px] overflow-y-auto space-y-1.5 pr-1">
+                {visibleConstants.map((item) => {
+                  const active = item.id === constId;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleSelectConstant(item.id)}
+                      className={`w-full text-left min-h-[44px] p-2.5 rounded-xl border transition-all flex items-center gap-3 ${
+                        active
+                          ? "border-cyan-500/55 bg-cyan-500/12 shadow-sm"
+                          : "border-slate-200/75 dark:border-white/[0.06] bg-slate-50/50 dark:bg-white/[0.02] hover:bg-slate-100/80 dark:hover:bg-white/[0.05]"
+                      }`}
+                    >
+                      <div
+                        className="w-9 h-9 rounded-lg shrink-0 flex items-center justify-center font-serif text-base font-bold border"
+                        style={{
+                          backgroundColor: `${item.accentHex}18`,
+                          borderColor: `${item.accentHex}45`,
+                          color: item.accentHex,
+                        }}
+                      >
+                        {item.symbol}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                          {item.name}
+                        </div>
+                        <div className="text-[10px] font-mono text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                          {item.referencePrefix.slice(0, 18)}…
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </aside>
 
@@ -1047,7 +1136,7 @@ export function SequencesStudio() {
                     key={p}
                     type="button"
                     onClick={() => setDigitsStr(String(p))}
-                    className="px-2 py-0.5 rounded-md text-[10.5px] font-mono border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10"
+                    className="min-h-[38px] sm:min-h-0 px-3 sm:px-2 py-1.5 sm:py-0.5 rounded-lg sm:rounded-md text-xs sm:text-[10.5px] font-mono border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10"
                   >
                     {p.toLocaleString()}
                   </button>

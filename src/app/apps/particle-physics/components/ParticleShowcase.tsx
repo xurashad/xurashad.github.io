@@ -2,11 +2,15 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import {
+  ArrowLeftRight,
   ChevronLeft,
   ChevronRight,
   Cloud,
   Compass,
+  ExternalLink,
+  GitBranch,
   Maximize2,
   Minimize2,
   Pause,
@@ -28,6 +32,7 @@ import {
   type FundamentalForce,
   type Particle,
 } from "../lib/particles";
+import { getInteractionChannels } from "../lib/particlePhysicsExtras";
 import type { CameraPreset } from "./ParticleModel3D";
 
 const ParticleModel3D = dynamic(
@@ -52,6 +57,7 @@ interface Props {
   onToggleAntimatter: () => void;
   onSelectParticle: (particle: Particle) => void;
   onJumpToParticleId: (id: string) => void;
+  onCompareWith?: (particle: Particle) => void;
 }
 
 const ALL_FORCES: FundamentalForce[] = [
@@ -93,6 +99,7 @@ export function ParticleShowcase({
   onToggleAntimatter,
   onSelectParticle,
   onJumpToParticleId,
+  onCompareWith,
 }: Props) {
   const reducedMotion = useSyncExternalStore(
     subscribeReducedMotion,
@@ -143,6 +150,10 @@ export function ParticleShowcase({
   const superpartner = particle.superpartnerId
     ? getParticleById(particle.superpartnerId)
     : undefined;
+  const interactions = useMemo(
+    () => getInteractionChannels(particle),
+    [particle],
+  );
 
   // Bidirectional charge bar from -1 to +2 (zero sits at 33.33%)
   const zeroPct = (1 / 3) * 100;
@@ -198,179 +209,184 @@ export function ParticleShowcase({
               />
             </div>
 
-            {/* Top-left HUD badge */}
-            <div className="absolute top-3 left-3 z-20 flex flex-wrap items-center gap-2 pointer-events-none">
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-black/65 backdrop-blur-md border border-white/10">
-                <span
-                  className="text-sm font-black font-mono"
-                  style={{ color: particle.hex }}
-                >
-                  {displaySymbol}
-                </span>
-                <span className="text-[11px] font-mono text-white/75">
-                  {particle.archetypeLabel}
-                </span>
-              </div>
+            {/* Top HUD Row — non-colliding flex layout for <420px screens */}
+            <div className="absolute top-2.5 left-2.5 right-2.5 z-20 flex items-start justify-between gap-2 pointer-events-none">
+              <div className="flex flex-col items-start gap-1.5 min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="flex items-center gap-2 px-2.5 py-1 rounded-xl bg-black/70 backdrop-blur-md border border-white/10 max-w-full">
+                    <span
+                      className="text-sm font-black font-mono shrink-0"
+                      style={{ color: particle.hex }}
+                    >
+                      {displaySymbol}
+                    </span>
+                    <span className="text-[10px] sm:text-[11px] font-mono text-white/75 truncate">
+                      {particle.archetypeLabel}
+                    </span>
+                  </div>
 
-              {antimatter && !particle.selfConjugate && (
-                <span className="text-[10px] font-mono font-bold tracking-wider uppercase px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/40 backdrop-blur-md">
-                  Antimatter
-                </span>
-              )}
-              {antimatter && particle.selfConjugate && (
-                <span className="text-[10px] font-mono px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-200 border border-amber-400/30 backdrop-blur-md">
-                  Self-conjugate
-                </span>
-              )}
-            </div>
+                  {antimatter && !particle.selfConjugate && (
+                    <span className="text-[9px] sm:text-[10px] font-mono font-bold tracking-wider uppercase px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/40 backdrop-blur-md">
+                      Antimatter
+                    </span>
+                  )}
+                  {antimatter && particle.selfConjugate && (
+                    <span className="text-[9px] sm:text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-200 border border-amber-400/30 backdrop-blur-md">
+                      Self-conjugate
+                    </span>
+                  )}
+                </div>
 
-            {/* Top-right Camera & Fullscreen controls */}
-            <div className="absolute top-3 right-3 z-20 flex items-center gap-1.5">
-              <div className="flex items-center gap-0.5 p-1 rounded-xl bg-black/65 backdrop-blur-md border border-white/10">
-                {(
-                  [
-                    { id: "angled", label: "3D" },
-                    { id: "top", label: "Top" },
-                    { id: "side", label: "Side" },
-                  ] as const
-                ).map((cam) => (
-                  <button
-                    key={cam.id}
-                    type="button"
-                    onClick={() => {
-                      setCameraPreset(cam.id);
-                      setCameraSignal((s) => s + 1);
-                    }}
-                    className={`px-2.5 py-1 rounded-lg text-[10px] font-mono transition-all ${cameraPreset === cam.id
-                        ? "bg-quantum/25 text-quantum border border-quantum/40"
-                        : "text-white/55 hover:text-white/90"
-                      }`}
-                  >
-                    {cam.label}
-                  </button>
-                ))}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setIsFullscreen((f) => !f)}
-                aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
-                title={isFullscreen ? "Exit fullscreen (Esc)" : "Fullscreen 3D chamber"}
-                className="p-2 rounded-xl bg-black/65 backdrop-blur-md border border-white/10 text-white/70 hover:text-white hover:border-white/25 transition-all"
-              >
-                {isFullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
-              </button>
-            </div>
-
-            {/* Top-left Hadron Valence Quark Legend (below archetype HUD pill) */}
-            {particle.quarks && particle.quarks.length > 0 && (
-              <div className="flex absolute top-14 left-3 z-20 items-center gap-2 px-3 py-1 rounded-full bg-black/65 backdrop-blur-md border border-white/10 pointer-events-none">
-                {particle.isSuperposition ? (
-                  <span className="text-[10px] font-mono text-pink-200/85">
-                    uū / dd̄ / ss̄ quantum mix
-                  </span>
-                ) : (
-                  particle.quarks.map((q, idx) => {
-                    const effCol = effectiveAnti ? flipQuarkColor(q.color) : q.color;
-                    const isAntiQ = effectiveAnti ? !q.anti : q.anti;
-                    const hex = QUARK_COLOR_HEX[effCol];
-                    return (
-                      <span
-                        key={idx}
-                        className="flex items-center gap-1 text-[10px] font-mono text-white/80"
-                      >
-                        <span
-                          className="w-2 h-2 rounded-full"
-                          style={{ backgroundColor: hex, boxShadow: `0 0 6px ${hex}` }}
-                        />
-                        {isAntiQ ? `${q.flavor}\u0304` : q.flavor}
+                {/* Hadron Valence Quark Legend stacked cleanly inside flow */}
+                {particle.quarks && particle.quarks.length > 0 && (
+                  <div className="inline-flex flex-wrap items-center gap-2 px-2.5 py-1 rounded-full bg-black/70 backdrop-blur-md border border-white/10">
+                    {particle.isSuperposition ? (
+                      <span className="text-[10px] font-mono text-pink-200/85">
+                        uū / dd̄ / ss̄ mix
                       </span>
-                    );
-                  })
+                    ) : (
+                      particle.quarks.map((q, idx) => {
+                        const effCol = effectiveAnti ? flipQuarkColor(q.color) : q.color;
+                        const isAntiQ = effectiveAnti ? !q.anti : q.anti;
+                        const hex = QUARK_COLOR_HEX[effCol];
+                        return (
+                          <span
+                            key={idx}
+                            className="flex items-center gap-1 text-[10px] font-mono text-white/80"
+                          >
+                            <span
+                              className="w-2 h-2 rounded-full"
+                              style={{ backgroundColor: hex, boxShadow: `0 0 6px ${hex}` }}
+                            />
+                            {isAntiQ ? `${q.flavor}\u0304` : q.flavor}
+                          </span>
+                        );
+                      })
+                    )}
+                  </div>
                 )}
               </div>
-            )}
 
-            {/* Bottom-left Physics Layer & Antimatter Toggles */}
-            <div className="absolute bottom-3 left-3 z-20 flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setShowField((v) => !v)}
-                aria-pressed={showField}
-                className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[10px] font-mono border backdrop-blur-md transition-all ${showField
-                    ? "bg-sky-500/20 text-sky-200 border-sky-400/40"
-                    : "bg-black/60 text-white/45 border-white/10 hover:text-white/75"
-                  }`}
-              >
-                <Zap size={11} />
-                Field
-              </button>
+              {/* Camera & Fullscreen controls */}
+              <div className="flex items-center gap-1.5 shrink-0 pointer-events-auto">
+                <div className="flex items-center gap-0.5 p-0.5 rounded-xl bg-black/70 backdrop-blur-md border border-white/10">
+                  {(
+                    [
+                      { id: "angled", label: "3D" },
+                      { id: "top", label: "Top" },
+                      { id: "side", label: "Side" },
+                    ] as const
+                  ).map((cam) => (
+                    <button
+                      key={cam.id}
+                      type="button"
+                      onClick={() => {
+                        setCameraPreset(cam.id);
+                        setCameraSignal((s) => s + 1);
+                      }}
+                      className={`min-h-[34px] sm:min-h-[28px] px-2 sm:px-2.5 py-1 rounded-lg text-[10px] font-mono transition-all ${cameraPreset === cam.id
+                          ? "bg-quantum/25 text-quantum border border-quantum/40"
+                          : "text-white/60 hover:text-white/95"
+                        }`}
+                    >
+                      {cam.label}
+                    </button>
+                  ))}
+                </div>
 
-              <button
-                type="button"
-                onClick={() => setShowSpin((v) => !v)}
-                aria-pressed={showSpin}
-                className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[10px] font-mono border backdrop-blur-md transition-all ${showSpin
-                    ? "bg-amber-500/20 text-amber-200 border-amber-400/40"
-                    : "bg-black/60 text-white/45 border-white/10 hover:text-white/75"
-                  }`}
-              >
-                <Compass size={11} />
-                Spin
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setShowCloud((v) => !v)}
-                aria-pressed={showCloud}
-                className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[10px] font-mono border backdrop-blur-md transition-all ${showCloud
-                    ? "bg-violet-500/20 text-violet-200 border-violet-400/40"
-                    : "bg-black/60 text-white/45 border-white/10 hover:text-white/75"
-                  }`}
-              >
-                <Cloud size={11} />
-                Cloud
-              </button>
-
-              <button
-                type="button"
-                onClick={onToggleAntimatter}
-                aria-pressed={antimatter}
-                title={
-                  particle.selfConjugate
-                    ? "Self-conjugate particle (identical to its antiparticle)"
-                    : "Toggle Matter ↔ Antimatter state"
-                }
-                className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[10px] font-mono border backdrop-blur-md transition-all ${antimatter
-                    ? "bg-rose-500/25 text-rose-200 border-rose-400/45 shadow-[0_0_12px_rgba(244,63,94,0.25)]"
-                    : "bg-black/60 text-white/60 border-white/10 hover:text-white/90"
-                  }`}
-              >
-                <RefreshCw size={11} />
-                {antimatter ? "Antimatter" : "Matter"}
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setIsFullscreen((f) => !f)}
+                  aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+                  title={isFullscreen ? "Exit fullscreen (Esc)" : "Fullscreen 3D chamber"}
+                  className="min-w-[36px] min-h-[36px] sm:min-w-[32px] sm:min-h-[32px] flex items-center justify-center rounded-xl bg-black/70 backdrop-blur-md border border-white/10 text-white/75 hover:text-white hover:border-white/25 transition-all"
+                >
+                  {isFullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+                </button>
+              </div>
             </div>
 
-            {/* Bottom-right Playback & Speed */}
-            <div className="absolute bottom-3 right-3 z-20 flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setUserPlaying(!playing)}
-                aria-label={playing ? "Pause simulation" : "Play simulation"}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-black/65 backdrop-blur-md border border-white/10 text-[10px] font-mono text-white/75 hover:text-white hover:border-white/25 transition-all"
-              >
-                {playing ? <Pause size={11} /> : <Play size={11} />}
-                {playing ? "Pause" : "Play"}
-              </button>
+            {/* Bottom HUD Row — non-colliding wrapping flex layout for <420px screens */}
+            <div className="absolute bottom-2.5 left-2.5 right-2.5 z-20 flex flex-wrap items-center justify-between gap-1.5 pointer-events-none">
+              <div className="flex flex-wrap items-center gap-1 pointer-events-auto">
+                <button
+                  type="button"
+                  onClick={() => setShowField((v) => !v)}
+                  aria-pressed={showField}
+                  className={`flex items-center gap-1 min-h-[34px] sm:min-h-[28px] px-2.5 py-1 rounded-xl text-[10px] font-mono border backdrop-blur-md transition-all ${showField
+                      ? "bg-sky-500/20 text-sky-200 border-sky-400/40"
+                      : "bg-black/65 text-white/50 border-white/10 hover:text-white/80"
+                    }`}
+                >
+                  <Zap size={11} />
+                  Field
+                </button>
 
-              <button
-                type="button"
-                onClick={handleCycleSpeed}
-                title="Cycle simulation speed"
-                className="px-2.5 py-1.5 rounded-xl bg-black/65 backdrop-blur-md border border-white/10 text-[10px] font-mono text-quantum/85 hover:text-quantum hover:border-quantum/40 transition-all"
-              >
-                {speed}×
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setShowSpin((v) => !v)}
+                  aria-pressed={showSpin}
+                  className={`flex items-center gap-1 min-h-[34px] sm:min-h-[28px] px-2.5 py-1 rounded-xl text-[10px] font-mono border backdrop-blur-md transition-all ${showSpin
+                      ? "bg-amber-500/20 text-amber-200 border-amber-400/40"
+                      : "bg-black/65 text-white/50 border-white/10 hover:text-white/80"
+                    }`}
+                >
+                  <Compass size={11} />
+                  Spin
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setShowCloud((v) => !v)}
+                  aria-pressed={showCloud}
+                  className={`flex items-center gap-1 min-h-[34px] sm:min-h-[28px] px-2.5 py-1 rounded-xl text-[10px] font-mono border backdrop-blur-md transition-all ${showCloud
+                      ? "bg-violet-500/20 text-violet-200 border-violet-400/40"
+                      : "bg-black/65 text-white/50 border-white/10 hover:text-white/80"
+                    }`}
+                >
+                  <Cloud size={11} />
+                  Cloud
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onToggleAntimatter}
+                  aria-pressed={antimatter}
+                  title={
+                    particle.selfConjugate
+                      ? "Self-conjugate particle (identical to its antiparticle)"
+                      : "Toggle Matter ↔ Antimatter state"
+                  }
+                  className={`flex items-center gap-1 min-h-[34px] sm:min-h-[28px] px-2.5 py-1 rounded-xl text-[10px] font-mono border backdrop-blur-md transition-all ${antimatter
+                      ? "bg-rose-500/25 text-rose-200 border-rose-400/45 shadow-[0_0_12px_rgba(244,63,94,0.25)]"
+                      : "bg-black/65 text-white/65 border-white/10 hover:text-white/95"
+                    }`}
+                >
+                  <RefreshCw size={11} />
+                  {antimatter ? "Anti" : "Matter"}
+                </button>
+              </div>
+
+              <div className="flex items-center gap-1 pointer-events-auto">
+                <button
+                  type="button"
+                  onClick={() => setUserPlaying(!playing)}
+                  aria-label={playing ? "Pause simulation" : "Play simulation"}
+                  className="flex items-center gap-1 min-h-[34px] sm:min-h-[28px] px-2.5 py-1 rounded-xl bg-black/70 backdrop-blur-md border border-white/10 text-[10px] font-mono text-white/80 hover:text-white hover:border-white/25 transition-all"
+                >
+                  {playing ? <Pause size={11} /> : <Play size={11} />}
+                  {playing ? "Pause" : "Play"}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleCycleSpeed}
+                  title="Cycle simulation speed"
+                  className="min-h-[34px] sm:min-h-[28px] px-2.5 py-1 rounded-xl bg-black/70 backdrop-blur-md border border-white/10 text-[10px] font-mono text-quantum/90 hover:text-quantum hover:border-quantum/40 transition-all"
+                >
+                  {speed}×
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -417,11 +433,23 @@ export function ParticleShowcase({
 
               <div className="flex flex-col items-end gap-2 shrink-0">
                 <div className="flex items-center gap-1">
+                  {onCompareWith && (
+                    <button
+                      type="button"
+                      onClick={() => onCompareWith(particle)}
+                      aria-label={`Compare ${particle.name} with another particle`}
+                      title="Compare two particles side by side"
+                      className="inline-flex items-center gap-1 min-h-[34px] px-2.5 py-1 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/35 text-cyan-700 dark:text-quantum text-[10px] font-mono font-semibold transition-colors"
+                    >
+                      <ArrowLeftRight size={12} />
+                      Compare
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => handleCycle(-1)}
                     aria-label="Previous particle"
-                    className="p-1.5 rounded-lg bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 border border-black/10 dark:border-white/10 text-foreground/65 hover:text-foreground transition-colors"
+                    className="min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 border border-black/10 dark:border-white/10 text-foreground/65 hover:text-foreground transition-colors"
                   >
                     <ChevronLeft size={14} />
                   </button>
@@ -429,7 +457,7 @@ export function ParticleShowcase({
                     type="button"
                     onClick={() => handleCycle(1)}
                     aria-label="Next particle"
-                    className="p-1.5 rounded-lg bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 border border-black/10 dark:border-white/10 text-foreground/65 hover:text-foreground transition-colors"
+                    className="min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 border border-black/10 dark:border-white/10 text-foreground/65 hover:text-foreground transition-colors"
                   >
                     <ChevronRight size={14} />
                   </button>
@@ -691,6 +719,98 @@ export function ParticleShowcase({
                 </div>
               </div>
             )}
+
+            {/* Interaction & Decay Channel Visualizer */}
+            <div className="mt-3.5 p-3 rounded-xl border border-black/10 dark:border-white/8 bg-black/[0.02] dark:bg-white/[0.02] space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <GitBranch size={12} className="text-cyan-600 dark:text-quantum shrink-0" />
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-foreground/65 font-semibold truncate">
+                    {interactions.headline}
+                  </span>
+                </div>
+
+                <Link
+                  href="/apps/feynman-diagram"
+                  className="inline-flex items-center gap-1 text-[10px] font-mono font-semibold text-cyan-700 dark:text-quantum hover:underline shrink-0"
+                >
+                  Feynman Studio
+                  <ExternalLink size={10} />
+                </Link>
+              </div>
+
+              <div className="space-y-2">
+                {interactions.channels.map((ch, idx) => {
+                  const forceMeta = FORCE_META[ch.force];
+                  return (
+                    <div key={`${ch.productsLabel}-${idx}`} className="space-y-1">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
+                        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                          <span className="font-mono font-semibold text-foreground/85">
+                            {particle.symbol} → {ch.productsLabel}
+                          </span>
+                          <span
+                            className="text-[9px] font-mono px-1.5 py-0.2 rounded-full border"
+                            style={{
+                              color: forceMeta.hex,
+                              borderColor: `${forceMeta.hex}55`,
+                              backgroundColor: `${forceMeta.hex}14`,
+                            }}
+                          >
+                            {forceMeta.short}
+                          </span>
+                        </div>
+                        {ch.branchingPct !== null && (
+                          <span className="font-mono text-[10px] font-bold text-foreground/75 shrink-0">
+                            {ch.branchingPct < 1
+                              ? `${ch.branchingPct.toFixed(2)}%`
+                              : `${ch.branchingPct.toFixed(1)}%`}
+                          </span>
+                        )}
+                      </div>
+
+                      {ch.branchingPct !== null && (
+                        <div className="h-1.5 rounded-full bg-black/8 dark:bg-white/8 overflow-hidden">
+                          <div
+                            className="h-full rounded-full transition-all duration-300"
+                            style={{
+                              width: `${Math.max(2, Math.min(100, ch.branchingPct))}%`,
+                              backgroundColor: forceMeta.hex,
+                            }}
+                          />
+                        </div>
+                      )}
+
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {ch.productIds.slice(0, 4).map((pid) => {
+                          const target = getParticleById(pid);
+                          if (!target) return null;
+                          return (
+                            <button
+                              key={pid}
+                              type="button"
+                              onClick={() => onJumpToParticleId(pid)}
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-black/[0.04] dark:bg-white/[0.06] hover:bg-black/[0.09] dark:hover:bg-white/[0.12] border border-black/10 dark:border-white/10 text-[9.5px] font-mono text-foreground/75 transition-colors"
+                            >
+                              <span
+                                className="w-1.5 h-1.5 rounded-full"
+                                style={{ backgroundColor: target.hex }}
+                              />
+                              {target.symbol}
+                            </button>
+                          );
+                        })}
+                        {ch.note && (
+                          <span className="text-[10px] text-foreground/45 truncate">
+                            {ch.note}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
 
             {/* Clickable SM <-> SUSY Superpartner Link */}
             {superpartner && (

@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Sparkles } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { SplitSquareHorizontal, Sparkles } from "lucide-react";
 import { blobToFile, downloadBlob, stripExtension } from "../lib/mediaUtils";
 import {
   buildVideoCssFilter,
@@ -36,6 +36,37 @@ export function VideoEffectsStudio({
 }: CommonMediaToolProps) {
   const [file, setFile] = useState<File | null>(null);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const videoUrlRef = useRef<string | null>(null);
+  const [splitCompare, setSplitCompare] = useState(false);
+  const [wipePct, setWipePct] = useState(50);
+  const wipeContainerRef = useRef<HTMLDivElement | null>(null);
+  const wipeDragRef = useRef(false);
+  const mainVideoRef = useRef<HTMLVideoElement | null>(null);
+  const afterVideoRef = useRef<HTMLVideoElement | null>(null);
+
+  const replaceVideoUrl = (next: string | null) => {
+    if (videoUrlRef.current) URL.revokeObjectURL(videoUrlRef.current);
+    videoUrlRef.current = next;
+    setVideoUrl(next);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (videoUrlRef.current) URL.revokeObjectURL(videoUrlRef.current);
+    };
+  }, []);
+
+  const syncAfterVideo = () => {
+    const src = mainVideoRef.current;
+    const dup = afterVideoRef.current;
+    if (!src || !dup) return;
+    if (Math.abs(dup.currentTime - src.currentTime) > 0.08) {
+      dup.currentTime = src.currentTime;
+    }
+    dup.playbackRate = src.playbackRate;
+    if (src.paused && !dup.paused) dup.pause();
+    else if (!src.paused && dup.paused) void dup.play().catch(() => {});
+  };
 
   // Color & LUT
   const [color, setColor] = useState<VideoColorSettings>(DEFAULT_VIDEO_COLOR);
@@ -94,7 +125,7 @@ export function VideoEffectsStudio({
     setFile(f);
     setOutputFile(null);
     setError(null);
-    setVideoUrl(URL.createObjectURL(f));
+    replaceVideoUrl(URL.createObjectURL(f));
   };
 
   useInitialFile(initialFile, loadFile);
@@ -221,15 +252,103 @@ export function VideoEffectsStudio({
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           <SectionCard title="Live Effect Preview" className="lg:col-span-2">
-            <div className="relative rounded-xl overflow-hidden bg-black flex items-center justify-center border border-white/10">
+            <div className="flex items-center justify-between gap-2 pb-1">
+              <span className="text-[10px] font-mono text-foreground/50">
+                {splitCompare ? `Before / After Wipe (${Math.round(wipePct)}%)` : "Full Effect Preview"}
+              </span>
+              <button
+                type="button"
+                onClick={() => setSplitCompare((v) => !v)}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-mono transition-colors cursor-pointer min-h-[36px] ${
+                  splitCompare
+                    ? "border-quantum/50 bg-quantum/15 text-quantum"
+                    : "border-foreground/15 text-foreground/70 hover:text-quantum hover:border-quantum/40"
+                }`}
+              >
+                <SplitSquareHorizontal size={13} />
+                {splitCompare ? "Exit Split Wipe" : "Before / After Wipe"}
+              </button>
+            </div>
+            <div
+              ref={wipeContainerRef}
+              onPointerMove={(e) => {
+                if (!splitCompare || !wipeDragRef.current || !wipeContainerRef.current) return;
+                const rect = wipeContainerRef.current.getBoundingClientRect();
+                const pctVal = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 100;
+                setWipePct(Math.max(4, Math.min(96, pctVal)));
+              }}
+              onPointerUp={() => {
+                wipeDragRef.current = false;
+              }}
+              onPointerCancel={() => {
+                wipeDragRef.current = false;
+              }}
+              className="relative rounded-xl overflow-hidden bg-black flex items-center justify-center border border-white/10 select-none"
+            >
               {videoUrl && (
-                <video
-                  src={videoUrl}
-                  controls
-                  playsInline
-                  style={{ filter: liveCssPreview }}
-                  className="max-h-80 w-auto object-contain"
-                />
+                <>
+                  <video
+                    ref={mainVideoRef}
+                    src={videoUrl}
+                    controls
+                    playsInline
+                    onPlay={syncAfterVideo}
+                    onPause={syncAfterVideo}
+                    onSeeked={syncAfterVideo}
+                    onRateChange={syncAfterVideo}
+                    onTimeUpdate={() => {
+                      if (splitCompare) syncAfterVideo();
+                    }}
+                    style={{ filter: splitCompare ? "none" : liveCssPreview }}
+                    className="max-h-80 w-auto object-contain"
+                  />
+                  {splitCompare && (
+                    <>
+                      <video
+                        ref={afterVideoRef}
+                        src={videoUrl}
+                        muted
+                        playsInline
+                        aria-hidden="true"
+                        style={{
+                          filter: liveCssPreview,
+                          clipPath: `inset(0 0 0 ${wipePct}%)`,
+                        }}
+                        className="absolute inset-0 mx-auto max-h-80 h-full w-auto object-contain pointer-events-none"
+                      />
+                      <span className="absolute top-2 left-2 px-2 py-0.5 rounded bg-black/70 text-[10px] font-mono text-white/85 pointer-events-none">
+                        Before
+                      </span>
+                      <span className="absolute top-2 right-2 px-2 py-0.5 rounded bg-quantum/85 text-[10px] font-mono font-semibold text-black pointer-events-none">
+                        After
+                      </span>
+                      <div
+                        role="slider"
+                        aria-label="Before and after split wipe position"
+                        aria-valuemin={4}
+                        aria-valuemax={96}
+                        aria-valuenow={Math.round(wipePct)}
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === "ArrowLeft") setWipePct((p) => Math.max(4, p - 4));
+                          else if (e.key === "ArrowRight") setWipePct((p) => Math.min(96, p + 4));
+                        }}
+                        onPointerDown={(e) => {
+                          e.stopPropagation();
+                          wipeDragRef.current = true;
+                          e.currentTarget.setPointerCapture(e.pointerId);
+                        }}
+                        style={{ left: `${wipePct}%` }}
+                        className="absolute top-0 bottom-0 w-10 -translate-x-1/2 cursor-ew-resize flex items-center justify-center touch-none z-10"
+                      >
+                        <div className="w-0.5 h-full bg-quantum shadow-[0_0_8px_rgba(0,195,245,0.8)]" />
+                        <div className="absolute w-7 h-7 rounded-full bg-quantum text-black border-2 border-white shadow-lg flex items-center justify-center text-[10px] font-bold">
+                          ⇔
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </>
               )}
               {toolId === "video-privacy-blur" && (
                 <div
@@ -418,7 +537,7 @@ export function VideoEffectsStudio({
               <ToolbarBtn disabled={pct !== null} onClick={handleRun}>
                 <Sparkles size={13} /> Apply &amp; Export
               </ToolbarBtn>
-              <ToolbarBtn variant="secondary" onClick={() => { setFile(null); setOutputFile(null); }}>
+              <ToolbarBtn variant="secondary" onClick={() => { replaceVideoUrl(null); setFile(null); setOutputFile(null); }}>
                 Change Video
               </ToolbarBtn>
             </div>

@@ -1,6 +1,14 @@
 "use client";
 
-import { useState, useMemo, useCallback, useEffect, useRef } from "react";
+import {
+  useState,
+  useMemo,
+  useCallback,
+  useEffect,
+  useRef,
+  useSyncExternalStore,
+} from "react";
+import dynamic from "next/dynamic";
 import {
   Search,
   X,
@@ -16,10 +24,18 @@ import {
   Play,
   Pause,
   Columns2,
+  Calculator,
+  MoveHorizontal,
 } from "lucide-react";
 import { AnimatePresence } from "framer-motion";
 import { ELEMENTS } from "./lib/elements";
 import { getElementExtra } from "./lib/elementExtras";
+import {
+  getHoverSnapshot,
+  getServerHoverSnapshot,
+  setHoveredElement,
+  subscribeHover,
+} from "./lib/hoverStore";
 import {
   BLOCK_INFO,
   CATEGORIES,
@@ -48,14 +64,113 @@ import {
   normalizeValue,
 } from "./lib/atomUtils";
 import { ElementTile } from "./components/ElementTile";
-import { ElementDetailPanel } from "./components/ElementDetailPanel";
 import { ElementHoverCard } from "./components/ElementHoverCard";
 import { PropertyHeatmapControls } from "./components/PropertyHeatmapControls";
-import { ElementComparison } from "./components/ElementComparison";
 import { GapShowcase } from "./components/GapShowcase";
-import { PeriodicTrendsChart } from "./components/PeriodicTrendsChart";
-import { ElementCardsView } from "./components/ElementCardsView";
 import "./periodic-table.css";
+
+const ElementDetailPanel = dynamic(
+  () => import("./components/ElementDetailPanel").then((m) => m.ElementDetailPanel),
+  { ssr: false }
+);
+
+const ElementComparison = dynamic(
+  () => import("./components/ElementComparison").then((m) => m.ElementComparison),
+  { ssr: false }
+);
+
+const PeriodicTrendsChart = dynamic(
+  () => import("./components/PeriodicTrendsChart").then((m) => m.PeriodicTrendsChart),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-80 rounded-2xl border border-slate-200 dark:border-white/10 bg-white/70 dark:bg-[#0b0f1c]/70 flex items-center justify-center text-xs font-mono text-slate-500">
+        Loading periodic trends chart…
+      </div>
+    ),
+  }
+);
+
+const ElementCardsView = dynamic(
+  () => import("./components/ElementCardsView").then((m) => m.ElementCardsView),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-80 rounded-2xl border border-slate-200 dark:border-white/10 bg-white/70 dark:bg-[#0b0f1c]/70 flex items-center justify-center text-xs font-mono text-slate-500">
+        Loading element cards…
+      </div>
+    ),
+  }
+);
+
+const MolarMassCalculator = dynamic(
+  () => import("./components/MolarMassCalculator").then((m) => m.MolarMassCalculator),
+  { ssr: false }
+);
+
+/** Isolated hover subscriber so hovering tiles never re-renders PeriodicTableApp */
+function ConnectedGapShowcase({
+  focusedZ,
+  tempK,
+  tempUnit,
+  onInspect,
+}: {
+  focusedZ: number | null;
+  tempK: number;
+  tempUnit: TemperatureUnit;
+  onInspect: (el: Element) => void;
+}) {
+  const hover = useSyncExternalStore(
+    subscribeHover,
+    getHoverSnapshot,
+    getServerHoverSnapshot
+  );
+  const el = useMemo(() => {
+    if (hover) return hover.el;
+    if (focusedZ !== null) {
+      return ELEMENTS.find((x) => x.number === focusedZ) ?? ELEMENTS[5];
+    }
+    return ELEMENTS[5];
+  }, [hover, focusedZ]);
+
+  return (
+    <GapShowcase
+      element={el}
+      tempK={tempK}
+      tempUnit={tempUnit}
+      isIdlePreview={!hover && focusedZ === null}
+      gridColumn="4 / 14"
+      gridRow="2 / 5"
+      onInspect={onInspect}
+    />
+  );
+}
+
+/** Isolated floating hover card subscriber for the 32-col wide table layout */
+function ConnectedHoverCard({
+  enabled,
+  tempK,
+}: {
+  enabled: boolean;
+  tempK: number;
+}) {
+  const hover = useSyncExternalStore(
+    subscribeHover,
+    getHoverSnapshot,
+    getServerHoverSnapshot
+  );
+  return (
+    <AnimatePresence>
+      {enabled && hover && (
+        <ElementHoverCard
+          element={hover.el}
+          tempK={tempK}
+          position={hover.pos}
+        />
+      )}
+    </AnimatePresence>
+  );
+}
 
 const COLOR_MODES: { id: ColorMode; label: string; icon: React.ReactNode }[] = [
   { id: "category", label: "Category", icon: <Palette size={13} /> },
@@ -90,11 +205,8 @@ export function PeriodicTableApp() {
   const [tableLayout, setTableLayout] = useState<TableLayout>("standard");
   const [colorMode, setColorMode] = useState<ColorMode>("category");
   const [selected, setSelected] = useState<Element | null>(null);
-  const [hoverEl, setHoverEl] = useState<{
-    el: Element;
-    pos: { x: number; y: number };
-  } | null>(null);
   const [focusedZ, setFocusedZ] = useState<number | null>(null);
+  const [showMolarCalc, setShowMolarCalc] = useState(false);
 
   // ---- Search & Structural Filters ----
   const [search, setSearch] = useState("");
@@ -349,11 +461,7 @@ export function PeriodicTableApp() {
 
   const handleHover = useCallback(
     (el: Element | null, pos: { x: number; y: number }) => {
-      if (el) {
-        setHoverEl({ el, pos });
-      } else {
-        setHoverEl(null);
-      }
+      setHoveredElement(el ? { el, pos } : null);
     },
     []
   );
@@ -375,13 +483,13 @@ export function PeriodicTableApp() {
       const tag = (e.target as HTMLElement)?.tagName;
       const isInput = tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA";
 
-      if (e.key === "/" && !isInput && !selected && !showComparison) {
+      if (e.key === "/" && !isInput && !selected && !showComparison && !showMolarCalc) {
         e.preventDefault();
         searchInputRef.current?.focus();
         return;
       }
 
-      if (selected || showComparison || isInput) return;
+      if (selected || showComparison || showMolarCalc || isInput) return;
 
       if (e.key === "Escape") {
         if (compareMode || compareA) {
@@ -465,6 +573,7 @@ export function PeriodicTableApp() {
   }, [
     selected,
     showComparison,
+    showMolarCalc,
     compareMode,
     compareA,
     hasAnyFilter,
@@ -474,17 +583,6 @@ export function PeriodicTableApp() {
     tableLayout,
     handleTileClick,
   ]);
-
-  // GapShowcase live element (hovered -> focused -> default Carbon)
-  const showcaseElement = useMemo(() => {
-    if (hoverEl) return hoverEl.el;
-    if (focusedZ !== null) {
-      return ELEMENTS.find((x) => x.number === focusedZ) ?? ELEMENTS[5];
-    }
-    return ELEMENTS[5]; // Carbon
-  }, [hoverEl, focusedZ]);
-
-  const isShowcaseIdle = !hoverEl && focusedZ === null;
 
   const legendCategories = useMemo(() => Object.values(CATEGORIES), []);
 
@@ -591,7 +689,7 @@ export function PeriodicTableApp() {
                 setCompareMode((m) => !m);
               }
             }}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors ${compareMode || compareA
+            className={`flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors ${compareMode || compareA
               ? "border-cyan-500/60 bg-cyan-500/15 text-cyan-700 dark:text-cyan-300"
               : "border-slate-200 dark:border-white/10 bg-white/80 dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.08]"
               }`}
@@ -602,6 +700,17 @@ export function PeriodicTableApp() {
               : compareMode
                 ? "Pick 2 elements…"
                 : "Compare"}
+          </button>
+
+          {/* Molar Mass Calculator Button */}
+          <button
+            type="button"
+            onClick={() => setShowMolarCalc(true)}
+            className="flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-medium border border-slate-200 dark:border-white/10 bg-white/80 dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 hover:border-cyan-500/50 hover:text-cyan-700 dark:hover:text-cyan-300 transition-colors"
+            title="Open Molar Mass & Chemical Formula Calculator"
+          >
+            <Calculator size={13} />
+            Molar Mass
           </button>
         </div>
       </div>
@@ -618,7 +727,7 @@ export function PeriodicTableApp() {
                   setColorMode(m.id);
                   setTimelinePlaying(false);
                 }}
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium border transition-all ${colorMode === m.id
+                className={`flex items-center gap-1.5 min-h-[36px] px-2.5 py-1.5 rounded-xl text-xs font-medium border transition-all ${colorMode === m.id
                   ? "border-cyan-500/50 bg-cyan-500/15 text-cyan-700 dark:text-cyan-200 shadow-sm"
                   : "border-slate-200 dark:border-white/8 bg-white/70 dark:bg-white/[0.025] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-white/[0.06]"
                   }`}
@@ -736,7 +845,7 @@ export function PeriodicTableApp() {
                         onClick={() =>
                           setPhaseFilter((prev) => (prev === ph ? null : ph))
                         }
-                        className={`px-2 py-1 rounded-lg text-[11px] font-mono border transition-all ${active ? "ring-1 ring-cyan-400 font-semibold" : "opacity-85 hover:opacity-100"
+                        className={`min-h-[36px] px-2.5 py-1 rounded-lg text-[11px] font-mono border transition-all ${active ? "ring-1 ring-cyan-400 font-semibold" : "opacity-85 hover:opacity-100"
                           }`}
                         style={{
                           backgroundColor: `${st.hex}18`,
@@ -760,7 +869,7 @@ export function PeriodicTableApp() {
                     key={p.label}
                     type="button"
                     onClick={() => setTempK(p.k)}
-                    className={`px-2 py-0.5 rounded-md text-[10px] font-mono border transition-colors ${Math.abs(tempK - p.k) < 1
+                    className={`min-h-[36px] px-2.5 py-1 rounded-md text-[10.5px] font-mono border transition-colors ${Math.abs(tempK - p.k) < 1
                       ? "border-cyan-500 bg-cyan-500/20 text-cyan-700 dark:text-cyan-200 font-semibold"
                       : "border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/[0.08]"
                       }`}
@@ -828,7 +937,7 @@ export function PeriodicTableApp() {
                         setTimelinePlaying(false);
                         setTimelineYear(m.year);
                       }}
-                      className={`px-2 py-0.5 rounded-md text-[10px] font-mono border transition-colors ${timelineYear === m.year
+                      className={`min-h-[36px] px-2.5 py-1 rounded-md text-[10.5px] font-mono border transition-colors ${timelineYear === m.year
                         ? "border-cyan-500 bg-cyan-500/20 text-cyan-700 dark:text-cyan-200 font-semibold"
                         : "border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/[0.08]"
                         }`}
@@ -869,7 +978,7 @@ export function PeriodicTableApp() {
                         prev === cat.key ? null : cat.key
                       )
                     }
-                    className={`flex items-center gap-1.5 px-2 py-1 rounded-lg text-[11px] font-medium border transition-all ${active
+                    className={`flex items-center gap-1.5 min-h-[36px] px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-all ${active
                       ? "ring-1 ring-cyan-400 shadow-sm"
                       : categoryFilter && !active
                         ? "opacity-35 hover:opacity-80 border-transparent"
@@ -914,7 +1023,7 @@ export function PeriodicTableApp() {
                     onClick={() =>
                       setBlockFilter((prev) => (prev === blk ? null : blk))
                     }
-                    className={`flex items-center gap-2 px-2.5 py-1 rounded-lg text-xs border transition-all ${active
+                    className={`flex items-center gap-2 min-h-[36px] px-2.5 py-1 rounded-lg text-xs border transition-all ${active
                       ? "ring-1 ring-cyan-400 font-semibold"
                       : blockFilter && !active
                         ? "opacity-35 hover:opacity-80"
@@ -951,7 +1060,7 @@ export function PeriodicTableApp() {
                         prev === origKey ? null : origKey
                       )
                     }
-                    className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-all ${active
+                    className={`flex items-center gap-1.5 min-h-[36px] px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-all ${active
                       ? "ring-1 ring-cyan-400 font-semibold"
                       : originFilter && !active
                         ? "opacity-35 hover:opacity-80"
@@ -979,21 +1088,41 @@ export function PeriodicTableApp() {
 
       {/* ---- MAIN WORKSPACE VIEW ---- */}
       {workspaceView === "table" && (
-        <div className="overflow-x-auto pb-2">
-          <div
-            className={`grid gap-[3px] p-2.5 sm:p-3.5 rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white/70 dark:bg-[#080b14]/75 backdrop-blur-md shadow-sm ${tableLayout === "wide" ? "min-w-[1180px]" : "min-w-[920px]"
-              }`}
-            style={{
-              gridTemplateColumns:
-                tableLayout === "wide"
-                  ? "22px repeat(32, minmax(0, 1fr))"
-                  : "22px repeat(18, minmax(0, 1fr))",
-              gridTemplateRows:
-                tableLayout === "wide"
-                  ? "auto repeat(7, minmax(40px, 1fr))"
-                  : "auto repeat(10, minmax(0, 1fr))",
-            }}
-          >
+        <div className="space-y-2">
+          {/* Narrow viewport helper bar: quick switch to Cards View + swipe cue */}
+          <div className="flex sm:hidden items-center justify-between gap-2 px-1">
+            <button
+              type="button"
+              onClick={() => setWorkspaceView("cards")}
+              className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold border border-cyan-500/45 bg-cyan-500/12 text-cyan-800 dark:text-cyan-300"
+            >
+              <Rows3 size={13} />
+              Switch to Cards View
+            </button>
+            <span className="inline-flex items-center gap-1 text-[10px] font-mono text-slate-500 dark:text-slate-400">
+              <MoveHorizontal size={12} />
+              Swipe table
+            </span>
+          </div>
+
+          <div className="relative">
+            {/* Scroll-edge fade cues on narrow screens */}
+            <div className="pointer-events-none sm:hidden absolute top-0 bottom-2 right-0 w-8 bg-gradient-to-l from-background/95 to-transparent z-10 rounded-r-2xl" />
+            <div className="overflow-x-auto pb-2 overscroll-x-contain">
+              <div
+                className={`grid gap-[3px] p-2.5 sm:p-3.5 rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white/70 dark:bg-[#080b14]/75 backdrop-blur-md shadow-sm ${tableLayout === "wide" ? "min-w-[1180px]" : "min-w-[920px]"
+                  }`}
+                style={{
+                  gridTemplateColumns:
+                    tableLayout === "wide"
+                      ? "32px repeat(32, minmax(0, 1fr))"
+                      : "32px repeat(18, minmax(0, 1fr))",
+                  gridTemplateRows:
+                    tableLayout === "wide"
+                      ? "auto repeat(7, minmax(40px, 1fr))"
+                      : "auto repeat(10, minmax(0, 1fr))",
+                }}
+              >
             {/* Corner label */}
             <div
               className="flex items-center justify-center text-[9px] font-mono text-slate-400 dark:text-slate-500"
@@ -1010,7 +1139,7 @@ export function PeriodicTableApp() {
                 onClick={() =>
                   setPeriodFilter((prev) => (prev === p ? null : p))
                 }
-                className={`flex items-center justify-center text-[10px] font-mono rounded transition-colors ${periodFilter === p
+                className={`flex items-center justify-center min-h-[36px] min-w-[30px] text-[10px] font-mono rounded transition-colors ${periodFilter === p
                   ? "bg-cyan-500/25 text-cyan-700 dark:text-cyan-300 font-bold"
                   : "text-slate-400 dark:text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-white/5"
                   }`}
@@ -1030,7 +1159,7 @@ export function PeriodicTableApp() {
                   onClick={() =>
                     setGroupFilter((prev) => (prev === g ? null : g))
                   }
-                  className={`py-0.5 text-[10px] font-mono rounded text-center transition-colors ${groupFilter === g
+                  className={`min-h-[36px] py-1 text-[10px] font-mono rounded text-center transition-colors ${groupFilter === g
                     ? "bg-cyan-500/25 text-cyan-700 dark:text-cyan-300 font-bold"
                     : "text-slate-400 dark:text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-white/5"
                     }`}
@@ -1071,15 +1200,12 @@ export function PeriodicTableApp() {
               </>
             )}
 
-            {/* Embedded Gap Live Showcase in 18-col standard layout */}
+            {/* Embedded Gap Live Showcase in 18-col standard layout (isolated hover subscriber) */}
             {tableLayout === "standard" && (
-              <GapShowcase
-                element={showcaseElement}
+              <ConnectedGapShowcase
+                focusedZ={focusedZ}
                 tempK={tempK}
                 tempUnit={tempUnit}
-                isIdlePreview={isShowcaseIdle}
-                gridColumn="4 / 14"
-                gridRow="2 / 5"
                 onInspect={handleTileClick}
               />
             )}
@@ -1180,6 +1306,8 @@ export function PeriodicTableApp() {
                 />
               );
             })}
+              </div>
+            </div>
           </div>
         </div>
       )}
@@ -1207,23 +1335,31 @@ export function PeriodicTableApp() {
 
       {/* ---- Keyboard / Action Hint ---- */}
       <div className="text-center text-[11px] font-mono text-slate-500 dark:text-slate-400">
-        Click tile for 3D lab · Right-click or use Compare to contrast two elements · Arrow keys + Enter to navigate · Press <kbd className="px-1 py-0.5 rounded bg-slate-200 dark:bg-white/10">/</kbd> to search
+        Tap any element for 3D lab · Use the Compare button to contrast two elements · Desktop: Arrow keys + Enter, <kbd className="px-1 py-0.5 rounded bg-slate-200 dark:bg-white/10">/</kbd> to search
       </div>
 
-      {/* ---- Floating Hover Card (used in 32-col wide layout where GapShowcase is hidden) ---- */}
-      <AnimatePresence>
-        {hoverEl &&
+      {/* ---- Floating Hover Card (isolated subscriber used in 32-col wide layout) ---- */}
+      <ConnectedHoverCard
+        enabled={
           !selected &&
           !showComparison &&
+          !showMolarCalc &&
           workspaceView === "table" &&
-          tableLayout === "wide" && (
-            <ElementHoverCard
-              element={hoverEl.el}
-              tempK={tempK}
-              position={hoverEl.pos}
-            />
-          )}
-      </AnimatePresence>
+          tableLayout === "wide"
+        }
+        tempK={tempK}
+      />
+
+      {/* ---- Molar Mass & Chemical Formula Calculator ---- */}
+      {showMolarCalc && (
+        <MolarMassCalculator
+          onClose={() => setShowMolarCalc(false)}
+          onSelectElement={(el) => {
+            setSelected(el);
+            setFocusedZ(el.number);
+          }}
+        />
+      )}
 
       {/* ---- Element Detail Panel ---- */}
       <AnimatePresence>

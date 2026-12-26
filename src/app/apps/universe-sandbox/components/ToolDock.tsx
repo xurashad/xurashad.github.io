@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { memo, useState } from "react";
 import {
   Atom,
   Bomb,
@@ -65,7 +65,7 @@ const SPAWN_GROUPS: ("All" | ObjectTemplate["group"])[] = [
   "Megastructures",
 ];
 
-export function ToolDock(props: ToolDockProps) {
+export const ToolDock = memo(function ToolDock(props: ToolDockProps) {
   const {
     activeTool,
     toolOptions,
@@ -86,33 +86,44 @@ export function ToolDock(props: ToolDockProps) {
       onPointerDown={(e) => e.stopPropagation()}
       onPointerUp={(e) => e.stopPropagation()}
     >
-      {/* Responsive Tool Rail: horizontal bottom dock on <md, vertical left rail on md+ */}
-      <div className="fixed bottom-2 inset-x-2 md:fixed-none md:absolute md:bottom-auto md:inset-x-auto md:left-3 md:top-3 z-20 us-glass rounded-2xl p-1.5 flex flex-row md:flex-col gap-1 pointer-events-auto overflow-x-auto md:overflow-x-visible md:overflow-y-auto md:max-h-[calc(100dvh-4.5rem)] us-no-scrollbar">
-        {TOOLS.map((t) => {
-          const Icon = t.icon;
-          const active = activeTool === t.id;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => onSelectTool(active && t.id !== "select" ? "select" : t.id)}
-              title={`${t.label} — ${t.hint}`}
-              className={`w-10 h-10 rounded-xl flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer shrink-0 ${
-                active
-                  ? "bg-gradient-to-br from-cyan-500/30 to-violet-500/30 border border-cyan-400/60 text-cyan-200 shadow-[0_0_16px_rgba(0,195,245,0.22)]"
-                  : "border border-transparent text-slate-300/80 hover:text-cyan-200 hover:bg-white/[0.06]"
-              }`}
-            >
-              <Icon size={15} />
-              <span className="text-[8px] font-mono tracking-tight leading-none">{t.label.split(" ")[0]}</span>
-            </button>
-          );
-        })}
+      {/* Responsive Tool Rail: horizontal bottom dock on <md with safe-area & scroll-edge fade cue, vertical left rail on md+ */}
+      <div className="fixed inset-x-2 us-mobile-dock md:absolute md:bottom-auto md:inset-x-auto md:left-3 md:top-3 z-20 us-glass rounded-2xl pointer-events-auto overflow-hidden">
+        <div className="p-1.5 flex flex-row md:flex-col gap-1 overflow-x-auto md:overflow-x-visible md:overflow-y-auto md:max-h-[calc(100dvh-4.5rem)] us-no-scrollbar">
+          {TOOLS.map((t) => {
+            const Icon = t.icon;
+            const active = activeTool === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => onSelectTool(active && t.id !== "select" ? "select" : t.id)}
+                title={`${t.label} — ${t.hint}`}
+                className={`w-11 h-11 md:w-10 md:h-10 rounded-xl flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer shrink-0 ${
+                  active
+                    ? "bg-gradient-to-br from-cyan-500/30 to-violet-500/30 border border-cyan-400/60 text-cyan-200 shadow-[0_0_16px_rgba(0,195,245,0.22)]"
+                    : "border border-transparent text-slate-300/80 hover:text-cyan-200 hover:bg-white/[0.06]"
+                }`}
+              >
+                <Icon size={15} />
+                <span className="text-[8px] font-mono tracking-tight leading-none">{t.label.split(" ")[0]}</span>
+              </button>
+            );
+          })}
+        </div>
+        {/* Subtle horizontal scroll-edge fade cues on mobile */}
+        <div
+          aria-hidden="true"
+          className="md:hidden pointer-events-none absolute inset-y-0 left-0 w-4 bg-gradient-to-r from-[#060916]/90 to-transparent"
+        />
+        <div
+          aria-hidden="true"
+          className="md:hidden pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-[#060916]/95 to-transparent"
+        />
       </div>
 
       {/* Contextual Tool Options Drawer: bottom sheet above dock on <md, docked left panel on md+ */}
       {activeTool !== "select" && (
-        <div className="absolute inset-x-2 bottom-16 max-h-[46dvh] md:inset-x-auto md:bottom-auto md:left-16 md:top-3 z-20 us-glass rounded-2xl p-3 md:w-72 pointer-events-auto md:max-h-[calc(100dvh-5.5rem)] overflow-y-auto us-scroll text-xs">
+        <div className="fixed inset-x-2 us-mobile-sheet max-h-[46dvh] md:absolute md:inset-x-auto md:bottom-auto md:left-16 md:top-3 z-20 us-glass rounded-2xl p-3 md:w-72 pointer-events-auto md:max-h-[calc(100dvh-5.5rem)] overflow-y-auto us-scroll text-xs">
           {activeTool === "spawn" && (
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
@@ -595,4 +606,4 @@ export function ToolDock(props: ToolDockProps) {
       )}
     </div>
   );
-}
+});

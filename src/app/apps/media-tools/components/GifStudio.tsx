@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Sparkles } from "lucide-react";
 import {
   decodeAnimatedGif,
@@ -41,6 +41,19 @@ export function GifStudio({
   const [files, setFiles] = useState<File[]>([]);
   const [decoded, setDecoded] = useState<DecodedGif | null>(null);
   const [gifUrl, setGifUrl] = useState<string | null>(null);
+  const gifUrlRef = useRef<string | null>(null);
+
+  const replaceGifUrl = (next: string | null) => {
+    if (gifUrlRef.current) URL.revokeObjectURL(gifUrlRef.current);
+    gifUrlRef.current = next;
+    setGifUrl(next);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (gifUrlRef.current) URL.revokeObjectURL(gifUrlRef.current);
+    };
+  }, []);
 
   // Maker / Video to GIF
   const [fps, setFps] = useState(12);
@@ -78,7 +91,7 @@ export function GifStudio({
     const f = incoming[0];
     if (!f) return;
     if (f.type === "image/gif" || f.name.toLowerCase().endsWith(".gif")) {
-      setGifUrl(URL.createObjectURL(f));
+      replaceGifUrl(URL.createObjectURL(f));
       try {
         const d = await decodeAnimatedGif(f);
         setDecoded(d);
@@ -88,7 +101,7 @@ export function GifStudio({
       }
     } else {
       setDecoded(null);
-      setGifUrl(f.type.startsWith("image/") ? URL.createObjectURL(f) : null);
+      replaceGifUrl(f.type.startsWith("image/") ? URL.createObjectURL(f) : null);
     }
   };
 
@@ -182,7 +195,7 @@ export function GifStudio({
         ]);
         setOutputFile(blobToFile(zip, `${stem}-spritesheet.zip`));
       } else if (decoded) {
-        const res = transformGifFrames(decoded, {
+        const res = await transformGifFrames(decoded, {
           targetWidth: toolId === "gif-optimize" ? gifWidth : decoded.width,
           rotateDeg: toolId === "gif-optimize" ? rotateDeg : 0,
           frameSkip: toolId === "gif-optimize" ? frameSkip : 1,
@@ -327,7 +340,7 @@ export function GifStudio({
               <ToolbarBtn disabled={pct !== null} onClick={handleRun}>
                 <Sparkles size={13} /> Process &amp; Export
               </ToolbarBtn>
-              <ToolbarBtn variant="secondary" onClick={() => { setFiles([]); setDecoded(null); setOutputFile(null); }}>
+              <ToolbarBtn variant="secondary" onClick={() => { replaceGifUrl(null); setFiles([]); setDecoded(null); setOutputFile(null); setFrameUrls([]); }}>
                 Reset
               </ToolbarBtn>
             </div>

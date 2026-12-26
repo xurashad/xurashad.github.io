@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
 import { ArrowUpRight, Pin, PinOff, X } from "lucide-react";
 import { complexToScreen, screenToComplex } from "./lib/camera";
 import { FRACTAL_FORMULAS } from "./lib/formulas";
@@ -31,7 +31,7 @@ type Props = JuliaPipProps | MinimapProps;
 const MINI_W = 200;
 const MINI_H = 132;
 
-export function JuliaMiniCanvas(props: Props) {
+export const JuliaMiniCanvas = memo(function JuliaMiniCanvas(props: Props) {
   const glCanvasRef = useRef<HTMLCanvasElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<WebGLFractalRenderer | null>(null);
@@ -199,4 +199,4 @@ export function JuliaMiniCanvas(props: Props) {
       </div>
     </div>
   );
-}
+});

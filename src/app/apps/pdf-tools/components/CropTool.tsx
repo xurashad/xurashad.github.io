@@ -17,6 +17,7 @@ import {
 import {
   getPdfPageCount,
   renderPdfPageToCanvas,
+  evictCachedPdfDocument,
 } from "../lib/pdfRenderer";
 import {
   cropPdf,
@@ -54,6 +55,17 @@ export function CropTool({ onBack, initialFile, onHandoff }: CommonToolProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const dragEdgeRef = useRef<"top" | "right" | "bottom" | "left" | null>(null);
+  const fileRef = useRef<File | null>(null);
+
+  useEffect(() => {
+    fileRef.current = file;
+  }, [file]);
+
+  useEffect(() => {
+    return () => {
+      evictCachedPdfDocument(fileRef.current);
+    };
+  }, []);
 
   const loadPagePreview = useCallback(async (f: File, pageIdx: number) => {
     const rendered = await renderPdfPageToCanvas(f, pageIdx, 1.35);
@@ -120,11 +132,26 @@ export function CropTool({ onBack, initialFile, onHandoff }: CommonToolProps) {
     };
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
     return () => {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
     };
   }, []);
+
+  const startHandleDrag = (
+    edge: "top" | "right" | "bottom" | "left",
+    e: React.PointerEvent<HTMLDivElement>
+  ) => {
+    e.stopPropagation();
+    dragEdgeRef.current = edge;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore synthetic events
+    }
+  };
 
   const handleApplyCrop = async () => {
     if (!file) return;
@@ -206,7 +233,14 @@ export function CropTool({ onBack, initialFile, onHandoff }: CommonToolProps) {
           >
             <RotateCcw size={13} /> Reset
           </ToolbarBtn>
-          <ToolbarBtn variant="secondary" onClick={() => { setPhase("upload"); setFile(null); }}>
+          <ToolbarBtn
+            variant="secondary"
+            onClick={() => {
+              evictCachedPdfDocument(file);
+              setPhase("upload");
+              setFile(null);
+            }}
+          >
             <Plus size={13} /> Change PDF
           </ToolbarBtn>
           <ToolbarBtn variant="danger" onClick={onBack}>
@@ -312,26 +346,26 @@ export function CropTool({ onBack, initialFile, onHandoff }: CommonToolProps) {
 
         <div className="lg:col-span-8">
           <SectionCard title="Drag dashed handles to set crop area">
-            <div className="flex justify-center bg-slate-100 dark:bg-black/40 p-4 rounded-xl select-none">
+            <div className="flex justify-center bg-slate-100 dark:bg-black/40 p-2 sm:p-4 rounded-xl select-none">
               <div
                 ref={containerRef}
-                className="relative inline-block shadow-xl rounded overflow-hidden bg-white"
+                className="relative inline-block shadow-xl rounded overflow-visible bg-white touch-none max-w-full"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={previewUrl}
                   alt="Crop preview"
                   draggable={false}
-                  className="max-h-[540px] w-auto block pointer-events-none"
+                  className="max-h-[62dvh] w-auto max-w-full block pointer-events-none rounded"
                 />
 
                 {/* Dimmed outside regions */}
                 <div
-                  className="absolute inset-x-0 top-0 bg-black/45 pointer-events-none"
+                  className="absolute inset-x-0 top-0 bg-black/45 pointer-events-none rounded-t"
                   style={{ height: `${margins.top * 100}%` }}
                 />
                 <div
-                  className="absolute inset-x-0 bottom-0 bg-black/45 pointer-events-none"
+                  className="absolute inset-x-0 bottom-0 bg-black/45 pointer-events-none rounded-b"
                   style={{ height: `${margins.bottom * 100}%` }}
                 />
                 <div
@@ -351,7 +385,7 @@ export function CropTool({ onBack, initialFile, onHandoff }: CommonToolProps) {
                   }}
                 />
 
-                {/* Active crop frame + draggable handles */}
+                {/* Active crop frame + draggable handles with ≥44px touch hitboxes */}
                 <div
                   className="absolute border-2 border-dashed border-quantum pointer-events-none"
                   style={{
@@ -362,28 +396,40 @@ export function CropTool({ onBack, initialFile, onHandoff }: CommonToolProps) {
                   }}
                 >
                   <div
-                    onPointerDown={() => {
-                      dragEdgeRef.current = "top";
-                    }}
-                    className="pointer-events-auto absolute -top-2 left-1/2 -translate-x-1/2 w-10 h-3.5 rounded-full bg-quantum cursor-ns-resize shadow"
+                    role="slider"
+                    aria-label="Top crop margin handle"
+                    aria-valuemin={0}
+                    aria-valuemax={45}
+                    aria-valuenow={Math.round(margins.top * 100)}
+                    onPointerDown={(e) => startHandleDrag("top", e)}
+                    className="pointer-events-auto touch-none absolute -top-2 left-1/2 -translate-x-1/2 w-12 h-3.5 rounded-full bg-quantum border border-white cursor-ns-resize shadow after:content-[''] after:absolute after:-inset-4"
                   />
                   <div
-                    onPointerDown={() => {
-                      dragEdgeRef.current = "bottom";
-                    }}
-                    className="pointer-events-auto absolute -bottom-2 left-1/2 -translate-x-1/2 w-10 h-3.5 rounded-full bg-quantum cursor-ns-resize shadow"
+                    role="slider"
+                    aria-label="Bottom crop margin handle"
+                    aria-valuemin={0}
+                    aria-valuemax={45}
+                    aria-valuenow={Math.round(margins.bottom * 100)}
+                    onPointerDown={(e) => startHandleDrag("bottom", e)}
+                    className="pointer-events-auto touch-none absolute -bottom-2 left-1/2 -translate-x-1/2 w-12 h-3.5 rounded-full bg-quantum border border-white cursor-ns-resize shadow after:content-[''] after:absolute after:-inset-4"
                   />
                   <div
-                    onPointerDown={() => {
-                      dragEdgeRef.current = "left";
-                    }}
-                    className="pointer-events-auto absolute top-1/2 -left-2 -translate-y-1/2 w-3.5 h-10 rounded-full bg-quantum cursor-ew-resize shadow"
+                    role="slider"
+                    aria-label="Left crop margin handle"
+                    aria-valuemin={0}
+                    aria-valuemax={45}
+                    aria-valuenow={Math.round(margins.left * 100)}
+                    onPointerDown={(e) => startHandleDrag("left", e)}
+                    className="pointer-events-auto touch-none absolute top-1/2 -left-2 -translate-y-1/2 w-3.5 h-12 rounded-full bg-quantum border border-white cursor-ew-resize shadow after:content-[''] after:absolute after:-inset-4"
                   />
                   <div
-                    onPointerDown={() => {
-                      dragEdgeRef.current = "right";
-                    }}
-                    className="pointer-events-auto absolute top-1/2 -right-2 -translate-y-1/2 w-3.5 h-10 rounded-full bg-quantum cursor-ew-resize shadow"
+                    role="slider"
+                    aria-label="Right crop margin handle"
+                    aria-valuemin={0}
+                    aria-valuemax={45}
+                    aria-valuenow={Math.round(margins.right * 100)}
+                    onPointerDown={(e) => startHandleDrag("right", e)}
+                    className="pointer-events-auto touch-none absolute top-1/2 -right-2 -translate-y-1/2 w-3.5 h-12 rounded-full bg-quantum border border-white cursor-ew-resize shadow after:content-[''] after:absolute after:-inset-4"
                   />
                 </div>
               </div>

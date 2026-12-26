@@ -75,3 +75,15 @@
   transform: scale(1.18);
   border-color: #22d3ee;
 }
+
+@media (pointer: coarse) {
+  .pt-range-input::-webkit-slider-thumb {
+    width: 24px;
+    height: 24px;
+  }
+
+  .pt-range-input::-moz-range-thumb {
+    width: 24px;
+    height: 24px;
+  }
+}

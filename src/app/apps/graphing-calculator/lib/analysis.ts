@@ -245,6 +245,43 @@ export function numericalArcLength(
   );
 }
 
+export interface RiemannRect {
+  x0: number;
+  x1: number;
+  sampleX: number;
+  height: number;
+}
+
+/** Compute N-rectangle left / midpoint / right Riemann sum over [a, b]. */
+export function numericalRiemannSum(
+  fn: (x: number) => number,
+  a: number,
+  b: number,
+  n: number,
+  rule: "left" | "mid" | "right" = "mid",
+): { sum: number; rects: RiemannRect[] } {
+  const count = Math.max(1, Math.min(200, Math.round(n)));
+  if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(b - a) < 1e-13) {
+    return { sum: 0, rects: [] };
+  }
+  const dx = (b - a) / count;
+  const rects: RiemannRect[] = [];
+  let sum = 0;
+
+  for (let i = 0; i < count; i += 1) {
+    const x0 = a + i * dx;
+    const x1 = x0 + dx;
+    const sampleX =
+      rule === "left" ? x0 : rule === "right" ? x1 : x0 + dx * 0.5;
+    const h = fn(sampleX);
+    if (Number.isFinite(h)) {
+      sum += h * dx;
+      rects.push({ x0, x1, sampleX, height: h });
+    }
+  }
+  return { sum, rects };
+}
+
 function isExplicitPlottable(type: CompiledExpression["type"]): boolean {
   return (
     type === "explicit" ||

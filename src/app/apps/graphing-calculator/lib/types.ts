@@ -63,10 +63,15 @@ export interface DomainBounds {
   maxText: string;
 }
 
+export type RiemannRule = "left" | "mid" | "right";
+
 export interface IntegralConfig {
   enabled: boolean;
   aText: string;
   bText: string;
+  riemannEnabled?: boolean;
+  riemannN?: number;
+  riemannRule?: RiemannRule;
 }
 
 export interface TableRow {

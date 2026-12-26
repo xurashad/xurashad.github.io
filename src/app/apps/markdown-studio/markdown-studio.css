@@ -60,6 +60,7 @@ html.md-editor-active main {
   backdrop-filter: blur(18px) saturate(180%);
   -webkit-backdrop-filter: blur(18px) saturate(180%);
   border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  padding-top: max(0.5rem, env(safe-area-inset-top));
 }
 
 .md-sidebar {
@@ -819,4 +820,170 @@ html.md-editor-active main {
 .md-fn-back {
   margin-left: 0.35rem;
   font-size: 0.85em;
+}
+
+/* Click-to-zoom indicator on rendered Mermaid/Chart diagrams */
+.md-diagram {
+  cursor: zoom-in;
+  position: relative;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.md-diagram:hover {
+  border-color: var(--md-doc-accent);
+  box-shadow: 0 0 0 1px var(--md-doc-accent);
+}
+.md-diagram svg {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Mobile horizontal scrollbar suppression */
+.md-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.md-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Light Studio Chrome synced with github-light, academic, sepia, or paper-light editor */
+.md-root.md-chrome-light {
+  --md-chrome-bg: #f8fafc;
+  --md-chrome-elevated: #ffffff;
+  --md-chrome-border: rgba(15, 23, 42, 0.12);
+  --md-chrome-fg: #0f172a;
+  --md-chrome-muted: #475569;
+  background: #f1f5f9;
+  color: var(--md-chrome-fg);
+  color-scheme: light;
+}
+
+.md-root.md-chrome-light .md-topbar {
+  background: rgba(255, 255, 255, 0.94);
+  border-bottom-color: var(--md-chrome-border);
+  color: var(--md-chrome-fg);
+}
+
+.md-root.md-chrome-light .md-sidebar {
+  background: #f8fafc;
+  border-right-color: var(--md-chrome-border);
+  color: var(--md-chrome-fg);
+}
+
+.md-root.md-chrome-light .md-preview-stage {
+  background: #eef2f6;
+}
+
+.md-root.md-chrome-light .md-preview-doc {
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.1), 0 0 0 1px rgba(15, 23, 42, 0.05);
+}
+
+.md-root.md-chrome-light .md-editor-shell,
+.md-root.md-chrome-light .md-editor-tabs,
+.md-root.md-chrome-light .md-editor-toolbar,
+.md-root.md-chrome-light .md-preview-toolbar,
+.md-root.md-chrome-light .md-bottom-drawer,
+.md-root.md-chrome-light .md-mobile-panes {
+  background: #f8fafc !important;
+  border-color: var(--md-chrome-border) !important;
+  color: #1e293b;
+}
+
+.md-root.md-chrome-light .md-live-math-bar {
+  background: #f8fafc;
+  border-top-color: var(--md-chrome-border);
+  color: #0f172a;
+}
+
+.md-root.md-chrome-light .md-topbar [class*="text-slate-100"],
+.md-root.md-chrome-light .md-topbar [class*="text-slate-200"],
+.md-root.md-chrome-light .md-topbar [class*="text-slate-300"],
+.md-root.md-chrome-light .md-sidebar [class*="text-slate-100"],
+.md-root.md-chrome-light .md-sidebar [class*="text-slate-200"],
+.md-root.md-chrome-light .md-sidebar [class*="text-slate-300"],
+.md-root.md-chrome-light .md-preview-toolbar [class*="text-slate-200"],
+.md-root.md-chrome-light .md-preview-toolbar [class*="text-slate-300"],
+.md-root.md-chrome-light .md-editor-toolbar [class*="text-slate-200"],
+.md-root.md-chrome-light .md-editor-toolbar [class*="text-slate-300"],
+.md-root.md-chrome-light .md-editor-tabs [class*="text-white"],
+.md-root.md-chrome-light .md-bottom-drawer [class*="text-slate-200"],
+.md-root.md-chrome-light .md-bottom-drawer [class*="text-slate-300"] {
+  color: #1e293b;
+}
+
+.md-root.md-chrome-light .md-topbar [class*="text-slate-400"],
+.md-root.md-chrome-light .md-sidebar [class*="text-slate-400"],
+.md-root.md-chrome-light .md-sidebar [class*="text-slate-500"],
+.md-root.md-chrome-light .md-preview-toolbar [class*="text-slate-400"],
+.md-root.md-chrome-light .md-editor-toolbar [class*="text-slate-400"],
+.md-root.md-chrome-light .md-bottom-drawer [class*="text-slate-400"] {
+  color: #475569;
+}
+
+.md-root.md-chrome-light .md-topbar [class*="text-cyan-300"],
+.md-root.md-chrome-light .md-sidebar [class*="text-cyan-300"],
+.md-root.md-chrome-light .md-preview-toolbar [class*="text-cyan-300"],
+.md-root.md-chrome-light .md-bottom-drawer [class*="text-cyan-200"],
+.md-root.md-chrome-light .md-bottom-drawer [class*="text-cyan-300"] {
+  color: #0369a1;
+}
+
+.md-root.md-chrome-light .md-topbar .md-primary-pill,
+.md-root.md-chrome-light .md-topbar .md-primary-pill * {
+  color: #ffffff;
+}
+
+.md-root.md-chrome-light .md-topbar [class*="bg-white/"],
+.md-root.md-chrome-light .md-topbar [class*="bg-black/"],
+.md-root.md-chrome-light .md-preview-toolbar [class*="bg-black/"],
+.md-root.md-chrome-light .md-preview-toolbar [class*="bg-white/"],
+.md-root.md-chrome-light .md-sidebar [class*="bg-black/"],
+.md-root.md-chrome-light .md-sidebar [class*="bg-white/"],
+.md-root.md-chrome-light .md-bottom-drawer [class*="bg-black/"] {
+  background-color: rgba(15, 23, 42, 0.05);
+}
+
+.md-root.md-chrome-light .md-topbar [class*="bg-[#0b0d1f]"],
+.md-root.md-chrome-light .md-topbar input,
+.md-root.md-chrome-light .md-preview-toolbar select,
+.md-root.md-chrome-light .md-preview-toolbar option,
+.md-root.md-chrome-light .md-sidebar input,
+.md-root.md-chrome-light .md-sidebar select {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: var(--md-chrome-border);
+}
+
+.md-root.md-chrome-light .md-topbar [class*="border-slate-"],
+.md-root.md-chrome-light .md-sidebar [class*="border-slate-"],
+.md-root.md-chrome-light .md-preview-toolbar [class*="border-slate-"],
+.md-root.md-chrome-light .md-editor-toolbar [class*="border-slate-"],
+.md-root.md-chrome-light .md-bottom-drawer [class*="border-slate-"] {
+  border-color: rgba(15, 23, 42, 0.14);
+}
+
+.md-root.md-chrome-light .md-split-divider {
+  background: #cbd5e1;
+}
+
+.md-preview-stage.md-stage-sepia {
+  background: #ede3cc;
+}
+
+/* Mermaid SVG Lightbox */
+.md-lightbox-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9600;
+  display: flex;
+  flex-direction: column;
+  background: rgba(4, 6, 18, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+}
+
+.md-lightbox-svg-wrap svg {
+  max-width: none !important;
+  height: auto;
 }

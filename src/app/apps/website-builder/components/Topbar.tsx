@@ -3,12 +3,12 @@
 // Website Builder Pro — Studio Top Bar
 // ============================================================
 
-import React, { useState, useCallback, useMemo } from 'react';
+import React, { useState, useCallback, useMemo, useDeferredValue } from 'react';
 import Link from 'next/link';
 import {
   Monitor, Tablet, Smartphone, Undo2, Redo2, Eye, Download,
   Keyboard, FolderKanban, Sun, Moon, Search, Code2, ShieldCheck,
-  Grid, BoxSelect, PanelLeft, PanelRight, ArrowLeft,
+  Grid, BoxSelect, PanelLeft, PanelRight, ArrowLeft, Contrast,
 } from 'lucide-react';
 import type { BuilderState, BuilderAction, ViewportMode } from '../lib/types';
 import { auditProject } from '../lib/audit';
@@ -17,9 +17,11 @@ interface TopbarProps {
   state: BuilderState;
   dispatch: React.Dispatch<BuilderAction>;
   onExport: () => void;
+  uiTheme: 'dark' | 'light';
+  onToggleUiTheme: () => void;
 }
 
-export default function Topbar({ state, dispatch, onExport }: TopbarProps) {
+function Topbar({ state, dispatch, onExport, uiTheme, onToggleUiTheme }: TopbarProps) {
   const [editingName, setEditingName] = useState(false);
   const [nameValue, setNameValue] = useState(state.project.name);
 
@@ -28,10 +30,11 @@ export default function Topbar({ state, dispatch, onExport }: TopbarProps) {
   const undoLabel = state.historyLabels[state.historyIndex] || 'Edit';
   const redoLabel = state.historyLabels[state.historyIndex + 1] || 'Edit';
 
+  const deferredProject = useDeferredValue(state.project);
   const issueBadgeCount = useMemo(() => {
-    const rep = auditProject(state.project);
+    const rep = auditProject(deferredProject);
     return rep.counts.error + rep.counts.warning;
-  }, [state.project]);
+  }, [deferredProject]);
 
   const handleNameSubmit = useCallback(() => {
     setEditingName(false);
@@ -63,7 +66,7 @@ export default function Topbar({ state, dispatch, onExport }: TopbarProps) {
 
         <button
           type="button"
-          className={`wb-topbar-btn ${state.leftSidebarOpen ? 'active-subtle' : ''}`}
+          className={`wb-topbar-btn wb-desktop-panel-toggle ${state.leftSidebarOpen ? 'active-subtle' : ''}`}
           onClick={() => dispatch({ type: 'TOGGLE_LEFT_SIDEBAR' })}
           title="Toggle Left Panel ([)"
         >
@@ -247,6 +250,16 @@ export default function Topbar({ state, dispatch, onExport }: TopbarProps) {
         <button
           type="button"
           className="wb-topbar-btn"
+          onClick={onToggleUiTheme}
+          title={`Switch studio UI to ${uiTheme === 'dark' ? 'light' : 'dark'} theme`}
+          aria-label={`Switch studio UI to ${uiTheme === 'dark' ? 'light' : 'dark'} theme`}
+        >
+          <Contrast size={15} />
+        </button>
+
+        <button
+          type="button"
+          className="wb-topbar-btn"
           onClick={() => dispatch({ type: 'SHOW_KEYBOARD_SHORTCUTS', payload: { show: true } })}
           title="Keyboard shortcuts (?)"
         >
@@ -255,7 +268,7 @@ export default function Topbar({ state, dispatch, onExport }: TopbarProps) {
 
         <button
           type="button"
-          className={`wb-topbar-btn ${state.rightSidebarOpen ? 'active-subtle' : ''}`}
+          className={`wb-topbar-btn wb-desktop-panel-toggle ${state.rightSidebarOpen ? 'active-subtle' : ''}`}
           onClick={() => dispatch({ type: 'TOGGLE_RIGHT_SIDEBAR' })}
           title="Toggle Inspector Panel (])"
         >
@@ -265,3 +278,5 @@ export default function Topbar({ state, dispatch, onExport }: TopbarProps) {
     </div>
   );
 }
+
+export default React.memo(Topbar);
