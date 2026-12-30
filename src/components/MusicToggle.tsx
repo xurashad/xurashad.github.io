@@ -4,7 +4,7 @@ import { useEffect, useCallback, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { VolumeX } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { isFocusModePath } from "@/lib/focusMode";
+import { isAmbientMusicAllowedPath } from "@/lib/focusMode";
 
 const TRACKS = [
   { src: "/art/ai_music/0000000001.mp3", title: "Levantine Mirage" },
@@ -133,7 +133,7 @@ function getAudio(): HTMLAudioElement {
         _audio.src = encodeURI(TRACKS[_trackIndex].src);
         _currentTrackTitle = TRACKS[_trackIndex].title;
         notifyPlayback();
-        if (getPreferenceSnapshot() && !isFocusModePath(window.location.pathname)) {
+        if (getPreferenceSnapshot() && isAmbientMusicAllowedPath(window.location.pathname)) {
           _audio.play().catch(() => {});
         }
       }
@@ -142,9 +142,21 @@ function getAudio(): HTMLAudioElement {
   return _audio;
 }
 
-export function MusicToggle() {
+export interface MusicToggleProps {
+  variant?: "cosmic" | "science" | "heritage";
+  theme?: "dark" | "light";
+  lang?: "en" | "ar";
+  className?: string;
+}
+
+export function MusicToggle({
+  variant = "cosmic",
+  theme = "dark",
+  lang = "en",
+  className = "",
+}: MusicToggleProps = {}) {
   const pathname = usePathname();
-  const isFocusMode = isFocusModePath(pathname);
+  const musicAllowed = isAmbientMusicAllowedPath(pathname);
 
   const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const enabled = useSyncExternalStore(
@@ -165,7 +177,7 @@ export function MusicToggle() {
 
   /* Race-free autoplay attempt + mobile/desktop first-gesture unlock */
   useEffect(() => {
-    if (isFocusMode || !enabled) {
+    if (!musicAllowed || !enabled) {
       pauseAmbientMusic();
       return;
     }
@@ -187,7 +199,7 @@ export function MusicToggle() {
     };
 
     const tryPlayAudio = (fromGesture: boolean) => {
-      if (disposed || !getPreferenceSnapshot() || isFocusModePath(window.location.pathname)) {
+      if (disposed || !getPreferenceSnapshot() || !isAmbientMusicAllowedPath(window.location.pathname)) {
         cleanup();
         return;
       }
@@ -248,7 +260,7 @@ export function MusicToggle() {
       disposed = true;
       cleanup();
     };
-  }, [isFocusMode, enabled]);
+  }, [musicAllowed, enabled]);
 
   /* Manual toggle via button */
   const toggleMusic = useCallback(() => {
@@ -260,7 +272,7 @@ export function MusicToggle() {
       writeStoredEnabled(false);
     } else {
       writeStoredEnabled(true);
-      if (!isFocusModePath(window.location.pathname)) {
+      if (isAmbientMusicAllowedPath(window.location.pathname)) {
         _playInFlight = true;
         audio
           .play()
@@ -278,40 +290,114 @@ export function MusicToggle() {
     }
   }, [enabled]);
 
+  const isCosmic = variant === "cosmic";
+  const isScience = variant === "science";
+  const isHeritage = variant === "heritage";
+  const isLightHeritage = theme === "light";
+  const isAr = lang === "ar";
+
+  const sizeClass = isCosmic ? "w-10 h-10" : className || "h-9 w-9";
+
+  const buttonStyle = isScience
+    ? enabled
+      ? {
+          background: "var(--sci-accent-soft)",
+          borderColor: "var(--sci-border-strong)",
+          color: "var(--sci-cyan)",
+        }
+      : {
+          background: "var(--sci-surface-alt)",
+          borderColor: "var(--sci-border)",
+          color: "var(--sci-ink-muted)",
+        }
+    : isHeritage
+      ? isLightHeritage
+        ? enabled
+          ? {
+              background: "rgba(168,32,42,0.12)",
+              borderColor: "rgba(168,32,42,0.45)",
+              color: "#A8202A",
+            }
+          : {
+              background: "#FFFDF9",
+              borderColor: "#E6DDD0",
+              color: "#4A423A",
+            }
+        : enabled
+          ? {
+              background: "rgba(232,190,104,0.16)",
+              borderColor: "rgba(232,190,104,0.52)",
+              color: "#E8BE68",
+            }
+          : {
+              background: "#1E1715",
+              borderColor: "rgba(232,190,104,0.2)",
+              color: "#B8A691",
+            }
+      : undefined;
+
+  const pulseStyle = isScience
+    ? { borderColor: "var(--sci-cyan)", opacity: 0.35 }
+    : isHeritage
+      ? {
+          borderColor: isLightHeritage ? "rgba(168,32,42,0.35)" : "rgba(232,190,104,0.4)",
+        }
+      : undefined;
+
   if (!mounted) {
     return (
-      <div className="w-10 h-10 rounded-full glass flex items-center justify-center opacity-50" />
+      <div
+        className={`${sizeClass} shrink-0 rounded-full ${isCosmic ? "glass" : "border"} flex items-center justify-center opacity-50`}
+        style={buttonStyle}
+      />
     );
   }
 
-  const tooltip = !enabled
-    ? "Play ambient music"
-    : isActuallyPlaying
-      ? `Playing: ${trackTitle || "Ambient Music"} — Click to mute`
-      : "Ambient music: On (starts on tap/click) — Click to mute";
+  const tooltip = isAr
+    ? !enabled
+      ? "تشغيل الموسيقى الهادئة"
+      : isActuallyPlaying
+        ? `قيد التشغيل: ${trackTitle || "موسيقى هادئة"} — انقر للكتم`
+        : "الموسيقى الهادئة: مفعّلة (تبدأ عند النقر) — انقر للكتم"
+    : !enabled
+      ? "Play ambient music"
+      : isActuallyPlaying
+        ? `Playing: ${trackTitle || "Ambient Music"} — Click to mute`
+        : "Ambient music: On (starts on tap/click) — Click to mute";
+
+  const ariaLabel = isAr
+    ? enabled
+      ? "كتم الموسيقى"
+      : "تشغيل الموسيقى"
+    : enabled
+      ? "Mute music"
+      : "Play music";
+
+  const buttonClasses = isCosmic
+    ? `relative w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 overflow-hidden cursor-pointer ${
+        enabled
+          ? "bg-quantum/15 border border-quantum/40 text-quantum hover:border-quantum/70"
+          : "bg-foreground/5 border border-foreground/15 text-foreground/60 hover:border-foreground/30 hover:text-foreground dark:bg-cosmos-800 dark:border-quantum/20 dark:text-foreground/45 dark:hover:border-quantum/40 dark:hover:text-foreground/75"
+      }`
+    : `relative ${sizeClass} shrink-0 rounded-full border flex items-center justify-center transition-all duration-300 overflow-hidden cursor-pointer`;
 
   return (
     <motion.button
       type="button"
       data-music-toggle="true"
-      whileHover={{ scale: 1.1, rotate: -15 }}
-      whileTap={{ scale: 0.9 }}
+      whileHover={{ scale: 1.08 }}
+      whileTap={{ scale: 0.92 }}
       onClick={toggleMusic}
       title={tooltip}
       aria-pressed={enabled}
-      className={`
-        relative w-10 h-10 rounded-full flex items-center justify-center
-        transition-all duration-300 overflow-hidden cursor-pointer
-        ${enabled
-          ? "bg-quantum/15 border border-quantum/40 text-quantum hover:border-quantum/70"
-          : "bg-foreground/5 border border-foreground/15 text-foreground/60 hover:border-foreground/30 hover:text-foreground dark:bg-cosmos-800 dark:border-quantum/20 dark:text-foreground/45 dark:hover:border-quantum/40 dark:hover:text-foreground/75"
-        }
-      `}
-      aria-label={enabled ? "Mute music" : "Play music"}
+      style={buttonStyle}
+      className={buttonClasses}
+      aria-label={ariaLabel}
     >
       {enabled && (
         <motion.span
-          className="absolute inset-0 rounded-full border border-quantum/30"
+          className={`absolute inset-0 rounded-full border ${isCosmic ? "border-quantum/30" : ""}`}
+          style={pulseStyle}
           initial={{ scale: 1, opacity: 0.6 }}
           animate={{ scale: 1.5, opacity: 0 }}
           transition={{ duration: 1.5, repeat: Infinity, ease: "easeOut" }}

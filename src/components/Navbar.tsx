@@ -33,7 +33,7 @@ const CommandPalette = dynamic(
 import { useAuth } from "./auth/AuthProvider";
 import { ACCENT_COLOR_OPTIONS } from "@/lib/appAccess";
 import { toggleKitsuneGlobal, useKitsuneEnabled } from "@/lib/kitsuneState";
-import { isFocusModePath, normalizePathname } from "@/lib/focusMode";
+import { isAmbientMusicAllowedPath, isFocusModePath, normalizePathname } from "@/lib/focusMode";
 
 interface NavChild {
   href: string;
@@ -208,10 +208,10 @@ export function Navbar() {
   }, [isFocusMode]);
 
   useEffect(() => {
-    if (isFocusMode) {
+    if (!isAmbientMusicAllowedPath(pathname)) {
       pauseAmbientMusic();
     }
-  }, [isFocusMode]);
+  }, [pathname]);
 
   // Global Cmd+K / Ctrl+K shortcut & Escape / outside click to close dropdown
   useEffect(() => {

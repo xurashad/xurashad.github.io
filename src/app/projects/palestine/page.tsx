@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowLeft, ArrowRight, Feather, Map, type LucideIcon } from "lucide-react";
+import { PalestineBackdrop } from "./_components/PalestineBackdrop";
 
 type PalAccent = "crimson" | "gold" | "olive";
 
@@ -115,16 +116,18 @@ const HERITAGE_STATS = [
 
 export default function PalestineProjectsPage() {
   return (
-    <div className="palestine-heritage-page min-h-dvh">
+    <div className="palestine-heritage-page relative min-h-dvh">
+      <PalestineBackdrop />
+
       {/* Subtle Top Flag Accent Ribbon */}
-      <div className="h-1.5 w-full flex" aria-hidden="true">
+      <div className="relative z-10 h-1.5 w-full flex" aria-hidden="true">
         <div className="flex-1 bg-[#1B1815]" />
         <div className="flex-1 bg-[#F7F3EC]" />
         <div className="flex-1 bg-[#4A5D3F]" />
         <div className="flex-1 bg-[#A8202A]" />
       </div>
 
-      <div className="section-container py-10 sm:py-14 pb-28">
+      <div className="relative z-10 section-container py-10 sm:py-14 pb-28">
         {/* Breadcrumb */}
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs font-mono" style={{ color: "var(--pal-ink-muted)" }}>

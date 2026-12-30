@@ -16,6 +16,7 @@ import {
   Sun,
 } from "lucide-react";
 import type { LitLang } from "../_data/poetryAndVoicesData";
+import { MusicToggle } from "@/components/MusicToggle";
 
 export type LitView = "home" | "poetry" | "scrolls" | "timeline" | "books";
 export type LitTheme = "dark" | "light";
@@ -206,6 +207,8 @@ export function LiteratureNavbar({
               <Languages size={13} style={{ color: "var(--diwan-gold)" }} />
               <span>{isAr ? "EN" : "ع"}</span>
             </button>
+
+            <MusicToggle variant="heritage" theme={theme} lang={lang} />
 
             <button
               type="button"

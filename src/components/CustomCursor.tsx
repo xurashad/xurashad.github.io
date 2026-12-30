@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
-import { isFocusModePath } from "@/lib/focusMode";
+import { isFocusModePath, isPalestinePath } from "@/lib/focusMode";
 
 type CursorMode = "default" | "interactive" | "text" | "kitsune-pet" | "kitsune-grab";
 
@@ -17,7 +17,17 @@ interface SparkParticle {
   size: number;
   rot: number;
   vRot: number;
-  tone: "quantum" | "nebula" | "rose" | "ice" | "solar" | "lunar";
+  tone:
+    | "quantum"
+    | "nebula"
+    | "rose"
+    | "ice"
+    | "solar"
+    | "lunar"
+    | "pal-crimson"
+    | "pal-gold"
+    | "pal-olive"
+    | "pal-amber";
 }
 
 interface RippleState {
@@ -82,8 +92,14 @@ function classifyPointerTarget(target: EventTarget | null, lockedGrab: boolean):
 export function CustomCursor() {
   const pathname = usePathname();
   const isFinePointer = useSyncExternalStore(subscribeFinePointer, getFinePointerSnapshot, getServerSnapshot);
-  const isExcluded = isFocusModePath(pathname);
+  const isPalestine = isPalestinePath(pathname);
+  const isExcluded = isFocusModePath(pathname) && !isPalestine;
   const active = isFinePointer && !isExcluded;
+
+  const isPalestineRef = useRef(isPalestine);
+  useEffect(() => {
+    isPalestineRef.current = isPalestine;
+  }, [isPalestine]);
 
   const rootRef = useRef<HTMLDivElement>(null);
   const tipRef = useRef<HTMLDivElement>(null);
@@ -314,6 +330,14 @@ export function CustomCursor() {
         return;
       }
 
+      if (e.target instanceof HTMLIFrameElement) {
+        if (isVisible) {
+          isVisible = false;
+          root.dataset.visible = "false";
+        }
+        return;
+      }
+
       const x = e.clientX;
       const y = e.clientY;
       targetX = x;
@@ -410,8 +434,10 @@ export function CustomCursor() {
           );
         }
       } else if (nextMode === "interactive") {
-        // 6-spark Blue-to-Violet + Solar/Lunar portal burst on links, buttons & celestial cards
-        const interactiveTones: SparkParticle["tone"][] = ["quantum", "nebula", "lunar", "solar"];
+        // 6-spark portal burst on links, buttons & celestial cards
+        const interactiveTones: SparkParticle["tone"][] = isPalestineRef.current
+          ? ["pal-crimson", "pal-gold", "pal-olive", "pal-amber"]
+          : ["quantum", "nebula", "lunar", "solar"];
         for (let i = 0; i < 6; i++) {
           const ang = (i / 6) * Math.PI * 2;
           const speed = 64 + (i % 2) * 18;
@@ -428,8 +454,10 @@ export function CustomCursor() {
           );
         }
       } else if (nextMode === "default") {
-        // 4-point crisp Quantum/Nebula/Lunar star sparks on page clicks
-        const defaultTones: SparkParticle["tone"][] = ["quantum", "nebula", "lunar", "solar"];
+        // 4-point crisp star sparks on page clicks
+        const defaultTones: SparkParticle["tone"][] = isPalestineRef.current
+          ? ["pal-crimson", "pal-gold", "pal-olive", "pal-amber"]
+          : ["quantum", "nebula", "lunar", "solar"];
         for (let i = 0; i < 4; i++) {
           const ang = (i / 4) * Math.PI * 2 + Math.PI / 4;
           spawnSpark(
@@ -492,6 +520,7 @@ export function CustomCursor() {
       ref={rootRef}
       aria-hidden="true"
       data-mode="default"
+      data-palette={isPalestine ? "palestine" : "cosmic"}
       data-pressed="false"
       data-visible="false"
       className="custom-cursor-root pointer-events-none fixed inset-0 z-[9999] overflow-hidden select-none"
@@ -500,32 +529,50 @@ export function CustomCursor() {
       <div ref={rippleInnerRef} className="cc-ripple cc-ripple-inner" data-mode="default" />
       <div ref={rippleOuterRef} className="cc-ripple cc-ripple-outer" data-mode="default" />
 
-      {/* Pre-allocated 10-Node Celestial Starlight & Spirit Particle Pool */}
+      {/* Pre-allocated 10-Node Celestial Starlight & Tatreez Spark Particle Pool */}
       {PARTICLE_POOL_INDICES.map((idx) => (
         <span
           key={idx}
           ref={(el) => {
             sparkRefs.current[idx] = el;
           }}
-          data-tone="quantum"
+          data-tone={isPalestine ? "pal-gold" : "quantum"}
           className="cc-spark"
         >
-          <svg viewBox="0 0 12 12" className="w-3 h-3 overflow-visible">
-            <path d="M6 0 L7.3 4.7 L12 6 L7.3 7.3 L6 12 L4.7 7.3 L0 6 L4.7 4.7 Z" fill="currentColor" />
-          </svg>
+          {isPalestine ? (
+            <svg viewBox="0 0 12 12" className="w-3 h-3 overflow-visible">
+              <path
+                d="M6 0.4 L7.6 4.4 L11.6 6 L7.6 7.6 L6 11.6 L4.4 7.6 L0.4 6 L4.4 4.4 Z"
+                fill="currentColor"
+              />
+              <polygon points="6,4.1 7.9,6 6,7.9 4.1,6" fill="#fffdf9" opacity="0.82" />
+            </svg>
+          ) : (
+            <svg viewBox="0 0 12 12" className="w-3 h-3 overflow-visible">
+              <path d="M6 0 L7.3 4.7 L12 6 L7.3 7.3 L6 12 L4.7 7.3 L0 6 L4.7 4.7 Z" fill="currentColor" />
+            </svg>
+          )}
         </span>
       ))}
 
-      {/* Damped Trailing Celestial / Spirit Halo Ring */}
+      {/* Damped Trailing Celestial / Tatreez Halo Ring */}
       <div ref={ringRef} className="cc-ring-anchor">
         <div className="cc-ring-frame">
           <svg viewBox="0 0 48 48" className="w-full h-full overflow-visible">
             <defs>
-              <linearGradient id="cc-grad-ring" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="var(--cursor-accent)" />
-                <stop offset="55%" stopColor="var(--cursor-secondary)" />
-                <stop offset="100%" stopColor="var(--cursor-accent)" />
-              </linearGradient>
+              {isPalestine ? (
+                <linearGradient id="cc-grad-ring" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#C82330" />
+                  <stop offset="50%" stopColor="#E0B45A" />
+                  <stop offset="100%" stopColor="#5E8548" />
+                </linearGradient>
+              ) : (
+                <linearGradient id="cc-grad-ring" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="var(--cursor-accent)" />
+                  <stop offset="55%" stopColor="var(--cursor-secondary)" />
+                  <stop offset="100%" stopColor="var(--cursor-accent)" />
+                </linearGradient>
+              )}
               <linearGradient id="cc-grad-spirit" x1="0%" y1="0%" x2="100%" y2="100%">
                 <stop offset="0%" stopColor="#7dd3fc" />
                 <stop offset="50%" stopColor="#f472b6" />
@@ -533,24 +580,45 @@ export function CustomCursor() {
               </linearGradient>
             </defs>
 
-            {/* Standard Celestial Orbit Track */}
-            <g className="cc-ring-orbit">
-              <circle
-                cx="24"
-                cy="24"
-                r="19"
-                fill="none"
-                stroke="url(#cc-grad-ring)"
-                strokeWidth="1.25"
-                strokeDasharray="6 4 1.5 4"
-                strokeLinecap="round"
-                opacity="0.82"
-              />
-              <circle cx="24" cy="3" r="1.4" fill="var(--cursor-accent)" />
-              <circle cx="24" cy="45" r="1.15" fill="var(--cursor-secondary)" />
-              <circle cx="3" cy="24" r="1.15" fill="var(--cursor-accent)" opacity="0.7" />
-              <circle cx="45" cy="24" r="1.15" fill="var(--cursor-secondary)" opacity="0.7" />
-            </g>
+            {/* Standard Orbit Track */}
+            {isPalestine ? (
+              <g className="cc-ring-orbit">
+                <circle
+                  cx="24"
+                  cy="24"
+                  r="19"
+                  fill="none"
+                  stroke="url(#cc-grad-ring)"
+                  strokeWidth="1.35"
+                  strokeDasharray="4 3.5 1.5 3.5"
+                  strokeLinecap="round"
+                  opacity="0.88"
+                />
+                {/* 4 cardinal Tatreez mini-diamonds */}
+                <polygon points="24,1.2 26.2,3.4 24,5.6 21.8,3.4" fill="#D9303E" stroke="#18110F" strokeWidth="0.45" />
+                <polygon points="24,42.4 26.2,44.6 24,46.8 21.8,44.6" fill="#6D9354" stroke="#18110F" strokeWidth="0.45" />
+                <polygon points="1.2,24 3.4,21.8 5.6,24 3.4,26.2" fill="#E0B45A" stroke="#18110F" strokeWidth="0.45" />
+                <polygon points="42.4,24 44.6,21.8 46.8,24 44.6,26.2" fill="#D9303E" stroke="#18110F" strokeWidth="0.45" />
+              </g>
+            ) : (
+              <g className="cc-ring-orbit">
+                <circle
+                  cx="24"
+                  cy="24"
+                  r="19"
+                  fill="none"
+                  stroke="url(#cc-grad-ring)"
+                  strokeWidth="1.25"
+                  strokeDasharray="6 4 1.5 4"
+                  strokeLinecap="round"
+                  opacity="0.82"
+                />
+                <circle cx="24" cy="3" r="1.4" fill="var(--cursor-accent)" />
+                <circle cx="24" cy="45" r="1.15" fill="var(--cursor-secondary)" />
+                <circle cx="3" cy="24" r="1.15" fill="var(--cursor-accent)" opacity="0.7" />
+                <circle cx="45" cy="24" r="1.15" fill="var(--cursor-secondary)" opacity="0.7" />
+              </g>
+            )}
 
             {/* Interactive Portal Secondary Counter-Ring */}
             <circle
@@ -559,9 +627,9 @@ export function CustomCursor() {
               cy="24"
               r="14"
               fill="none"
-              stroke="var(--cursor-secondary)"
-              strokeWidth="1.2"
-              strokeDasharray="3 5"
+              stroke={isPalestine ? "#E0B45A" : "var(--cursor-secondary)"}
+              strokeWidth={isPalestine ? "1.35" : "1.2"}
+              strokeDasharray={isPalestine ? "3.5 3.5" : "3 5"}
               strokeLinecap="round"
             />
 
@@ -593,56 +661,140 @@ export function CustomCursor() {
 
       {/* Zero-Latency Context-Morphing Pointer Tip */}
       <div ref={tipRef} className="cc-tip-anchor">
-        {/* Layer A: Faceted Quantum-Celestial Crystal Spearhead (Default hotspot at (0,0)) */}
+        {/* Layer A: Faceted Spearhead (Default hotspot at (2,2)) */}
         <div className="cc-tip-layer cc-tip-arrow">
-          <svg viewBox="0 0 26 26" className="w-[26px] h-[26px] overflow-visible">
-            <defs>
-              <linearGradient id="cc-grad-arrow" x1="10%" y1="0%" x2="90%" y2="100%">
-                <stop offset="0%" stopColor="var(--cursor-core)" />
-                <stop offset="52%" stopColor="var(--cursor-accent)" />
-                <stop offset="100%" stopColor="var(--cursor-secondary)" />
-              </linearGradient>
-              <linearGradient id="cc-grad-arrow-facet" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="var(--cursor-core)" stopOpacity="0.95" />
-                <stop offset="100%" stopColor="var(--cursor-accent)" stopOpacity="0.55" />
-              </linearGradient>
-            </defs>
-            {/* Outer crisp facet */}
-            <path
-              d="M2 2 L21 10.2 L12.8 13.2 L9.8 21.4 Z"
-              fill="url(#cc-grad-arrow)"
-              stroke="var(--cursor-stroke)"
-              strokeWidth="1.35"
-              strokeLinejoin="round"
-            />
-            {/* Inner light facet bevel */}
-            <path d="M2 2 L12.8 13.2 L9.8 21.4 Z" fill="url(#cc-grad-arrow-facet)" />
-            {/* Center crest ridge */}
-            <path d="M2 2 L12.8 13.2" stroke="var(--cursor-core)" strokeWidth="0.9" strokeLinecap="round" opacity="0.85" />
-            {/* Hotspot quantum star spark */}
-            <circle cx="2.2" cy="2.2" r="1.45" fill="var(--cursor-accent)" />
-          </svg>
+          {isPalestine ? (
+            <svg viewBox="0 0 26 26" className="w-[26px] h-[26px] overflow-visible">
+              <defs>
+                <linearGradient id="cc-grad-pal-crimson" x1="10%" y1="0%" x2="90%" y2="100%">
+                  <stop offset="0%" stopColor="#D9303E" />
+                  <stop offset="100%" stopColor="#8E1722" />
+                </linearGradient>
+                <linearGradient id="cc-grad-pal-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#F2CC78" />
+                  <stop offset="100%" stopColor="#C49238" />
+                </linearGradient>
+              </defs>
+              {/* Dual-contrast outer border (crisp on both light linen & dark obsidian) */}
+              <path
+                d="M2 2 L21.5 10.4 L13 13.2 L10 21.6 Z"
+                fill="url(#cc-grad-pal-crimson)"
+                stroke="#18110F"
+                strokeWidth="1.8"
+                strokeLinejoin="round"
+              />
+              {/* Warm Bethlehem gold inner bevel facet */}
+              <path
+                d="M2 2 L13 13.2 L10 21.6 Z"
+                fill="url(#cc-grad-pal-gold)"
+                opacity="0.88"
+              />
+              {/* Inner ivory gleam outline */}
+              <path
+                d="M2 2 L21.5 10.4 L13 13.2 L10 21.6 Z"
+                fill="none"
+                stroke="#FFFDF9"
+                strokeWidth="0.7"
+                strokeLinejoin="round"
+                opacity="0.92"
+              />
+              {/* Miniature olive Tatreez cross-stitch diamond inlay */}
+              <polygon
+                points="10.4,8.2 12.6,10.4 10.4,12.6 8.2,10.4"
+                fill="#4A5D3F"
+                stroke="#FFFDF9"
+                strokeWidth="0.55"
+              />
+              <circle cx="10.4" cy="10.4" r="0.7" fill="#FFFDF9" />
+              {/* Center crest ridge */}
+              <path d="M2 2 L8.8 8.8" stroke="#FFFDF9" strokeWidth="0.8" strokeLinecap="round" opacity="0.82" />
+              {/* Hotspot gold star dot */}
+              <circle cx="2.2" cy="2.2" r="1.45" fill="#F2CC78" stroke="#18110F" strokeWidth="0.45" />
+            </svg>
+          ) : (
+            <svg viewBox="0 0 26 26" className="w-[26px] h-[26px] overflow-visible">
+              <defs>
+                <linearGradient id="cc-grad-arrow" x1="10%" y1="0%" x2="90%" y2="100%">
+                  <stop offset="0%" stopColor="var(--cursor-core)" />
+                  <stop offset="52%" stopColor="var(--cursor-accent)" />
+                  <stop offset="100%" stopColor="var(--cursor-secondary)" />
+                </linearGradient>
+                <linearGradient id="cc-grad-arrow-facet" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="var(--cursor-core)" stopOpacity="0.95" />
+                  <stop offset="100%" stopColor="var(--cursor-accent)" stopOpacity="0.55" />
+                </linearGradient>
+              </defs>
+              {/* Outer crisp facet */}
+              <path
+                d="M2 2 L21 10.2 L12.8 13.2 L9.8 21.4 Z"
+                fill="url(#cc-grad-arrow)"
+                stroke="var(--cursor-stroke)"
+                strokeWidth="1.35"
+                strokeLinejoin="round"
+              />
+              {/* Inner light facet bevel */}
+              <path d="M2 2 L12.8 13.2 L9.8 21.4 Z" fill="url(#cc-grad-arrow-facet)" />
+              {/* Center crest ridge */}
+              <path d="M2 2 L12.8 13.2" stroke="var(--cursor-core)" strokeWidth="0.9" strokeLinecap="round" opacity="0.85" />
+              {/* Hotspot quantum star spark */}
+              <circle cx="2.2" cy="2.2" r="1.45" fill="var(--cursor-accent)" />
+            </svg>
+          )}
         </div>
 
-        {/* Layer A2: Precision Quantum Diamond Reticle (Hovering Links & Buttons) */}
+        {/* Layer A2: Precision Reticle (Bethlehem 8-Point Star in Palestine mode) */}
         <div className="cc-tip-layer cc-tip-reticle">
-          <svg viewBox="0 0 24 24" className="w-[22px] h-[22px] overflow-visible">
-            <path
-              d="M12 2.5 L21.5 12 L12 21.5 L2.5 12 Z"
-              fill="var(--cursor-ring)"
-              stroke="var(--cursor-accent)"
-              strokeWidth="1.6"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M12 7 L17 12 L12 17 L7 12 Z"
-              fill="var(--cursor-core)"
-              stroke="var(--cursor-secondary)"
-              strokeWidth="1.1"
-              strokeLinejoin="round"
-            />
-            <circle cx="12" cy="12" r="1.6" fill="var(--cursor-accent)" />
-          </svg>
+          {isPalestine ? (
+            <svg viewBox="0 0 24 24" className="w-[24px] h-[24px] overflow-visible">
+              {/* Outer rotated crimson silk square */}
+              <polygon
+                points="12,2.2 21.8,12 12,21.8 2.2,12"
+                fill="rgba(200, 35, 48, 0.24)"
+                stroke="#D9303E"
+                strokeWidth="1.5"
+                strokeLinejoin="round"
+              />
+              {/* Interlocked Bethlehem gold square (Al-Qamar 8-point Tatreez star) */}
+              <rect
+                x="5.3"
+                y="5.3"
+                width="13.4"
+                height="13.4"
+                fill="rgba(224, 180, 90, 0.14)"
+                stroke="#E0B45A"
+                strokeWidth="1.4"
+                strokeLinejoin="round"
+              />
+              {/* Inner olive Tatreez diamond */}
+              <polygon
+                points="12,7.2 16.8,12 12,16.8 7.2,12"
+                fill="#5E8548"
+                stroke="#FFFDF9"
+                strokeWidth="0.7"
+                strokeLinejoin="round"
+              />
+              {/* Pinpoint warm ivory core */}
+              <circle cx="12" cy="12" r="1.7" fill="#FFFDF9" />
+            </svg>
+          ) : (
+            <svg viewBox="0 0 24 24" className="w-[22px] h-[22px] overflow-visible">
+              <path
+                d="M12 2.5 L21.5 12 L12 21.5 L2.5 12 Z"
+                fill="var(--cursor-ring)"
+                stroke="var(--cursor-accent)"
+                strokeWidth="1.6"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M12 7 L17 12 L12 17 L7 12 Z"
+                fill="var(--cursor-core)"
+                stroke="var(--cursor-secondary)"
+                strokeWidth="1.1"
+                strokeLinejoin="round"
+              />
+              <circle cx="12" cy="12" r="1.6" fill="var(--cursor-accent)" />
+            </svg>
+          )}
         </div>
 
         {/* Layer B: Sculpted Magical Kitsune Paw-Heart Emblem (Petting / Dragging Azurite) */}
@@ -720,23 +872,46 @@ export function CustomCursor() {
           </div>
         </div>
 
-        {/* Layer C: Precision Quantum Text I-Beam Caret */}
+        {/* Layer C: Precision Text I-Beam Caret */}
         <div className="cc-tip-layer cc-tip-text">
-          <svg viewBox="0 0 16 24" className="w-[16px] h-[24px] overflow-visible">
-            <line
-              x1="8"
-              y1="4"
-              x2="8"
-              y2="20"
-              stroke="var(--cursor-accent)"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-            />
-            <line x1="8" y1="5" x2="8" y2="19" stroke="var(--cursor-core)" strokeWidth="0.8" />
-            <path d="M4.5 3.5 L11.5 3.5" stroke="var(--cursor-secondary)" strokeWidth="1.6" strokeLinecap="round" />
-            <path d="M4.5 20.5 L11.5 20.5" stroke="var(--cursor-secondary)" strokeWidth="1.6" strokeLinecap="round" />
-            <circle cx="8" cy="12" r="1.4" fill="var(--cursor-core)" stroke="var(--cursor-accent)" strokeWidth="0.8" />
-          </svg>
+          {isPalestine ? (
+            <svg viewBox="0 0 16 24" className="w-[16px] h-[24px] overflow-visible">
+              <line
+                x1="8"
+                y1="4"
+                x2="8"
+                y2="20"
+                stroke="#D9303E"
+                strokeWidth="1.9"
+                strokeLinecap="round"
+              />
+              <line x1="8" y1="5" x2="8" y2="19" stroke="#FFFDF9" strokeWidth="0.7" opacity="0.85" />
+              <path d="M4.5 3.5 L11.5 3.5" stroke="#E0B45A" strokeWidth="1.7" strokeLinecap="round" />
+              <path d="M4.5 20.5 L11.5 20.5" stroke="#E0B45A" strokeWidth="1.7" strokeLinecap="round" />
+              <polygon
+                points="8,9.8 10.2,12 8,14.2 5.8,12"
+                fill="#5E8548"
+                stroke="#E0B45A"
+                strokeWidth="0.75"
+              />
+            </svg>
+          ) : (
+            <svg viewBox="0 0 16 24" className="w-[16px] h-[24px] overflow-visible">
+              <line
+                x1="8"
+                y1="4"
+                x2="8"
+                y2="20"
+                stroke="var(--cursor-accent)"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+              />
+              <line x1="8" y1="5" x2="8" y2="19" stroke="var(--cursor-core)" strokeWidth="0.8" />
+              <path d="M4.5 3.5 L11.5 3.5" stroke="var(--cursor-secondary)" strokeWidth="1.6" strokeLinecap="round" />
+              <path d="M4.5 20.5 L11.5 20.5" stroke="var(--cursor-secondary)" strokeWidth="1.6" strokeLinecap="round" />
+              <circle cx="8" cy="12" r="1.4" fill="var(--cursor-core)" stroke="var(--cursor-accent)" strokeWidth="0.8" />
+            </svg>
+          )}
         </div>
       </div>
     </div>

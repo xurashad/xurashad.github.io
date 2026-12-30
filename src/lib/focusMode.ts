@@ -41,9 +41,19 @@ function parseAppsPath(
   return { slug, subPath };
 }
 
-export function isFocusModePath(pathname: string | null | undefined): boolean {
+export function isPalestinePath(pathname: string | null | undefined): boolean {
   const normalized = normalizePathname(pathname);
-  if (
+  return (
+    normalized === "/projects/palestine" ||
+    normalized.startsWith("/projects/palestine/")
+  );
+}
+
+export function isProjectFocusPath(
+  pathname: string | null | undefined,
+): boolean {
+  const normalized = normalizePathname(pathname);
+  return (
     normalized === "/projects/palestine/tatreez" ||
     normalized.startsWith("/projects/palestine/tatreez/") ||
     normalized === "/projects/palestine/historical-maps" ||
@@ -57,7 +67,14 @@ export function isFocusModePath(pathname: string | null | undefined): boolean {
     normalized === "/projects/science/theoretical-physics" ||
     normalized.startsWith("/projects/science/theoretical-physics/") ||
     normalized === "/projects/science/mathematics" ||
-    normalized.startsWith("/projects/science/mathematics/") ||
+    normalized.startsWith("/projects/science/mathematics/")
+  );
+}
+
+export function isFocusModePath(pathname: string | null | undefined): boolean {
+  if (isProjectFocusPath(pathname)) return true;
+  const normalized = normalizePathname(pathname);
+  if (
     normalized === "/books/foundations-of-theoretical-physics" ||
     normalized.startsWith("/books/foundations-of-theoretical-physics/")
   ) {
@@ -70,6 +87,12 @@ export function isFocusModePath(pathname: string | null | undefined): boolean {
     return subPath === "/editor" || subPath.startsWith("/editor/");
   }
   return true;
+}
+
+export function isAmbientMusicAllowedPath(
+  pathname: string | null | undefined,
+): boolean {
+  return !isFocusModePath(pathname) || isProjectFocusPath(pathname);
 }
 
 export function usesSharedFocusBar(

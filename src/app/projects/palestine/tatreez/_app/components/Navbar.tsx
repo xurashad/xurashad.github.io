@@ -1,6 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { ArrowLeft, BookOpen, Compass, Globe, Heart, Home, Moon, Scissors, ScrollText, Search, Sparkles, Sun } from 'lucide-react';
+import { MusicToggle } from '@/components/MusicToggle';
 import type { ActiveView, Lang, TatreezTheme } from '../types/tatreez';
 
 interface NavbarProps {
@@ -171,6 +172,13 @@ export const Navbar: React.FC<NavbarProps> = ({
             />
             <span className="font-mono">{favoritesCount}</span>
           </button>
+
+          <MusicToggle
+            variant="heritage"
+            theme={theme}
+            lang={lang}
+            className="h-9 w-9 sm:h-8 sm:w-8"
+          />
 
           <button
             type="button"

@@ -18,6 +18,7 @@ import {
   Sun,
 } from "lucide-react";
 import { HISTORICAL_MAPS, type MapLang } from "../_data/historicalMapsData";
+import { MusicToggle } from "@/components/MusicToggle";
 
 export type AtlasView = "home" | "explorer" | "sheets" | "archive" | "compare" | "sources";
 export type AtlasTheme = "dark" | "light";
@@ -202,6 +203,8 @@ export const AtlasNavbar: React.FC<AtlasNavbarProps> = ({
               />
               <span className="font-mono tabular-nums">{favoritesCount}</span>
             </button>
+
+            <MusicToggle variant="heritage" theme={theme} lang={lang} />
 
             <button
               type="button"

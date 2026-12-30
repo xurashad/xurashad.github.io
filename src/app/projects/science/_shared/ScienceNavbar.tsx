@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowLeft, Moon, Search, Sun } from "lucide-react";
+import { MusicToggle } from "@/components/MusicToggle";
 import type { ScienceSuiteTheme } from "./sciencePrefs";
 
 export interface ScienceNavItem<T extends string = string> {
@@ -135,6 +136,8 @@ export function ScienceNavbar<T extends string>({
               <span className="hidden xl:inline">Search</span>
               <kbd className="hidden xl:inline sci-mono text-[10px] opacity-70">Ctrl K</kbd>
             </button>
+
+            <MusicToggle variant="science" />
 
             <button
               type="button"

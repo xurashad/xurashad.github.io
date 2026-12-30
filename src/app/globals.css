@@ -1411,6 +1411,55 @@
   color: #c7d2fe;
 }
 
+/* Palestinian Heritage Cursor Palette */
+.custom-cursor-root[data-palette="palestine"] {
+  --cursor-core: #fffdf9;
+  --cursor-stroke: #18110f;
+  --cursor-accent: #c82330;
+  --cursor-secondary: #d4a13e;
+  --cursor-ring: rgba(200, 35, 48, 0.14);
+  --cursor-glow: rgba(212, 161, 62, 0.36);
+}
+
+.dark .custom-cursor-root[data-palette="palestine"] {
+  --cursor-accent: #e04550;
+  --cursor-secondary: #e8be68;
+  --cursor-ring: rgba(224, 69, 80, 0.18);
+  --cursor-glow: rgba(232, 190, 104, 0.42);
+}
+
+.custom-cursor-root[data-palette="palestine"] .cc-ripple-inner {
+  border-color: var(--cursor-accent);
+  background: radial-gradient(
+    circle,
+    rgba(200, 35, 48, 0.16),
+    rgba(224, 180, 90, 0.1) 52%,
+    transparent 74%
+  );
+  box-shadow: 0 0 14px var(--cursor-glow);
+}
+
+.custom-cursor-root[data-palette="palestine"] .cc-ripple-outer {
+  border-style: dashed;
+  border-color: var(--cursor-secondary);
+}
+
+.cc-spark[data-tone="pal-crimson"] {
+  color: #d9303e;
+}
+
+.cc-spark[data-tone="pal-gold"] {
+  color: #e0b45a;
+}
+
+.cc-spark[data-tone="pal-olive"] {
+  color: #678f50;
+}
+
+.cc-spark[data-tone="pal-amber"] {
+  color: #c96d2d;
+}
+
 /* ── Kitsune Double-Click Side Summon Frost Ripple ────────────────────────── */
 @keyframes kitsune-summon-ripple {
   0% {
@@ -1445,6 +1494,7 @@
 /* ── Print Optimization for Academic CV ─────────────────────────────────── */
 @media print {
   .cosmic-backdrop,
+  .palestine-backdrop,
   .custom-cursor-root,
   .kitsune-companion-root,
   .kitsune-summon-ripple,
