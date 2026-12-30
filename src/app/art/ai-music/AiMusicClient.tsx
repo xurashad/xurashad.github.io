@@ -10,6 +10,7 @@ import {
   Copy, Check,
 } from "lucide-react";
 import { MUSIC_TRACKS, type MusicTrack } from "./data";
+import { pauseAmbientMusic } from "@/components/MusicToggle";
 
 const ALL_TAGS = [...new Set(MUSIC_TRACKS.flatMap((t) => t.tags))].sort();
 const ALL_MODELS = [...new Set(MUSIC_TRACKS.map((t) => t.model))].sort();
@@ -122,14 +123,15 @@ export default function AiMusicClient() {
   const playTrack = useCallback((track: MusicTrack) => {
     if (activeTrackId === track.id) {
       if (isPlaying) { audioRef.current?.pause(); setIsPlaying(false); }
-      else { audioRef.current?.play(); setIsPlaying(true); }
-    } else { setActiveTrackId(track.id); setIsPlaying(true); setCurrentTime(0); }
+      else { pauseAmbientMusic(); audioRef.current?.play(); setIsPlaying(true); }
+    } else { pauseAmbientMusic(); setActiveTrackId(track.id); setIsPlaying(true); setCurrentTime(0); }
   }, [activeTrackId, isPlaying]);
 
   useEffect(() => {
     if (!activeTrack) return;
     const audio = audioRef.current;
     if (!audio) return;
+    pauseAmbientMusic();
     audio.src = activeTrack.audioSrc;
     audio.volume = muted ? 0 : volume;
     audio.play().catch(() => setIsPlaying(false));

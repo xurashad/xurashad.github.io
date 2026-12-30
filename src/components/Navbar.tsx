@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { ThemeToggle } from "./ThemeToggle";
-import { pauseAmbientMusic, MusicToggle } from "./MusicToggle";
+import { MusicToggle } from "./MusicToggle";
 import { KitsuneToggle } from "./KitsuneToggle";
 import { AccountMenu, MobileAccountSection } from "./auth/AccountMenu";
 
@@ -33,7 +33,7 @@ const CommandPalette = dynamic(
 import { useAuth } from "./auth/AuthProvider";
 import { ACCENT_COLOR_OPTIONS } from "@/lib/appAccess";
 import { toggleKitsuneGlobal, useKitsuneEnabled } from "@/lib/kitsuneState";
-import { isAmbientMusicAllowedPath, isFocusModePath, normalizePathname } from "@/lib/focusMode";
+import { isFocusModePath, normalizePathname } from "@/lib/focusMode";
 
 interface NavChild {
   href: string;
@@ -206,12 +206,6 @@ export function Navbar() {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, [isFocusMode]);
-
-  useEffect(() => {
-    if (!isAmbientMusicAllowedPath(pathname)) {
-      pauseAmbientMusic();
-    }
-  }, [pathname]);
 
   // Global Cmd+K / Ctrl+K shortcut & Escape / outside click to close dropdown
   useEffect(() => {

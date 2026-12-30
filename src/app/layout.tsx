@@ -9,6 +9,7 @@ import { Footer } from "@/components/Footer";
 import { KitsuneLoader } from "@/components/KitsuneLoader";
 import { CustomCursor } from "@/components/CustomCursor";
 import { CosmicBackdrop } from "@/components/CosmicBackdrop";
+import { AmbientAudioHost } from "@/components/AmbientAudioHost";
 import { MainShell } from "@/components/MainShell";
 import { JsonLd } from "@/components/seo/JsonLd";
 import {
@@ -158,6 +159,7 @@ export default function RootLayout({
         <ThemeProvider>
           <AuthProvider>
             <CosmicBackdrop />
+            <AmbientAudioHost />
             <CustomCursor />
             <Navbar />
             <KitsuneLoader />
