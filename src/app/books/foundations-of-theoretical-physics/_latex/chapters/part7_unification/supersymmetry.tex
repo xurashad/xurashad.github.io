@@ -1,0 +1,576 @@
+\chapter{Supersymmetry and Supergravity}
+\label{ch:supersymmetry}
+
+Having built the Standard Model in \cref{ch:standard_model} from the gauge framework of \cref{ch:introductory_field_theory}, we extend the Poincar\'e algebra of \cref{ch:special_relativity,ch:lie_algebras} to a $\ZZ_2$-graded Lie superalgebra linking bosons and fermions. Supersymmetry (SUSY) stabilizes the electroweak scale, sharpens gauge coupling unification, and gives exact control over strong coupling. We cover the super-Poincar\'e algebra, superspace, $\mathcal{N}=1$ Lagrangians, non-renormalization, SUSY breaking and mediation, the MSSM, Seiberg duality with $a$-maximization, Seiberg--Witten theory, and supergravity, connecting directly to \cref{ch:general_relativity,ch:string_theory,ch:quantum_gravity}.
+
+% =============================================================================
+\section{Motivation, No-Go Theorems, and Conventions}
+\label{sec:supersymmetry:motivation}
+% =============================================================================
+
+Three shortcomings of the Standard Model (SM) motivate SUSY near or above $v \approx \SI{246}{\giga\electronvolt}$ \cite{martin1997,terning2006,langacker2017}:
+\begin{enumerate}[label=(\roman*), itemsep=1pt, topsep=2pt]
+  \item \textbf{Hierarchy problem.}\index{Hierarchy problem} Scalar masses receive quadratic cutoff corrections; the top quark ($N_c = 3$, Yukawa $y_t \approx 1$) shifts $m_H^2$ by
+  \begin{equation}
+    \label{eq:supersymmetry:top_div}
+    \Delta m_H^2\big|_t = -\frac{N_c \abs{y_t}^2}{8\pi^2}
+    \left[\Lambda_{\mathrm{UV}}^2 - 2 m_t^2 \ln\frac{\Lambda_{\mathrm{UV}}^2}{m_t^2} + m_t^2\right].
+  \end{equation}
+  For $\Lambda_{\mathrm{UV}} \sim \MPl = (8\pi G)^{-1/2} \approx \SI{2.4e18}{\giga\electronvolt}$, $m_h \approx \SI{125}{\giga\electronvolt}$ requires tuning to $\sim 10^{-32}$. Two complex scalar stops $(\tilde{t}_L, \tilde{t}_R)$ with quartic coupling $\lambda_S = \abs{y_t}^2$ cancel the $\Lambda_{\mathrm{UV}}^2$ term identically (\cref{fig:supersymmetry:hierarchy}).
+  \item \textbf{Gauge unification.}\index{Gauge coupling unification} MSSM superpartners shift the one-loop beta functions so $\alpha_1, \alpha_2, \alpha_3$ converge near $M_{\mathrm{GUT}} \approx \SI{2e16}{\giga\electronvolt}$.
+  \item \textbf{Dark matter.} With $R$-parity forbidding rapid proton decay, the lightest supersymmetric particle (LSP)---typically a neutralino or gravitino---is stable.
+\end{enumerate}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.96, >=Stealth]
+    \begin{scope}[xshift=-4.65cm]
+      \draw[scalar] (-1.75,0) -- (-0.78,0);
+      \draw[scalar] (0.78,0) -- (1.75,0);
+      \draw[fermion] (-0.78,0) arc[start angle=180, end angle=0, radius=0.78]; \draw[fermion] (0.78,0) arc[start angle=0, end angle=-180, radius=0.78];
+      \node[vertex] at (-0.78,0) {}; \node[vertex] at (0.78,0) {};
+      \node[above=2pt, font=\footnotesize, color=TealDef] at (-1.3,0) {$H_u$};
+      \node[above=2pt, font=\footnotesize, color=TealDef] at (1.3,0) {$H_u$};
+      \node[above=2pt, font=\footnotesize, color=PrimaryNavy] at (0,0.78) {$t$};
+      \node[below=2pt, font=\footnotesize, color=PrimaryNavy] at (0,-0.78) {$t$};
+      \node[below=2pt, font=\footnotesize, color=LawBurgundy] at (0,-1.08) {$-\dfrac{N_c \abs{y_t}^2}{8\pi^2}\,\Lambda_{\mathrm{UV}}^2$};
+      \node[anchor=south, font=\sffamily\footnotesize\bfseries, color=InkDark] at (0,1.42) {Top loop};
+    \end{scope}
+    \node[font=\Large\bfseries, color=PrimaryNavy] at (-2.25,0) {$+$};
+    \begin{scope}[xshift=0.15cm]
+      \draw[scalar] (-1.6,-0.48) -- (0,-0.48) -- (1.6,-0.48);
+      \draw[scalar] (0,0.27) circle[radius=0.75];
+      \node[vertex] at (0,-0.48) {};
+      \node[above=2pt, font=\footnotesize, color=TealDef] at (-1.15,-0.48) {$H_u$};
+      \node[above=2pt, font=\footnotesize, color=TealDef] at (1.15,-0.48) {$H_u$};
+      \node[above=2pt, font=\footnotesize, color=TealDef] at (0,1.02) {$\tilde{t}_L,\,\tilde{t}_R$};
+      \node[below=2pt, font=\footnotesize, color=ForestProp] at (0,-1.08) {$+\dfrac{N_c \abs{y_t}^2}{8\pi^2}\,\Lambda_{\mathrm{UV}}^2$};
+      \node[anchor=south, font=\sffamily\footnotesize\bfseries, color=InkDark] at (0,1.42) {Stop tadpole};
+    \end{scope}
+    \node[font=\Large\bfseries, color=PrimaryNavy] at (2.5,0) {$+$};
+    \begin{scope}[xshift=4.85cm]
+      \draw[scalar] (-1.65,0) -- (-0.75,0); \draw[scalar] (0.75,0) -- (1.65,0);
+      \draw[scalar] (-0.75,0) arc[start angle=180, end angle=0, radius=0.75]; \draw[scalar] (0.75,0) arc[start angle=0, end angle=-180, radius=0.75];
+      \node[vertex] at (-0.75,0) {}; \node[vertex] at (0.75,0) {};
+      \node[above=2pt, font=\footnotesize, color=TealDef] at (-1.22,0) {$H_u$};
+      \node[above=2pt, font=\footnotesize, color=TealDef] at (1.22,0) {$H_u$};
+      \node[above=2pt, font=\footnotesize, color=TealDef] at (0,0.75) {$\tilde{t}$};
+      \node[below=2pt, font=\footnotesize, color=TealDef] at (0,-0.75) {$\tilde{t}$};
+      \node[below=2pt, font=\footnotesize, color=AccentSlate] at (0,-1.28) {$\Order\!\bigl(m_t^2 \ln\Lambda_{\mathrm{UV}}^2\bigr)$};
+      \node[anchor=south, font=\sffamily\footnotesize\bfseries, color=InkDark] at (0,1.42) {Stop trilinear};
+    \end{scope}
+    \node[flowboxalt, text width=11.6cm, font=\footnotesize, inner ysep=6pt] at (0.1,-3.22)
+      {$\Delta m_{H_u}^2\big|_{t+\tilde{t}} = -\dfrac{N_c \abs{y_t}^2}{8\pi^2}\bigl(m_{\tilde{t}}^2 - m_t^2\bigr)\ln\!\dfrac{\Lambda_{\mathrm{UV}}^2}{m_{\tilde{t}}^2} + \text{finite} \;\xrightarrow{\;m_{\tilde{t}} = m_t\;}\; 0$};
+  \end{tikzpicture}
+  \caption{One-loop cancellation of the Higgs quadratic divergence. The top loop cancels identically against the two stop tadpoles ($\lambda_S = \abs{y_t}^2$); the trilinear loop cancels the residual $\ln\Lambda_{\mathrm{UV}}^2$ term at $m_{\tilde{t}} = m_t$.}
+  \label{fig:supersymmetry:hierarchy}
+\end{figure}
+
+Ordinary Lie algebras cannot mix spacetime and internal symmetries \cite{weinberg2000qft3,peskin1995}.
+
+\begin{theorem}[Coleman--Mandula and Haag--{\L}opusza\'nski--Sohnius]
+  \label{thm:supersymmetry:nogo}
+  \index{Coleman--Mandula theorem}\index{Haag--{\L}opusza\'nski--Sohnius theorem}
+  For a relativistic, interacting $D=4$ QFT with an analytic $S$-matrix, mass gap, and finitely many states below any finite mass:
+  \begin{enumerate}[label=(\alph*), itemsep=1pt, topsep=2pt]
+    \item \textbf{Coleman--Mandula (1967):} Any ordinary Lie symmetry decomposes as $\lie{g} = \lie{iso}(1,3) \oplus \lie{g}_{\mathrm{int}}$, with $\comm{\lie{iso}(1,3)}{\lie{g}_{\mathrm{int}}} = 0$ and $\lie{g}_{\mathrm{int}}$ reductive.
+    \item \textbf{HLS (1975):} Promoting $\lie{g}$ to a $\ZZ_2$-graded Lie superalgebra admits precisely $\mathcal{N}$ pairs of Weyl supercharges $Q_\alpha^I \in (\tfrac{1}{2},0)$ and $\bar{Q}_{\dot{\alpha}I} = (Q_\alpha^I)^\adj \in (0,\tfrac{1}{2})$ ($I = 1,\dots,\mathcal{N}$), closing onto $P_\mu$ and Lorentz-scalar central charges $Z^{IJ} = -Z^{JI} \in \lie{g}_{\mathrm{int}}$.
+  \end{enumerate}
+\end{theorem}
+
+\Cref{tab:supersymmetry:conventions} fixes the exact sign dictionary between our mostly-plus convention, Wess--Bagger \cite{wess1992}, and Hoare's Durham notes \cite{hoare2022susy}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Sign translation between this treatise, Wess--Bagger \cite{wess1992}, and Hoare \cite{hoare2022susy}.}
+  \label{tab:supersymmetry:conventions}
+  \footnotesize
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    Quantity & This treatise (mostly-plus) & Wess--Bagger \cite{wess1992} & Hoare \cite{hoare2022susy} \\
+    \midrule
+    Metric $\eta_{\mu\nu}$ & $\diag(-1,+1,+1,+1)$ & $\diag(-1,+1,+1,+1)$ & $\diag(+1,-1,-1,-1)$ \\
+    Clifford $\acomm{\gamma^\mu}{\gamma^\nu}$ & $-2\eta^{\mu\nu}\1$ & $-2\eta^{\mu\nu}\1$ & $+2\eta^{\mu\nu}\1$ \\
+    $\sigma^\mu$, $\bar{\sigma}^\mu$ & $(\1,\vb{\sigma})$, $(\1,-\vb{\sigma})$ & $(-\1,\vb{\sigma})=-\bar{\sigma}^\mu$, $(-\1,-\vb{\sigma})=-\sigma^\mu$ & $(\1,\vb{\sigma})$, $(\1,-\vb{\sigma})$ \\
+    $\gamma^5 = \ii\gamma^0\gamma^1\gamma^2\gamma^3$ & $\diag(-\1,+\1)$ & $\diag(-\1,+\1)$ & $\diag(+\1,-\1)$ \\
+    $\acomm{Q_\alpha}{\bar{Q}_{\dot{\alpha}}}$ & $-2\sigma^\mu_{\alpha\dot{\alpha}} P_\mu = 2(H\1-\vb{\sigma}\cdot\vb{P})$ & $+2\sigma^\mu_{\mathrm{WB}} P_\mu = 2(H\1+\vb{\sigma}\cdot\vb{P})$ & $+2\sigma^\mu_{\alpha\dot{\alpha}} P_\mu = 2(H\1-\vb{\sigma}\cdot\vb{P})$ \\
+    Scalar $\Lagr_{\mathrm{kin}}$ & $-(\partial_\mu\phi^*)(\partial^\mu\phi)$ & $-(\partial_\mu\phi^*)(\partial^\mu\phi)$ & $+(\partial_\mu\phi^*)(\partial^\mu\phi)$ \\
+    Weyl $\Lagr_{\mathrm{kin}}$ & $+\ii\bar{\psi}\bar{\sigma}^\mu\partial_\mu\psi$ & $-\ii\bar{\psi}\bar{\sigma}^\mu_{\mathrm{WB}}\partial_\mu\psi$ & $+\ii\bar{\psi}\bar{\sigma}^\mu\partial_\mu\psi$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% =============================================================================
+\section{The Supersymmetry Algebra and Supermultiplets}
+\label{sec:supersymmetry:algebra}
+% =============================================================================
+
+Weyl spinor indices are raised/lowered with $\varepsilon^{12} = -\varepsilon^{21} = +1$ and $\varepsilon_{12} = -\varepsilon_{21} = -1$ ($\varepsilon_{\alpha\gamma}\varepsilon^{\gamma\beta} = \delta_\alpha^\beta$), with $\psi\chi \equiv \psi^\alpha\chi_\alpha$ and $\bar{\psi}\bar{\chi} \equiv \bar{\psi}_{\dot{\alpha}}\bar{\chi}^{\dot{\alpha}}$, so $(\psi\chi)^\adj = \bar{\chi}\bar{\psi}$.
+
+\begin{physlaw}[$\mathcal{N}$-Extended Super-Poincar\'e Algebra]
+  \index{Supersymmetry algebra}
+  In $D=4$ with $\eta_{\mu\nu} = \diag(-1,+1,+1,+1)$, $P_0 = -H$, and $\sigma^\mu = (\1,\vb{\sigma})$, the generators $(P_\mu, M_{\mu\nu}, Q_\alpha^I, \bar{Q}_{\dot{\alpha}I})$ satisfy \cite{wess1992,weinberg2000qft3,hoare2022susy}:
+  \begin{align}
+    \acomm{Q_\alpha^I}{\bar{Q}_{\dot{\alpha}J}} &= -2\,\delta^I{}_J\,\sigma^\mu_{\alpha\dot{\alpha}} P_\mu,
+    \label{eq:supersymmetry:QQbar} \\
+    \acomm{Q_\alpha^I}{Q_\beta^J} &= \varepsilon_{\alpha\beta} Z^{IJ}, \qquad
+    \acomm{\bar{Q}_{\dot{\alpha}I}}{\bar{Q}_{\dot{\beta}J}} = \varepsilon_{\dot{\alpha}\dot{\beta}} (Z^{IJ})^*,
+    \label{eq:supersymmetry:QQ_central} \\
+    \comm{P_\mu}{Q_\alpha^I} &= \comm{P_\mu}{\bar{Q}_{\dot{\alpha}I}} = 0, \qquad
+    \comm{M_{\mu\nu}}{Q_\alpha^I} = \ii(\sigma_{\mu\nu})_\alpha{}^\beta Q_\beta^I,
+    \label{eq:supersymmetry:PQ_MQ}
+  \end{align}
+  with $\sigma_{\mu\nu} = \frac{1}{4}(\sigma_\mu\bar{\sigma}_\nu - \sigma_\nu\bar{\sigma}_\mu)$, $\bar{\sigma}_{\mu\nu} = \frac{1}{4}(\bar{\sigma}_\mu\sigma_\nu - \bar{\sigma}_\nu\sigma_\mu)$, $\comm{M_{\mu\nu}}{\bar{Q}^{\dot{\alpha}}_I} = \ii(\bar{\sigma}_{\mu\nu})^{\dot{\alpha}}{}_{\dot{\beta}} \bar{Q}^{\dot{\beta}}_I$, and central charges $Z^{IJ} = -Z^{JI}$. The outer automorphism rotating $Q_\alpha^I$ is $G_R \subseteq \UU(\mathcal{N})_R$; for $\mathcal{N}=1$, $\comm{R}{Q_\alpha} = -Q_\alpha$ and $\comm{R}{\bar{Q}_{\dot{\alpha}}} = +\bar{Q}_{\dot{\alpha}}$.\index{R-symmetry@$R$-symmetry}
+\end{physlaw}
+
+\begin{proposition}[Positivity, Degeneracy, and $n_B = n_F$]
+  \label{prop:supersymmetry:consequences}
+  In any unitary representation on $\Hilb$: (a) $H \ge 0$, with $H\ket{0} = 0$ iff $Q_\alpha^I\ket{0} = \bar{Q}_{\dot{\alpha}I}\ket{0} = 0$; (b) every state in an irreducible multiplet shares mass $M = \sqrt{-P^2}$; (c) every finite-dimensional multiplet with $H > 0$ satisfies $n_B = n_F$.
+\end{proposition}
+\begin{proof}
+  (a) Tracing \cref{eq:supersymmetry:QQbar} at fixed $I$ gives $4\mel{\psi}{H}{\psi} = \sum_\alpha\bigl(\norm{Q_\alpha^I\ket{\psi}}^2 + \norm{(Q_\alpha^I)^\adj\ket{\psi}}^2\bigr) \ge 0$. (b) Follows from $\comm{P^2}{Q_\alpha^I} = 0$. (c) On a fixed-energy subspace $V_E$ ($E>0$), fix $I,\alpha$ so $\acomm{Q_\alpha^I}{\bar{Q}_{\dot{\alpha}I}} = 2H$. Since $(-1)^F Q_\alpha^I = -Q_\alpha^I(-1)^F$, cyclicity gives $2E\,\Tr_{V_E}(-1)^F = 0$, hence $n_B = n_F$.
+\end{proof}
+
+\subsection{Massless, Massive, and BPS Supermultiplets}
+\label{sec:supersymmetry:multiplets}
+
+For \textbf{massless} states in the frame $p_\mu = (-E,0,0,E)$, $-2\sigma^\mu p_\mu = \diag(0,4E)$, forcing $Q_1^I = \bar{Q}_{\dot{1}I} = 0$ and $Z^{IJ} = 0$. The normalized operators $a_I \equiv Q_2^I/(2\sqrt{E})$, $a_I^\adj \equiv \bar{Q}_{\dot{2}I}/(2\sqrt{E})$ obey $\acomm{a_I}{a_J^\adj} = \delta_{IJ}$ and shift helicity by $\mp\frac{1}{2}$ (since $S^{12} = \frac{1}{2}\sigma^3$). Acting on $\ket{\lambda_0}$ produces $\binom{\mathcal{N}}{k}$ states at $\lambda_0 + \frac{k}{2}$ ($2^{\mathcal{N}}$ total, $\Delta\lambda = \mathcal{N}/2$). Adding CPT conjugates and capping spin at $\abs{\lambda} \le 1$ (rigid, $\mathcal{N}\le 4$) or $\abs{\lambda}\le 2$ (SUGRA, $\mathcal{N}\le 8$) yields \cref{tab:supersymmetry:multiplets}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Massless CPT-complete supermultiplets in $D=4$ and unique $D=11$ SUGRA.}
+  \label{tab:supersymmetry:multiplets}
+  \footnotesize
+  \setlength{\tabcolsep}{4.8pt}
+  \begin{tabular}{@{}clcccccc@{}}
+    \toprule
+    $\mathcal{N}$ ($D$) & Multiplet & $\abs{\lambda}=2$ & $\abs{\lambda}=\tfrac{3}{2}$ & $\abs{\lambda}=1$ & $\abs{\lambda}=\tfrac{1}{2}$ & $\lambda=0$ & $n_B + n_F$ \\
+    \midrule
+    $1$ (4D) & Chiral / Vector / Gravity & -- / -- / $1{+}1$ & -- / -- / $1{+}1$ & -- / $1{+}1$ / -- & $1{+}1$ / $1{+}1$ / -- & $2$ / -- / -- & $2+2$ each \\
+    $2$ (4D) & Hypermultiplet & -- & -- & -- & $2+2$ & $4$ & $4+4$ \\
+    $2$ (4D) & Vector & -- & -- & $1+1$ & $2+2$ & $2$ & $4+4$ \\
+    $4$ (4D) & Vector ($\mathcal{N}=4$ SYM) & -- & -- & $1+1$ & $4+4$ & $6$ & $8+8$ \\
+    $8$ (4D) & Supergravity & $1+1$ & $8+8$ & $28+28$ & $56+56$ & $70$ & $128+128$ \\
+    \midrule
+    $1$ (11D) & SUGRA ($g_{MN}, C_{MNP}, \psi_M$) & \multicolumn{5}{c}{$\SO(9)$ reps: $\mathbf{44} \oplus \mathbf{84}$ (bosons), $\mathbf{128}$ (gravitino)} & $128+128$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+For \textbf{massive} states ($p_\mu = (-M,\vb{0})$) with $Z^{IJ} = 0$, the algebra forms $2\mathcal{N}$ fermionic oscillators ($2^{2\mathcal{N}}$ states per vacuum). Non-zero central charges shorten the multiplet.
+
+\begin{theorem}[BPS Bound]
+  \label{thm:supersymmetry:bps}
+  \index{BPS bound}
+  For $\mathcal{N} = 2m$, skew-diagonalizing $Z^{IJ}$ by a unitary $R$-transformation into $m$ blocks $\bigl(\begin{smallmatrix} 0 & Z_r \\ -Z_r & 0 \end{smallmatrix}\bigr)$ ($Z_r \ge 0$) enforces $M \ge Z_r$ for all $r$. If $k$ eigenvalues saturate $M = Z_r$, $2k$ oscillator pairs vanish and the multiplet shrinks to $2^{2(\mathcal{N}-k)}$ states ($2^{-k}$-BPS), protecting $M$ from continuous quantum corrections.
+\end{theorem}
+\begin{proof}
+  For a single block $I\in\{1,2\}$ at rest, $A_\alpha = \frac{1}{\sqrt{2}}(Q_\alpha^1 + \varepsilon_{\alpha\beta}(Q_\beta^2)^\adj)$ and $B_\alpha = \frac{1}{\sqrt{2}}(Q_\alpha^1 - \varepsilon_{\alpha\beta}(Q_\beta^2)^\adj)$ obey $\acomm{A_\alpha}{A_\beta^\adj} = 2(M+Z_r)\delta_{\alpha\beta}$, $\acomm{B_\alpha}{B_\beta^\adj} = 2(M-Z_r)\delta_{\alpha\beta}$, with vanishing cross anticommutators. Positivity gives $M \ge Z_r$; saturation forces $B_\alpha = B_\alpha^\adj = 0$.
+\end{proof}
+
+% =============================================================================
+\section{Superspace, Superfields, and $\mathcal{N}=1$ Lagrangians}
+\label{sec:supersymmetry:superspace}
+% =============================================================================
+
+In $\mathcal{N}=1$ \textbf{superspace}\index{Superspace} $z^M = (x^\mu, \theta^\alpha, \bar{\theta}_{\dot{\alpha}})$ with $\theta\theta = -2\theta^1\theta^2$, $\bar{\theta}\bar{\theta} = +2\bar{\theta}^{\dot{1}}\bar{\theta}^{\dot{2}}$, $\int\dd^2\theta\,\theta\theta = \int\dd^2\bar{\theta}\,\bar{\theta}\bar{\theta} = 1$, and $\dd^4\theta \equiv \dd^2\theta\,\dd^2\bar{\theta}$, the differential generators (with $\op{p}_\mu = -\ii\partial_\mu$) are
+\begin{align}
+  Q_\alpha &= \partial_\alpha - \ii\sigma^\mu_{\alpha\dot{\alpha}}\bar{\theta}^{\dot{\alpha}}\partial_\mu, &
+  \bar{Q}_{\dot{\alpha}} &= -\bar{\partial}_{\dot{\alpha}} + \ii\theta^\alpha\sigma^\mu_{\alpha\dot{\alpha}}\partial_\mu,
+  \label{eq:supersymmetry:Q_diff} \\
+  D_\alpha &= \partial_\alpha + \ii\sigma^\mu_{\alpha\dot{\alpha}}\bar{\theta}^{\dot{\alpha}}\partial_\mu, &
+  \bar{D}_{\dot{\alpha}} &= -\bar{\partial}_{\dot{\alpha}} - \ii\theta^\alpha\sigma^\mu_{\alpha\dot{\alpha}}\partial_\mu,
+  \label{eq:supersymmetry:D_diff}
+\end{align}
+satisfying $\acomm{Q_\alpha}{\bar{Q}_{\dot{\alpha}}} = 2\ii\sigma^\mu_{\alpha\dot{\alpha}}\partial_\mu = -2\sigma^\mu_{\alpha\dot{\alpha}} P_\mu$, $\acomm{D_\alpha}{\bar{D}_{\dot{\alpha}}} = -2\ii\sigma^\mu_{\alpha\dot{\alpha}}\partial_\mu$, and $\acomm{Q_\alpha}{D_\beta} = \acomm{Q_\alpha}{\bar{D}_{\dot{\alpha}}} = 0$. Under $\delta_\epsilon F = (\epsilon Q + \bar{\epsilon}\bar{Q})F$, the $\theta^2\bar{\theta}^2$ component of any superfield is a total derivative, making $D$-terms $\int\dd^4 x\,\dd^4\theta\,F$ SUSY-invariant.
+
+\begin{definition}[Chiral and Vector Superfields]
+  \label{def:supersymmetry:superfields}
+  \index{Superfield!chiral}\index{Wess--Zumino gauge}
+  \begin{enumerate}[label=(\roman*), itemsep=1pt, topsep=2pt]
+    \item \textbf{Chiral superfield} ($\bar{D}_{\dot{\alpha}}\Phi = 0$): in chiral coordinates $y^\mu \equiv x^\mu + \ii\theta\sigma^\mu\bar{\theta}$ ($\bar{D}_{\dot{\alpha}} y^\mu = 0$),
+    \begin{equation}
+      \label{eq:supersymmetry:chiral_exp}
+      \Phi(y,\theta) = \phi(y) + \sqrt{2}\,\theta\psi(y) + \theta\theta\,F(y).
+    \end{equation}
+    Its $F$-term $\int\dd^4 x\,\dd^2\theta\,\Phi$ is SUSY-invariant. Antichiral $\Phi^\adj$ satisfies $D_\alpha\Phi^\adj = 0$.
+    \item \textbf{Vector superfield} ($V = V^\adj$): under $\ee^{2gV} \to \ee^{\ii\Lambda^\adj}\ee^{2gV}\ee^{-\ii\Lambda}$ ($V = V^a T^a$, $\tr(T^a T^b) = \frac{1}{2}\delta^{ab}$), lower components gauge away leaving \textbf{Wess--Zumino (WZ) gauge}:
+    \begin{equation}
+      \label{eq:supersymmetry:wz_gauge}
+      V_{\mathrm{WZ}} = -\theta\sigma^\mu\bar{\theta}\,A_\mu + \ii\theta\theta\,\bar{\theta}\bar{\lambda} - \ii\bar{\theta}\bar{\theta}\,\theta\lambda + \frac{1}{2}\theta\theta\bar{\theta}\bar{\theta}\,D.
+    \end{equation}
+    The chiral field strength $W_\alpha \equiv -\frac{1}{8g}\bar{D}\bar{D}(\ee^{-2gV} D_\alpha\ee^{2gV})$ (Abelian limit $-\frac{1}{4}\bar{D}\bar{D}D_\alpha V$) transforms covariantly, obeys the Bianchi identity $D^\alpha W_\alpha = \bar{D}_{\dot{\alpha}}\bar{W}^{\dot{\alpha}}$, and expands as
+    \begin{equation}
+      \label{eq:supersymmetry:W_alpha}
+      W_\alpha = -\ii\lambda_\alpha(y) + \theta_\alpha D(y) - \ii(\sigma^{\mu\nu}\theta)_\alpha F_{\mu\nu}(y) + \theta\theta\,(\sigma^\mu D_\mu\bar{\lambda}(y))_\alpha.
+    \end{equation}
+  \end{enumerate}
+\end{definition}
+
+The general two-derivative $\mathcal{N}=1$ action for chiral superfields $\Phi^i$ and vector superfields $V^a$ is
+\begin{equation}
+  \label{eq:supersymmetry:general_action}
+  \Act = \!\int\!\dd^4 x \left[
+    \!\int\!\dd^4\theta\, K\bigl(\Phi^\adj \ee^{2gV}\!, \Phi\bigr)
+    + \!\left(\!\int\!\dd^2\theta\Bigl[W(\Phi) + \tfrac{1}{4}f_{ab}(\Phi) W^{a\alpha} W^b_\alpha\Bigr] + \text{h.c.}\!\right)
+    + 2\sum_A \xi_A \!\int\!\dd^4\theta\, V^A
+  \right],
+\end{equation}
+with real \textbf{K\"ahler potential}\index{K\"ahler potential} $K$ (target metric $g_{i\bar{\jmath}} = \partial_i\partial_{\bar{\jmath}} K$, invariant under $K \to K + F(\Phi) + F^\adj(\Phi^\adj)$), holomorphic \textbf{superpotential}\index{Superpotential} $W(\Phi)$, gauge kinetic function $f_{ab}(\Phi)$ (renormalizable $f_{ab} = -\frac{\ii\tau}{4\pi}\delta_{ab}$, $\tau = \frac{\theta_{\mathrm{YM}}}{2\pi} + \frac{4\pi\ii}{g^2}$), and $\UU(1)_A$ Fayet--Iliopoulos (FI) parameters $\xi_A$.
+
+For canonical $K = \Phi^\adj\Phi$, expanding \cref{eq:supersymmetry:general_action} yields the \textbf{Wess--Zumino model}\index{Wess--Zumino model}:
+\begin{equation}
+  \label{eq:supersymmetry:wz_lagr}
+  \Lagr_{\mathrm{WZ}}
+  = -(\partial_\mu\phi^*)(\partial^\mu\phi) + \ii\bar{\psi}\bar{\sigma}^\mu\partial_\mu\psi + F^* F
+    + \left(W'(\phi) F - \frac{1}{2}W''(\phi)\psi\psi + \text{h.c.}\right).
+\end{equation}
+With canonical gauge kinetic term ($\RePart f_{ab} = g^{-2}\delta_{ab}$ after rescaling $V$), $D_\mu = \partial_\mu - \ii g A_\mu^a T^a$, and gaugino--matter couplings $-\sqrt{2}\,g(\phi^* T^a\psi\lambda^a + \text{h.c.})$, eliminating auxiliary fields yields
+\begin{align}
+  F^i &= -g^{\bar{\jmath}i}\pdv{W^*}{\phi^{*\bar{\jmath}}} + \text{fermions}, \qquad
+  D^a = -g\bigl(K_i (T^a)^i{}_j \phi^j + \xi^a\bigr),
+  \label{eq:supersymmetry:FD_eom} \\
+  V(\phi,\phi^*) &= V_F + V_D
+  = g^{i\bar{\jmath}}\pdv{W}{\phi^i}\pdv{W^*}{\phi^{*\bar{\jmath}}} + \frac{1}{2}\sum_a (D^a)^2
+  = g_{i\bar{\jmath}} F^i F^{*\bar{\jmath}} + \frac{1}{2}\sum_a (D^a)^2 \ge 0.
+  \label{eq:supersymmetry:scalar_potential}
+\end{align}
+By \cref{prop:supersymmetry:consequences}(a), a classical vacuum preserves SUSY iff $F^i = 0$ and $D^a = 0$.
+
+\begin{technique}[Superspace Toolkit: Fierz, $D$-Algebra, and Component Extraction]
+  \begin{enumerate}[label=\textbf{\arabic*.}, itemsep=1.5pt, topsep=2pt]
+    \item \textbf{Fierz / Berezin:} $(\theta\psi)(\theta\chi) = -\frac{1}{2}(\theta\theta)(\psi\chi)$, $(\bar{\theta}\bar{\psi})(\bar{\theta}\bar{\chi}) = -\frac{1}{2}(\bar{\theta}\bar{\theta})(\bar{\psi}\bar{\chi})$, $(\theta\sigma^\mu\bar{\theta})(\theta\sigma^\nu\bar{\theta}) = -\frac{1}{2}\eta^{\mu\nu}(\theta\theta)(\bar{\theta}\bar{\theta})$; $\int\dd^2\theta = -\frac{1}{4}D^\alpha D_\alpha\big|_{\theta=0}$ and $\int\dd^2\bar{\theta} = -\frac{1}{4}\bar{D}_{\dot{\alpha}}\bar{D}^{\dot{\alpha}}\big|_{\bar{\theta}=0}$ (up to total $\partial_\mu$).
+    \item \textbf{$D$-algebra:} Apply $\acomm{D_\alpha}{\bar{D}_{\dot{\alpha}}} = -2\ii\sigma^\mu_{\alpha\dot{\alpha}}\partial_\mu$, $D_\alpha D_\beta D_\gamma = 0$, and $\bar{D}\bar{D}DD\Phi = 16\dalemb\Phi$ ($\bar{D}\Phi=0$, $\dalemb = -\partial_t^2 + \lapl$), integrating $D,\bar{D}$ by parts inside $\int\dd^4 x\,\dd^4\theta$.
+    \item \textbf{Fast extraction:} Gauge term gives $\frac{1}{4}\int\dd^2\theta(-\frac{\ii\tau}{4\pi})W^{a\alpha}W^a_\alpha + \text{h.c.} = -\frac{1}{4g^2}F^a_{\mu\nu}F^{a\mu\nu} + \frac{\ii}{g^2}\bar{\lambda}^a\bar{\sigma}^\mu D_\mu\lambda^a + \frac{1}{2g^2}(D^a)^2 - \frac{\theta_{\mathrm{YM}}}{32\pi^2}F^a_{\mu\nu}\tilde{F}^{a\mu\nu}$ ($\varepsilon^{0123}=-1$). For $V(\phi,\phi^*)$, set $\psi=\lambda=0$ and read off $F^i, D^a$ from \cref{eq:supersymmetry:FD_eom}.
+  \end{enumerate}
+\end{technique}
+
+% =============================================================================
+\section{Quantum Dynamics, SUSY Breaking, and Mediation}
+\label{sec:supersymmetry:breaking}
+% =============================================================================
+
+Promoting couplings to background chiral spurions enforces exact holomorphy constraints \cite{weinberg2000qft3,terning2006,martin1997}.
+
+\begin{theorem}[Holomorphic Non-Renormalization Theorem]
+  \label{thm:supersymmetry:nonrenorm}
+  \index{Non-renormalization theorem}
+  In any $D=4$ $\mathcal{N}=1$ theory, the Wilsonian effective superpotential receives no perturbative loop corrections, and the holomorphic gauge coupling $\tau(\mu) = \frac{\theta_{\mathrm{YM}}}{2\pi} + \frac{4\pi\ii}{g_h^2(\mu)}$ is strictly one-loop exact:
+  \begin{equation}
+    \label{eq:supersymmetry:nonrenorm}
+    W_{\mathrm{eff}}(\Phi) = W_{\mathrm{tree}}(\Phi) + W_{\mathrm{np}}(\Phi), \qquad
+    \tau(\mu) = \tau(\Lambda_{\mathrm{UV}}) + \frac{\ii b_0}{2\pi}\ln\frac{\mu}{\Lambda_{\mathrm{UV}}} + \tau_{\mathrm{np}}(\mu),
+  \end{equation}
+  where $b_0 = 3C_2(G) - \sum_i T(R_i)$ and $\Lambda^{b_0} = \mu^{b_0}\ee^{2\pi\ii\tau(\mu)}$ is RG-invariant.
+\end{theorem}
+\begin{proof}[Proof sketch (Seiberg holomorphy)]
+  For $W_{\mathrm{tree}} = \frac{1}{2}m\Phi^2 + \frac{1}{6}\lambda\Phi^3$, spurion charges $(\Phi,m,\lambda) \sim (1,-2,-3)$ under $\UU(1)$ and $(1,0,-1)$ under $\UU(1)_R$ ($R(\theta)=1, R(W)=2$) fix $W_{\mathrm{eff}} = m\Phi^2 h(\lambda\Phi/m)$. Analyticity as $\lambda\to 0$ and $m\to\infty$ forces $h(u) = \frac{1}{2} + \frac{1}{6}u$. For $\tau(\mu)$, shift symmetry $\theta_{\mathrm{YM}}\to\theta_{\mathrm{YM}}+2\pi$ and holomorphy restrict perturbative terms to $\ln\mu$; non-perturbative terms scale as $\ee^{2\pi\ii\tau} = (\Lambda/\mu)^{b_0}$.
+\end{proof}
+
+\begin{technique}[Spurion Soft Parameters and Exact NSVZ Beta Function]
+  \begin{enumerate}[label=\textbf{\arabic*.}, itemsep=1.5pt, topsep=2pt]
+    \item \textbf{Spurion soft terms:} Coupling a hidden-sector spurion $X = \theta\theta\,F_X$ ($\vev{F_X}\neq 0$) at scale $M_{\mathrm{mess}}$ generates every soft term without quadratic divergences ($\Lagr = -V$): $-\int\dd^4\theta\,\frac{X^\adj X}{M_{\mathrm{mess}}^2}\Phi^\adj\Phi \supset -m_{\tilde{f}}^2\abs{\phi}^2$, $\frac{1}{2}\int\dd^2\theta\,\frac{X}{M_{\mathrm{mess}}}W^\alpha W_\alpha + \text{h.c.} \supset -\frac{1}{2}M_\lambda\lambda\lambda + \text{h.c.}$, $-\int\dd^2\theta\,\frac{X}{M_{\mathrm{mess}}}\Phi^3 + \text{h.c.} \supset -a\phi^3 + \text{h.c.}$, and $\int\dd^4\theta\,\frac{X^\adj}{M_{\mathrm{mess}}}H_u H_d$ generates $\mu H_u H_d$ (Giudice--Masiero).
+    \item \textbf{NSVZ beta function:}\index{NSVZ beta function} Mapping holomorphic $g_h$ to canonical $g$ via the Konishi anomaly for $K_{\mathrm{eff}} = Z_i(\mu)\Phi_i^\adj\Phi_i$ gives the all-orders result
+    \begin{equation}
+      \label{eq:supersymmetry:nsvz}
+      \beta_{\mathrm{NSVZ}}(g) = -\frac{g^3}{16\pi^2}\,
+      \frac{3C_2(G) - \sum_i T(R_i)\bigl(1 - \gamma_i\bigr)}{1 - \dfrac{g^2 C_2(G)}{8\pi^2}},
+      \qquad \gamma_i = -\dv{\ln Z_i}{(\ln\mu)}.
+    \end{equation}
+    Expanding the denominator for pure SYM ($T=0$) reproduces the exact two-loop term $-6C_2(G)^2 g^5/(16\pi^2)^2$. At a fixed point ($\beta_{\mathrm{NSVZ}}=0$), exact dimensions obey $\Delta_i = 1 + \frac{1}{2}\gamma_i = \frac{3}{2}R_i$.
+  \end{enumerate}
+\end{technique}
+
+The \textbf{Witten index}\index{Witten index} $I_W \equiv \Tr\bigl[(-1)^F\ee^{-\beta H}\bigr] = n_B^{(E=0)} - n_F^{(E=0)}$ (periodic finite volume) is invariant under smooth deformations preserving large-$V$ asymptotics. Thus $I_W \neq 0$ guarantees unbroken SUSY; pure $\mathcal{N}=1$ SYM has $I_W = h^\vee$ ($=N$ for $\SU(N)$), with $N$ vacua labeled by the gaugino condensate $\vev{\lambda\lambda} \propto \Lambda^3\ee^{2\pi\ii k/N}$.
+
+\begin{theorem}[Goldstino Theorem and Tree-Level Supertrace Rule]
+  \label{thm:supersymmetry:goldstino}
+  \index{Goldstino}\index{Supertrace mass sum rule}
+  If global $\mathcal{N}=1$ SUSY breaks spontaneously ($\vev{V}>0$) in a Poincar\'e-invariant vacuum:
+  \begin{enumerate}[label=(\alph*), itemsep=1pt, topsep=2pt]
+    \item A strictly massless Weyl fermion---the \textbf{Goldstino} $\tilde{G}_\alpha \propto \vev{F_i^*}\psi^i_\alpha + \frac{\ii}{\sqrt{2}}\vev{D^a}\lambda^a_\alpha$---appears as a $p^2=0$ pole in the supercurrent $J^\mu_\alpha$, with decay constant $\sqrt{F} = \vev{V}^{1/4}$.
+    \item For canonical $K$, the tree-level mass-squared spectrum satisfies
+    \begin{equation}
+      \label{eq:supersymmetry:supertrace}
+      \mathrm{STr}\,\mathcal{M}^2
+      = \Tr\mathcal{M}_0^2 - 2\Tr\mathcal{M}_{1/2}^2 + 3\Tr\mathcal{M}_1^2
+      = -2g\sum_a \vev{D^a}\Tr T^a.
+    \end{equation}
+  \end{enumerate}
+\end{theorem}
+\begin{proof}
+  (a) Since $\vev{T_{\mu\nu}} = -\vev{V}\eta_{\mu\nu}$, integrating $\acomm{J^0_\alpha(x)}{\bar{J}^\mu_{\dot{\alpha}}(0)} \supset -2\sigma^\nu_{\alpha\dot{\alpha}} T_\nu{}^\mu$ yields $\vev{\acomm{Q_\alpha}{\bar{J}^\mu_{\dot{\alpha}}(0)}} = 2\vev{V}\sigma^\mu_{\alpha\dot{\alpha}} \neq 0$; conservation $\partial_\mu J^\mu = 0$ forces a massless spin-$1/2$ pole. (b) Follows by tracing the tree-level mass matrices of $V = \abs{F_i}^2 + \frac{1}{2}(D^a)^2$ \cite{hoare2022susy,martin1997}.
+\end{proof}
+
+\begin{specialcase}[Canonical Breaking Models: O'Raifeartaigh, Polonyi, and FI]
+  \begin{itemize}[leftmargin=1.2em, itemsep=1.5pt, topsep=2pt]
+    \item \textbf{O'Raifeartaigh ($F$-term, rigid):} $W = f\Phi_1 + m\Phi_2\Phi_3 + \frac{1}{2}\lambda\Phi_1\Phi_2^2$ ($f,m,\lambda>0$). For $\lambda f < m^2$, $F_3^*=-m\phi_2=0$ forces $F_1^*=-f$, giving $V_{\min}=f^2$ with flat pseudomodulus $\phi_1$ (lifted by loops). Real scalar masses squared: $0, m^2\pm\lambda f, m^2, m^2$ (twice); fermions: Goldstino $0$, Dirac $m$; check $\mathrm{STr}\,\mathcal{M}^2 = 4m^2 - 2(2m^2) = 0$.
+    \item \textbf{Polonyi ($F$-term, SUGRA):} $K=\abs{\phi}^2$, $W=m^2(\phi+\beta\MPl)$. Setting $\vev{V_F}=0$ in \cref{eq:supersymmetry:sugra_V} fixes $\beta=2-\sqrt{3}$ and $\vev{\phi}=(\sqrt{3}-1)\MPl$, giving $m_{3/2}=\ee^{2-\sqrt{3}}m^2/\MPl$ and scalar masses $m_+^2 = 2\sqrt{3}\,m_{3/2}^2$, $m_-^2 = (4-2\sqrt{3})\,m_{3/2}^2$ ($m_+^2+m_-^2=4m_{3/2}^2$).
+    \item \textbf{Fayet--Iliopoulos ($D$-term, $\UU(1)$):} Charges $\pm 1$, $W=m\Phi_+\Phi_-$, FI term $\xi>0$. When $m^2>g^2\xi$, $\vev{\phi_\pm}=0$, $V_{\min}=\frac{1}{2}g^2\xi^2$, and the gaugino $\lambda$ is the Goldstino.
+  \end{itemize}
+\end{specialcase}
+
+\subsection{Mediation Mechanisms: mSUGRA, GMSB, and AMSB}
+\label{sec:supersymmetry:mediation}
+
+Because $\mathrm{STr}\,\mathcal{M}^2 = 0$ forbids viable tree-level breaking in the visible sector, breaking occurs in a hidden sector and is transmitted by a messenger sector (\cref{tab:supersymmetry:mediation}) \cite{martin1997,terning2006}:
+\begin{itemize}[leftmargin=1.2em, itemsep=1.5pt, topsep=2pt]
+  \item \textbf{Gravity mediation (mSUGRA / CMSSM):} Planck-suppressed operators transmit breaking at $M_{\mathrm{mess}} = \MPl$ ($\sqrt{F}\sim 10^{11}\,\mathrm{GeV}$), setting $m_{\mathrm{soft}} \sim F/\MPl \sim m_{3/2} \sim \mathrm{TeV}$. Universal boundary conditions at $M_{\mathrm{GUT}}$ define mSUGRA, though generic $K$ induces flavor-changing neutral currents (FCNCs).
+  \item \textbf{Gauge mediation (GMSB):} $N_{\mathrm{mess}}$ chiral messenger pairs charged under $G_{\mathrm{SM}}$ at $M_{\mathrm{mess}} \ll \MPl$ ($\sqrt{F}\sim 10^4\text{--}10^8\,\mathrm{GeV}$) mediate breaking radiatively, automatically suppressing FCNCs:
+  \begin{equation}
+    \label{eq:supersymmetry:gmsb}
+    M_a = \frac{\alpha_a}{4\pi}\,N_{\mathrm{mess}}\frac{F}{M_{\mathrm{mess}}}, \qquad
+    m_{\tilde{f}}^2 = 2\left(\frac{F}{M_{\mathrm{mess}}}\right)^2 N_{\mathrm{mess}}
+      \sum_a C_2^a(R_f)\left(\frac{\alpha_a}{4\pi}\right)^2.
+  \end{equation}
+  \item \textbf{Anomaly mediation (AMSB):}\index{Anomaly mediation} When hidden and visible sectors are sequestered, breaking enters purely via the superconformal Weyl compensator $\Phi_c = 1 + \theta\theta\,m_{3/2}$ ($\sqrt{F}\sim 10^{12}\,\mathrm{GeV}$). Soft parameters are strictly UV-insensitive RG trajectories:
+  \begin{equation}
+    \label{eq:supersymmetry:amsb}
+    M_a = \frac{\beta(g_a)}{g_a}\,m_{3/2}, \qquad
+    A_{ijk} = -\frac{\beta(y_{ijk})}{y_{ijk}}\,m_{3/2} = -\frac{1}{2}(\gamma_i+\gamma_j+\gamma_k)\,m_{3/2}, \qquad
+    m_i^2 = \frac{1}{4}\dv{\gamma_i}{(\ln\mu)}\,m_{3/2}^2.
+  \end{equation}
+  Because $b_1, b_2 > 0$ in the MSSM, $\dot{\gamma}_{\tilde{e}} < 0$ produces tachyonic sleptons in minimal AMSB, requiring a sequestering-breaking correction (e.g.\ deflected or $D$-term shifts).
+\end{itemize}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Comparison of the three canonical SUSY-breaking mediation paradigms.}
+  \label{tab:supersymmetry:mediation}
+  \footnotesize
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    Mechanism & Messenger scale $\sqrt{F}$ & Gaugino / sfermion spectrum & Flavor (FCNC) & Typical LSP \\
+    \midrule
+    Gravity (mSUGRA) & $\sim 10^{11}\,\mathrm{GeV}$ ($\MPl$) & $M_a, m_{\tilde{f}} \sim m_{3/2} \sim \mathrm{TeV}$ & Generic problem & $\tilde{\chi}_1^0$ (bino) \\
+    Gauge (GMSB) & $10^4\text{--}10^8\,\mathrm{GeV}$ & 1-loop $M_a$, 2-loop $m_{\tilde{f}}$ & Naturally blind & $\tilde{G}$ (gravitino) \\
+    Anomaly (AMSB) & $\sim 10^{12}\,\mathrm{GeV}$ (loop) & $M_a, m_{\tilde{f}} \sim \frac{\alpha}{4\pi}m_{3/2}$; $m_{3/2}\sim 10\text{--}100\,\mathrm{TeV}$ & Naturally blind & $\tilde{W}^0$ (wino) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% =============================================================================
+\section{The Minimal Supersymmetric Standard Model}
+\label{sec:supersymmetry:mssm}
+% =============================================================================
+
+The \textbf{MSSM}\index{Minimal Supersymmetric Standard Model (MSSM)} promotes $G_{\mathrm{SM}} = \SU(3)_c \times \SU(2)_L \times \UU(1)_Y$ to $\mathcal{N}=1$ superfields (\cref{tab:supersymmetry:mssm}) \cite{martin1997,langacker2017}. Two Higgs doublets $H_u, H_d$ are required both by holomorphy of $W$ and to cancel Higgsino gauge anomalies.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Chiral superfields of the MSSM ($i=1,2,3$; $Y=Q-T_3$). Vectors supply $g/\tilde{g}\;(\mathbf{8},\mathbf{1})_0$, $W/\tilde{W}\;(\mathbf{1},\mathbf{3})_0$, and $B/\tilde{B}\;(\mathbf{1},\mathbf{1})_0$.}
+  \label{tab:supersymmetry:mssm}
+  \footnotesize
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    Superfield & Spin-$0$ (boson) & Spin-$\tfrac{1}{2}$ (fermion) & $\bigl(\SU(3)_c,\SU(2)_L\bigr)_Y$ & Copies \\
+    \midrule
+    $Q_i$ & $\tilde{Q}_i = (\tilde{u}_L, \tilde{d}_L)_i$ & $(u_L, d_L)_i$ & $(\mathbf{3},\mathbf{2})_{+1/6}$ & $3$ \\
+    $u_i^c,\,d_i^c$ & $\tilde{u}_{R,i}^*,\,\tilde{d}_{R,i}^*$ & $u_{R,i}^c,\,d_{R,i}^c$ & $(\bar{\mathbf{3}},\mathbf{1})_{-2/3},\,(\bar{\mathbf{3}},\mathbf{1})_{+1/3}$ & $3$ each \\
+    $L_i,\,e_i^c$ & $\tilde{L}_i = (\tilde{\nu}_L, \tilde{e}_L)_i,\,\tilde{e}_{R,i}^*$ & $(\nu_L, e_L)_i,\,e_{R,i}^c$ & $(\mathbf{1},\mathbf{2})_{-1/2},\,(\mathbf{1},\mathbf{1})_{+1}$ & $3$ each \\
+    $H_u,\,H_d$ & $(H_u^+, H_u^0),\,(H_d^0, H_d^-)$ & $(\tilde{H}_u^+, \tilde{H}_u^0),\,(\tilde{H}_d^0, \tilde{H}_d^-)$ & $(\mathbf{1},\mathbf{2})_{+1/2},\,(\mathbf{1},\mathbf{2})_{-1/2}$ & $1$ each \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Imposing \textbf{$R$-parity}\index{R-parity@$R$-parity} $P_R \equiv (-1)^{3(B-L)+2s}$ forbids $B$- and $L$-violating terms ($QLd^c, u^cd^cd^c, LLe^c$), enforces sparticle pair production, and stabilizes the LSP. The superpotential and soft Lagrangian (dimension $\le 3$) read
+\begin{align}
+  W_{\mathrm{MSSM}} &= y_u^{ij} H_u Q_i u_j^c - y_d^{ij} H_d Q_i d_j^c - y_e^{ij} H_d L_i e_j^c + \mu\, H_u H_d,
+  \label{eq:supersymmetry:mssm_W} \\
+  \Lagr_{\mathrm{soft}} &= -\frac{1}{2}\bigl(M_3\tilde{g}\tilde{g} + M_2\tilde{W}\tilde{W} + M_1\tilde{B}\tilde{B} + \text{h.c.}\bigr) - m_{\tilde{f}}^2\abs{\tilde{f}}^2 \nonumber \\
+    &\quad - \bigl(a_u\tilde{u}^c\tilde{Q} H_u - a_d\tilde{d}^c\tilde{Q} H_d - a_e\tilde{e}^c\tilde{L} H_d + b H_u H_d + \text{h.c.}\bigr),
+  \label{eq:supersymmetry:soft}
+\end{align}
+with $H_u H_d = H_u^+ H_d^- - H_u^0 H_d^0$, $a_f = A_f y_f$, and $b \equiv B\mu$.
+
+\subsection{Gauge Coupling Unification and the Higgs Mass Bound}
+\label{sec:supersymmetry:mssm_pheno}
+
+In $\SU(5)$ normalization ($g_1^2 = \frac{5}{3}g'^2$, $\alpha_i = g_i^2/(4\pi)$), the one-loop RGE is $\dv{\alpha_i^{-1}}{(\ln\mu)} = -b_i/(2\pi)$ ($b_i = -b_0^{(i)}$) with
+\begin{equation}
+  \label{eq:supersymmetry:rge}
+  \begin{pmatrix} b_1 \\ b_2 \\ b_3 \end{pmatrix}_{\!\mathrm{SM}}
+  = \begin{pmatrix} 41/10 \\ -19/6 \\ -7 \end{pmatrix}, \qquad
+  \begin{pmatrix} b_1 \\ b_2 \\ b_3 \end{pmatrix}_{\!\mathrm{MSSM}}
+  = \begin{pmatrix} 33/5 \\ 1 \\ -3 \end{pmatrix}.
+\end{equation}
+Starting from $\alpha_{1,2,3}^{-1}(M_Z) \approx (59.0, 29.6, 8.5)$ with threshold $M_{\mathrm{SUSY}} = \SI{1}{\tera\electronvolt}$, the MSSM couplings meet near $M_{\mathrm{GUT}} \approx \SI{2e16}{\giga\electronvolt}$, $\alpha_{\mathrm{GUT}}^{-1} \approx 25.6$ (\cref{fig:supersymmetry:unification}).
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      width=0.86\textwidth, height=6.2cm,
+      xmin=1.96, xmax=17.5, ymin=0, ymax=63,
+      xlabel={$\log_{10}(\mu / \mathrm{GeV})$}, ylabel={$\alpha_i^{-1}(\mu)$},
+      grid=major,
+      xtick={2,4,6,8,10,12,14,16}, ytick={0,10,20,30,40,50,60},
+      legend style={at={(0.5,1.03)}, anchor=south, legend columns=3, /tikz/every even column/.append style={column sep=0.38cm}, font=\scriptsize, draw=RuleGray, fill=white, inner sep=3pt},
+      legend cell align=left
+    ]
+      \addplot[domain=1.96:17.5, samples=2, dashed, line width=0.95pt, color=LawBurgundy] {59.0 - 0.36647*4.1*(x - 1.96)}; \addlegendentry{SM $\alpha_1^{-1}$}
+      \addplot[domain=1.96:17.5, samples=2, dashed, line width=0.95pt, color=PrimaryNavy] {29.6 - 0.36647*(-3.1667)*(x - 1.96)}; \addlegendentry{SM $\alpha_2^{-1}$}
+      \addplot[domain=1.96:17.5, samples=2, dashed, line width=0.95pt, color=ForestProp] {8.5 - 0.36647*(-7.0)*(x - 1.96)}; \addlegendentry{SM $\alpha_3^{-1}$}
+      \addplot[domain=3.0:17.5, samples=2, solid, line width=1.25pt, color=LawBurgundy] {57.44 - 0.36647*6.6*(x - 3.0)}; \addlegendentry{MSSM $\alpha_1^{-1}$}
+      \addplot[domain=3.0:17.5, samples=2, solid, line width=1.25pt, color=PrimaryNavy] {30.81 - 0.36647*1.0*(x - 3.0)}; \addlegendentry{MSSM $\alpha_2^{-1}$}
+      \addplot[domain=3.0:17.5, samples=2, solid, line width=1.25pt, color=ForestProp] {11.17 - 0.36647*(-3.0)*(x - 3.0)}; \addlegendentry{MSSM $\alpha_3^{-1}$}
+      \addplot[domain=1.96:3.0, samples=2, solid, line width=1.25pt, color=LawBurgundy, forget plot] {59.0 - 0.36647*4.1*(x - 1.96)};
+      \addplot[domain=1.96:3.0, samples=2, solid, line width=1.25pt, color=PrimaryNavy, forget plot] {29.6 - 0.36647*(-3.1667)*(x - 1.96)};
+      \addplot[domain=1.96:3.0, samples=2, solid, line width=1.25pt, color=ForestProp, forget plot] {8.5 - 0.36647*(-7.0)*(x - 1.96)};
+      \draw[guideline] (axis cs:3.0,0) -- (axis cs:3.0,63);
+      \node[anchor=south west, fill=white, inner sep=1.8pt, rounded corners=1pt, font=\scriptsize, text=MutedGray] at (axis cs:3.18,2.4) {$M_{\mathrm{SUSY}}$};
+      \draw[guideline] (axis cs:16.3,0) -- (axis cs:16.3,25.6);
+      \node[circle, fill=WarmGold, draw=InkDark, line width=0.6pt, inner sep=2.2pt] at (axis cs:16.3,25.6) {};
+      \node[anchor=east, fill=white, inner sep=2.0pt, rounded corners=1pt, font=\scriptsize, text=InkDark] at (axis cs:16.0,11.6) {$M_{\mathrm{GUT}} \approx 2\times 10^{16}\;\mathrm{GeV}$};
+      \node[anchor=east, fill=white, inner sep=1.6pt, rounded corners=1pt, font=\scriptsize, text=MutedGray] at (axis cs:16.0,5.8) {$\alpha_{\mathrm{GUT}}^{-1} \approx 25.6$};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{One-loop running of $\alpha_i^{-1}(\mu)$ in the SM (dashed) vs.\ the MSSM with $M_{\mathrm{SUSY}} = \SI{1}{\tera\electronvolt}$ (solid), converging near $M_{\mathrm{GUT}} \approx \SI{2e16}{\giga\electronvolt}$.}
+  \label{fig:supersymmetry:unification}
+\end{figure}
+
+In the neutral Higgs sector, the quartic coupling is fixed by $\SU(2)_L\times\UU(1)_Y$ $D$-terms:
+\begin{equation}
+  \label{eq:supersymmetry:mssm_higgs_D}
+  V_H^{\mathrm{neutral}}
+  = (\abs{\mu}^2 + m_{H_u}^2)\abs{H_u^0}^2 + (\abs{\mu}^2 + m_{H_d}^2)\abs{H_d^0}^2
+    - (b H_u^0 H_d^0 + \text{h.c.}) + \frac{g^2 + g'^2}{8}\bigl(\abs{H_u^0}^2 - \abs{H_d^0}^2\bigr)^2.
+\end{equation}
+With $\vev{H_{u,d}^0} = v_{u,d}/\sqrt{2}$, $\tan\beta \equiv v_u/v_d$, and $m_Z = \frac{1}{2}\sqrt{g^2+g'^2}\,v$, the tree-level mass satisfies $m_{h^0}^{\mathrm{tree}} \le m_Z\abs{\cos 2\beta} \approx \SI{91.2}{\giga\electronvolt}$. Reaching $m_h \approx \SI{125}{\giga\electronvolt}$ requires top--stop loops:
+\begin{equation}
+  \label{eq:supersymmetry:higgs_loop}
+  \Delta m_{h^0}^2 \simeq \frac{3 m_t^4}{2\pi^2 v^2}\left[\ln\frac{m_{\tilde{t}}^2}{m_t^2} + \frac{X_t^2}{m_{\tilde{t}}^2}\left(1 - \frac{X_t^2}{12 m_{\tilde{t}}^2}\right)\right],
+  \qquad X_t \equiv A_t - \mu\cot\beta,
+\end{equation}
+maximized at $\abs{X_t} = \sqrt{6}\,m_{\tilde{t}}$, pushing $m_{\tilde{t}}$ into the multi-TeV regime (\emph{little hierarchy problem}).
+
+\begin{specialcase}[Beyond-MSSM Benchmarks: NMSSM and Split SUSY]
+  \begin{itemize}[leftmargin=1.2em, itemsep=1pt, topsep=1pt]
+    \item \textbf{NMSSM:}\index{NMSSM} A gauge singlet $S$ with $W \supset \lambda S H_u H_d + \frac{\kappa}{3} S^3$ replaces $\mu H_u H_d$, dynamically solving the $\mu$-problem via $\mu_{\mathrm{eff}} = \lambda\vev{S}$. The $F$-term $\abs{F_S}^2 \supset \abs{\lambda}^2\abs{H_u^0 H_d^0}^2$ raises the tree-level Higgs bound to
+    \begin{equation*}
+      m_{h^0}^2 \le m_Z^2\cos^2 2\beta + \frac{1}{2}\abs{\lambda}^2 v^2\sin^2 2\beta,
+    \end{equation*}
+    using $v = \sqrt{v_u^2+v_d^2} \approx \SI{246}{\giga\electronvolt}$ (equivalently $m_Z^2\cos^2 2\beta + \abs{\lambda}^2 v_{\mathrm{EW}}^2\sin^2 2\beta$ for $v_{\mathrm{EW}} = v/\sqrt{2} \approx \SI{174}{\giga\electronvolt}$), easing tuning at low $\tan\beta$.
+    \item \textbf{Split SUSY:}\index{Split SUSY} Heavy (multi-TeV/PeV or higher) sfermions suppress FCNC and EDM constraints while fixing $m_h \approx \SI{125}{\giga\electronvolt}$ via the quartic matching condition. Retaining TeV-scale gauginos and higgsinos (protected by $R$-symmetry) preserves gauge coupling unification (complete $\SU(5)$ sfermion multiplets) and WIMP dark matter.
+  \end{itemize}
+\end{specialcase}
+
+% =============================================================================
+\section{Extended Dualities, SCFTs, and Supergravity}
+\label{sec:supersymmetry:sugra}
+% =============================================================================
+
+Supersymmetry provides exact non-perturbative control over strong coupling and connects gauge theory directly to gravity \cite{terning2006,weinberg2000qft3,polchinski1998v2,becker2007}.
+
+\subsection{Seiberg Duality and $a$-Maximization}
+\label{sec:supersymmetry:dualities}
+
+In $\mathcal{N}=1$ $\SU(N_c)$ SQCD with $N_f$ massless fundamental flavors $(Q_r,\tilde{Q}^r)$ and $W=0$, the one-loop coefficient is $b_0 = 3N_c - N_f$. \Cref{fig:supersymmetry:phases} displays its exact infrared phase diagram.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=1.0, >=Stealth]
+    \draw[axisline] (0,0) -- (13.0,0) node[right, font=\footnotesize] {$N_f$};
+    % Phase bands
+    \fill[LawTint] (0,0.06) rectangle (1.9,1.22);
+    \fill[GoldTint] (1.9,0.06) rectangle (3.5,1.22);
+    \fill[TealTint] (3.5,0.06) rectangle (6.4,1.22);
+    \fill[ForestTint] (6.4,0.06) rectangle (9.8,1.22);
+    \fill[SlateTint] (9.8,0.06) rectangle (12.4,1.22);
+    \draw[defline] (1.9,0) -- (1.9,1.22); \draw[defline] (3.5,0) -- (3.5,1.22);
+    \draw[defline] (6.4,0) -- (6.4,1.22); \draw[defline] (9.8,0) -- (9.8,1.22);
+    % Labels inside bands
+    \node[font=\scriptsize, align=center, color=LawBurgundy] at (0.95,0.64) {ADS\\runaway};
+    \node[font=\scriptsize, align=center, color=InkDark] at (2.7,0.64) {Confining\\$M,B,\tilde{B}$};
+    \node[font=\scriptsize, align=center, color=TealDef] at (4.95,0.64) {Free magnetic\\$\SU(N_f{-}N_c)$\\IR-free};
+    \node[font=\scriptsize, align=center, color=ForestProp] at (8.1,0.64) {Conformal window\\Interacting SCFT};
+    \node[font=\scriptsize, align=center, color=AccentSlate] at (11.1,0.64) {Electric\\IR-free};
+    % Axis ticks
+    \foreach \x/\lbl in {0/$0$, 1.9/$N_c$, 3.5/$N_c{+}2$, 6.4/$\tfrac{3}{2}N_c$, 9.8/$3N_c$} {
+      \draw[InkDark, line width=0.5pt] (\x,0) -- (\x,-0.09); \node[anchor=north, font=\scriptsize] at (\x,-0.14) {\lbl};
+    }
+    % Top bracket for Seiberg duality
+    \node[above=2pt, font=\scriptsize, color=MutedGray] at (0.95,1.22) {$N_f=0$: SYM};
+    \node[above=2pt, font=\scriptsize, color=MutedGray] at (2.7,1.22) {$N_c, N_c{+}1$};
+    \draw[accentarrow, <->] (3.5,1.76) -- (9.8,1.76) node[midway, above=2pt, font=\scriptsize\bfseries, color=PrimaryNavy] {Seiberg duality: electric $\SU(N_c) \;\longleftrightarrow\;$ magnetic $\SU(N_f-N_c)$};
+  \end{tikzpicture}
+  \caption{Infrared phase diagram of $\mathcal{N}=1$ $\SU(N_c)$ SQCD. For $N_c+2 \le N_f < 3N_c$, Seiberg duality maps electric strong coupling to magnetic weak coupling.}
+  \label{fig:supersymmetry:phases}
+\end{figure}
+
+For $N_c+2 \le N_f < 3N_c$, \textbf{Seiberg duality}\index{Seiberg duality} maps the electric theory to a magnetic $\SU(N_f-N_c)$ gauge theory with $N_f$ dual quarks $(q,\tilde{q})$, a gauge-singlet meson $M_r{}^s$, and $W_{\mathrm{mag}} = \hat{\mu}^{-1} q M \tilde{q}$. Both theories share identical global symmetries, 't~Hooft anomalies, and moduli spaces; inside the conformal window $\frac{3}{2}N_c < N_f < 3N_c$, the anomaly-free $R$-charge $R(Q) = 1 - N_c/N_f$ keeps the meson above the unitarity bound $\Delta(M) = 2\Delta_Q = 3(1-N_c/N_f) > 1$.
+
+When global non-$R$ flavor symmetries $F_I$ can mix with $\UU(1)_R$, the exact superconformal $R$-charge of any $D=4$ $\mathcal{N}=1$ SCFT is fixed uniquely by \textbf{Intriligator--Wecht $a$-maximization} (2003).\index{a-maximization@$a$-maximization}
+
+\begin{theorem}[Intriligator--Wecht $a$-Maximization]
+  \label{thm:supersymmetry:amax}
+  In a $D=4$ $\mathcal{N}=1$ SCFT, the Weyl anomaly coefficients are determined by the exact superconformal $\UU(1)_R$ 't~Hooft anomalies:
+  \begin{equation}
+    \label{eq:supersymmetry:ac_anomalies}
+    a = \frac{3}{32}\bigl(3\Tr R^3 - \Tr R\bigr), \qquad
+    c = \frac{1}{32}\bigl(9\Tr R^3 - 5\Tr R\bigr).
+  \end{equation}
+  Parametrizing trial $R$-charges as $R_t = R_0 + \sum_I s_I F_I$ over all non-$R$ flavor generators $F_I$, the exact superconformal $R$-charge locally maximizes $a_{\mathrm{trial}}(s) = \frac{3}{32}(3\Tr R_t^3 - \Tr R_t)$:
+  \begin{equation}
+    \label{eq:supersymmetry:amax_cond}
+    9\Tr(R_t^2 F_I) - \Tr F_I = 0, \qquad
+    \Tr(R_t F_I F_J) \;\prec\; 0 \quad (\text{negative definite}).
+  \end{equation}
+\end{theorem}
+\noindent As a check, a free chiral multiplet ($R_f = -\frac{1}{3}$) gives $(a,c) = (\frac{1}{48}, \frac{1}{24})$, and a free vector multiplet ($R_\lambda = +1$) gives $(a,c) = (\frac{3}{16}, \frac{1}{8})$, matching the free-field counting rules.
+
+\subsection{$\mathcal{N}=2$ Seiberg--Witten Theory and $\mathcal{N}=4$ SYM}
+\label{sec:supersymmetry:extended}
+
+In $\mathcal{N}=2$ $\SU(2)$ SYM,\index{Seiberg--Witten theory} the Coulomb branch ($\phi = \frac{1}{2}\diag(a,-a)$, modulus $u = \vev{\tr\phi^2} \simeq \frac{1}{2}a^2$) reduces in $\mathcal{N}=1$ superspace to an Abelian chiral superfield $A$ and vector superfield $W_\alpha$, governed by a single holomorphic \textbf{prepotential} $\mathcal{F}(A)$:
+\begin{equation}
+  \label{eq:supersymmetry:sw_action}
+  \Lagr_{\mathrm{eff}} = \frac{1}{4\pi}\ImPart\left[\int\dd^4\theta\, A^\adj \mathcal{F}'(A) + \frac{1}{2}\int\dd^2\theta\, \mathcal{F}''(A)\, W^\alpha W_\alpha\right].
+\end{equation}
+At weak coupling ($\abs{a} \gg \Lambda$), the one-loop plus instanton prepotential reads
+\begin{equation}
+  \label{eq:supersymmetry:sw_prepotential}
+  \mathcal{F}(A) = \frac{\ii}{2\pi} A^2 \ln\frac{A^2}{\Lambda^2} + \frac{1}{2\pi\ii} A^2 \sum_{k=1}^\infty \mathcal{F}_k \left(\frac{\Lambda}{A}\right)^{4k}.
+\end{equation}
+The dual special coordinate $a_D \equiv \pdv{\mathcal{F}}{a} = \frac{2\ii}{\pi}a\ln(a/\Lambda) + \frac{\ii}{\pi}a + \dots$ yields $\tau(a) = \pdv[2]{\mathcal{F}}{a} = \pdv{a_D}{a} = \frac{2\ii}{\pi}\ln(a/\Lambda) + \frac{3\ii}{\pi} + \dots$ ($b_0 = 4$). BPS dyons of electric/magnetic charges $(n_e, n_m) \in \ZZ^2$ saturate \cref{thm:supersymmetry:bps} with $M = \abs{Z} = \sqrt{2}\abs{n_e a + n_m a_D}$, manifestly covariant under $\SL(2,\ZZ)$ acting on $(a_D, a)^T$. Globally, $(a(u), a_D(u))$ are periods of the meromorphic differential $\lambda_{\mathrm{SW}}$ on the elliptic curve
+\begin{equation}
+  \label{eq:supersymmetry:sw_curve}
+  y^2 = (x^2 - u)^2 - \Lambda^4, \qquad \tau(u) = \pdv{a_D}{a} = \frac{\oint_\beta \lambda_{\mathrm{SW}}}{\oint_\alpha \lambda_{\mathrm{SW}}},
+\end{equation}
+with $\ImPart\tau > 0$ globally. Monodromies around $u = \infty, +\Lambda^2, -\Lambda^2$ generate $\Gamma(2) \subset \SL(2,\ZZ)$; singularities at $u = \pm\Lambda^2$ signal massless monopoles $(0,1)$ and dyons $(1,1)$. Adding $m\tr\Phi^2$ breaks $\mathcal{N}=2 \to \mathcal{N}=1$, giving $W_{\mathrm{eff}} = \sqrt{2}\,A_D M\tilde{M} + m U(A_D)$ near $u = +\Lambda^2$ for the dual monopole hypermultiplet $(M,\tilde{M})$. Its $F$- and $D$-terms lock $\vev{a_D}=0$ and condense $\vev{\abs{M}} = \vev{\abs{\tilde{M}}} = \abs{m U'(0)/\sqrt{2}}^{1/2} \neq 0$, Higgsing $\UU(1)_D$ and confining electric charge in flux tubes via the \textbf{dual Meissner effect} ($u=-\Lambda^2$ gives the second vacuum of pure $\mathcal{N}=1$ $\SU(2)$ SYM, $I_W=2$).
+
+By contrast, \textbf{$\mathcal{N}=4$ super Yang--Mills} (one gluon, four Weyl fermions, six real adjoint scalars; $\SU(4)_R \simeq \SO(6)_R$) has $b_0 = 0$ and $\beta(g) = 0$ identically (UV-finite), enjoys exact Montonen--Olive $\SL(2,\ZZ)$ $S$-duality $\tau \to (a\tau+b)/(c\tau+d)$, and at large $N_c$ is dual to Type IIB string theory on $\mathrm{AdS}_5 \times S^5$ \cite{maldacena1999} (\cref{ch:string_theory,ch:quantum_gravity}).
+
+\subsection{Supergravity, the Super-Higgs Effect, and $D_{\max} = 11$}
+\label{sec:supersymmetry:sugra_local}
+
+Gauging $\epsilon \to \epsilon(x)$ forces $\acomm{Q}{\bar{Q}} \sim P$ to close onto local diffeomorphisms: local SUSY is \textbf{supergravity (SUGRA)}\index{Supergravity}, mediated by the spin-$3/2$ Majorana gravitino $\psi_\mu$ coupled via $\MPl^{-1}\bar{\psi}_\mu J^\mu$ \cite{wess1992,weinberg2000qft3,becker2007}. Pure $\mathcal{N}=1$ SUGRA combines Einstein--Hilbert and Rarita--Schwinger terms:
+\begin{equation}
+  \label{eq:supersymmetry:sugra_EHRS}
+  \Lagr_{\mathrm{SUGRA}}^{\mathrm{pure}}
+  = \frac{\MPl^2}{2}\,e\,R - \frac{1}{2}\varepsilon^{\mu\nu\rho\sigma}\bar{\psi}_\mu\gamma_5\gamma_\nu D_\rho\psi_\sigma,
+\end{equation}
+with vierbein determinant $e = \det(e_\mu{}^a)$ and spin-connection derivative $D_\rho$. Coupled to chiral matter, the action depends only on $G \equiv K/\MPl^2 + \ln(\abs{W}^2/\MPl^6)$, yielding the $F$-term scalar potential
+\begin{equation}
+  \label{eq:supersymmetry:sugra_V}
+  V_F(\phi,\phi^*) = \ee^{K/\MPl^2}\left[g^{i\bar{\jmath}}\,(D_i W)(D_{\bar{\jmath}} W^*) - \frac{3\abs{W}^2}{\MPl^2}\right],
+  \qquad D_i W \equiv \pdv{W}{\phi^i} + \frac{1}{\MPl^2}\pdv{K}{\phi^i}\,W,
+\end{equation}
+which reduces to \cref{eq:supersymmetry:scalar_potential} as $\MPl \to \infty$. The negative $-3\abs{W}^2/\MPl^2$ term allows $\vev{V_F} = 0$ with $\vev{D_i W} \neq 0$; the gravitino then absorbs the Goldstino (super-Higgs effect), acquiring mass
+\begin{equation}
+  \label{eq:supersymmetry:gravitino_mass}
+  m_{3/2} = \ee^{\vev{K}/(2\MPl^2)}\frac{\abs{\vev{W}}}{\MPl^2} = \frac{F}{\sqrt{3}\,\MPl},
+  \qquad F \equiv \ee^{\vev{K}/(2\MPl^2)}\sqrt{g^{i\bar{\jmath}}\vev{D_i W}\vev{D_{\bar{\jmath}} W^*}}.
+\end{equation}
+Finally, requiring massless spins $\le 2$ caps the algebra at $32$ real supercharges (Nahm's bound), fixing $D_{\max} = 11$. Unique $D=11$ Cremmer--Julia--Scherk SUGRA contains $(g_{MN}, C_{MNP}, \psi_M)$ with $44 + 84 = 128_B + 128_F$ degrees of freedom---the low-energy limit of M-theory (\cref{ch:string_theory}).
+
+% =============================================================================
+\begin{summarybox}[Chapter Summary and Key Equations]
+\begin{itemize}[leftmargin=1.25em, itemsep=1.5pt, topsep=2pt]
+  \item \textbf{Algebra \& bounds:} HLS theorem extends $\lie{iso}(1,3)$ via $\acomm{Q_\alpha^I}{\bar{Q}_{\dot{\alpha}J}} = -2\delta^I{}_J\sigma^\mu_{\alpha\dot{\alpha}} P_\mu$ (mostly-plus, $\sigma^\mu=(\1,\vb{\sigma})$; Wess--Bagger uses $\sigma^\mu_{\mathrm{WB}}=-\bar{\sigma}^\mu$), forcing $H\ge 0$, $n_B=n_F$ ($E>0$), and BPS bound $M\ge Z_r$.
+  \item \textbf{Superspace \& breaking:} Chiral ($\bar{D}_{\dot{\alpha}}\Phi=0$) and vector ($V_{\mathrm{WZ}}$) superfields give $V = g^{i\bar{\jmath}}\partial_i W\partial_{\bar{\jmath}} W^* + \frac{1}{2}\sum_a(D^a)^2 \ge 0$. Perturbatively $W_{\mathrm{eff}}=W_{\mathrm{tree}}$, $\tau(\mu)$ is one-loop exact, and NSVZ governs $g$ to all orders; breaking yields a massless Goldstino with $\mathrm{STr}\,\mathcal{M}^2 = -2g\sum_a\vev{D^a}\Tr T^a$, mediated via mSUGRA, GMSB, or AMSB.
+  \item \textbf{MSSM \& extensions:} $R$-parity stabilizes the LSP; couplings unify at $M_{\mathrm{GUT}}\approx\SI{2e16}{\giga\electronvolt}$ ($\alpha_{\mathrm{GUT}}^{-1}\approx 25.6$); $m_{h^0}^{\mathrm{tree}} \le m_Z\abs{\cos 2\beta}$ requires multi-TeV stops, eased in the NMSSM ($\mu_{\mathrm{eff}}=\lambda\vev{S}$, $+\frac{1}{2}\abs{\lambda}^2 v^2\sin^2 2\beta$) or Split SUSY (heavy sfermions, TeV gauginos/higgsinos).
+  \item \textbf{Dualities \& SCFTs:} $\mathcal{N}=1$ Seiberg duality maps $\SU(N_c)\leftrightarrow\SU(N_f-N_c)$ for $N_c+2\le N_f<3N_c$; $a$-maximization fixes $\UU(1)_R$ via $9\Tr(R_t^2 F_I)-\Tr F_I=0$; $\mathcal{N}=2$ Seiberg--Witten prepotential $\mathcal{F}(A)$ gives $a_D=\partial_a\mathcal{F}$, BPS dyons $M=\sqrt{2}\abs{n_e a+n_m a_D}$, $y^2=(x^2-u)^2-\Lambda^4$, and dual Meissner confinement upon $\mathcal{N}=2\to 1$ breaking; $\mathcal{N}=4$ SYM is finite and $\SL(2,\ZZ)$ self-dual.
+  \item \textbf{SUGRA:} $V_F = \ee^{K/\MPl^2}[g^{i\bar{\jmath}}D_i W D_{\bar{\jmath}} W^* - 3\abs{W}^2/\MPl^2]$; at $\vev{V_F}=0$, $m_{3/2} = F/(\sqrt{3}\MPl)$; unique 11D SUGRA has $128_B+128_F$.
+\end{itemize}
+\end{summarybox}

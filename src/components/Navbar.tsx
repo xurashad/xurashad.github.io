@@ -16,6 +16,8 @@ import {
   Sparkles,
   Camera,
   ArrowRight,
+  Atom,
+  Compass,
   type LucideIcon,
 } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -56,7 +58,7 @@ const NAV_LINKS: NavItem[] = [
     href: "/resources",
     label: "Resources",
     emoji: "📡",
-    matchPrefixes: ["/resources", "/datasets", "/documents"],
+    matchPrefixes: ["/resources", "/datasets", "/documents", "/books"],
     children: [
       {
         href: "/datasets",
@@ -71,6 +73,35 @@ const NAV_LINKS: NavItem[] = [
         desc: "Mathematica notebooks & PDFs",
         icon: FileText,
         matchPrefixes: ["/documents"],
+      },
+      {
+        href: "/books",
+        label: "Books",
+        desc: "Full-length treatises & monographs",
+        icon: BookOpen,
+        matchPrefixes: ["/books"],
+      },
+    ],
+  },
+  {
+    href: "/projects",
+    label: "Projects",
+    emoji: "🧭",
+    matchPrefixes: ["/projects"],
+    children: [
+      {
+        href: "/projects/science",
+        label: "Science",
+        desc: "Integrability, Quantum Info, Physics & Math",
+        icon: Atom,
+        matchPrefixes: ["/projects/science"],
+      },
+      {
+        href: "/projects/palestine",
+        label: "Palestine",
+        desc: "Tatreez, Historical Maps & Literature",
+        icon: Compass,
+        matchPrefixes: ["/projects/palestine"],
       },
     ],
   },

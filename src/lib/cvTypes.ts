@@ -168,6 +168,20 @@ export interface Competition {
   editions: CompetitionEdition[];
 }
 
+export interface CertificationItem {
+  title: string;
+  credential_url?: string | null;
+  year?: string | null;
+  month?: string | null;
+}
+
+export interface CertificationGroup {
+  issuer: string;
+  platform?: string;
+  category?: string;
+  items: CertificationItem[];
+}
+
 export interface CertificationEdition {
   sponsors?: string[];
   location: string;
@@ -244,6 +258,7 @@ export interface CVData {
   seminars: SeminarSeries[];
   schools_and_workshops: SchoolWorkshopSeries[];
   competitions: Competition[];
+  certifications?: CertificationGroup[];
   certification_programs: CertificationProgram[];
   developed_applications: DevelopedApplications;
   generated_datasets: GeneratedDatasets;

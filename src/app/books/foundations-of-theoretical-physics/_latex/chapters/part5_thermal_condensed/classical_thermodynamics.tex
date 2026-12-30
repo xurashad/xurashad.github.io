@@ -1,0 +1,591 @@
+\chapter{Classical Thermodynamics}
+\label{ch:classical_thermodynamics}
+
+Classical thermodynamics governs all macroscopic transformations of matter and radiation from a few universal axioms, independent of microscopic detail. We work in SI units ($\mathrm{J}$, $\mathrm{K}$, $\mathrm{mol}$, $\kB \approx 1.380649\times 10^{-23}\,\mathrm{J\,K^{-1}}$, $R = \NA\kB \approx 8.31446\,\mathrm{J\,K^{-1}\,mol^{-1}}$), building on exact differentials (\cref{ch:vector_calculus}) and Legendre duality (\cref{ch:classical_mechanics}); microscopic and quantum extensions follow in \cref{ch:classical_statistical_mechanics,ch:quantum_statistical_mechanics,ch:quantum_thermodynamics}.
+
+\section{Macroscopic States, Variables, and Equations of State}
+\label{sec:classical_thermodynamics:states}
+
+\begin{definition}[Thermodynamic System and Equilibrium]
+\label{def:classical_thermodynamics:system}
+A \emph{thermodynamic system} is bounded by walls classified as \emph{adiabatic}/\emph{diathermal} (blocking/permitting heat), \emph{rigid}/\emph{movable}, and \emph{impermeable}/\emph{permeable} to matter. Systems are \emph{isolated} (no exchange), \emph{closed} (energy only), or \emph{open} (energy and matter). In \emph{thermodynamic equilibrium}\index{thermodynamic equilibrium}, all macroscopic observables are stationary with zero net internal fluxes.
+\end{definition}
+
+In the thermodynamic limit ($N,V \to \infty$ at fixed $N/V$), relative fluctuations scale as $\Order(N^{-1/2})$ and a single-component simple fluid is specified by $(U,V,n)$ (with $N = \NA n$). Under rescaling by $\lambda > 0$, \emph{extensive} variables scale as $\lambda X$ ($U,V,N,S,H,F,G$) while \emph{intensive} variables are invariant ($T,P,\mu$, and molar densities $u=U/n$, $v=V/n$, $s=S/n$). State functions have exact differentials\index{differential!exact and inexact} ($\oint \dd X = 0$); heat $\dbar Q$ and work $\dbar W$ are path-dependent inexact differentials \cite{callen1985,flanders1989}.
+
+\subsection{Processes and Equations of State}
+\label{sec:classical_thermodynamics:eos}
+
+A process is \emph{quasistatic} if it traverses equilibrium states infinitely slowly relative to relaxation times, and \emph{reversible} if it can be reversed with zero net change in system and surroundings (reversible $\implies$ quasistatic; friction or finite gradients break the converse). For extensive coordinates $\{X_i\}$ and generalized forces $\{Y_i\}$, quasistatic work performed \emph{by} the system is
+\begin{equation} \dbar W = \sum_i Y_i\,\dd X_i \qquad (\text{simple fluid: }\dbar W = P\,\dd V), \label{eq:classical_thermodynamics:work} \end{equation}
+with $Y_i = -\gamma_{\mathrm{s}}$ for surface area $A$ and tension $\gamma_{\mathrm{s}}$. The two canonical \emph{equations of state}\index{equation of state} are
+\begin{align}
+  \text{Ideal gas:}\quad & PV = N\kB T = nRT, \qquad U_{\mathrm{mono}} = \tfrac{3}{2}N\kB T = \tfrac{3}{2}nRT,
+  \label{eq:classical_thermodynamics:ideal_gas}\\
+  \text{van der Waals:}\quad & \left(P + \frac{an^2}{V^2}\right)(V - nb) = nRT, \qquad P = \frac{RT}{v - b} - \frac{a}{v^2},
+  \label{eq:classical_thermodynamics:vdw}
+\end{align}
+where $b > 0$ ($\mathrm{m^3\,mol^{-1}}$) captures excluded volume and $a > 0$ ($\mathrm{Pa\,m^6\,mol^{-2}}$) mean-field attraction. For a real gas of number density $n \equiv N/V$ ($\mathrm{m^{-3}}$, distinct from molar amount), the \emph{virial equation of state}\index{virial equation of state} expands the compressibility factor $Z \equiv PV/(N\kB T)$ as
+\begin{equation} \frac{P}{n\kB T} = 1 + B_2(T)n + B_3(T)n^2 + \cdots, \label{eq:classical_thermodynamics:virial} \end{equation}
+where $B_k(T)$ ($\mathrm{m^{3(k-1)}}$) encodes $k$-body interactions (cluster expansion, \cref{ch:classical_statistical_mechanics}). At the \emph{Boyle temperature}\index{Boyle temperature} $T_B$, $B_2(T_B) = 0$ and non-ideality vanishes to $\Order(n^2)$; expanding \eqref{eq:classical_thermodynamics:vdw} with $a_0 = a/\NA^2$ and $b_0 = b/\NA$ yields $B_2(T) = b_0 - a_0/(\kB T)$, $B_3(T) = b_0^2$, and $T_B = a_0/(b_0\kB) = a/(Rb) = \frac{27}{8}T_c$.
+
+\section{The Four Laws of Thermodynamics}
+\label{sec:classical_thermodynamics:laws}
+
+Classical thermodynamics rests on four empirical laws \cite{callen1985,landau5,kondepudi2014}.
+
+\begin{physlaw}[Zeroth and First Laws of Thermodynamics]
+\textbf{Zeroth Law:} Thermal equilibrium is transitive ($A \sim B,\, B \sim C \implies A \sim C$), defining empirical temperature $\theta$ and fixing the ideal-gas scale $T = \lim_{P\to 0}(PV)/(nR)$ ($\mathrm{K}$).\\[3pt]
+\textbf{First Law:} Adiabatic work between equilibrium states of a closed system is path-independent, defining internal energy $U$ ($\mathrm{J}$) via $\Delta U = -W_{\mathrm{ad}}$. Setting $\dbar Q \equiv \dd U + \dbar W$ gives\index{First Law}
+\begin{equation} \dd U = \dbar Q - \dbar W. \label{eq:classical_thermodynamics:first_law} \end{equation}
+\end{physlaw}
+
+Here $\dbar Q > 0$ enters the system and $\dbar W > 0$ is performed by the system; for any cycle, $\oint \dbar Q = \oint \dbar W$.
+
+\subsection{The Second Law, Carnot Cycles, and Entropy}
+\label{sec:classical_thermodynamics:second_law}
+
+\begin{physlaw}[Second Law of Thermodynamics]
+The following cyclic statements are logically equivalent:\index{Second Law}
+\begin{itemize}[leftmargin=1.5em, itemsep=1.5pt]
+  \item \textbf{Kelvin--Planck:} No cycle converts heat from a single reservoir entirely into work.
+  \item \textbf{Clausius:} No cycle transfers heat from a colder to a hotter reservoir as its sole effect.
+\end{itemize}
+\end{physlaw}
+
+\begin{proposition}[Equivalence of Kelvin--Planck and Clausius]
+\label{prop:classical_thermodynamics:kp_clausius}
+Violating Kelvin--Planck violates Clausius, and vice versa.
+\end{proposition}
+\begin{proof}
+A Kelvin--Planck violator taking $Q_H > 0$ from $T_H$ to output $W = Q_H$ can drive a refrigerator moving $Q_C > 0$ from $T_C < T_H$ and rejecting $Q_C + W$ to $T_H$; the composite moves $Q_C$ from $T_C$ to $T_H$ with zero net work, violating Clausius. Conversely, coupling a Clausius violator (moving $Q_C > 0$ from $T_C$ to $T_H$) to an engine taking $Q_H > Q_C$ from $T_H$, doing $W = Q_H - Q_C > 0$, and rejecting $Q_C$ to $T_C$ converts $Q_H - Q_C$ from $T_H$ purely into work, violating Kelvin--Planck.
+\end{proof}
+
+An engine between $T_H$ and $T_C < T_H$ has efficiency $\eta = W/Q_H = 1 - \abs{Q_C}/Q_H$, while refrigerators and heat pumps driven by $\abs{W} = \abs{Q_H} - Q_C$ have $\mathrm{COP}_{\mathrm{R}} = Q_C/\abs{W}$ and $\mathrm{COP}_{\mathrm{HP}} = \abs{Q_H}/\abs{W}$. The reversible \emph{Carnot cycle}\index{Carnot cycle} (\cref{fig:classical_thermodynamics:carnot}) pairs two isotherms ($T_H, T_C$) with two adiabats ($\dbar Q = 0$).
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[name=pvplot, width=0.47\textwidth, height=0.35\textwidth,
+      xmin=0.35, xmax=6.35, ymin=0, ymax=4.15,
+      xlabel={Volume $V / V_0$}, ylabel={Pressure $P / P_0$},
+      title={\sffamily\small (a) $P$--$V$ Diagram}, xtick=\empty, ytick=\empty, axis lines=left, clip=true]
+      \path[fill=PrimaryNavy!12!PageBg]
+        plot[domain=1.0:2.4, samples=40] (\x, {3.6/\x})
+        -- plot[domain=2.4:5.7959, samples=45] (\x, {6.4532*(\x^(-5/3))})
+        -- plot[domain=5.7959:2.4150, samples=45] (\x, {2.0/\x})
+        -- plot[domain=2.4150:1.0, samples=35] (\x, {3.6*(\x^(-5/3))}) -- cycle;
+      \addplot[domain=1.0:2.4, samples=50, line width=1.2pt, color=LawBurgundy] {3.6/x};
+      \addplot[domain=2.4:5.7959, samples=55, line width=1.15pt, color=PrimaryNavy, densely dashed] {6.4532*x^(-5/3)};
+      \addplot[domain=2.4150:5.7959, samples=50, line width=1.2pt, color=TealDef] {2.0/x};
+      \addplot[domain=1.0:2.4150, samples=45, line width=1.15pt, color=PrimaryNavy, densely dashed] {3.6*x^(-5/3)};
+      \addplot[domain=0.90:4.2, samples=35, line width=0.45pt, color=LawBurgundy!40!PageBg, dotted] {3.6/x}; \addplot[domain=1.6:6.1, samples=35, line width=0.45pt, color=TealDef!40!PageBg, dotted] {2.0/x};
+      \draw[-{Stealth[scale=0.85]}, LawBurgundy, line width=1.1pt] (axis cs:1.62, {3.6/1.62}) -- (axis cs:1.74, {3.6/1.74}); \draw[-{Stealth[scale=0.85]}, PrimaryNavy, line width=1.05pt] (axis cs:3.70, {6.4532*3.70^(-5/3)}) -- (axis cs:3.85, {6.4532*3.85^(-5/3)});
+      \draw[-{Stealth[scale=0.85]}, TealDef, line width=1.1pt] (axis cs:4.10, {2.0/4.10}) -- (axis cs:3.92, {2.0/3.92}); \draw[-{Stealth[scale=0.85]}, PrimaryNavy, line width=1.05pt] (axis cs:1.65, {3.6*1.65^(-5/3)}) -- (axis cs:1.56, {3.6*1.56^(-5/3)});
+      \fill[InkDark] (axis cs:1.0, 3.6) circle (1.8pt) node[above right, font=\footnotesize] {$1$}; \fill[InkDark] (axis cs:2.4, 1.5) circle (1.8pt) node[above right, font=\footnotesize] {$2$};
+      \fill[InkDark] (axis cs:5.7959, 0.3451) circle (1.8pt) node[above=2pt, font=\footnotesize] {$3$}; \fill[InkDark] (axis cs:2.4150, 0.8282) circle (1.8pt) node[below left, font=\footnotesize] {$4$};
+      \node[font=\footnotesize, color=LawBurgundy] at (axis cs:2.75, 2.38) {$T_H,\,Q_H>0$};
+      \node[font=\scriptsize, color=TealDef] at (axis cs:4.08, 0.27) {$T_C,\,Q_C<0$};
+      \node[font=\scriptsize, color=PrimaryNavy, inner sep=0.8pt] at (axis cs:2.94, 0.89) {$W_{\mathrm{net}}$};
+      \node[font=\scriptsize, color=MutedGray] (adlbl) at (axis cs:4.95, 1.18) {$\dbar Q=0$};
+      \draw[-{Stealth[scale=0.7]}, MutedGray, line width=0.55pt] (adlbl.south west) -- (axis cs:4.22, {6.4532*4.22^(-5/3)+0.03});
+    \end{axis}
+    \begin{axis}[name=tsplot, at={($(pvplot.east)+(1.25cm,0)$)}, anchor=west, width=0.44\textwidth, height=0.35\textwidth,
+      xmin=0.4, xmax=3.3, ymin=0, ymax=4.15, xlabel={Entropy $S$}, ylabel={Temperature $T$},
+      title={\sffamily\small (b) $T$--$S$ Diagram}, xtick={1.0, 2.6}, xticklabels={$S_1$, $S_2$},
+      ytick={1.65, 2.97}, yticklabels={$T_C$, $T_H$}, axis lines=left, clip=false]
+      \fill[PrimaryNavy!12!PageBg] (axis cs:1.0, 1.65) rectangle (axis cs:2.6, 2.97);
+      \draw[LawBurgundy, line width=1.25pt] (axis cs:1.0, 2.97) -- (axis cs:2.6, 2.97); \draw[PrimaryNavy, line width=1.15pt, densely dashed] (axis cs:2.6, 2.97) -- (axis cs:2.6, 1.65);
+      \draw[TealDef, line width=1.25pt] (axis cs:2.6, 1.65) -- (axis cs:1.0, 1.65); \draw[PrimaryNavy, line width=1.15pt, densely dashed] (axis cs:1.0, 1.65) -- (axis cs:1.0, 2.97);
+      \draw[-{Stealth[scale=0.85]}, LawBurgundy, line width=1.1pt] (axis cs:1.75, 2.97) -- (axis cs:1.88, 2.97); \draw[-{Stealth[scale=0.85]}, PrimaryNavy, line width=1.05pt] (axis cs:2.6, 2.38) -- (axis cs:2.6, 2.22);
+      \draw[-{Stealth[scale=0.85]}, TealDef, line width=1.1pt] (axis cs:1.85, 1.65) -- (axis cs:1.72, 1.65); \draw[-{Stealth[scale=0.85]}, PrimaryNavy, line width=1.05pt] (axis cs:1.0, 2.25) -- (axis cs:1.0, 2.41);
+      \draw[guideline] (axis cs:1.0, 0) -- (axis cs:1.0, 1.65); \draw[guideline] (axis cs:2.6, 0) -- (axis cs:2.6, 1.65);
+      \draw[guideline] (axis cs:0.4, 2.97) -- (axis cs:1.0, 2.97); \draw[guideline] (axis cs:0.4, 1.65) -- (axis cs:1.0, 1.65);
+      \fill[InkDark] (axis cs:1.0, 2.97) circle (1.8pt) node[above left, font=\footnotesize] {$1$}; \fill[InkDark] (axis cs:2.6, 2.97) circle (1.8pt) node[above right, font=\footnotesize] {$2$};
+      \fill[InkDark] (axis cs:2.6, 1.65) circle (1.8pt) node[below right, font=\footnotesize] {$3$}; \fill[InkDark] (axis cs:1.0, 1.65) circle (1.8pt) node[below left, font=\footnotesize] {$4$};
+      \node[font=\footnotesize, color=LawBurgundy, above=2pt] at (axis cs:1.8, 2.97) {$Q_H = T_H \Delta S$};
+      \node[font=\footnotesize, color=TealDef, below=2pt] at (axis cs:1.8, 1.65) {$\abs{Q_C} = T_C \Delta S$};
+      \node[font=\footnotesize, color=PrimaryNavy, align=center] at (axis cs:1.8, 2.31) {$W_{\mathrm{net}} =$\\$(T_H - T_C)\Delta S$};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Reversible Carnot cycle for an ideal monatomic gas ($\gamma = 5/3$, $T_H/T_C = 1.8$): (a) $P$--$V$ plane (solid: isotherms; dashed: adiabats $PV^\gamma = \mathrm{const}$); (b) $T$--$S$ plane. Shaded area equals $W_{\mathrm{net}} = \oint P\,\dd V = \oint T\,\dd S$.}
+  \label{fig:classical_thermodynamics:carnot}
+\end{figure}
+
+\begin{theorem}[Carnot's Theorem and Thermodynamic Temperature]
+\label{thm:classical_thermodynamics:carnot}
+No engine between $T_H$ and $T_C < T_H$ surpasses a reversible engine between the same reservoirs. All reversible engines share $\eta_{\mathrm{C}} = 1 - T_C/T_H$, defining absolute temperature $T$ ($\mathrm{K}$), and
+\begin{equation}
+  \eta \le \eta_{\mathrm{C}} = 1 - \frac{T_C}{T_H}, \qquad \mathrm{COP}_{\mathrm{R}} \le \frac{T_C}{T_H - T_C}, \qquad \mathrm{COP}_{\mathrm{HP}} \le \frac{T_H}{T_H - T_C},
+  \label{eq:classical_thermodynamics:carnot_bounds}
+\end{equation}
+with equality if and only if the cycle is reversible.
+\end{theorem}
+\begin{proof}
+If engine $E$ had $\eta_E > \eta_R$ over a reversible engine $R$, scale both to absorb $Q_H$ from $T_H$ so $W_E > W_R$ and $\abs{Q_{C,E}} < \abs{Q_{C,R}}$. Driving $R$ backward with $W_R$ leaves $T_H$ unchanged and converts $\abs{Q_{C,R}} - \abs{Q_{C,E}} = W_E - W_R > 0$ from $T_C$ entirely into work, contradicting Kelvin--Planck. Thus $\eta_E \le \eta_R$, with equality for reversible $E$; evaluating an ideal-gas Carnot cycle identifies the universal scale $f(\theta)$ in $\eta_R = 1 - f(\theta_C)/f(\theta_H)$ with $T$.
+\end{proof}
+
+\begin{corollary}[Clausius Inequality and Existence of Entropy]
+\label{cor:classical_thermodynamics:clausius}
+For any cycle exchanging heat $\dbar Q$ with reservoirs at local temperature $T_{\mathrm{res}}$,\index{Clausius inequality}
+\begin{equation}
+  \oint \frac{\dbar Q}{T_{\mathrm{res}}} \le 0, \qquad\text{equality} \iff \text{reversible}.
+  \label{eq:classical_thermodynamics:clausius_ineq}
+\end{equation}
+Exactness of $\dbar Q_{\mathrm{rev}}/T$ defines the \emph{entropy} state function $S$ ($\mathrm{J\,K^{-1}}$)\index{entropy!thermodynamic}:
+\begin{equation}
+  \dd S = \frac{\dbar Q_{\mathrm{rev}}}{T}, \qquad \Delta S \ge \int_i^f \frac{\dbar Q}{T_{\mathrm{res}}},
+  \label{eq:classical_thermodynamics:entropy_def}
+\end{equation}
+so isolated systems ($\dbar Q = 0$) obey $\Delta S \ge 0$ (\emph{principle of increasing entropy}).
+\end{corollary}
+\begin{proof}
+Supply each $\dbar Q_k$ at $T_k$ via a Carnot engine drawing $\dbar Q_{0,k} = (T_0/T_k)\dbar Q_k$ from a single reservoir $T_0$. By Kelvin--Planck, $W_{\mathrm{tot}} = T_0 \sum_k \dbar Q_k/T_k \le 0$; the continuum limit yields \eqref{eq:classical_thermodynamics:clausius_ineq}, with equality on reversing a reversible cycle. Closing any path $i\to f$ with a reversible return $f\to i$ gives \eqref{eq:classical_thermodynamics:entropy_def}.
+\end{proof}
+
+\subsection{The Third Law of Thermodynamics}
+\label{sec:classical_thermodynamics:third_law}
+
+\begin{physlaw}[Third Law of Thermodynamics (Nernst--Planck)]
+The entropy change $\Delta S_T$ of any reversible isothermal process vanishes as $T \to 0^+$ (\emph{Nernst heat theorem}). For a pure crystal with a non-degenerate ground state, $\lim_{T\to 0^+} S(T,X) = 0$ (\emph{Planck}).\index{Third Law}
+\end{physlaw}
+
+Hence $T = 0$ is unattainable in finitely many reversible isothermal and adiabatic steps, and as $T \to 0^+$ both $C_X = T(\pdv{S}{T})_X \to 0$ and $\alpha_V = -V^{-1}(\pdv{S}{P})_T \to 0$ by Maxwell's relation \eqref{eq:classical_thermodynamics:maxwell}.
+
+\section{Entropy Formulation and Fundamental Equations}
+\label{sec:classical_thermodynamics:entropy}
+
+Following Callen \cite{callen1985}, equilibrium thermodynamics is axiomatized directly via entropy:
+
+\begin{physlaw}[Callen Postulates (Entropy Representation)]
+\textbf{P1.} Equilibrium states of a simple system are completely specified by $(U,V,N)$. \textbf{P2.} A function $S(U,V,N)$ of any composite system is maximized at equilibrium upon removing internal constraints. \textbf{P3.} $S$ is additive over independent subsystems, smooth, and satisfies $(\pdv{S}{U})_{V,N} = 1/T > 0$. \textbf{P4.} $S \to 0$ as $(\pdv{U}{S})_{V,N} = T \to 0^+$.
+\end{physlaw}
+
+Additivity implies degree-1 homogeneity, $S(\lambda U,\lambda V,\lambda N) = \lambda S(U,V,N)$ ($\lambda > 0$). Combined with P2, this forces \emph{concavity} of $S$:
+\begin{equation}
+  S(U_1,V_1,N_1) + S(U_2,V_2,N_2) \le S(U_1+U_2,V_1+V_2,N_1+N_2) = 2S\!\left(\tfrac{U_1+U_2}{2},\tfrac{V_1+V_2}{2},\tfrac{N_1+N_2}{2}\right).
+  \label{eq:classical_thermodynamics:concavity}
+\end{equation}
+Since $(\pdv{S}{U})_{V,N} > 0$, $S$ inverts uniquely to the homogeneous, \emph{convex} energy $U(S,V,N)$, yielding the \emph{fundamental identity}\index{fundamental equation}
+\begin{equation}
+  \dd U = T\,\dd S - P\,\dd V + \mu\,\dd N, \qquad \dd S = \frac{1}{T}\,\dd U + \frac{P}{T}\,\dd V - \frac{\mu}{T}\,\dd N,
+  \label{eq:classical_thermodynamics:fund_diff}
+\end{equation}
+with conjugate intensives (chemical potential $\mu$\index{chemical potential} in $\mathrm{J}$, or $\mathrm{J\,mol^{-1}}$ conjugate to $n$):
+\begin{equation}
+  T = \left(\pdv{U}{S}\right)_{V,N}, \qquad P = -\left(\pdv{U}{V}\right)_{S,N}, \qquad \mu = \left(\pdv{U}{N}\right)_{S,V}.
+  \label{eq:classical_thermodynamics:intensives}
+\end{equation}
+Maximizing $S_A + S_B$ under $\delta U_A = -\delta U_B$, $\delta V_A = -\delta V_B$, $\delta N_A = -\delta N_B$ yields thermal, mechanical, and diffusive equilibrium:
+\begin{equation} T_A = T_B, \qquad P_A = P_B, \qquad \mu_A = \mu_B. \label{eq:classical_thermodynamics:eq_cond} \end{equation}
+
+\begin{theorem}[Euler Equation and Gibbs--Duhem Relation]
+\label{thm:classical_thermodynamics:euler_gd}
+A single-component simple system obeys the \emph{Euler equation}\index{Euler equation (thermodynamics)} and \emph{Gibbs--Duhem relation}\index{Gibbs--Duhem relation}:
+\begin{equation} U = TS - PV + \mu N, \qquad S\,\dd T - V\,\dd P + N\,\dd\mu = 0. \label{eq:classical_thermodynamics:euler} \end{equation}
+\end{theorem}
+\begin{proof}
+Differentiating $U(\lambda S,\lambda V,\lambda N) = \lambda U(S,V,N)$ at $\lambda = 1$ using \eqref{eq:classical_thermodynamics:intensives} gives $U = TS - PV + \mu N$. Taking its differential and subtracting \eqref{eq:classical_thermodynamics:fund_diff} leaves $S\,\dd T - V\,\dd P + N\,\dd\mu = 0$.
+\end{proof}
+
+For $c$ species, $\mu N \to \sum_{i=1}^c \mu_i N_i$ and $N\,\dd\mu \to \sum_{i=1}^c N_i\,\dd\mu_i$.
+
+\begin{example}[Ideal Monatomic Gas Fundamental Equation]
+\label{ex:classical_thermodynamics:ideal_entropy}
+Inserting \eqref{eq:classical_thermodynamics:ideal_gas} into $\dd S = T^{-1}\dd U + (P/T)\dd V$ at fixed $N$ gives $\dd S = \frac{3}{2}N\kB\,\dd U/U + N\kB\,\dd V/V$. Integrating from reference density $(u_0, v_0, s_0)$ and enforcing extensivity yields
+\begin{equation}
+  S(U,V,N) = Ns_0 + N\kB\ln\!\left[\left(\frac{U/N}{u_0}\right)^{3/2}\left(\frac{V/N}{v_0}\right)\right].
+  \label{eq:classical_thermodynamics:sackur_tetrode_form}
+\end{equation}
+Quantum statistics (\cref{ch:classical_statistical_mechanics}) fixes $s_0 = \frac{5}{2}\kB + \kB\ln\!\bigl[v_0(4\pi m u_0/(3h^2))^{3/2}\bigr]$ (\emph{Sackur--Tetrode}).
+\end{example}
+
+\section{Thermodynamic Potentials and Maxwell Relations}
+\label{sec:classical_thermodynamics:potentials}
+
+To swap extensive coordinate $x_k$ for its conjugate $y_k = \pdv{U}{x_k}$, apply a \emph{Legendre transform}\index{Legendre transform} (\cref{ch:classical_mechanics} \cite{arnold1989,goldstein2002}):
+\begin{equation}
+  U[y_k] \equiv U - y_k x_k, \qquad \dd(U[y_k]) = \sum_{j \neq k} y_j\,\dd x_j - x_k\,\dd y_k.
+  \label{eq:classical_thermodynamics:legendre}
+\end{equation}
+By Euler's relation \eqref{eq:classical_thermodynamics:euler}, $G(T,P,N) = \mu(T,P)\,N$ and $\Omega(T,V,\mu) = -P(T,\mu)\,V$. Clausius's inequality yields work bounds: at fixed $P,N$ ($\dbar W = P\,\dd V$), $\Delta H = Q_P$; at fixed $T$, $\dd F \le -\dbar W$ ($W_{\max} = -\Delta F$); at fixed $T,P,N$, $\dd G \le -\dbar W_{\mathrm{other}}$; at fixed $T,V,\mu$, $\dd\Omega \le 0$ ($\Omega = -\kB T\ln\PartZ_{\mathrm{gc}}$ in \cref{ch:classical_statistical_mechanics}).
+
+Equality of mixed second partials produces the \emph{Maxwell relations}\index{Maxwell relations} (\cref{tab:classical_thermodynamics:potentials} and \cref{fig:classical_thermodynamics:square}):
+\begin{equation}
+  \left(\pdv{T}{V}\right)_S = -\left(\pdv{P}{S}\right)_V, \quad \left(\pdv{T}{P}\right)_S = \left(\pdv{V}{S}\right)_P, \quad
+  \left(\pdv{S}{V}\right)_T = \left(\pdv{P}{T}\right)_V, \quad \left(\pdv{S}{P}\right)_T = -\left(\pdv{V}{T}\right)_P.
+  \label{eq:classical_thermodynamics:maxwell}
+\end{equation}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Master table of thermodynamic potentials ($\mathrm{J}$), exact differentials, primary Maxwell relations, and equilibrium principles.}
+  \label{tab:classical_thermodynamics:potentials}
+  \renewcommand{\arraystretch}{1.3}\scriptsize\setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\textwidth}{@{}l l l >{\raggedright\arraybackslash}X l@{}}
+    \toprule
+    \textbf{Potential} & \textbf{Definition} & \textbf{Differential} & \textbf{Maxwell Relation(s)} & \textbf{Min.\ at Fixed} \\
+    \midrule
+    $U(S,V,N)$ & $U$ & $T\,\dd S - P\,\dd V + \mu\,\dd N$ & $(\pdv{T}{V})_{S,N} = -(\pdv{P}{S})_{V,N}$ & $(S,V,N)$ \\
+    $H(S,P,N)$ & $U + PV$ & $T\,\dd S + V\,\dd P + \mu\,\dd N$ & $(\pdv{T}{P})_{S,N} = +(\pdv{V}{S})_{P,N}$ & $(S,P,N)$ \\
+    $F(T,V,N)$ & $U - TS$ & $-S\,\dd T - P\,\dd V + \mu\,\dd N$ & $(\pdv{S}{V})_{T,N} = +(\pdv{P}{T})_{V,N}$ & $(T,V,N)$ \\
+    $G(T,P,N)$ & $U - TS + PV$ & $-S\,\dd T + V\,\dd P + \mu\,\dd N$ & $(\pdv{S}{P})_{T,N} = -(\pdv{V}{T})_{P,N}$ & $(T,P,N)$ \\
+    $\Omega(T,V,\mu)$ & $U - TS - \mu N$ & $-S\,\dd T - P\,\dd V - N\,\dd\mu$ & $(\pdv{S}{\mu})_{T,V} = (\pdv{N}{T})_{V,\mu},\; (\pdv{P}{\mu})_{T,V} = \tfrac{N}{V}$ & $(T,V,\mu)$ \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.96]
+    \begin{scope}[shift={(0,0)}]
+      \node[font=\sffamily\small\bfseries, color=InkDark] at (1.7, 4.0) {(a) Thermodynamic Square};
+      \fill[NavyTint!60!PageBg] (0,0) rectangle (3.4,3.4);
+      \draw[PrimaryNavy, line width=1.1pt] (0,0) rectangle (3.4,3.4);
+      \draw[-{Stealth[scale=0.95]}, LawBurgundy, line width=1.15pt] (0.4,0.4) -- (3.0,3.0);
+      \draw[-{Stealth[scale=0.95]}, TealDef, line width=1.15pt] (3.0,0.4) -- (0.4,3.0);
+      \node[circle, fill=white, draw=TealDef, line width=0.8pt, inner sep=2.2pt, font=\bfseries] at (0,3.4) {$V$}; \node[circle, fill=white, draw=LawBurgundy, line width=0.8pt, inner sep=2.2pt, font=\bfseries] at (3.4,3.4) {$T$};
+      \node[circle, fill=white, draw=TealDef, line width=0.8pt, inner sep=2.2pt, font=\bfseries] at (3.4,0) {$P$}; \node[circle, fill=white, draw=LawBurgundy, line width=0.8pt, inner sep=2.2pt, font=\bfseries] at (0,0) {$S$};
+      \node[fill=white, draw=PrimaryNavy, rounded corners=2pt, inner xsep=4.5pt, inner ysep=2.5pt, font=\bfseries, text=PrimaryNavy] at (1.7,3.4) {$F$}; \node[fill=white, draw=PrimaryNavy, rounded corners=2pt, inner xsep=4.5pt, inner ysep=2.5pt, font=\bfseries, text=PrimaryNavy] at (3.4,1.7) {$G$};
+      \node[fill=white, draw=PrimaryNavy, rounded corners=2pt, inner xsep=4.5pt, inner ysep=2.5pt, font=\bfseries, text=PrimaryNavy] at (1.7,0) {$H$}; \node[fill=white, draw=PrimaryNavy, rounded corners=2pt, inner xsep=4.5pt, inner ysep=2.5pt, font=\bfseries, text=PrimaryNavy] at (0,1.7) {$U$};
+      \node[font=\scriptsize, color=MutedGray, align=center] at (1.7,-0.82) {With arrow: $+$, against: $-$\\[1.5pt] e.g.\ $(\pdv{F}{T})_V = -S$, $(\pdv{G}{P})_T = +V$};
+    \end{scope}
+    \begin{scope}[shift={(5.4,0)}]
+      \node[font=\sffamily\small\bfseries, color=InkDark] at (3.22, 4.0) {(b) Legendre Transform Hierarchy};
+      \node[flowbox, minimum width=1.9cm] (U) at (2.5, 3.05) {$U(S,V,N)$};
+      \node[flowboxalt, minimum width=1.9cm] (H) at (0.8, 1.65) {$H(S,P,N)$}; \node[flowboxalt, minimum width=1.9cm] (F) at (4.2, 1.65) {$F(T,V,N)$};
+      \node[flowboxlaw, minimum width=1.9cm] (G) at (2.5, 0.25) {$G(T,P,N)$}; \node[flowbox, minimum width=1.9cm] (Om) at (5.65, 0.25) {$\Omega(T,V,\mu)$};
+      \draw[vecarrow] (U) -- (H) node[midway, above left, inner sep=2pt, font=\scriptsize, color=PrimaryNavy] {$+PV$}; \draw[vecarrow] (U) -- (F) node[midway, above right, inner sep=2pt, font=\scriptsize, color=PrimaryNavy] {$-TS$};
+      \draw[vecarrow] (H) -- (G) node[midway, below left, inner sep=2pt, font=\scriptsize, color=PrimaryNavy] {$-TS$}; \draw[vecarrow] (F) -- (G) node[midway, below right, inner sep=2pt, font=\scriptsize, color=PrimaryNavy] {$+PV$};
+      \draw[accentarrow] (F) -- (Om) node[midway, right=4pt, yshift=2pt, font=\scriptsize, color=LawBurgundy] {$-\mu N$};
+      \node[font=\scriptsize, color=MutedGray, align=center] at (3.22,-0.82) {$G = \mu N$, \quad $\Omega = -PV$ (Euler)\\[1.5pt] Fixed $N$ on the left diamond};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{(a) Born--Maxwell square encoding natural variables, first derivatives ($+$ with arrow, $-$ against), and Maxwell relations (opposite corners; $+$ if both numerators share arrow heads or tails, else $-$). (b) Legendre transform network connecting all five potentials.}
+  \label{fig:classical_thermodynamics:square}
+\end{figure}
+
+\begin{example}[Reversible Isothermal vs.\ Free Adiabatic Expansion]
+\label{ex:classical_thermodynamics:expansion}
+For $n$ moles of ideal gas doubling volume at $T$ ($V_f = 2V_i$), $\Delta U = 0$, $\Delta S_{\mathrm{sys}} = nR\ln 2$, and $\Delta F = -nRT\ln 2$. In \emph{reversible isothermal expansion}, $W = Q = nRT\ln 2 = -\Delta F$ and $\Delta S_{\mathrm{bath}} = -nR\ln 2$ ($\Delta S_{\mathrm{tot}} = 0$). In \emph{free (Joule) expansion}, $Q = W = 0$, $T_f = T_i$, and $\Delta S_{\mathrm{bath}} = 0$, yielding $\Delta S_{\mathrm{tot}} = nR\ln 2 > 0$.
+\end{example}
+
+\section{Jacobian Calculus, Response Functions, and Stability}
+\label{sec:classical_thermodynamics:relations}
+
+At fixed $N$, five linear response functions parametrize experiment ($C_V,C_P$ in $\mathrm{J\,K^{-1}}$; $\alpha_V$ in $\mathrm{K^{-1}}$; $\kappa_T,\kappa_S$ in $\mathrm{Pa^{-1}}$):
+\begin{align}
+  C_V &= T\left(\pdv{S}{T}\right)_V = \left(\pdv{U}{T}\right)_V, & C_P &= T\left(\pdv{S}{T}\right)_P = \left(\pdv{H}{T}\right)_P, & \alpha_V &= \frac{1}{V}\left(\pdv{V}{T}\right)_P, \nonumber\\
+  \kappa_T &= -\frac{1}{V}\left(\pdv{V}{P}\right)_T, & \kappa_S &= -\frac{1}{V}\left(\pdv{V}{P}\right)_S.
+  \label{eq:classical_thermodynamics:responses}
+\end{align}
+
+\begin{proposition}[Thermodynamic Jacobian Calculus]
+\label{prop:classical_thermodynamics:jacobians}
+With $\pdv{(x,y)}{(u,v)} \equiv (\pdv{x}{u})_v(\pdv{y}{v})_u - (\pdv{x}{v})_u(\pdv{y}{u})_v$ on a two-variable state space \cite{landau5}:
+\begin{enumerate}[label=(\roman*), leftmargin=1.8em, itemsep=1pt]
+  \item $\left(\pdv{x}{y}\right)_z = \pdv{(x,z)}{(y,z)}$, $\pdv{(x,y)}{(u,v)} = -\pdv{(y,x)}{(u,v)}$, and $\pdv{(x,y)}{(u,v)} = \pdv{(x,y)}{(w,z)}\pdv{(w,z)}{(u,v)}$.
+  \item Cyclic rule: $\left(\pdv{x}{y}\right)_z \left(\pdv{y}{z}\right)_x \left(\pdv{z}{x}\right)_y = -1$.
+  \item All four Maxwell relations \eqref{eq:classical_thermodynamics:maxwell} compress into the area-preserving identity
+  \begin{equation} \pdv{(T,S)}{(P,V)} = 1. \label{eq:classical_thermodynamics:canonical_jacobian} \end{equation}
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(i)--(ii) follow from determinant antisymmetry and the chain rule. For (iii), $\pdv{(T,S)}{(P,V)} = \pdv{(T,S)}{(T,V)}\pdv{(T,V)}{(P,V)} = (\pdv{S}{V})_T / (\pdv{P}{T})_V = 1$ by \eqref{eq:classical_thermodynamics:maxwell}.
+\end{proof}
+
+\begin{technique}[Jacobian / Bridgman Reduction to $(C_P, \alpha_V, \kappa_T)$]
+To reduce \emph{any} derivative $(\pdv{x}{y})_z$ among $\{T,P,V,S,U,H,F,G\}$ (fixed $N$) to $\{C_P, \alpha_V, \kappa_T\}$, expand $\dd x = x_T\,\dd T + x_P\,\dd P$ and evaluate $(\pdv{x}{y})_z = \frac{x_T z_P - x_P z_T}{y_T z_P - y_P z_T}$ using \eqref{eq:classical_thermodynamics:maxwell}--\eqref{eq:classical_thermodynamics:responses}:
+\begin{center}
+  \renewcommand{\arraystretch}{1.2}\scriptsize\setlength{\tabcolsep}{5pt}
+  \begin{tabular}{@{}lll@{\hspace{1.4em}}lll@{}}
+    \toprule
+    $x$ & $x_T = (\pdv{x}{T})_P$ & $x_P = (\pdv{x}{P})_T$ & $x$ & $x_T = (\pdv{x}{T})_P$ & $x_P = (\pdv{x}{P})_T$ \\
+    \midrule
+    $T$ & $1$ & $0$ & $U$ & $C_P - PV\alpha_V$ & $V(P\kappa_T - T\alpha_V)$ \\
+    $P$ & $0$ & $1$ & $H$ & $C_P$ & $V(1 - T\alpha_V)$ \\
+    $V$ & $V\alpha_V$ & $-V\kappa_T$ & $F$ & $-S - PV\alpha_V$ & $PV\kappa_T$ \\
+    $S$ & $C_P/T$ & $-V\alpha_V$ & $G$ & $-S$ & $V$ \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+\textbf{Instant checks:}
+\begin{itemize}[leftmargin=1.4em, itemsep=1pt, topsep=2pt]
+  \item Joule--Thomson: $\mu_{\mathrm{JT}} \equiv (\pdv{T}{P})_H = -H_P/H_T = \dfrac{1}{C_P}\!\left[T\!\left(\pdv{V}{T}\right)_P - V\right] = \dfrac{V}{C_P}(T\alpha_V - 1)$.
+  \item Internal pressure: $(\pdv{U}{V})_T = U_P/V_P = \dfrac{T\alpha_V}{\kappa_T} - P$ ($=0$ for ideal gas).
+  \item Free-expansion slope: $(\pdv{T}{P})_U = -U_P/U_T = \dfrac{V(T\alpha_V - P\kappa_T)}{C_P - PV\alpha_V}$.
+  \item Adiabatic sound speed ($\rho$ mass density): $c_s^2 = (\pdv{P}{\rho})_S = \dfrac{1}{\rho\kappa_S} = \dfrac{\gamma}{\rho\kappa_T}$.
+\end{itemize}
+\end{technique}
+
+\begin{theorem}[Universal Response Relations and Thermodynamic Stability]
+\label{thm:classical_thermodynamics:stability}
+Any single-component fluid in stable equilibrium satisfies:\index{stability!thermodynamic}
+\begin{equation}
+  C_P - C_V = \frac{TV\alpha_V^2}{\kappa_T}, \qquad \frac{C_P}{C_V} = \frac{\kappa_T}{\kappa_S} \equiv \gamma, \qquad C_P \ge C_V > 0, \qquad \kappa_T \ge \kappa_S > 0.
+  \label{eq:classical_thermodynamics:universal_resp}
+\end{equation}
+\end{theorem}
+\begin{proof}
+The Bridgman table gives $C_V = T\frac{S_T V_P - S_P V_T}{V_P} = T\frac{(C_P/T)(-V\kappa_T) - (-V\alpha_V)(V\alpha_V)}{-V\kappa_T} = C_P - \frac{TV\alpha_V^2}{\kappa_T}$. By \eqref{eq:classical_thermodynamics:canonical_jacobian}, $\frac{C_P}{C_V} = \pdv{(S,P)}{(S,V)}\pdv{(T,V)}{(T,P)} = \frac{(\pdv{P}{V})_S}{(\pdv{P}{V})_T} = \frac{\kappa_T}{\kappa_S}$. Convexity of $U(S,V)$ requires $\pdv[2]{U}{S} = T/C_V > 0$ and the Schur complement $-(\pdv{P}{V})_S - (C_V/T)(\pdv{T}{V})_S^2 = -(\pdv{P}{V})_T = (V\kappa_T)^{-1} > 0$, forcing $C_V > 0$, $\kappa_T > 0$, and hence $C_P \ge C_V$, $\kappa_T \ge \kappa_S$ (\emph{Le Chatelier--Braun}).
+\end{proof}
+
+\begin{specialcase}[Ideal Gas, van der Waals Inversion, and Heat-Engine Cycles]
+\textbf{1. Ideal gas} ($PV=nRT$, const.\ $C_V$, $\gamma=C_P/C_V$): $\alpha_V = 1/T$, $\kappa_T = 1/P$, $\kappa_S = 1/(\gamma P)$, $C_P - C_V = nR$, $\mu_{\mathrm{JT}} = 0$, $(\pdv{U}{V})_T = 0$, adiabats $TV^{\gamma-1} = \mathrm{const}$, $PV^\gamma = \mathrm{const}$.\par\smallskip
+\textbf{2. Joule--Thomson throttling and van der Waals inversion:} Isenthalpic expansion ($\Delta P < 0$) cools for $\mu_{\mathrm{JT}} > 0$ and warms for $\mu_{\mathrm{JT}} < 0$; the \emph{inversion curve}\index{Joule--Thomson inversion curve} satisfies $T(\pdv{V}{T})_P = V$ ($T\alpha_V = 1$, or $T(\pdv{P}{T})_v + v(\pdv{P}{v})_T = 0$). In the low-density virial limit \eqref{eq:classical_thermodynamics:virial}, $\mu_{\mathrm{JT}}(P\to 0) = \frac{NT^2}{C_P}\dv{}{T}\!\bigl(B_2(T)/T\bigr)$. For van der Waals ($v_c = 3b$, $T_c = \frac{8a}{27Rb}$, $P_c = \frac{a}{27b^2}$, $Z_c = \frac{3}{8}$), the reduced curve is $T_r = \frac{3(3v_r - 1)^2}{4v_r^2} \iff P_r = 24\sqrt{3T_r} - 12T_r - 27$ ($\frac{3}{4} \le T_r \le \frac{27}{4}$), peaking at $(T_r,P_r,v_r) = (3,9,1)$ with $T_{\mathrm{inv}}^{\max} = \frac{2a}{Rb} = 2T_B = \frac{27}{4}T_c$.\par\smallskip
+\textbf{3. Canonical cycles:} \Cref{tab:classical_thermodynamics:cycles} collects the six ideal-gas heat-engine cycles (constant $\gamma > 1$; $r = V_{\max}/V_{\min}$, $\rho_c = V_3/V_2$, $r_p = P_{\max}/P_{\min}$).
+\end{specialcase}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Canonical thermodynamic cycles and ideal-gas efficiencies ($\gamma = C_P/C_V > 1$; $r = V_{\max}/V_{\min}$, $\rho_c = V_3/V_2$, $r_p = P_{\max}/P_{\min}$).}
+  \label{tab:classical_thermodynamics:cycles}
+  \renewcommand{\arraystretch}{1.28}\scriptsize\setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\textwidth}{@{}l l l >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Cycle} & \textbf{Processes (Heat In / Out)} & \textbf{Ideal Efficiency $\eta$} & \textbf{Physics / Engineering Note} \\
+    \midrule
+    Carnot & 2 isotherms ($T_H$/$T_C$), 2 adiabats & $1 - T_C/T_H$ & Upper bound between $T_H,T_C$; zero power at quasistatic limit \\
+    Otto & 2 isochores ($Q_H$/$Q_C$), 2 adiabats & $1 - r^{-(\gamma-1)}$ & Spark-ignition model; $r$ limited by auto-ignition (knock) \\
+    Diesel & 1 isobar ($Q_H$), 1 isochore ($Q_C$), 2 adiabats & $1 - r^{-(\gamma-1)}\tfrac{\rho_c^\gamma - 1}{\gamma(\rho_c - 1)}$ & Compression-ignition; $\eta_{\mathrm{Diesel}} < \eta_{\mathrm{Otto}}$ at equal $r$ ($\rho_c > 1$), higher $r$ in practice \\
+    Brayton & 2 isobars ($Q_H$/$Q_C$), 2 adiabats & $1 - r_p^{-(\gamma-1)/\gamma}$ & Gas-turbine / jet engine model; $r_p$ sets temperature ratio \\
+    Stirling & 2 isotherms ($T_H$/$T_C$), 2 isochores & $1 - T_C/T_H$ (ideal reg.) & External combustion / cryocooler; reaches $\eta_{\mathrm{C}}$ with ideal regeneration \\
+    Ericsson & 2 isotherms ($T_H$/$T_C$), 2 isobars & $1 - T_C/T_H$ (ideal reg.) & Intercooled/reheated turbine limit; reaches $\eta_{\mathrm{C}}$ with ideal regeneration \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Blackbody Radiation Thermodynamics}
+\label{sec:classical_thermodynamics:blackbody}
+
+Equilibrium electromagnetic radiation inside a cavity of volume $V$ at temperature $T$ constitutes a photon gas with homogeneous energy density $u(T) = U/V$ \cite{landau5,jackson1999}.\index{blackbody radiation} From the tracelessness of the electromagnetic stress tensor (isotropic radiation momentum flux), the radiation pressure is
+\begin{equation} P(T) = \frac{1}{3}u(T). \label{eq:classical_thermodynamics:rad_pressure} \end{equation}
+Substituting $U = u(T)V$ and \eqref{eq:classical_thermodynamics:rad_pressure} into the energy equation $(\pdv{U}{V})_T = T(\pdv{P}{T})_V - P$ gives
+\begin{equation}
+  u = \frac{T}{3}\dv{u}{T} - \frac{u}{3} \implies \frac{\dd u}{u} = 4\frac{\dd T}{T} \implies u(T) = a_{\mathrm{rad}} T^4, \qquad P(T) = \frac{1}{3}a_{\mathrm{rad}} T^4,
+  \label{eq:classical_thermodynamics:stefan_boltzmann}
+\end{equation}
+where the radiation constant $a_{\mathrm{rad}} = 4\sigma_{\mathrm{SB}}/c \approx 7.5657\times 10^{-16}\,\mathrm{J\,m^{-3}\,K^{-4}}$ is determined by quantum statistics ($\sigma_{\mathrm{SB}} = \pi^2\kB^4/(60\hbar^3 c^2)$, \cref{ch:quantum_statistical_mechanics}). Integrating $\dd S = T^{-1}(\dd U + P\,\dd V) = \dd\!\bigl(\frac{4}{3}a_{\mathrm{rad}} T^3 V\bigr)$ and fixing the integration constant via the Third Law ($S \to 0$ as $T \to 0^+$) yields
+\begin{equation}
+  U = a_{\mathrm{rad}} T^4 V, \qquad S = \frac{4}{3}a_{\mathrm{rad}} T^3 V, \qquad F = -PV = -\frac{1}{3}a_{\mathrm{rad}} T^4 V, \qquad G = \mu = 0.
+  \label{eq:classical_thermodynamics:blackbody_potentials}
+\end{equation}
+Thus $S \propto T^3 V$ and $C_V = (\pdv{U}{T})_V = 4a_{\mathrm{rad}} T^3 V = 3S$, whereas $\mu = 0$ reflects non-conservation of photon number. Since $P$ depends solely on $T$, $\alpha_V, \kappa_T, C_P$ diverge. Reversible adiabatic expansion ($S = \mathrm{const}$) obeys
+\begin{equation} T^3 V = \mathrm{const} \quad\Longleftrightarrow\quad PV^{4/3} = \mathrm{const}, \label{eq:classical_thermodynamics:rad_adiabat} \end{equation}
+giving effective adiabatic index $\gamma_{\mathrm{eff}} = 4/3$ and driving the cosmological redshift law $T \propto a^{-1}$ for the cosmic microwave background (\cref{ch:cosmology}).
+
+\section{Phase and Chemical Equilibria}
+\label{sec:classical_thermodynamics:phases}
+
+For $p$ coexisting phases of $c$ chemical species, equilibrium demands
+\begin{equation}
+  T^{(\alpha)} = T^{(\beta)}, \qquad P^{(\alpha)} = P^{(\beta)}, \qquad \mu_i^{(\alpha)} = \mu_i^{(\beta)} \quad (\alpha,\beta = 1,\dots,p;\; i=1,\dots,c).
+  \label{eq:classical_thermodynamics:phase_eq}
+\end{equation}
+
+\begin{theorem}[Gibbs Phase Rule]
+\label{thm:classical_thermodynamics:gibbs_rule}
+For $c$ non-reacting components in $p$ coexisting phases, the number of independent intensive variables (variance) is\index{Gibbs phase rule}
+\begin{equation} f = c - p + 2. \label{eq:classical_thermodynamics:phase_rule} \end{equation}
+\end{theorem}
+\begin{proof}
+Each phase carries $c+2$ intensives $(T,P,\mu_1,\dots,\mu_c)$ subject to one Gibbs--Duhem relation \eqref{eq:classical_thermodynamics:euler}, leaving $p(c+1)$ variables; the $(p-1)(c+2)$ independent constraints in \eqref{eq:classical_thermodynamics:phase_eq} yield $f = p(c+1) - (p-1)(c+2) = c - p + 2$.
+\end{proof}
+
+For $c=1$, single phases are 2D regions ($f=2$), coexistence lines have $f=1$, and triple points are isolated ($f=0$).
+
+\begin{theorem}[Clausius--Clapeyron Equation]
+\label{thm:classical_thermodynamics:cc}
+Along a two-phase curve $P(T)$ of a pure substance with molar jumps $\Delta s = s_2 - s_1$, $\Delta v = v_2 - v_1$, and latent heat $L = T\Delta s$ ($\mathrm{J\,mol^{-1}}$),\index{Clausius--Clapeyron equation}
+\begin{equation} \dv{P}{T} = \frac{\Delta s}{\Delta v} = \frac{L}{T\,\Delta v}. \label{eq:classical_thermodynamics:cc} \end{equation}
+\end{theorem}
+\begin{proof}
+Along coexistence $\dd\mu_1 = \dd\mu_2$; inserting $\dd\mu = -s\,\dd T + v\,\dd P$ yields $(v_2 - v_1)\,\dd P = (s_2 - s_1)\,\dd T$.
+\end{proof}
+
+For vaporization far below $T_c$ ($v_g \approx RT/P \gg v_l$, constant $L$), $P(T) \approx P_0\exp(-L/(RT))$; for ice melting, $\Delta v < 0$ gives $\dv{P}{T} < 0$.
+
+\subsection{Critical Point and Maxwell Equal-Area Construction}
+\label{sec:classical_thermodynamics:vdw_phase}
+
+Below $T_c$, van der Waals isotherms \eqref{eq:classical_thermodynamics:vdw} display a mechanically unstable loop with $(\pdv{P}{v})_T > 0$ ($\kappa_T < 0$). The \emph{critical point}\index{critical point} sits at $(\pdv{P}{v})_T = (\pdv[2]{P}{v})_T = 0$:
+\begin{equation}
+  v_c = 3b, \qquad T_c = \frac{8a}{27Rb}, \qquad P_c = \frac{a}{27b^2}, \qquad P_r = \frac{8T_r}{3v_r - 1} - \frac{3}{v_r^2}.
+  \label{eq:classical_thermodynamics:corresponding}
+\end{equation}
+
+\begin{proposition}[Maxwell Equal-Area Construction]
+\label{prop:classical_thermodynamics:maxwell_area}
+For $T < T_c$, the coexistence pressure $P_{\mathrm{sat}}(T)$ and saturated volumes $v_l < v_g$ replace the unstable loop by a horizontal tie line satisfying\index{Maxwell construction}
+\begin{equation}
+  \int_{v_l}^{v_g} P(T,v)\,\dd v = P_{\mathrm{sat}}(v_g - v_l),
+  \label{eq:classical_thermodynamics:equal_area}
+\end{equation}
+so the two signed lobes have equal area ($A_1 = A_2$ in \cref{fig:classical_thermodynamics:vdw}).
+\end{proposition}
+\begin{proof}
+At fixed $T$, $\dd\mu = v\,\dd P$. Integrating $\mu(T,v_l) = \mu(T,v_g)$ by parts gives $0 = \int_{v_l}^{v_g} v\,\dd P = P_{\mathrm{sat}}(v_g - v_l) - \int_{v_l}^{v_g} P\,\dd v$, forming the lower convex envelope of the molar Helmholtz free energy $f(T,v)$.
+\end{proof}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=0.74\textwidth, height=0.38\textwidth, xmin=0.42, xmax=3.25, ymin=0.08, ymax=1.24,
+      xlabel={Reduced molar volume $v_r = v / v_c$}, ylabel={Reduced pressure $P_r = P / P_c$},
+      xtick={0.5712, 1.0, 2.7909}, xticklabels={$v_l$, $v_c$, $v_g$},
+      ytick={0.5589, 1.0}, yticklabels={$P_{\mathrm{sat}}$, $P_c$},
+      grid=major, legend pos=north east, legend cell align=left, clip=true]
+      \path[fill=LawBurgundy!18!PageBg]
+        plot[domain=0.57116:1.12250, samples=45] (\x, {6.96/(3*\x-1) - 3/(\x*\x)})
+        -- (axis cs:0.57116, 0.55887) -- cycle;
+      \path[fill=TealDef!18!PageBg]
+        plot[domain=1.12250:2.79091, samples=55] (\x, {6.96/(3*\x-1) - 3/(\x*\x)})
+        -- (axis cs:1.12250, 0.55887) -- cycle;
+      \addplot[domain=0.46:3.20, samples=80, line width=0.9pt, color=MutedGray, densely dotted] {8.48/(3*x-1) - 3/(x^2)};
+      \addlegendentry{$T_r = 1.06 > 1$}
+      \addplot[domain=0.46:3.20, samples=80, line width=1.1pt, color=WarmGold] {8.0/(3*x-1) - 3/(x^2)};
+      \addlegendentry{$T_r = 1.00$ (critical)}
+      \addplot[domain=0.48:0.6888, samples=30, line width=1.25pt, color=PrimaryNavy] {6.96/(3*x-1) - 3/(x^2)};
+      \addlegendentry{$T_r = 0.87 < 1$}
+      \addplot[domain=0.6888:1.6436, samples=50, line width=1.1pt, color=PrimaryNavy, densely dashed, forget plot] {6.96/(3*x-1) - 3/(x^2)};
+      \addplot[domain=1.6436:3.20, samples=55, line width=1.25pt, color=PrimaryNavy, forget plot] {6.96/(3*x-1) - 3/(x^2)};
+      \draw[LawBurgundy, line width=1.2pt] (axis cs:0.57116, 0.55887) -- (axis cs:2.79091, 0.55887);
+      \node[font=\scriptsize, color=LawBurgundy] at (axis cs:0.81, 0.43) {$A_1$};
+      \node[font=\scriptsize, color=TealDef] (a2lbl) at (axis cs:2.32, 0.72) {$A_2$};
+      \draw[-{Stealth[scale=0.7]}, TealDef, line width=0.6pt] (a2lbl.south west) -- (axis cs:1.88, 0.60);
+      \fill[LawBurgundy] (axis cs:0.57116, 0.55887) circle (2.2pt); \fill[LawBurgundy] (axis cs:2.79091, 0.55887) circle (2.2pt);
+      \fill[InkDark] (axis cs:0.6888, 0.2035) circle (1.7pt) node[below=2pt, font=\scriptsize, fill=white, inner sep=1pt] {spinodal}; \fill[InkDark] (axis cs:1.6436, 0.6601) circle (1.7pt) node[above=3pt, font=\scriptsize, fill=white, inner sep=1pt] {spinodal};
+      \fill[WarmGold] (axis cs:1.0, 1.0) circle (2.5pt) node[above right, font=\footnotesize, color=InkDark] {$C$};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Reduced van der Waals isotherms $P_r(v_r)$ at $T_r = 0.87$, $1.00$ (critical point $C$), and $1.06$. For $T_r = 0.87$, the unstable spinodal loop (dashed) is replaced by the Maxwell tie line at $P_{\mathrm{sat}} \approx 0.5589$ connecting $v_l \approx 0.5712$ to $v_g \approx 2.7909$ ($A_1 = A_2$).}
+  \label{fig:classical_thermodynamics:vdw}
+\end{figure}
+
+\Cref{tab:classical_thermodynamics:transitions} contrasts Ehrenfest transitions with continuous critical points \cite{goldenfeld1992,kardar2007stat}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Classification of first-order, Ehrenfest second-order, and continuous phase transitions ($t = (T - T_c)/T_c$).}
+  \label{tab:classical_thermodynamics:transitions}
+  \renewcommand{\arraystretch}{1.48}\scriptsize\setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X l >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Type} & \textbf{Signature in $\mu(T,P)$ / Observables} & \textbf{Governing Relation} & \textbf{Canonical Examples} \\
+    \midrule
+    First-order & Jumps in $s = -(\pdv{\mu}{T})_P$, $v = (\pdv{\mu}{P})_T$; $L = T\Delta s \neq 0$ & $\dv{P}{T} = \dfrac{L}{T\Delta v}$ & Boiling, melting, sublimation \\[6pt]
+    Ehrenfest 2nd & Continuous $s,v$ ($L=0$); jumps in $C_P, \alpha_V, \kappa_T$ & $\dv{P}{T} = \dfrac{\Delta C_P}{TV\Delta\alpha_V} = \dfrac{\Delta\alpha_V}{\Delta\kappa_T}$ & Type-I superconductor ($B=0$) \\[6pt]
+    Continuous & Power laws: $C_V \sim \abs{t}^{-\alpha}$, $\kappa_T \sim \abs{t}^{-\gamma}$, order param.\ $\sim \abs{t}^\beta$ & Scaling \& RG (\cref{ch:classical_statistical_mechanics}) & Liquid--gas critical, Ising, $^4\mathrm{He}$ \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Chemical Equilibrium}
+\label{sec:classical_thermodynamics:chemistry}
+
+Consider a single homogeneous reaction $\sum_i \nu_i \mathrm{X}_i = 0$ with signed stoichiometric coefficients ($\nu_i < 0$ reactants, $\nu_i > 0$ products) and \emph{extent of reaction} (reaction coordinate) $\xi$ ($\mathrm{mol}$) defined by $\dd n_i = \nu_i\,\dd\xi$ \cite{callen1985,kondepudi2014}. Using molar chemical potentials $\mu_i$ ($\mathrm{J\,mol^{-1}}$), the Gibbs differential becomes
+\begin{equation}
+  \dd G = -S\,\dd T + V\,\dd P - \mathcal{A}\,\dd\xi, \qquad \mathcal{A} \equiv -\sum_i \nu_i \mu_i = -\left(\pdv{G}{\xi}\right)_{T,P},
+  \label{eq:classical_thermodynamics:affinity}
+\end{equation}
+where $\mathcal{A}$ ($\mathrm{J\,mol^{-1}}$) is the \emph{chemical affinity}. At fixed $(T,P)$, spontaneity requires $\dd G = -\mathcal{A}\,\dd\xi \le 0$ ($\mathcal{A}\,\dot{\xi} \ge 0$), and \emph{chemical equilibrium}\index{chemical equilibrium} occurs at
+\begin{equation} \mathcal{A} = 0 \quad\Longleftrightarrow\quad \sum_i \nu_i \mu_i = 0. \label{eq:classical_thermodynamics:chem_eq} \end{equation}
+With $r$ independent reactions, the Gibbs phase rule modifies to $f = c - r - p + 2$. For an ideal-gas mixture with $\mu_i(T,P_i) = \mu_i^\circ(T) + RT\ln(P_i/P^\circ)$ (standard pressure $P^\circ$), setting $\mathcal{A} = 0$ yields the \emph{law of mass action}:
+\begin{equation}
+  \prod_i \left(\frac{P_i}{P^\circ}\right)^{\nu_i} = K_p(T) \equiv \exp\!\left(-\frac{\Delta_r G^\circ(T)}{RT}\right), \qquad \Delta_r G^\circ(T) \equiv \sum_i \nu_i \mu_i^\circ(T).
+  \label{eq:classical_thermodynamics:mass_action}
+\end{equation}
+For non-ideal mixtures, replace $P_i/P^\circ$ by dimensionless activities $a_i$ (or fugacities $f_i/P^\circ$). With molar concentrations $c_i = P_i/(RT)$, $K_c = \prod_i (c_i/c^\circ)^{\nu_i} = K_p \bigl[P^\circ/(c^\circ RT)\bigr]^{\Delta\nu}$ ($\Delta\nu = \sum_i \nu_i$). Differentiating $\ln K_p$ via the Gibbs--Helmholtz identity $\dv{}{T}(G/T) = -H/T^2$ yields the \emph{van 't Hoff equation}:
+\begin{equation}
+  \dv{\ln K_p}{T} = \frac{\Delta_r H^\circ(T)}{RT^2} \quad\Longleftrightarrow\quad \dv{\ln K_p}{(1/T)} = -\frac{\Delta_r H^\circ(T)}{R},
+  \label{eq:classical_thermodynamics:vant_hoff}
+\end{equation}
+where $\Delta_r H^\circ = \sum_i \nu_i h_i^\circ$ is the standard molar enthalpy of reaction. For endothermic reactions ($\Delta_r H^\circ > 0$), raising $T$ increases $K_p$ and drives equilibrium toward products (Le Chatelier).
+
+\section{Non-Equilibrium Entropy Production and Linear Irreversible Thermodynamics}
+\label{sec:classical_thermodynamics:irreversible}
+
+Under \emph{local equilibrium}, mesoscopic fluid elements obey $\dd s = T^{-1}\dd u + (P/T)\dd v - (\mu/T)\dd n$ locally \cite{kondepudi2014,pathria2011}. Combining this with local conservation of energy ($\pdv{u}{t} + \divg\vb{J}_u = 0$), species ($\pdv{c_k}{t} + \divg\vb{J}_{n,k} = \sum_r \nu_{kr}\dot{\xi}_{V,r}$ with volumetric rates $\dot{\xi}_{V,r}$ in $\mathrm{mol\,m^{-3}\,s^{-1}}$), and momentum yields the entropy balance
+\begin{equation}
+  \pdv{s}{t} + \divg\vb{J}_S = \sigma \ge 0, \qquad \vb{J}_S = \frac{\vb{J}_u - \sum_k \mu_k\vb{J}_{n,k}}{T},
+  \label{eq:classical_thermodynamics:entropy_balance}
+\end{equation}
+with local \emph{entropy production rate}\index{entropy production} $\sigma$ ($\mathrm{W\,K^{-1}\,m^{-3}}$) pairing fluxes $J_i$ with thermodynamic affinities $X_i$:
+\begin{equation}
+  \sigma = \sum_i J_i X_i = \underbrace{\sum_r \frac{\mathcal{A}_r}{T}\dot{\xi}_{V,r}}_{\text{scalar (rank 0)}}
+    + \underbrace{\vb{J}_u\cdot\grad\!\left(\frac{1}{T}\right) - \sum_k \vb{J}_{n,k}\cdot\grad\!\left(\frac{\mu_k}{T}\right)}_{\text{polar vector (rank 1)}}
+    - \underbrace{\frac{1}{T}\bm{\Pi}^{(2)} : (\grad\vb{v})^{(2)}}_{\text{traceless tensor (rank 2)}} \ge 0.
+  \label{eq:classical_thermodynamics:sigma_decomp}
+\end{equation}
+Here $\bm{\Pi}^{(2)}$ is the symmetric traceless viscous stress tensor (the isotropic bulk viscous pressure couples to $\divg\vb{v}$ at rank 0). Near equilibrium, linear phenomenological laws read
+\begin{equation} J_i = \sum_j L_{ij} X_j, \qquad \sigma = \sum_{i,j} L_{ij} X_i X_j \ge 0, \label{eq:classical_thermodynamics:linear_phenom} \end{equation}
+forcing positive semidefiniteness of the symmetric part: $L_{ii} \ge 0$ and $L_{ii}L_{jj} \ge \frac{1}{4}(L_{ij} + L_{ji})^2$ (Fourier's law $\vb{J}_u = -\kappa\grad T$ gives $\sigma = \kappa(\grad T/T)^2 \ge 0$).
+
+\begin{physlaw}[Curie--Prigogine Principle and Onsager--Casimir Symmetry]
+\textbf{Curie--Prigogine Principle:} In an isotropic medium, $\mathrm{SO}(3)$ rotational invariance and spatial parity forbid linear coupling ($L_{ij} = 0$) between thermodynamic fluxes and affinities of different tensorial rank or opposite parity.\index{Curie--Prigogine principle} Thus scalar chemical reactions ($\mathcal{A}_r/T$) cannot linearly drive vector heat or diffusion fluxes ($\vb{J}_u, \vb{J}_{n,k}$), nor can either couple to traceless rank-2 viscous flow (whereas bulk viscosity and $\mathcal{A}_r$ share rank 0 and may couple).\\[3pt]
+\textbf{Onsager--Casimir Reciprocal Relations:} For variables of time-reversal parity $\epsilon_i = \pm 1$ in a magnetic field $\vb{B}$, the kinetic matrix satisfies\index{Onsager reciprocal relations}
+\begin{equation} L_{ij}(\vb{B}) = \epsilon_i \epsilon_j L_{ji}(-\vb{B}), \label{eq:classical_thermodynamics:onsager} \end{equation}
+reducing to symmetric $L_{ij} = L_{ji}$ for even variables at $\vb{B} = \vb{0}$.
+\end{physlaw}
+
+Derived from microscopic time-reversal symmetry and fluctuation regression (\cref{ch:classical_statistical_mechanics}), \eqref{eq:classical_thermodynamics:onsager} enforces exact cross-coupling identities: for coupled charge and heat currents ($\vb{X}_e = -\grad\phi_{\mathrm{ec}}/T$, $\vb{X}_q = \grad(1/T)$), $L_{eq} = L_{qe}$ yields Kelvin's thermoelectric relation $\Pi = \mathcal{S}T$ between Peltier coefficient $\Pi$ and Seebeck thermopower $\mathcal{S}$.
+
+\begin{remark}[Minimum Entropy Production]
+For linear systems with constant symmetric $L_{ij}$ and fixed boundary affinities, the steady state ($\pdv{s}{t} = 0$) minimizes total entropy production $\Sigma = \int \sigma\,\dd V$ (Prigogine \cite{kondepudi2014}). Far from equilibrium, nonlinearities break this variational principle.
+\end{remark}
+
+\subsection{Fourier Heat Conduction and Thermal Resistance}
+\label{sec:classical_thermodynamics:fourier}
+
+In a stationary isotropic medium without convective or diffusive work, energy transport obeys \emph{Fourier's law}\index{Fourier's law}, linking heat flux $\vb q$ ($\mathrm{W\,m^{-2}}$) to the temperature gradient via thermal conductivity $\kappa > 0$ ($\mathrm{W\,m^{-1}\,K^{-1}}$). Combining $\vb q = -\kappa\grad T$ with local energy balance $\rho c_p \pdv{T}{t} + \divg\vb q = \dot q_V$ (mass density $\rho$ in $\mathrm{kg\,m^{-3}}$, specific heat $c_p$ in $\mathrm{J\,kg^{-1}\,K^{-1}}$, volumetric source $\dot q_V$ in $\mathrm{W\,m^{-3}}$) yields, for uniform $\kappa$ and $\dot q_V = 0$, the \emph{heat diffusion equation}\index{heat diffusion equation}:
+\begin{equation} \vb q = -\kappa\grad T, \qquad \pdv{T}{t} = \alpha_T \lapl T, \qquad \alpha_T = \frac{\kappa}{\rho c_p}\;(\mathrm{m^2\,s^{-1}}), \label{eq:classical_thermodynamics:fourier} \end{equation}
+with diffusive timescale $\tau \sim L^2/\alpha_T$ and steady-state Laplace equation $\lapl T = 0$. Across a 1D steady slab of thickness $L$, area $A$, and face temperatures $T_1 > T_2$, the constant heat rate $\dot Q = qA$ defines the \emph{thermal resistance} $R_{\mathrm{th}}$ ($\mathrm{K\,W^{-1}}$):
+\begin{equation} \dot Q = \frac{\kappa A}{L}(T_1 - T_2) = \frac{\Delta T}{R_{\mathrm{th}}}, \quad R_{\mathrm{th}} = \frac{L}{\kappa A}, \quad R_{\mathrm{ser}} = \sum_i \frac{L_i}{\kappa_i A}, \quad \frac{1}{R_{\mathrm{par}}} = \sum_i \frac{\kappa_i A_i}{L_i}. \label{eq:classical_thermodynamics:thermal_res} \end{equation}
+These series and parallel laws mirror Ohmic resistor networks (\cref{ch:electromagnetic_circuits}) under $\dot Q \leftrightarrow I$, $\Delta T \leftrightarrow \Delta V$, $\kappa \leftrightarrow \sigma_{\mathrm{e}}$, and $R_{\mathrm{th}} \leftrightarrow R_{\mathrm{e}}$ (\cref{fig:classical_thermodynamics:thermal_res}).
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.95]
+    \begin{scope}[shift={(0,0.05)}]
+      \node[font=\sffamily\small\bfseries, color=InkDark] at (1.45, 3.30) {(a) Composite Slab ($\kappa_2 = 2\kappa_1$)};
+      \fill[LawTint!65!PageBg] (0,0) rectangle (1.4,2.45); \fill[TealTint!75!PageBg] (1.4,0) rectangle (2.8,2.45);
+      \draw[AccentSlate, line width=0.65pt] (0,0) -- (3.08,0) node[right, font=\footnotesize, color=InkDark] {$x$};
+      \draw[AccentSlate, line width=0.65pt] (0,0) -- (0,2.70) node[left=2pt, font=\footnotesize, color=InkDark] {$T(x)$};
+      \draw[guideline] (1.4,0) -- (1.4,2.45); \draw[guideline] (2.8,0) -- (2.8,2.45);
+      \draw[guideline] (0,0.95) -- (1.4,0.95); \draw[guideline] (0,0.32) -- (2.8,0.32);
+      \draw[PrimaryNavy, line width=1.4pt] (0,2.21) -- (1.4,0.95) -- (2.8,0.32);
+      \fill[LawBurgundy] (0,2.21) circle (1.9pt) node[left=2pt, font=\footnotesize] {$T_1$};
+      \fill[InkDark] (1.4,0.95) circle (1.8pt); \fill[TealDef] (2.8,0.32) circle (1.9pt);
+      \node[left=2pt, font=\footnotesize, color=InkDark] at (0,0.95) {$T_m$}; \node[left=2pt, font=\footnotesize, color=TealDef] at (0,0.32) {$T_2$};
+      \draw[-{Stealth[scale=0.85]}, LawBurgundy, line width=1.1pt] (0.50,2.00) -- (1.24,2.00) node[midway, above=1pt, font=\footnotesize] {$\dot Q$};
+      \node[below=2pt, font=\scriptsize, color=InkDark] at (0.7,0) {$L_1,\,\kappa_1$}; \node[below=2pt, font=\scriptsize, color=InkDark] at (2.1,0) {$L_2,\,\kappa_2$};
+    \end{scope}
+    \begin{scope}[shift={(4.8,0)}]
+      \node[font=\sffamily\small\bfseries, color=InkDark] at (2.25, 3.35) {(b) Resistor Network Analogy};
+      \draw[PrimaryNavy, line width=0.95pt] (0.15,2.48) -- (0.7,2.48) -- (0.8,2.65) -- (0.98,2.31) -- (1.16,2.65) -- (1.34,2.31) -- (1.52,2.65) -- (1.62,2.48) -- (2.75,2.48) -- (2.85,2.65) -- (3.03,2.31) -- (3.21,2.65) -- (3.39,2.31) -- (3.57,2.65) -- (3.67,2.48) -- (4.35,2.48);
+      \fill[LawBurgundy] (0.15,2.48) circle (1.9pt) node[left=2pt, font=\footnotesize] {$T_1$}; \fill[InkDark] (2.18,2.48) circle (1.7pt) node[above=2pt, font=\footnotesize] {$T_m$}; \fill[TealDef] (4.35,2.48) circle (1.9pt) node[right=2pt, font=\footnotesize] {$T_2$};
+      \node[font=\scriptsize, color=PrimaryNavy] at (1.16,2.92) {$R_1$}; \node[font=\scriptsize, color=PrimaryNavy] at (3.21,2.92) {$R_2$};
+      \node[font=\scriptsize, color=MutedGray] at (2.25,1.98) {Series: $R_{\mathrm{ser}} = R_1 + R_2$ ($\dot Q_1 = \dot Q_2$)};
+      \draw[PrimaryNavy, line width=0.95pt] (0.35,0.55) -- (1.1,0.55) -- (1.1,0.95) -- (1.72,0.95) -- (1.82,1.10) -- (2.0,0.80) -- (2.18,1.10) -- (2.36,0.80) -- (2.54,1.10) -- (2.64,0.95) -- (3.25,0.95) -- (3.25,0.55) -- (4.15,0.55);
+      \draw[PrimaryNavy, line width=0.95pt] (1.1,0.55) -- (1.1,0.15) -- (1.72,0.15) -- (1.82,0.30) -- (2.0,0.00) -- (2.18,0.30) -- (2.36,0.00) -- (2.54,0.30) -- (2.64,0.15) -- (3.25,0.15) -- (3.25,0.55);
+      \fill[LawBurgundy] (0.35,0.55) circle (1.9pt) node[left=2pt, font=\footnotesize] {$T_1$}; \fill[TealDef] (4.15,0.55) circle (1.9pt) node[right=2pt, font=\footnotesize] {$T_2$};
+      \node[font=\scriptsize, color=PrimaryNavy] at (2.18,1.35) {$R_1$}; \node[font=\scriptsize, color=PrimaryNavy] at (2.18,-0.25) {$R_2$};
+      \node[font=\scriptsize, color=MutedGray] at (2.25,-0.74) {Parallel: $R_{\mathrm{par}}^{-1} = R_1^{-1} + R_2^{-1}$ (equal $\Delta T$)};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{One-dimensional steady heat conduction: (a) piecewise-linear temperature profile across two equal-thickness slabs in series ($L_1=L_2$, $\kappa_2=2\kappa_1$); (b) series and parallel thermal-resistance circuits analogous to electrical resistors (\cref{ch:electromagnetic_circuits}).}
+  \label{fig:classical_thermodynamics:thermal_res}
+\end{figure}
+
+\begin{summarybox}[Chapter Summary and Key Equations]
+\begin{itemize}[leftmargin=1.4em, itemsep=2.2pt]
+  \item \textbf{Four Laws:} Zeroth $\to T$; First $\to \dd U = \dbar Q - \dbar W$; Second $\to \oint \dbar Q/T_{\mathrm{res}} \le 0$, $\dd S = \dbar Q_{\mathrm{rev}}/T$, $\eta \le 1 - T_C/T_H$; Third $\to \lim_{T\to 0^+} S = 0$ (non-degenerate ground state).
+  \item \textbf{Fundamental, Euler, Gibbs--Duhem:} $\dd U = T\,\dd S - P\,\dd V + \mu\,\dd N$, \; $U = TS - PV + \mu N$, \; $S\,\dd T - V\,\dd P + N\,\dd\mu = 0$.
+  \item \textbf{Potentials:} $H = U + PV$, \; $F = U - TS$, \; $G = U - TS + PV = \mu N$, \; $\Omega = U - TS - \mu N = -PV$.
+  \item \textbf{Maxwell, Jacobians \& Stability:} $\pdv{(T,S)}{(P,V)} = 1$; $C_P - C_V = TV\alpha_V^2/\kappa_T$, \; $C_P/C_V = \kappa_T/\kappa_S = \gamma$, \; $C_P \ge C_V > 0$, \; $\kappa_T \ge \kappa_S > 0$.
+  \item \textbf{Blackbody Radiation:} $P = u/3 = \frac{1}{3}a_{\mathrm{rad}}T^4$, \; $S = \frac{4}{3}a_{\mathrm{rad}}T^3 V$, \; $\mu = G = 0$, \; $PV^{4/3} = \mathrm{const}$.
+  \item \textbf{Phases \& Chemistry:} $f = c - r - p + 2$; $\dv{P}{T} = L/(T\Delta v)$; $\mathcal{A} = -\sum_i \nu_i\mu_i = 0$; $K_p = \ee^{-\Delta_r G^\circ/(RT)}$; $\dv{\ln K_p}{T} = \Delta_r H^\circ/(RT^2)$.
+  \item \textbf{Irreversible Thermodynamics \& Heat Conduction:} $\sigma = \sum_i J_i X_i \ge 0$, \; $L_{ij}(\vb{B}) = \epsilon_i\epsilon_j L_{ji}(-\vb{B})$; \; $\vb q = -\kappa\grad T$, \; $\pdv{T}{t} = \alpha_T\lapl T$ ($\alpha_T = \kappa/(\rho c_p)$), \; $R_{\mathrm{th}} = L/(\kappa A)$.
+  \item \textbf{Real Gases:} $P/(n\kB T) = 1 + B_2(T)n + \cdots$ ($B_2(T_B) = 0$); \; $\mu_{\mathrm{JT}} = \frac{1}{C_P}[T(\pdv{V}{T})_P - V]$.
+\end{itemize}
+\end{summarybox}

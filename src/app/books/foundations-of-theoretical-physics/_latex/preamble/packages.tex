@@ -1,0 +1,121 @@
+% =============================================================================
+% preamble/packages.tex — Core package imports (strict conflict-free load order)
+% NOTE: Do NOT load physics.sty or amssymb.sty (conflicts with newpxmath).
+% =============================================================================
+
+% Encoding & language
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+
+% Core math (before math fonts)
+\usepackage{amsmath}
+\usepackage{mathtools}
+\usepackage{amsthm}
+
+% Typography: Palatino-based text & math (newpx) + crisp sans headings (lato)
+\usepackage{newpxtext}
+\usepackage{newpxmath}
+\usepackage[scale=0.92]{lato}
+\usepackage{bm}
+\usepackage{mathrsfs}
+\usepackage{dsfont}
+
+% Physics/notation utilities (conflict-free alternatives to physics.sty)
+\usepackage{slashed}
+\usepackage{cancel}
+\usepackage{tensor}
+\usepackage{siunitx}
+\usepackage{xfrac}
+\usepackage{microtype}
+
+% Page geometry
+\usepackage[
+  paper=letterpaper,
+  inner=1.0in,
+  outer=0.9in,
+  top=0.95in,
+  bottom=0.95in,
+  headheight=22pt,
+  headsep=18pt,
+  footskip=28pt
+]{geometry}
+
+% Colors (before TikZ & tcolorbox)
+\usepackage[dvipsnames,svgnames,table]{xcolor}
+
+% Figures, tables, floats, captions
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{longtable}
+
+% Lists and blank verso pages
+\usepackage{enumitem}
+\usepackage{emptypage}
+
+% Headers, headings, TOC, layout helpers
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{titletoc}
+\usepackage{needspace}
+
+% Graphics & commutative diagrams (pure pdflatex TikZ — no LuaTeX deps)
+\usepackage{tikz}
+\usetikzlibrary{
+  arrows.meta,
+  calc,
+  positioning,
+  decorations.pathmorphing,
+  decorations.markings,
+  shapes.geometric,
+  shapes.misc,
+  patterns,
+  backgrounds,
+  fit,
+  shadings,
+  cd,
+  intersections,
+  angles,
+  quotes
+}
+\usepackage{pgfplots}
+
+% Styled boxes
+\usepackage[most]{tcolorbox}
+
+% Quotes & bibliography (biblatex + biber)
+\usepackage{csquotes}
+\usepackage[
+  backend=biber,
+  style=numeric-comp,
+  sorting=nyt,
+  maxbibnames=6,
+  minbibnames=3,
+  backref=true,
+  doi=false,
+  isbn=false,
+  url=false,
+  eprint=true
+]{biblatex}
+\addbibresource{backmatter/references.bib}
+
+% Index (run makeindex externally via build.ps1 for speed and determinism)
+\usepackage[noautomatic]{imakeidx}
+\makeindex[
+  title=Subject Index,
+  columns=2,
+  intoc=true,
+  columnsep=22pt
+]
+
+% Cross-referencing (hyperref -> bookmark -> cleveref -> thmtools)
+\usepackage{hyperref}
+\usepackage{bookmark}
+\usepackage[capitalise,noabbrev,nameinlink]{cleveref}
+\usepackage{thmtools}

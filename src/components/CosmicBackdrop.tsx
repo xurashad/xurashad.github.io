@@ -10,7 +10,7 @@ import { isFocusModePath } from "@/lib/focusMode";
 const EXCLUDED_EXACT_PREFIXES = [
   "/apps/celestia",
   "/apps/stellarium",
-  "/palestine",
+  "/projects/palestine",
 ];
 
 function isBackdropExcluded(pathname: string | null): boolean {

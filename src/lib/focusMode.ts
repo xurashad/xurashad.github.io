@@ -42,6 +42,27 @@ function parseAppsPath(
 }
 
 export function isFocusModePath(pathname: string | null | undefined): boolean {
+  const normalized = normalizePathname(pathname);
+  if (
+    normalized === "/projects/palestine/tatreez" ||
+    normalized.startsWith("/projects/palestine/tatreez/") ||
+    normalized === "/projects/palestine/historical-maps" ||
+    normalized.startsWith("/projects/palestine/historical-maps/") ||
+    normalized === "/projects/palestine/literature" ||
+    normalized.startsWith("/projects/palestine/literature/") ||
+    normalized === "/projects/science/integrability" ||
+    normalized.startsWith("/projects/science/integrability/") ||
+    normalized === "/projects/science/quantum-information" ||
+    normalized.startsWith("/projects/science/quantum-information/") ||
+    normalized === "/projects/science/theoretical-physics" ||
+    normalized.startsWith("/projects/science/theoretical-physics/") ||
+    normalized === "/projects/science/mathematics" ||
+    normalized.startsWith("/projects/science/mathematics/") ||
+    normalized === "/books/foundations-of-theoretical-physics" ||
+    normalized.startsWith("/books/foundations-of-theoretical-physics/")
+  ) {
+    return true;
+  }
   const parsed = parseAppsPath(pathname);
   if (!parsed) return false;
   const { slug, subPath } = parsed;

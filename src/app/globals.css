@@ -851,6 +851,39 @@
     animation-play-state: running;
   }
 
+  /* Heritage foil & flux-border tint (Palestinian crimson / gold / olive) */
+  .celestial-card-heritage .celestial-card-foil {
+    background: radial-gradient(
+      420px circle at var(--gx, 50%) var(--gy, 50%),
+      rgba(224, 180, 90, 0.18) 0%,
+      rgba(168, 32, 42, 0.12) 34%,
+      rgba(74, 93, 63, 0.08) 58%,
+      transparent 76%
+    );
+  }
+
+  :root:not(.dark) .celestial-card-heritage .celestial-card-foil {
+    background: radial-gradient(
+      420px circle at var(--gx, 50%) var(--gy, 50%),
+      rgba(196, 146, 56, 0.2) 0%,
+      rgba(168, 32, 42, 0.1) 38%,
+      rgba(74, 93, 63, 0.06) 60%,
+      transparent 76%
+    );
+  }
+
+  .celestial-card-heritage.celestial-flux-border::after {
+    background: conic-gradient(
+      from var(--flux-angle),
+      transparent 0%,
+      rgba(224, 180, 90, 0.85) 16%,
+      rgba(168, 32, 42, 0.82) 36%,
+      rgba(74, 93, 63, 0.72) 54%,
+      rgba(196, 146, 56, 0.75) 64%,
+      transparent 78%
+    );
+  }
+
   .celestial-z-1 {
     transform: translateZ(14px);
   }

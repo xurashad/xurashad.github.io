@@ -1,0 +1,569 @@
+\chapter{Introductory Quantum Field Theory}
+\label{ch:introductory_field_theory}
+
+Building on \cref{ch:classical_field_theory}, \cref{ch:relativistic_quantum_mechanics}, and \cref{ch:quantum_mechanics}, this chapter develops the canonical, perturbative, path-integral, finite-temperature, and large-$N$ foundations of relativistic quantum field theory (QFT), complemented by the diagrammatic and multi-loop toolkit in \cref{ch:feynman_diagrams_and_loops}. Throughout, we use natural Heaviside--Lorentz units ($\hbar = c = \kB = 1$) and the mostly-plus metric $\eta_{\mu\nu} = \diag(-1,+1,+1,+1)$, with $x^\mu = (t,\vb{x})$, $p^\mu = (E,\vb{p})$, $p_\mu = (-E,\vb{p})$, on-shell $p^2 = -m^2$, and $\dalemb = \partial_\mu\partial^\mu = -\partial_t^2 + \lapl$. These tools underpin \cref{ch:quantum_electrodynamics}, \cref{ch:quantum_chromodynamics}, \cref{ch:conformal_field_theory}, \cref{ch:standard_model}, \cref{ch:supersymmetry}, \cref{ch:string_theory}, and \cref{ch:quantum_gravity}.
+
+\section{Canonical Quantization of Free Fields}
+\label{sec:introductory_field_theory:canonical}
+
+Single-particle relativistic quantum mechanics cannot reconcile causality, energy positivity, and particle creation. Promoting classical fields to operator-valued distributions on multiparticle Fock space resolves all three \cite{weinberg1995qft1,peskin1995,srednicki2007,tong2006qft}.
+
+\subsection{Real and Complex Scalar Fields}
+\label{sec:introductory_field_theory:scalar}
+
+A free real scalar field $\phi = \phi^\adj$ of mass $m$ has action $\Act[\phi] = \int\dd^4 x\,\Lagr$ with
+\begin{equation}
+  \Lagr = -\frac{1}{2}(\partial_\mu\phi)(\partial^\mu\phi) - \frac{1}{2}m^2\phi^2 = \frac{1}{2}\dot{\phi}^2 - \frac{1}{2}(\grad\phi)^2 - \frac{1}{2}m^2\phi^2, \label{eq:introductory_field_theory:real_scalar_lagr}
+\end{equation}
+yielding $(\dalemb - m^2)\phi = 0$ and conjugate momentum $\pi = \pdv{\Lagr}{\dot{\phi}} = \dot{\phi}$. Plane waves $\ee^{\pm\ii p\cdot x}$ obey $p\cdot x = -Et + \vb{p}\cdot\vb{x}$ and $p^0 = \omega_{\vb{p}} \equiv \sqrt{\vb{p}^2 + m^2}$.
+
+\begin{physlaw}[Equal-Time Canonical Commutation Relations]
+  A bosonic field $\phi(x)$ and its conjugate momentum $\pi(x)$ obey\index{canonical quantization!scalar field}
+  \begin{equation}\comm{\phi(t,\vb{x})}{\pi(t,\vb{y})} = \ii\delta^{(3)}(\vb{x}-\vb{y}), \qquad \comm{\phi(t,\vb{x})}{\phi(t,\vb{y})} = \comm{\pi(t,\vb{x})}{\pi(t,\vb{y})} = 0. \label{eq:introductory_field_theory:etcr}\end{equation}
+\end{physlaw}
+
+Expanding $\phi(x)$ in on-shell positive- and negative-frequency modes,
+\begin{equation}\phi(x) = \int \frac{\dd^3 p}{(2\pi)^3\sqrt{2\omega_{\vb{p}}}} \left(a_{\vb{p}}\,\ee^{\ii p\cdot x} + a_{\vb{p}}^\adj\,\ee^{-\ii p\cdot x}\right), \label{eq:introductory_field_theory:scalar_mode}\end{equation}
+maps \cref{eq:introductory_field_theory:etcr} to $\comm{a_{\vb{p}}}{a_{\vb{q}}^\adj} = (2\pi)^3\delta^{(3)}(\vb{p}-\vb{q})$ with all other commutators vanishing. The Fock vacuum satisfies $a_{\vb{p}}\ket{0} = 0$ ($\braket{0}{0}=1$), and $\ket{\vb{p}} = \sqrt{2\omega_{\vb{p}}}\,a_{\vb{p}}^\adj\ket{0}$ obeys $\braket{\vb{p}}{\vb{q}} = 2\omega_{\vb{p}}(2\pi)^3\delta^{(3)}(\vb{p}-\vb{q})$ and $\int\frac{\dd^3 p}{(2\pi)^3 2\omega_{\vb{p}}}\ketbra{\vb{p}}{\vb{p}} = \1_{\mathrm{1p}}$. Thus
+\begin{equation}
+  H = \int \frac{\dd^3 p}{(2\pi)^3}\,\omega_{\vb{p}}\left(a_{\vb{p}}^\adj a_{\vb{p}} + \frac{1}{2}(2\pi)^3\delta^{(3)}(\vb{0})\right), \qquad \vb{P} = \int \frac{\dd^3 p}{(2\pi)^3}\,\vb{p}\,a_{\vb{p}}^\adj a_{\vb{p}}. \label{eq:introductory_field_theory:scalar_HP}
+\end{equation}
+Without gravity, \emph{normal ordering} $\Nord{\cdots}$ (creation operators left of annihilation operators) drops the divergent zero-point energy $\frac{1}{2}V\int\frac{\dd^3 p}{(2\pi)^3}\omega_{\vb{p}}$. Multiparticle states $a_{\vb{p}_1}^\adj\cdots a_{\vb{p}_n}^\adj\ket{0}$ obey Bose--Einstein statistics.
+
+For a \emph{complex scalar} $\phi = (\phi_1 + \ii\phi_2)/\sqrt{2}$, $\Lagr = -(\partial_\mu\phi^\adj)(\partial^\mu\phi) - m^2\phi^\adj\phi$ gives $\pi = \dot{\phi}^\adj$, $\pi^\adj = \dot{\phi}$, and
+\begin{equation}\phi(x) = \int \frac{\dd^3 p}{(2\pi)^3\sqrt{2\omega_{\vb{p}}}} \left(a_{\vb{p}}\,\ee^{\ii p\cdot x} + b_{\vb{p}}^\adj\,\ee^{-\ii p\cdot x}\right), \label{eq:introductory_field_theory:complex_mode}\end{equation}
+with $\comm{a_{\vb{p}}}{a_{\vb{q}}^\adj} = \comm{b_{\vb{p}}}{b_{\vb{q}}^\adj} = (2\pi)^3\delta^{(3)}(\vb{p}-\vb{q})$. The normal-ordered Hamiltonian and $\UU(1)$ charge $Q = \ii q\int\dd^3 x\,(\phi^\adj\dot{\phi} - \dot{\phi}^\adj\phi)$ read
+\begin{equation}
+  \Nord{H} = \int \frac{\dd^3 p}{(2\pi)^3}\,\omega_{\vb{p}}(a_{\vb{p}}^\adj a_{\vb{p}} + b_{\vb{p}}^\adj b_{\vb{p}}), \qquad \Nord{Q} = q\int \frac{\dd^3 p}{(2\pi)^3}\,(a_{\vb{p}}^\adj a_{\vb{p}} - b_{\vb{p}}^\adj b_{\vb{p}}),
+\end{equation}
+so $a_{\vb{p}}^\adj\ket{0}$ and $b_{\vb{p}}^\adj\ket{0}$ create degenerate particles and antiparticles of charges $\pm q$.
+
+\subsection{Microcausality}
+\label{sec:introductory_field_theory:microcausality}
+
+\begin{theorem}[Microcausality of the Free Scalar Field]
+  \label{thm:introductory_field_theory:microcausality}
+  Free scalar fields commute at spacelike separation:\index{microcausality} $\comm{\phi(x)}{\phi(y)} = 0$ for $(x-y)^2 > 0$.
+\end{theorem}
+\begin{proof}
+  Substituting \cref{eq:introductory_field_theory:scalar_mode} yields the $c$-number Pauli--Jordan function
+  \begin{equation}\comm{\phi(x)}{\phi(y)} = \int \frac{\dd^3 p}{(2\pi)^3 2\omega_{\vb{p}}} \left(\ee^{\ii p\cdot(x-y)} - \ee^{-\ii p\cdot(x-y)}\right) \equiv \ii\Delta(x-y). \label{eq:introductory_field_theory:pauli_jordan}\end{equation}
+  Because $\frac{\dd^3 p}{(2\pi)^3 2\omega_{\vb{p}}} = \frac{\dd^4 p}{(2\pi)^3}\delta(p^2+m^2)\theta(p^0)$ is $\SO^+(1,3)$-invariant, we boost $(x-y)$ to $(0,\vb{r})$, where $\Delta(0,\vb{r}) = \int\frac{\dd^3 p}{(2\pi)^3\omega_{\vb{p}}}\sin(\vb{p}\cdot\vb{r}) = 0$ by oddness in $\vb{p}$. Antiparticle propagation cancels the $\sim\ee^{-mr}$ spacelike tail of $\mel{0}{\phi(x)\phi(y)}{0}$.
+\end{proof}
+
+\subsection{The Free Dirac Field and Spin--Statistics}
+\label{sec:introductory_field_theory:dirac}
+
+In mostly-plus signature, $\acomm{\gamma^\mu}{\gamma^\nu} = -2\eta^{\mu\nu}\1$, so $(\gamma^0)^2 = +\1$, $(\gamma^i)^2 = -\1$, $\gamma^0(\gamma^\mu)^\adj\gamma^0 = \gamma^\mu$, and $\fsl{p}^2 = -p^2\1$. From $\Lagr = \bar{\psi}(\ii\fsl{\partial}-m)\psi$ ($\bar{\psi} = \psi^\adj\gamma^0$), on-shell spinors ($s=1,2$) satisfy $(\fsl{p}+m)u_s = 0$, $(\fsl{p}-m)v_s = 0$, $\bar{u}_s u_{s'} = 2m\delta_{ss'}$, $\bar{v}_s v_{s'} = -2m\delta_{ss'}$, and
+\begin{equation}
+  \sum_{s=1}^{2} u_s(p)\bar{u}_s(p) = -\fsl{p} + m, \qquad \sum_{s=1}^{2} v_s(p)\bar{v}_s(p) = -\fsl{p} - m. \label{eq:introductory_field_theory:spin_sums}
+\end{equation}
+Expanding the quantized field as
+\begin{equation}
+  \psi(x) = \int \frac{\dd^3 p}{(2\pi)^3\sqrt{2\omega_{\vb{p}}}}\sum_{s=1}^{2} \left(c_{\vb{p},s} u_s(p)\,\ee^{\ii p\cdot x} + d_{\vb{p},s}^\adj v_s(p)\,\ee^{-\ii p\cdot x}\right), \label{eq:introductory_field_theory:dirac_mode}
+\end{equation}
+commutators yield an unbounded $H$ (via $-d_{\vb{p},s}d_{\vb{p},s}^\adj$) and break microcausality. Imposing \emph{equal-time anticommutation relations}\index{canonical quantization!Dirac field} ($\pi_\psi = \ii\psi^\adj$),
+\begin{equation}
+  \acomm{\psi_\alpha(t,\vb{x})}{\psi_\beta^\adj(t,\vb{y})} = \delta_{\alpha\beta}\delta^{(3)}(\vb{x}-\vb{y}), \qquad \acomm{\psi_\alpha(t,\vb{x})}{\psi_\beta(t,\vb{y})} = \acomm{\psi_\alpha^\adj(t,\vb{x})}{\psi_\beta^\adj(t,\vb{y})} = 0, \label{eq:introductory_field_theory:etar}
+\end{equation}
+implies $\acomm{c_{\vb{p},s}}{c_{\vb{q},s'}^\adj} = \acomm{d_{\vb{p},s}}{d_{\vb{q},s'}^\adj} = (2\pi)^3\delta_{ss'}\delta^{(3)}(\vb{p}-\vb{q})$, enforcing Pauli exclusion $(c_{\vb{p},s}^\adj)^2 = 0$, $\acomm{\psi_\alpha(x)}{\bar{\psi}_\beta(y)} = (\ii\fsl{\partial}_x + m)_{\alpha\beta}\,\ii\Delta(x-y)$, and a bounded-below spectrum with negative zero-point energy:
+\begin{equation}
+  H = \int\frac{\dd^3 p}{(2\pi)^3}\sum_{s=1}^{2}\omega_{\vb{p}}\bigl(c_{\vb{p},s}^\adj c_{\vb{p},s} + d_{\vb{p},s}^\adj d_{\vb{p},s} - (2\pi)^3\delta^{(3)}(\vb{0})\bigr), \quad
+  \Nord{Q} = q\int\frac{\dd^3 p}{(2\pi)^3}\sum_{s=1}^{2}\bigl(c_{\vb{p},s}^\adj c_{\vb{p},s} - d_{\vb{p},s}^\adj d_{\vb{p},s}\bigr).
+\end{equation}
+Bilinears such as $j^\mu = q\bar{\psi}\gamma^\mu\psi$ commute at spacelike separation, reflecting a general theorem \cite{weinberg1995qft1,ryder1996,coleman2018}:
+
+\begin{theorem}[Spin--Statistics Theorem (Pauli, L\"uders--Zumino)]
+  \label{thm:introductory_field_theory:spin_statistics}
+  In a Lorentz-invariant local QFT with positive-definite Hilbert space and energy bounded below, integer-spin fields ($\SO^+(1,3)$) obey Bose--Einstein commutators and half-integer-spin fields ($\Spin^+(1,3)$) obey Fermi--Dirac anticommutators.\index{spin--statistics theorem}
+\end{theorem}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Free-field quantization summary in mostly-plus metric $\eta_{\mu\nu} = \diag(-1,+1,+1,+1)$.}
+  \label{tab:introductory_field_theory:free_fields}
+  \footnotesize\setlength{\tabcolsep}{4.5pt}
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    Field & Free Lagrangian $\Lagr_0$ & Equal-time algebra & Momentum propagator & $E_0$/mode \\
+    \midrule
+    Real scalar & $-\frac{1}{2}(\partial\phi)^2 - \frac{1}{2}m^2\phi^2$ & $\comm{\phi}{\dot{\phi}} = \ii\delta^{(3)}$ & $\frac{-\ii}{p^2+m^2-\ii\epsilon}$ & $+\frac{1}{2}\omega_{\vb{p}}$ \\
+    Complex scalar & $-(\partial\phi^\adj)(\partial\phi) - m^2\phi^\adj\phi$ & $\comm{\phi}{\dot{\phi}^\adj} = \ii\delta^{(3)}$ & $\frac{-\ii}{p^2+m^2-\ii\epsilon}$ & $+\omega_{\vb{p}}$ \\
+    Dirac fermion & $\bar{\psi}(\ii\fsl{\partial}-m)\psi$ & $\acomm{\psi_\alpha}{\psi_\beta^\adj} = \delta_{\alpha\beta}\delta^{(3)}$ & $\frac{-\ii(-\fsl{p}+m)}{p^2+m^2-\ii\epsilon}$ & $-2\omega_{\vb{p}}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Propagators and Spectral Representation}
+\label{sec:introductory_field_theory:propagators}
+
+\subsection{Feynman Propagators and the $\ii\epsilon$ Prescription}
+\label{sec:introductory_field_theory:feynman_prop}
+
+Time ordering $\Tord$ places later times left (with a minus sign per fermion swap). Closing the $p^0$-contour in the lower (upper) half-plane for $x^0 > y^0$ ($x^0 < y^0$) yields the scalar Feynman propagator\index{Feynman propagator}
+\begin{equation}
+  D_F(x-y) \equiv \mel{0}{\Tord\{\phi(x)\phi(y)\}}{0} = \int \frac{\dd^4 p}{(2\pi)^4}\,\frac{-\ii}{p^2 + m^2 - \ii\epsilon}\,\ee^{\ii p\cdot(x-y)}, \label{eq:introductory_field_theory:scalar_prop}
+\end{equation}
+with $\epsilon\to 0^+$ and $(\dalemb_x - m^2)D_F(x-y) = \ii\delta^{(4)}(x-y)$. Poles at $p^0 = \pm(\omega_{\vb{p}} - \ii\epsilon)$ permit counter-clockwise Wick rotation $p^0 = \ii p_E^0$ (\cref{fig:introductory_field_theory:kl_analytic}(a)). For the Dirac field, \cref{eq:introductory_field_theory:spin_sums} gives
+\begin{equation}
+  S_F(x-y) \equiv \mel{0}{\Tord\{\psi(x)\bar{\psi}(y)\}}{0} = \int \frac{\dd^4 p}{(2\pi)^4}\,\frac{-\ii(-\fsl{p}+m)}{p^2 + m^2 - \ii\epsilon}\,\ee^{\ii p\cdot(x-y)} = \int \frac{\dd^4 p}{(2\pi)^4}\,\frac{-\ii}{\fsl{p} + m - \ii\epsilon}\,\ee^{\ii p\cdot(x-y)}, \label{eq:introductory_field_theory:dirac_prop}
+\end{equation}
+satisfying $(\ii\fsl{\partial}_x - m)S_F(x-y) = \ii\delta^{(4)}(x-y)$.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.90, every node/.style={font=\footnotesize}]
+    \begin{scope}[xshift=-3.7cm]
+      \draw[axisline] (-2.35,0) -- (2.45,0) node[right] {$\RePart p^0$};
+      \draw[axisline] (0,-1.80) -- (0,1.90) node[above] {$\ImPart p^0$};
+      \draw[PrimaryNavy, line width=0.9pt, postaction={decorate}, decoration={markings, mark=at position 0.22 with {\arrow{Stealth[scale=0.85]}}, mark=at position 0.80 with {\arrow{Stealth[scale=0.85]}}}]
+        (-2.15,0.08) -- (-1.47,0.08) arc[start angle=180, end angle=360, radius=0.24] -- (0.99,0.08) arc[start angle=180, end angle=0, radius=0.24] -- (2.15,0.08);
+      \draw[TealDef, dashed, line width=0.95pt, postaction={decorate}, decoration={markings, mark=at position 0.72 with {\arrow{Stealth[scale=0.85]}}}] (0,-1.55) -- (0,1.62);
+      \draw[->, WarmGold, line width=0.8pt] (1.62,0.18) arc[start angle=6, end angle=74, radius=1.55];
+      \draw[->, WarmGold, line width=0.8pt] (-1.62,-0.18) arc[start angle=186, end angle=254, radius=1.55];
+      \node[LawBurgundy] at (1.23,-0.24) {$\times$}; \node[LawBurgundy, below right, fill=white, inner sep=1pt] at (1.24,-0.32) {$\omega_{\vb{p}}-\ii\epsilon$};
+      \node[LawBurgundy] at (-1.23,0.24) {$\times$}; \node[LawBurgundy, above left, fill=white, inner sep=1pt] at (-1.22,0.34) {$-\omega_{\vb{p}}+\ii\epsilon$};
+      \node[TealDef, right, fill=white, inner sep=0.8pt] at (0.12,1.18) {$\ii p_E^0$};
+      \node[below=5pt] at (0,-1.82) {(a) Feynman poles and Wick rotation};
+    \end{scope}
+    \begin{scope}[xshift=3.5cm]
+      \draw[axisline] (-1.55,0) -- (3.05,0) node[right] {$\RePart(-p^2)$}; \draw[axisline] (-0.65,-1.80) -- (-0.65,1.90) node[above] {$\ImPart(-p^2)$};
+      \fill[PrimaryNavy] (0.22,-0.14) circle (2.6pt);
+      \node[PrimaryNavy, below=3pt] at (0.22,-0.16) {$m^2$}; \node[PrimaryNavy, above=4pt] at (0.22,0.04) {res.\ $Z$};
+      \draw[LawBurgundy, line width=1.1pt, decorate, decoration={zigzag, segment length=4.5pt, amplitude=1.4pt}] (1.08,-0.14) -- (2.88,-0.14);
+      \fill[LawBurgundy] (1.08,-0.14) circle (2.2pt);
+      \node[LawBurgundy, below=3pt] at (1.14,-0.18) {$s_{\mathrm{th}}$}; \node[LawBurgundy, above=4pt] at (2.02,0.04) {$\sigma(s)\ge 0$ cut};
+      \draw[TealDef, line width=1.05pt] (-1.45,0) -- (-0.65,0); \node[TealDef, above, inner sep=0.6pt] at (-1.16,0.14) {Euclidean};
+      \node[below=5pt] at (0.8,-1.82) {(b) Analytic structure of $\tilde{G}^{(2)}(p)$};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{Analytic structure in mostly-plus signature: (a) poles of $D_F(p)$ in the second and fourth $p^0$-quadrants permit counter-clockwise Wick rotation $p^0 = \ii p_E^0$; (b) exact $\tilde{G}^{(2)}(p)$ in the complex $-p^2$ plane displays an isolated pole at $m^2 - \ii\epsilon$ (residue $Z$) and a multiparticle cut for $-p^2 \ge s_{\mathrm{th}}$ (typically $4m^2$).}
+  \label{fig:introductory_field_theory:kl_analytic}
+\end{figure}
+
+\subsection{K\"all\'en--Lehmann Spectral Representation}
+\label{sec:introductory_field_theory:kallen_lehmann}
+
+Lorentz invariance, translation invariance, and unitarity constrain exact two-point functions nonperturbatively \cite{peskin1995,weinberg1995qft1,schwartz2014}.
+
+\begin{theorem}[K\"all\'en--Lehmann Spectral Representation]
+  \label{thm:introductory_field_theory:kallen_lehmann}
+  For an interacting scalar field $\phi$ with $\mel{\Omega}{\phi(x)}{\Omega} = 0$, inserting exact eigenstates $\ket{\lambda}$ ($-p_\lambda^2 = M_\lambda^2 \ge 0$) gives\index{K\"all\'en--Lehmann representation}
+  \begin{equation}
+    \tilde{G}^{(2)}(p) \equiv \int\dd^4 x\,\ee^{-\ii p\cdot x}\mel{\Omega}{\Tord\{\phi(x)\phi(0)\}}{\Omega} = \int_0^\infty\dd s\,\rho(s)\,\frac{-\ii}{p^2 + s - \ii\epsilon}, \label{eq:introductory_field_theory:kl}
+  \end{equation}
+  where $\theta(p^0)\rho(-p^2) = \sum_\lambda (2\pi)^3\delta^{(4)}(p-p_\lambda)\,\abs{\mel{\Omega}{\phi(0)}{\lambda}}^2$ splits into a pole ($Z = \abs{\mel{\Omega}{\phi(0)}{\vb{p}=0}}^2$) and continuum above threshold $s_{\mathrm{th}}$: $\rho(s) = Z\,\delta(s - m^2) + \sigma(s)\,\theta(s - s_{\mathrm{th}})$.
+\end{theorem}
+
+\begin{specialcase}[Spectral Positivity, Sum Rule, and Unitarity Bounds]
+  \begin{itemize}[leftmargin=1.5em, itemsep=1pt, topsep=2pt]
+    \item \textbf{Positivity:} Positive norm enforces $Z \ge 0$ and $\sigma(s) \ge 0$, so $\ImPart\bigl[\ii\tilde{G}^{(2)}(p)\bigr] = +\pi\rho(-p^2) \ge 0$ along the cut (\cref{fig:introductory_field_theory:kl_analytic}(b)); any $Z < 0$ pole indicates a ghost.
+    \item \textbf{Sum rule:} Equal-time canonical normalization gives $\int_0^\infty\dd s\,\rho(s) = 1$, implying $0 \le Z \le 1$ and preventing $\tilde{G}^{(2)}(p)$ from decaying faster than $1/p_E^2$ as $p_E^2\to\infty$.
+    \item \textbf{Benchmarks:} Free theory has $Z=1$, $\sigma=0$; a $\ZZ_2$-symmetric scalar theory starts its continuum at $s_{\mathrm{th}} = 4m^2$.
+  \end{itemize}
+\end{specialcase}
+
+\section{Interacting Fields, Perturbation Theory, and Scattering}
+\label{sec:introductory_field_theory:interacting}
+
+\subsection{Dyson Series, Wick's Theorem, and Feynman Rules}
+\label{sec:introductory_field_theory:dyson_wick}
+
+Splitting $H = H_0 + H_{\mathrm{int}}$, interaction-picture evolution $U(t_2,t_1) = \Tord\exp\!\bigl(-\ii\int_{t_1}^{t_2}\dd t\,H_I(t)\bigr)$ with adiabatic projection $T\to\infty(1-\ii\epsilon)$ yields the \emph{Gell-Mann--Low formula} (the denominator removes disconnected vacuum bubbles):
+\begin{equation}\mel{\Omega}{\Tord\{\phi(x_1)\cdots\phi(x_n)\}}{\Omega} = \frac{\mel{0}{\Tord\!\left\{\phi_I(x_1)\cdots\phi_I(x_n)\,\exp\!\left(\ii\int\dd^4 z\,\Lagr_I(z)\right)\right\}}{0}}{\mel{0}{\Tord\!\left\{\exp\!\left(\ii\int\dd^4 z\,\Lagr_I(z)\right)\right\}}{0}}. \label{eq:introductory_field_theory:gell_mann_low}\end{equation}
+
+\begin{theorem}[Wick's Theorem]
+  \label{thm:introductory_field_theory:wick}
+  With contraction $\overbracket[0.5pt][1.8pt]{\phi(x)\,\phi(y)} \equiv \Tord\{\phi(x)\phi(y)\} - \Nord{\phi(x)\phi(y)} = D_F(x-y)$ (and $S_F(x-y)$ for $\psi\bar{\psi}$), a time-ordered product equals the normal-ordered sum over all contractions, with a minus sign per fermion swap:\index{Wick's theorem}
+  $\Tord\{\phi_1\cdots\phi_n\} = \Nord{\phi_1\cdots\phi_n + \text{all contractions}}$.
+\end{theorem}
+
+Defining $S = \1 + \ii T$ with $\mel{f}{\ii T}{i} = (2\pi)^4\delta^{(4)}(P_f - P_i)\,\ii\Ampl(i\to f)$ yields the mostly-plus momentum-space Feynman rules for $\ii\Ampl$\index{Feynman rules} (for $\Lagr_{\mathrm{int}} = -\frac{\lambda}{4!}\phi^4 - g\phi\bar{\psi}\psi$; see \cref{tab:feynman_diagrams_and_loops:atlas} for spin-$1$, gauge, and ghost fields):
+\begin{enumerate}[leftmargin=1.8em, itemsep=1pt, topsep=2pt]
+  \item \textbf{Propagators:} $\frac{-\ii}{p^2+m^2-\ii\epsilon}$ (scalar); $\frac{-\ii(-\fsl{p}+m)}{p^2+m^2-\ii\epsilon}$ (fermion, arrow along charge flow).
+  \item \textbf{Vertices \& legs:} $-\ii\lambda$ ($\phi^4$), $-\ii g$ (Yukawa); external $1$ (scalar), $u_s/\bar{u}_s$ (in/out fermion), $\bar{v}_s/v_s$ (in/out antifermion).
+  \item \textbf{Loops \& signs:} $\int\frac{\dd^4 k}{(2\pi)^4}$ per loop; $(-1)$ per closed fermion loop; Fermi-swap signs; divide by symmetry factor $S_{\mathrm{sym}}$.
+\end{enumerate}
+The automorphism-group symmetry factor $S_{\mathrm{sym}}$ is computed systematically by \cref{tech:feynman_diagrams_and_loops:sym_factor} \cite{dong2010sym,srednicki2007}; for the $\phi^4$ graphs below, $S_{\mathrm{sym}} = 1$ (tree $2\to 2$), $2$ (tadpole and fish bubbles), $6$ (sunset), and $8$ (figure-eight vacuum bubble).
+
+\begin{example}[$\phi^4$ One-Loop Scattering and Yukawa Potential]
+  \label{ex:introductory_field_theory:phi4_yukawa}
+  With Mandelstam variables $s = -(p_1+p_2)^2$, $t = -(p_1-p_3)^2$, $u = -(p_1-p_4)^2$ ($s+t+u=4m^2$), tree $\phi^4$ gives $\ii\Ampl_{\mathrm{tree}} = -\ii\lambda$, and $\Order(\lambda^2)$ adds three fish bubbles with $P_s=p_1+p_2$, $P_t=p_1-p_3$, $P_u=p_1-p_4$ (\cref{fig:introductory_field_theory:phi4_diagrams}):
+  \begin{equation}
+    \ii\Ampl_{1\text{-loop}} = \frac{(-\ii\lambda)^2}{2}\sum_{P\in\{P_s,P_t,P_u\}} \int\frac{\dd^4 k}{(2\pi)^4}\,\frac{-\ii}{k^2+m^2-\ii\epsilon}\,\frac{-\ii}{(k+P)^2+m^2-\ii\epsilon}. \label{eq:introductory_field_theory:phi4_oneloop}
+  \end{equation}
+  In Yukawa theory ($\Lagr_{\mathrm{int}} = -g\phi\bar{\psi}\psi$, masses $M,m$), identical-fermion scattering carries a relative Fermi sign:
+  \begin{equation}
+    \ii\Ampl = (-\ii g)^2\left[\frac{-\ii}{(p_1-p_3)^2+m^2}(\bar{u}_3 u_1)(\bar{u}_4 u_2) - \frac{-\ii}{(p_1-p_4)^2+m^2}(\bar{u}_4 u_1)(\bar{u}_3 u_2)\right]. \label{eq:introductory_field_theory:yukawa_amp}
+  \end{equation}
+  For $p_1-p_3\approx(0,\vb{q})$ and $\bar{u}_3 u_1\approx 2M\delta_{s_3 s_1}$, $\ii\Ampl_t = \frac{\ii g^2(2M)^2}{\vb{q}^2+m^2}$ matches $-\ii\tilde{V}(\vb{q})(2M)^2$ for the attractive Yukawa potential $V(r) = -\frac{g^2}{4\pi r}\ee^{-mr}$.
+\end{example}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.86, every node/.style={font=\footnotesize}]
+    \begin{scope}[xshift=-2.7cm, yshift=1.95cm]
+      \draw[scalar] (-1.1,0.7) -- (0,0) -- (1.1,0.7); \draw[scalar] (-1.1,-0.7) -- (0,0) -- (1.1,-0.7);
+      \node[vertex] at (0,0) {};
+      \node[left] at (-1.1,0.7) {$p_1$}; \node[left] at (-1.1,-0.7) {$p_2$}; \node[right] at (1.1,0.7) {$p_3$}; \node[right] at (1.1,-0.7) {$p_4$};
+      \node[below=4pt] at (0,-0.75) {(a) Tree ($-\ii\lambda$)};
+    \end{scope}
+    \begin{scope}[xshift=2.7cm, yshift=1.95cm]
+      \draw[scalar] (-1.25,-0.3) -- (1.25,-0.3); \draw[scalar] (0,0.2) circle (0.5);
+      \node[vertex] at (0,-0.3) {}; \node[above] at (0,0.74) {$k$};
+      \node[left] at (-1.25,-0.3) {$p$}; \node[right] at (1.25,-0.3) {$p$};
+      \node[below=4pt] at (0,-0.75) {(b) Tadpole ($S_{\mathrm{sym}}=2$)};
+    \end{scope}
+    \begin{scope}[xshift=-4.75cm, yshift=-0.82cm]
+      \draw[scalar] (-1.4,0.65) -- (-0.58,0); \draw[scalar] (-1.4,-0.65) -- (-0.58,0); \draw[scalar] (0.58,0) -- (1.4,0.65); \draw[scalar] (0.58,0) -- (1.4,-0.65);
+      \draw[scalar] (-0.58,0) to[out=70,in=110,looseness=1.1] (0.58,0); \draw[scalar] (-0.58,0) to[out=-70,in=-110,looseness=1.1] (0.58,0);
+      \node[vertex] at (-0.58,0) {}; \node[vertex] at (0.58,0) {};
+      \node[above, fill=white, inner sep=1pt] at (0,0.44) {$k$}; \node[below, fill=white, inner sep=1pt] at (0,-0.44) {$k+P_s$};
+      \node[below=4pt] at (0,-0.88) {(c) $s$-channel ($S_{\mathrm{sym}}=2$)};
+    \end{scope}
+    \begin{scope}[xshift=0cm, yshift=-0.82cm]
+      \draw[scalar] (-0.9,0.9) -- (0,0.45) -- (0.9,0.9); \draw[scalar] (-0.9,-0.9) -- (0,-0.45) -- (0.9,-0.9);
+      \draw[scalar] (0,-0.45) to[out=155,in=-155,looseness=1.15] (0,0.45); \draw[scalar] (0,-0.45) to[out=25,in=-25,looseness=1.15] (0,0.45);
+      \node[vertex] at (0,0.45) {}; \node[vertex] at (0,-0.45) {};
+      \node[left, fill=white, inner sep=1pt] at (-0.42,0) {$k$}; \node[right, fill=white, inner sep=1pt] at (0.42,0) {$k+P_t$};
+      \node[left] at (-0.9,0.9) {$p_1$}; \node[right] at (0.9,0.9) {$p_3$}; \node[left] at (-0.9,-0.9) {$p_2$}; \node[right] at (0.9,-0.9) {$p_4$};
+      \node[below=4pt] at (0,-0.88) {(d) $t$-channel ($S_{\mathrm{sym}}=2$)};
+    \end{scope}
+    \begin{scope}[xshift=4.75cm, yshift=-0.82cm]
+      \draw[scalar] (-0.9,0.9) -- (0,0.45) -- (0.9,0.9); \draw[scalar] (-0.9,-0.9) -- (0,-0.45) -- (0.9,-0.9);
+      \draw[scalar] (0,-0.45) to[out=155,in=-155,looseness=1.15] (0,0.45); \draw[scalar] (0,-0.45) to[out=25,in=-25,looseness=1.15] (0,0.45);
+      \node[vertex] at (0,0.45) {}; \node[vertex] at (0,-0.45) {};
+      \node[left, fill=white, inner sep=1pt] at (-0.42,0) {$k$}; \node[right, fill=white, inner sep=1pt] at (0.42,0) {$k+P_u$};
+      \node[left] at (-0.9,0.9) {$p_1$}; \node[right] at (0.9,0.9) {$p_4$}; \node[left] at (-0.9,-0.9) {$p_2$}; \node[right] at (0.9,-0.9) {$p_3$};
+      \node[below=4pt] at (0,-0.88) {(e) $u$-channel ($S_{\mathrm{sym}}=2$)};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{Scalar $\phi^4$ diagrams: (a) tree contact vertex, (b) one-loop tadpole, and (c)--(e) one-loop $s$-, $t$-, and $u$-channel fish bubbles with $P_s = p_1+p_2$, $P_t = p_1-p_3$, and $P_u = p_1-p_4$.}
+  \label{fig:introductory_field_theory:phi4_diagrams}
+\end{figure}
+
+\subsection{LSZ Reduction, Decay Rates, Cross Sections, and Unitarity}
+\label{sec:introductory_field_theory:lsz}
+
+\begin{theorem}[LSZ Reduction Formula]
+  \label{thm:introductory_field_theory:lsz}
+  With $\mel{\Omega}{\phi(0)}{\vb{p}} = \sqrt{Z}$, the $S$-matrix element for incoming $\{p_i\}_{i=1}^n$ and outgoing $\{q_j\}_{j=1}^m$ extracts the connected on-shell pole residues ($p_i^2, q_j^2 \to -m^2$):\index{LSZ reduction formula}
+  \begin{multline}\braket{q_1,\dots,q_m;\mathrm{out}}{p_1,\dots,p_n;\mathrm{in}} = \left[\prod_{j=1}^{m}\frac{\ii(q_j^2+m^2)}{\sqrt{Z}}\prod_{i=1}^{n}\frac{\ii(p_i^2+m^2)}{\sqrt{Z}}\right] \\ \times \int \prod_j \dd^4 y_j\,\ee^{-\ii q_j\cdot y_j}\prod_i \dd^4 x_i\,\ee^{\ii p_i\cdot x_i}\,\mel{\Omega}{\Tord\{\phi(y_1)\cdots\phi(y_m)\phi(x_1)\cdots\phi(x_n)\}}{\Omega}. \label{eq:introductory_field_theory:lsz}\end{multline}
+  Equivalently, $\ii\Ampl$ equals the sum of amputated connected diagrams times $(\sqrt{Z})^{n+m}$ \cite{srednicki2007,schwartz2014}.
+\end{theorem}
+
+With Lorentz-invariant phase space $\dd\Phi_n = (2\pi)^4\delta^{(4)}(P - \sum_j q_j)\prod_{j=1}^n\frac{\dd^3 q_j}{(2\pi)^3 2\omega_{\vb{q}_j}}$ (divided by $k!$ per $k$ identical final particles), the decay rate (mass $M$), cross section, and optical theorem ($S^\adj S = \1 \implies -\ii(T-T^\adj)=T^\adj T$) are (see \cref{eq:feynman_diagrams_and_loops:gamma_sigma}, \cref{law:feynman_diagrams_and_loops:optical}, and \cref{tech:feynman_diagrams_and_loops:cutkosky} for Cutkosky cutting rules \cite{cutkosky1960})
+\begin{equation}\begin{aligned}
+  \dd\Gamma &= \frac{\abs{\Ampl}^2}{2M}\,\dd\Phi_n, \qquad \dd\sigma = \frac{\abs{\Ampl}^2}{4\sqrt{(p_1\cdot p_2)^2 - m_1^2 m_2^2}}\,\dd\Phi_n, \\
+  2\ImPart\Ampl(i\to i) &= \sum_f \int\dd\Phi_f\,\abs{\Ampl(i\to f)}^2 = 2E_{\mathrm{cm}}\abs{\vb{p}_i}\sigma_{\mathrm{tot}}.
+\end{aligned}\label{eq:introductory_field_theory:rates}\end{equation}
+
+\section{Path Integral Quantization}
+\label{sec:introductory_field_theory:path_integral}
+
+Time-slicing $\mel{q_f}{\ee^{-\ii HT}}{q_i}$ and integrating out momenta yields Feynman's sum over histories. For a field with source $J(x)$, the \emph{generating functional}\index{path integral!generating functional} is \cite{zee2010,peskin1995,srednicki2007}
+\begin{equation}
+  \PartZ[J] \equiv \int\DD\phi\,\exp\!\left[\ii\Act[\phi] + \ii\int\dd^4 x\,J\phi\right], \qquad G^{(n)}(x_1,\dots,x_n) = \left.\frac{(-\ii)^n}{\PartZ[0]}\fdv{^n\PartZ[J]}{J(x_1)\cdots\delta J(x_n)}\right|_{J=0}, \label{eq:introductory_field_theory:Z_def}
+\end{equation}
+with $\ii\epsilon$ boundary conditions projecting onto $\ket{\Omega}$. Completing the square in $\Act_0[\phi] = \frac{1}{2}\int\phi(\dalemb - m^2 + \ii\epsilon)\phi$ via $\phi_{\mathrm{cl}}(x) = \ii\int\dd^4 y\,D_F(x-y)J(y)$ gives
+\begin{equation}
+  \PartZ_0[J] = \PartZ_0[0]\,\exp\!\left[-\frac{1}{2}\int\dd^4 x\,\dd^4 y\,J(x)D_F(x-y)J(y)\right], \qquad \PartZ[J] = \exp\!\left[\ii\int\dd^4 x\,\Lagr_{\mathrm{int}}\!\left(-\ii\fdv{}{J}\right)\right]\PartZ_0[J]. \label{eq:introductory_field_theory:Z0_Zint}
+\end{equation}
+
+\begin{definition}[{Connected Generator $W[J]$ and 1PI Effective Action $\Gamma[\phi_c]$}]
+  \label{def:introductory_field_theory:W_Gamma}
+  Writing $\PartZ[J] = \ee^{\ii W[J]}$, $W[J]$ generates connected functions $G_c^{(n)} = (-\ii)^{n-1}\fdv{^n W}{J^n}\big|_{J=0}$. Setting $\phi_c(x) \equiv \fdv{W}{J(x)} = \vev{\phi(x)}_J$, its Legendre transform defines the \emph{quantum effective action}:\index{effective action!1PI}
+  \begin{equation}\Gamma[\phi_c] \equiv W[J] - \int\dd^4 x\,J\phi_c, \quad \fdv{\Gamma}{\phi_c} = -J, \quad \int\dd^4 z\,\fdv{^2\Gamma}{\phi_c(x)\delta\phi_c(z)}\fdv{^2 W}{J(z)\delta J(y)} = -\delta^{(4)}(x-y). \label{eq:introductory_field_theory:legendre}\end{equation}
+\end{definition}
+
+Thus $-\ii\fdv{^2\Gamma}{\phi_c^2}$ inverts $G_c^{(2)}$, $\Gamma[\phi_c]$ generates amputated one-particle irreducible (1PI) vertices $\Gamma^{(n)} = \fdv{^n\Gamma}{\phi_c^n}\big|_{\phi_c=0}$, and $\fdv{\Gamma}{\phi_c} = 0$ locates the quantum vacuum ($J=0$).
+
+For fermions, Grassmann variables\index{Grassmann variable} ($\theta_i\theta_j = -\theta_j\theta_i$, $\int\dd\theta\,\theta = 1$, $\int\dd\bar{\theta}\,\dd\theta\,\ee^{-\bar{\theta}A\theta} = \det A$) with sources $\eta,\bar{\eta}$ yield
+\begin{equation}\begin{aligned}
+  \PartZ_0[\bar{\eta},\eta] &= \int\DD\bar{\psi}\,\DD\psi\,\exp\!\left[\ii\int\dd^4 x\,\bigl(\bar{\psi}(\ii\fsl{\partial}-m+\ii\epsilon)\psi + \bar{\eta}\psi + \bar{\psi}\eta\bigr)\right] \\
+  &= \PartZ_0[0,0]\,\exp\!\left[-\int\dd^4 x\,\dd^4 y\,\bar{\eta}(x)S_F(x-y)\eta(y)\right],
+\end{aligned}\label{eq:introductory_field_theory:Z0_dirac}\end{equation}
+where $\PartZ_0[0,0]\propto\det(\ii\fsl{\partial}-m+\ii\epsilon)$ supplies $(-1)$ per closed fermion loop.
+
+\begin{technique}[Advanced Functional QFT Methods]
+  \label{tech:introductory_field_theory:functional_qft}
+  Four non-diagrammatic functional tools streamline gauge, one-loop, regulator, and exact calculations \cite{peskin1995,weinberg1996qft2,srednicki2007,schwartz2014}:
+  \begin{itemize}[leftmargin=1.5em, itemsep=1.5pt, topsep=2pt]
+    \item \textbf{Background-field method:}\index{background-field method} Split $A_\mu = \bar A_\mu + a_\mu$ and gauge-fix only $a_\mu$ covariantly ($\bar D^\mu a_\mu = 0$), preserving manifest $\bar A$-gauge invariance of $\Gamma[\bar A]$ so $g_0\bar A_0 = g\bar A$ ($Z_g Z_{\bar A}^{1/2} = 1$) directly yields $\beta(g)$ from $Z_{\bar A}$ alone.
+    \item \textbf{Heat-kernel \& worldline / Schwinger proper time:}\index{heat kernel}\index{Schwinger proper time} For Euclidean operators, $\ln\det(-\bar D^2 + m^2) = -\int_0^\infty\frac{\dd s}{s}\,\Tr\ee^{-s(-\bar D^2+m^2)}$ (up to a constant); the Seeley--DeWitt expansion $K(s;x,x) \equiv \mel{x}{\ee^{-s(-\bar D^2+m^2)}}{x} = \frac{1}{(4\pi s)^{d/2}}\sum_{k=0}^\infty a_k(x)\,s^k$ isolates one-loop UV poles in $a_2(x)$ in $d=4$.
+    \item \textbf{Pauli--Villars regularization:}\index{Pauli--Villars regularization} Subtract heavy ghost regulator fields of mass $\Lambda$ ($\sum_i c_i = -1$, $\sum_i c_i M_i^2 = 0$) to regulate UV loops locally, preserving $\UU(1)$ Ward identities ($q_\mu\Pi^{\mu\nu}=0$) while explicitly breaking chiral symmetry via $\Lambda\bar\Psi\Psi$.
+    \item \textbf{Schwinger--Dyson equations:}\index{Schwinger--Dyson equations} Functional translation invariance $\int\DD\phi\,\fdv{}{\phi(x)}\bigl(\mathcal{O}\,\ee^{\ii\Act}\bigr) = 0$ yields the exact non-perturbative hierarchy $\expval{\fdv{\Act}{\phi(x)}\mathcal{O}} = \ii\expval{\fdv{\mathcal{O}}{\phi(x)}}$ (quantum equations of motion plus contact terms; for free $\phi$ and $\mathcal{O}=\phi(y)$ this gives $(\dalemb_x - m^2)D_F(x-y) = \ii\delta^{(4)}(x-y)$).
+  \end{itemize}
+\end{technique}
+
+\section{Divergences, Regularization, and Loop Integration}
+\label{sec:introductory_field_theory:regularization}
+
+\subsection{Power Counting and Regularization Schemes}
+\label{sec:introductory_field_theory:power_counting}
+
+For a connected 1PI graph in $d$ dimensions with $L$ loops, $I_B,I_F$ internal lines, $E_B,E_F$ external legs, and $V_i$ vertices ($n_B^{(i)}, n_F^{(i)}$ fields, $n_\partial^{(i)}$ derivatives), topological identities and $[g_i] = d - n_B^{(i)}\frac{d-2}{2} - n_F^{(i)}\frac{d-1}{2} - n_\partial^{(i)}$ reduce the \emph{superficial degree of divergence}\index{superficial degree of divergence} $D = dL - 2I_B - I_F + \sum_i V_i n_\partial^{(i)}$ to
+\begin{equation}
+  D = d - \frac{d-2}{2}E_B - \frac{d-1}{2}E_F - \sum_i V_i [g_i].
+  \label{eq:introductory_field_theory:D_final}
+\end{equation}
+By Weinberg's theorem, a graph is UV finite if $D < 0$ for it and every 1PI subgraph; nested and overlapping subdivergences are subtracted systematically by Zimmermann's BPHZ forest formula (\cref{eq:feynman_diagrams_and_loops:forest}, \cite{zimmermann1969}). Couplings classify theories as super-renormalizable (all $[g_i]>0$), renormalizable (all $[g_i]\ge 0$, some $=0$), or non-renormalizable (some $[g_i]<0$; valid as EFTs below $\Lambda$); see \cref{tab:introductory_field_theory:power_counting}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Canonical mass dimensions and renormalizability in $d=2,3,4,6$ (SR = super-renormalizable, M = marginal/renormalizable, NR = non-renormalizable).}
+  \label{tab:introductory_field_theory:power_counting}
+  \footnotesize\setlength{\tabcolsep}{4.5pt}
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    Field / Interaction & $d = 2$ & $d = 3$ & $d = 4$ & $d = 6$ \\
+    \midrule
+    $[\phi] = [A_\mu] = (d-2)/2$ & $0$ & $1/2$ & $1$ & $2$ \\
+    $[\psi] = (d-1)/2$ & $1/2$ & $1$ & $3/2$ & $5/2$ \\
+    \midrule
+    $[g_3]\colon -g_3\phi^3/3!$ & $+2$ (SR) & $+3/2$ (SR) & $+1$ (SR) & $0$ (M) \\
+    $[\lambda]\colon -\lambda\phi^4/4!$ & $+2$ (SR) & $+1$ (SR) & $0$ (M) & $-2$ (NR) \\
+    $[g_6]\colon -g_6\phi^6/6!$ & $+2$ (SR) & $0$ (M) & $-2$ (NR) & $-6$ (NR) \\
+    $[g_Y]\colon -g_Y\phi\bar{\psi}\psi$ & $+1$ (SR) & $+1/2$ (SR) & $0$ (M) & $-1$ (NR) \\
+    $[e]\colon -e\bar{\psi}\fsl{A}\psi$ & $+1$ (SR) & $+1/2$ (SR) & $0$ (M) & $-1$ (NR) \\
+    $[G_F]\colon -G_F(\bar{\psi}\gamma^\mu\psi)^2$ & $0$ (M) & $-1$ (NR) & $-2$ (NR) & $-4$ (NR) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Common UV regulators are: hard Euclidean cutoff $\abs{k_E}\le\Lambda$ (natural for Wilsonian RG; breaks Lorentz/gauge symmetry); Pauli--Villars ghosts (preserves Abelian gauge invariance); and \emph{dimensional regularization}\index{dimensional regularization} in $d=4-2\epsilon$ \cite{collins2011,schwartz2014} (preserves Lorentz, translation, and vector gauge symmetries, sets scaleless integrals to zero, and rescales $\lambda_0\to\mu^{2\epsilon}\lambda$).
+
+\begin{technique}[$d$-Dimensional Master Integrals and One-Loop Evaluation]
+  Combining propagators via Feynman, Schwinger, or general $L$-loop Symanzik parameterization (\cref{tech:feynman_diagrams_and_loops:params}, \cref{eq:feynman_diagrams_and_loops:symanzik_master}), shifting the loop momentum, and Wick rotating ($\ell^0 = \ii\ell_E^0$, $\dd^d\ell = \ii\dd^d\ell_E$) yields the Euclidean master integral
+  \begin{equation}\int\frac{\dd^d\ell_E}{(2\pi)^d}\,\frac{(\ell_E^2)^a}{(\ell_E^2 + \Delta)^n} = \frac{1}{(4\pi)^{d/2}}\,\frac{\Gamma(a+d/2)\,\Gamma(n-a-d/2)}{\Gamma(d/2)\,\Gamma(n)}\,\Delta^{a+d/2-n}. \label{eq:introductory_field_theory:master_dimreg}\end{equation}
+  Expanding $d=4-2\epsilon$ with $\Gamma(\epsilon) = \frac{1}{\epsilon} - \gamma_E + \Order(\epsilon)$ ($\gamma_E\approx 0.5772$) gives, for $a=0,n=2$,
+  \begin{equation}\mu^{2\epsilon}\int\frac{\dd^d\ell}{(2\pi)^d}\,\frac{1}{(\ell^2 + \Delta - \ii\epsilon)^2} = \frac{\ii}{(4\pi)^2}\left[\frac{1}{\epsilon} - \gamma_E + \ln(4\pi) - \ln\frac{\Delta - \ii\epsilon}{\mu^2} + \Order(\epsilon)\right]. \label{eq:introductory_field_theory:dimreg_log}\end{equation}
+\end{technique}
+
+Beyond scalar bubbles, one-loop tensor integrals reduce algebraically to $\{A_0,B_0,C_0,D_0\}$ via Passarino--Veltman reduction (\cref{thm:feynman_diagrams_and_loops:pv}, \cref{tech:feynman_diagrams_and_loops:pv_worked}), while multi-loop integrals with shifted propagator powers reduce to finite master-integral bases via integration-by-parts (IBP) identities and Laporta's algorithm (\cref{tech:feynman_diagrams_and_loops:ibp}, \cite{smirnov2012,weinzierl2022}).
+
+\section{Renormalization, Running Couplings, and Effective Field Theory}
+\label{sec:introductory_field_theory:renormalization}
+
+\subsection{Counterterms, Schemes, and the Callan--Symanzik Equation}
+\label{sec:introductory_field_theory:counterterms}
+
+With $\phi_0 = Z_\phi^{1/2}\phi$, $m_0^2 Z_\phi = m^2 + \delta_m$, $\lambda_0 Z_\phi^2 = \mu^{2\epsilon}(\lambda + \delta_\lambda)$, and $\delta_Z = Z_\phi - 1$, $\Lagr$ splits into finite and counterterm parts\index{renormalization!counterterms} (schemes compared in \cref{tab:introductory_field_theory:renorm_schemes})\index{renormalization!$\MSbar$ scheme}:
+\begin{equation}
+  \Lagr = -\frac{1}{2}(\partial_\mu\phi)^2 - \frac{1}{2}m^2\phi^2 - \frac{\lambda}{4!}\phi^4 - \frac{1}{2}\delta_Z(\partial_\mu\phi)^2 - \frac{1}{2}\delta_m\phi^2 - \frac{\mu^{2\epsilon}\delta_\lambda}{4!}\phi^4. \label{eq:introductory_field_theory:phi4_ct}
+\end{equation}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Comparison of the $\mathrm{MS}$, $\MSbar$, and on-shell renormalization schemes.}
+  \label{tab:introductory_field_theory:renorm_schemes}
+  \footnotesize\setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\textwidth}{@{}lXXX@{}}
+    \toprule
+    Property & $\mathrm{MS}$ (minimal subtraction) & $\MSbar$ (modified minimal) & On-shell (physical) \\
+    \midrule
+    Subtraction rule & Pure $1/\epsilon$ poles only & $\frac{1}{\epsilon} - \gamma_E + \ln(4\pi)$ poles & Pole at $p^2=-m^2$, $Z=1$, $\Ampl(s_0,t_0,u_0)=-\lambda$ \\
+    Mass dependence & Mass-independent & Mass-independent & Mass-dependent (thresholds) \\
+    Parameter meaning & Running coupling/mass at $\mu$ & Running ($\mu_{\MSbar}^2 = 4\pi\ee^{-\gamma_E}\mu^2$) & Physical mass $m_{\mathrm{pole}}$ and amplitude \\
+    Main advantage & Simplest $\beta$-functions & Removes $\ln(4\pi)-\gamma_E$; QCD/SM standard & Direct experimental link; decoupling \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Applying $\mu\dv{}{\mu}G_0^{(n)} = 0$ to $G_0^{(n)} = Z_\phi^{n/2} G^{(n)}(x_i;\mu,\lambda,m)$ gives the renormalization group equation:
+
+\begin{physlaw}[Callan--Symanzik Equation]
+  In a mass-independent scheme ($\mathrm{MS}$ or $\MSbar$), renormalized connected $n$-point functions obey\index{Callan--Symanzik equation}
+  \begin{equation}
+    \left(\mu\pdv{}{\mu} + \beta(\lambda)\pdv{}{\lambda} + \gamma_m(\lambda)\,m\pdv{}{m} + n\gamma(\lambda)\right) G^{(n)}(x_1,\dots,x_n;\mu,\lambda,m) = 0, \label{eq:introductory_field_theory:cs}
+  \end{equation}
+  where $\beta(\lambda) = \mu\dv{\lambda}{\mu}$, $\gamma(\lambda) = \frac{1}{2}\mu\dv{\ln Z_\phi}{\mu}$, and $\gamma_m(\lambda) = \frac{\mu}{m}\dv{m}{\mu}$.
+\end{physlaw}
+
+\subsection{Wilsonian Renormalization Group and Effective Field Theory}
+\label{sec:introductory_field_theory:wilson_rg}
+
+In Wilson's RG \cite{wilson1974,peskin1995,zee2010}, splitting $\phi = \phi_< + \phi_>$ into slow ($\abs{p_E} < b\Lambda$) and shell ($b\Lambda \le \abs{p_E} \le \Lambda$, $0<b<1$) modes integrates out UV fluctuations:
+\begin{equation}
+  \ee^{-\Act_{\mathrm{eff}}[\phi_<;\,b\Lambda]} = \int\DD\phi_>\,\ee^{-\Act_E[\phi_< + \phi_>;\,\Lambda]}, \qquad g_i' = b^{\Delta_i - d}(g_i + \delta g_i). \label{eq:introductory_field_theory:wilson_step}
+\end{equation}
+After rescaling $p'=p/b$ ($x'=bx$) and $\phi'(x') = b^{(d-2)/2}\zeta\phi_<(x)$, an operator of classical dimension $\Delta_i$ flows near the Gaussian fixed point ($\tilde{g}_i \equiv \Lambda^{\Delta_i - d}g_i = 0$) as \emph{relevant} ($\Delta_i < d$, grows in IR), \emph{marginal} ($\Delta_i = d$, governed by $\delta g_i$), or \emph{irrelevant} ($\Delta_i > d$, suppressed by $(E/\Lambda)^{\Delta_i - d}$), explaining low-energy universality (\cref{fig:introductory_field_theory:wilson_rg}).
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.88, every node/.style={font=\footnotesize}]
+    \begin{scope}[xshift=-3.6cm]
+      \fill[TealTint] (0,0) circle (1.8); \fill[white] (0,0) circle (1.02);
+      \draw[PrimaryNavy, line width=0.9pt] (0,0) circle (1.8); \draw[TealDef, line width=0.8pt, dashed] (0,0) circle (1.02);
+      \draw[axisline] (-2.2,0) -- (2.3,0) node[right] {$p_E^1$}; \draw[axisline] (0,-2.1) -- (0,2.25) node[above] {$p_E^2$};
+      \draw[->, PrimaryNavy, line width=0.7pt] (0,0) -- (34:1.8) node[pos=0.82, below right, fill=white, inner sep=0.8pt] {$\Lambda$};
+      \draw[->, TealDef, line width=0.7pt] (0,0) -- (-42:1.02);
+      \node[TealDef, font=\scriptsize, inner sep=0.5pt] at (0.50,-0.22) {$b\Lambda$};
+      \node[PrimaryNavy, font=\scriptsize, align=center] at (120:1.45) {$\phi_>$\\[-1pt]shell};
+      \node[InkDark, font=\scriptsize, align=center] at (-0.50,-0.44) {$\phi_<$\\[-1pt](IR)};
+      \node[below=5pt] at (0,-2.15) {(a) Shell integration $b\Lambda \le \abs{p_E} \le \Lambda$};
+    \end{scope}
+    \begin{scope}[xshift=3.5cm]
+      \draw[axisline] (-2.35,-1.5) -- (2.55,-1.5) node[right] {$\tilde{m}^2 = m^2/\Lambda^2$}; \draw[axisline] (0,-1.7) -- (0,2.0) node[above] {$\tilde{\lambda}$};
+      \draw[LawBurgundy, dashed, line width=0.85pt, postaction={decorate}, decoration={markings, mark=at position 0.45 with {\arrow{Stealth[scale=0.95]}}}] (-1.08,1.8) node[above left, inner sep=1pt] {critical line} -- (0,-1.5);
+      \draw[PrimaryNavy, line width=0.85pt, postaction={decorate}, decoration={markings, mark=at position 0.52 with {\arrow{Stealth[scale=0.9]}}}] (-0.46,1.76) .. controls (0.05,0.2) and (0.8,-1.0) .. (2.25,-1.28);
+      \draw[PrimaryNavy, line width=0.85pt, postaction={decorate}, decoration={markings, mark=at position 0.54 with {\arrow{Stealth[scale=0.9]}}}] (0.2,1.76) .. controls (0.56,0.3) and (1.22,-0.68) .. (2.25,-0.94);
+      \draw[TealDef, line width=0.85pt, postaction={decorate}, decoration={markings, mark=at position 0.50 with {\arrow{Stealth[scale=0.9]}}}] (-1.35,1.76) .. controls (-1.45,0.25) and (-1.75,-0.86) .. (-2.3,-1.2);
+      \draw[->, AccentSlate, line width=0.95pt] (0.25,-1.5) -- (1.7,-1.5); \draw[->, AccentSlate, line width=0.95pt] (-0.25,-1.5) -- (-1.7,-1.5);
+      \fill[InkDark] (0,-1.5) circle (2.5pt) node[below=3pt] {$G$};
+      \node[PrimaryNavy, align=center] at (1.58,0.95) {Symmetric\\phase}; \node[TealDef, align=center, fill=white, inner sep=0.9pt] at (-0.98,-0.46) {Broken\\phase};
+      \node[below=5pt] at (0,-2.15) {(b) IR flow near Gaussian fixed point $G$};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{Wilsonian RG for $d=4$ $\phi^4$ theory: (a) fast momentum-shell modes $\phi_>$ are integrated out; (b) IR flow ($\Lambda$ decreasing) in dimensionless $(\tilde{m}^2,\tilde{\lambda})$ space.}
+  \label{fig:introductory_field_theory:wilson_rg}
+\end{figure}
+
+\section{Spontaneous Symmetry Breaking and Effective Potential}
+\label{sec:introductory_field_theory:ssb}
+
+A symmetry of $\Act$ is \emph{spontaneously broken}\index{spontaneous symmetry breaking} when $\ket{\Omega}$ breaks it. For $\ZZ_2$-symmetric $V(\phi) = -\frac{1}{2}\mu^2\phi^2 + \frac{\lambda}{4!}\phi^4$ ($\mu^2,\lambda>0$), expanding around $\vev{\phi} = \pm\sqrt{6\mu^2/\lambda}$ gives $m_h = \sqrt{2}\mu$. For the $\OO(N)$ linear sigma model,
+\begin{equation}
+  \Lagr = -\frac{1}{2}(\partial_\mu\vb{\Phi})\cdot(\partial^\mu\vb{\Phi}) + \frac{1}{2}\mu^2\vb{\Phi}^2 - \frac{\lambda}{4}(\vb{\Phi}^2)^2, \qquad (\mu^2,\lambda > 0), \label{eq:introductory_field_theory:on_model}
+\end{equation}
+$\vev{\vb{\Phi}} = (0,\dots,0,\mu/\sqrt{\lambda})^T$ breaks $\OO(N)\to\OO(N-1)$, producing one Higgs mode $\sigma$ ($m_\sigma=\sqrt{2}\mu$) and $N-1$ massless modes $\pi_a$ on $S^{N-1}$.
+
+\begin{theorem}[Goldstone's Theorem]
+  \label{thm:introductory_field_theory:goldstone}
+  When a continuous global symmetry $G$ ($\partial_\mu J^\mu_A = 0$) breaks spontaneously to $H\subset G$ in a Lorentz-invariant local QFT, the spectrum contains $\dim G - \dim H$ strictly massless spin-$0$ \emph{Nambu--Goldstone bosons}\index{Goldstone's theorem} \cite{weinberg1996qft2,peskin1995}.
+\end{theorem}
+\begin{proof}[Sketch]
+  Broken generators $Q_A = \int\dd^3 x\,J^0_A$ satisfy $\mel{\Omega}{\comm{Q_A}{\mathcal{O}(0)}}{\Omega} = c_A \neq 0$ for some local $\mathcal{O}$. Lorentz covariance and $\partial_\mu J^\mu_A = 0$ produce a term $\propto c_A\,\delta(p^0)\delta(\vb{p})$, requiring massless states $\ket{\pi_A(p)}$ with $\mel{\Omega}{J^\mu_A(0)}{\pi_A(p)} = \ii f_A p^\mu$ ($f_A\neq 0$).
+\end{proof}
+
+Evaluating $\Gamma[\phi_c] = -\int\dd^4 x\,V_{\mathrm{eff}}(\phi_c)$ on constant $\phi_c$ with $M^2(\phi_c) = m^2 + V''(\phi_c)$ yields the one-loop $\MSbar$ effective potential\index{effective potential!Coleman--Weinberg} (integrating \cref{eq:introductory_field_theory:master_dimreg} with $a=0,n=1$):
+\begin{equation}
+  V_{\mathrm{eff}}^{(1)}(\phi_c) = \frac{1}{2}\mu^{2\epsilon}\int\frac{\dd^d p_E}{(2\pi)^d}\ln\!\bigl(p_E^2 + M^2(\phi_c)\bigr) + V_{\mathrm{c.t.}}(\phi_c) = \frac{M^4(\phi_c)}{64\pi^2}\left(\ln\frac{M^2(\phi_c)}{\mu^2} - \frac{3}{2}\right) + V_{\mathrm{c.t.}}^{\mathrm{fin}}(\phi_c). \label{eq:introductory_field_theory:cw_general}
+\end{equation}
+
+\begin{specialcase}[One-Loop $\phi^4$ $\beta$-Function and Coleman--Weinberg Potential]
+  \begin{enumerate}[leftmargin=1.6em, itemsep=1.5pt, topsep=2pt]
+    \item \textbf{One-loop $\beta$-function:} Applying \cref{eq:introductory_field_theory:dimreg_log} to \cref{eq:introductory_field_theory:phi4_oneloop} fixes $\delta_\lambda = \frac{3\lambda^2}{32\pi^2}\bigl(\frac{1}{\epsilon}-\gamma_E+\ln(4\pi)\bigr)$ in $\MSbar$ ($\delta_Z = \Order(\lambda^2)$). Enforcing $\mu\dv{\lambda_0}{\mu} = 0$ yields\index{beta function!$\phi^4$ theory}
+    \begin{equation}
+      \beta(\lambda) = +\frac{3\lambda^2}{16\pi^2} + \Order(\lambda^3), \qquad \lambda(\mu) = \frac{\lambda(\mu_0)}{1 - \dfrac{3\lambda(\mu_0)}{16\pi^2}\ln(\mu/\mu_0)}, \label{eq:introductory_field_theory:phi4_beta}
+    \end{equation}
+    so pure $\phi^4_4$ is IR free with a Landau pole at $\mu_{\mathrm{LP}} = \mu_0\exp\!\bigl(\frac{16\pi^2}{3\lambda(\mu_0)}\bigr)$.
+    \item \textbf{Massless Coleman--Weinberg potential:} With $M^2(\phi_c) = \frac{1}{2}\lambda\phi_c^2$, conditions $V_{\mathrm{eff}}''(0)=0$ and $V_{\mathrm{eff}}^{(4)}(\mu)=\lambda$ give
+    \begin{equation}
+      V_{\mathrm{eff}}(\phi_c) = \frac{\lambda}{4!}\phi_c^4 + \frac{\lambda^2\phi_c^4}{256\pi^2}\left(\ln\frac{\phi_c^2}{\mu^2} - \frac{25}{6}\right). \label{eq:introductory_field_theory:cw_phi4}
+    \end{equation}
+    Its minimum lies outside one-loop control in pure $\phi^4$, whereas in scalar QED gauge loops $\propto e^4\phi_c^4$ drive reliable radiative symmetry breaking (\emph{dimensional transmutation}).
+  \end{enumerate}
+\end{specialcase}
+
+\section{Thermal QFT and the Large-$N$ Expansion}
+\label{sec:introductory_field_theory:thermal_largeN}
+
+\subsection{Thermal QFT: Matsubara and Schwinger--Keldysh Formalisms}
+\label{sec:introductory_field_theory:thermal}
+
+Two complementary path-integral contours describe quantum fields at finite temperature $T = 1/\beta$ ($\kB = 1$) \cite{peskin1995,weinberg1995qft1,zee2010}:
+\begin{itemize}[leftmargin=1.5em, itemsep=1.5pt, topsep=2pt]
+  \item \textbf{Matsubara (imaginary-time) equilibrium formalism:}\index{thermal QFT!Matsubara formalism} Rotating $t = -\ii\tau$ with $\tau\in[0,\beta]$ converts the canonical partition function into a Euclidean path integral,
+  \begin{equation}
+    \PartZ(\beta) = \Tr\,\ee^{-\beta H} = \int_{\text{(anti)periodic}}\DD\phi\,\exp\!\left(-\int_0^\beta\dd\tau\int\dd^3 x\,\Lagr_E\right), \label{eq:introductory_field_theory:matsubara}
+  \end{equation}
+  where trace cyclicity enforces the Kubo--Martin--Schwinger (KMS) boundary condition: bosons are $\beta$-periodic ($\phi(\tau+\beta) = +\phi(\tau)$, $\omega_n = 2\pi n T$) and fermions are $\beta$-antiperiodic ($\psi(\tau+\beta) = -\psi(\tau)$, $\tilde{\omega}_n = (2n+1)\pi T$, $n\in\ZZ$). Energy integrals become sums $\int\frac{\dd p_E^0}{2\pi} \to T\sum_n$, yielding free-field pressures $P_B = \frac{\pi^2}{90}T^4$ (real massless scalar) and $P_F = \frac{7\pi^2}{180}T^4$ (massless Dirac fermion).
+
+  \item \textbf{Schwinger--Keldysh (closed-time-path / in-in) formalism:}\index{Schwinger--Keldysh contour} Real-time evolution from an initial density matrix $\rho(t_0)$ uses a doubled contour $\mathcal{C} = \mathcal{C}_+ \cup \mathcal{C}_-$ running forward ($t_0\to t_{\max}$, field $\phi_+$) and backward ($t_{\max}\to t_0$, field $\phi_-$), with $\phi_+(t_{\max}) = \phi_-(t_{\max})$ (plus an imaginary tail $[t_0, t_0-\ii\beta]$ for thermal $\rho(t_0) = \ee^{-\beta H}/\PartZ$):
+  \begin{equation}
+    \PartZ_{\mathrm{SK}}[J_+,J_-] = \int\DD\phi_+\,\DD\phi_-\,\exp\!\left(\ii\Act[\phi_+] - \ii\Act[\phi_-] + \ii\int\dd^4 x\,(J_+\phi_+ - J_-\phi_-)\right), \label{eq:introductory_field_theory:sk}
+  \end{equation}
+  normalized automatically by unitarity: $\PartZ_{\mathrm{SK}}[J,J] = \Tr\,\rho(t_0) = 1$. The \emph{Keldysh rotation} $\phi_c = \frac{1}{2}(\phi_+ + \phi_-)$, $\phi_q = \phi_+ - \phi_-$ ($J_+\phi_+ - J_-\phi_- = J_q\phi_c + J_c\phi_q$) yields the retarded, advanced, and symmetric (Keldysh) propagators:
+  \begin{equation}\begin{aligned}
+    G_R(x,y) &= -\ii\theta(x^0-y^0)\vev{\comm{\phi(x)}{\phi(y)}}, \qquad G_A(x,y) = \ii\theta(y^0-x^0)\vev{\comm{\phi(x)}{\phi(y)}}, \\
+    G_K(x,y) &= -\ii\vev{\acomm{\phi(x)}{\phi(y)}}.
+  \end{aligned}\label{eq:introductory_field_theory:keldysh_props}\end{equation}
+  In equilibrium, the \emph{fluctuation--dissipation theorem} relates $G_K(\omega,\vb{p}) = \coth\!\bigl(\frac{\beta\omega}{2}\bigr)\bigl[G_R(\omega,\vb{p}) - G_A(\omega,\vb{p})\bigr]$, with free $G_R(p) = \frac{-1}{p^2 + m^2 - \ii\epsilon\,\sgn(p^0)}$ and spectral density $\rho = \ii(G_R - G_A)$.
+\end{itemize}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Comparison of the Matsubara and Schwinger--Keldysh thermal QFT formalisms.}
+  \label{tab:introductory_field_theory:thermal_schemes}
+  \footnotesize\setlength{\tabcolsep}{4.5pt}
+  \begin{tabularx}{\textwidth}{@{}lXX@{}}
+    \toprule
+    Feature & Matsubara (imaginary time) & Schwinger--Keldysh (in-in / CTP) \\
+    \midrule
+    Time contour & Vertical Euclidean interval $\tau \in [0,\beta]$ & Forward $\mathcal{C}_+$ ($t_0\to t_{\max}$) and backward $\mathcal{C}_-$ ($t_{\max}\to t_0$) \\
+    Primary use & Equilibrium thermodynamics, screening masses & Real-time response, transport, nonequilibrium, cosmology \\
+    Frequencies / props. & Discrete $\omega_n = 2\pi n T$ (B), $(2n+1)\pi T$ (F) & Continuous $\omega$; $2\times 2$ matrix $(G_R, G_A, G_K)$ \\
+    Vacuum bubbles & Computed for $\ln\PartZ = -\beta F$ & Cancel automatically ($\PartZ_{\mathrm{SK}}[J,J] = 1$) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Large-$N$ Expansion: Vector and Matrix Models}
+\label{sec:introductory_field_theory:large_n}
+
+Taking the number of field components $N\to\infty$ at fixed scaled coupling reorganizes strong-coupling QFT into a systematic $1/N$ expansion \cite{coleman2018,shifman2012,marino2015}\index{large-$N$ expansion}:
+\begin{enumerate}[leftmargin=1.6em, itemsep=1.5pt, topsep=2pt]
+  \item \textbf{$\OO(N)$ vector model:} Consider $\Lagr = -\frac{1}{2}(\partial_\mu\vb{\Phi})^2 - \frac{1}{2}m_0^2\vb{\Phi}^2 - \frac{\lambda}{4N}(\vb{\Phi}^2)^2$ with $\vb{\Phi}\in\RR^N$ and $\lambda$ fixed. Introducing a Hubbard--Stratonovich singlet $\sigma$ ($\sigma = m_0^2 + \frac{\lambda}{N}\vb{\Phi}^2$ on-shell) adds $+\frac{N}{4\lambda}\bigl(\sigma - \frac{\lambda}{N}\vb{\Phi}^2 - m_0^2\bigr)^2$ and renders $\vb{\Phi}$ Gaussian. Integrating out $\vb{\Phi}$ in Euclidean space yields
+  \begin{equation}
+    \Act_{\mathrm{eff}}[\sigma] = N\left[\frac{1}{2}\Tr\ln(-\lapl_E + \sigma) + \int\dd^d x_E\left(\frac{m_0^2}{2\lambda}\sigma - \frac{\sigma^2}{4\lambda}\right)\right]. \label{eq:introductory_field_theory:on_large_n}
+  \end{equation}
+  Here $1/N$ plays the role of $\hbar$. The $N\to\infty$ saddle $\sigma = M^2$ sums all bubble/daisy chains via the exact gap equation
+  \begin{equation}
+    M^2 = m_0^2 + \lambda\int\frac{\dd^d p_E}{(2\pi)^d}\,\frac{1}{p_E^2 + M^2}, \label{eq:introductory_field_theory:gap_eq}
+  \end{equation}
+  with systematic $\Order(1/N)$ corrections supplied by $\sigma$ loops.
+
+  \item \textbf{Matrix models and 't Hooft planar counting:} For an $N\times N$ Hermitian matrix $\Phi^i{}_j$ (and $\SU(N)$ Yang--Mills in \cref{ch:quantum_chromodynamics}) at fixed 't Hooft coupling $\lambda_{\mathrm{tH}} \equiv g^2 N$,
+  \begin{equation}
+    \Lagr = \frac{N}{\lambda_{\mathrm{tH}}}\,\Tr\!\left[-\frac{1}{2}(\partial_\mu\Phi)(\partial^\mu\Phi) - \frac{1}{2}m^2\Phi^2 - \frac{1}{4}\Phi^4\right]. \label{eq:introductory_field_theory:matrix_lagr}
+  \end{equation}
+  In double-line notation, propagators carry $\lambda_{\mathrm{tH}}/N$, vertices $N/\lambda_{\mathrm{tH}}$, and index loops (faces) $N$. A connected ribbon graph ($V$ vertices, $E$ edges, $F$ faces) scales as
+  \begin{equation}
+    N^{V - E + F}\,\lambda_{\mathrm{tH}}^{E - V} = N^{\chi}\,\lambda_{\mathrm{tH}}^{L - 1} = N^{2 - 2h}\,\lambda_{\mathrm{tH}}^{L - 1}, \qquad \ln\PartZ = \sum_{h=0}^{\infty} N^{2 - 2h}\,F_h(\lambda_{\mathrm{tH}}), \label{eq:introductory_field_theory:thooft_genus}
+  \end{equation}
+  where $\chi = 2 - 2h$ is the Euler characteristic of the minimal genus-$h$ surface (fundamental quarks add $b$ boundaries, $\chi = 2 - 2h - b$). As $N\to\infty$, only \emph{planar graphs} ($h=0$) survive, mirroring a closed-string genus expansion with $g_s \sim 1/N$ (\cref{ch:string_theory}).
+\end{enumerate}
+
+\section{Axiomatic and Structural Theorems of QFT}
+\label{sec:introductory_field_theory:axiomatic}
+
+Beyond perturbation theory, operator and Euclidean formulations establish universal nonperturbative constraints on every relativistic local QFT \cite{streater2000,weinberg1995qft1,weinberg1980ww}.
+
+\begin{specialcase}[Wightman Axioms, Osterwalder--Schrader, and Structural Theorems]
+  \begin{itemize}[leftmargin=1.5em, itemsep=1.5pt, topsep=2pt]
+    \item \textbf{Wightman axioms \& OS reconstruction:}\index{Wightman axioms}\index{Osterwalder--Schrader positivity}
+      A Minkowski QFT consists of a separable positive-definite Hilbert space $\Hilb$, a unitary representation $U(a,\Lambda)$ of $\ISO^+(1,d-1)$, a \emph{spectral condition} requiring $P^\mu$ to lie in the closed forward light cone ($P^2 \le 0$, $P^0 \ge 0$ in mostly-plus metric), a unique translation-invariant vacuum $\ket{\Omega}$, and tempered operator-valued distributions obeying \emph{microcausality} (commuting/anticommuting for bosons/fermions when $(x-y)^2 > 0$). In Euclidean signature, the Osterwalder--Schrader axioms replace unitarity and the spectral condition by \emph{reflection positivity}, $\vev{(\Theta_E F)^\adj F}_E \ge 0$ for functionals $F$ supported at $x_E^0 > 0$ ($\Theta_E\colon x_E^0\to -x_E^0$), guaranteeing analytic reconstruction of the Minkowski theory \cite{streater2000}.
+    \item \textbf{CPT theorem:}\index{CPT theorem}
+      Under the Wightman axioms, the antiunitary operator $\Theta = \mathcal{C}\mathcal{P}\mathcal{T}$ is an exact symmetry satisfying $\Theta \Lagr(x) \Theta^{-1} = \Lagr^\adj(-x)$ (with $\Theta H \Theta^{-1} = H$, $\Theta \vb{P} \Theta^{-1} = \vb{P}$). Particles and antiparticles therefore share exact mass ($m = \bar{m}$) and total lifetime ($\tau = \bar{\tau}$), with opposite additive charges \cite{streater2000}.
+    \item \textbf{Weinberg--Witten theorem:}\index{Weinberg--Witten theorem}
+      In $d=4$ Minkowski QFT with positive-definite $\Hilb$, (i) no massless state of helicity $\abs{j} > 1/2$ carries nonzero charge under a Lorentz-covariant conserved current $J^\mu$ ($\partial_\mu J^\mu = 0$), and (ii) no massless state of helicity $\abs{j} > 1$ exists in a theory admitting a Lorentz-covariant conserved symmetric stress-energy tensor $T^{\mu\nu}$ ($\partial_\mu T^{\mu\nu} = 0$) \cite{weinberg1980ww}. (In the brick-wall frame $p=(E,\vb{p})$, $p'=(E,-\vb{p})$, rotations about $\vu{p}$ shift helicity states by $\ee^{\pm 2\ii j\theta}$, forcing covariant spin-$1$ $J^\mu$ or spin-$2$ $T^{\mu\nu}$ matrix elements to vanish when $2\abs{j}>1$ or $2\abs{j}>2$.) Hence massless spin-$1$ gauge bosons and spin-$2$ gravitons cannot be composites carrying covariant conserved currents or stress tensors; Yang--Mills color currents and GR pseudotensors evade the bounds via gauge non-invariance.
+    \item \textbf{Reeh--Schlieder \& Bisognano--Wichmann theorems:}\index{Reeh--Schlieder theorem}\index{Bisognano--Wichmann theorem}
+      For any nonempty open region $\mathcal{O}$, the local algebra $\mathcal{A}(\mathcal{O})$ acting on $\ket{\Omega}$ is \emph{cyclic} (dense in $\Hilb$) and, if its spacelike complement $\mathcal{O}'$ has nonempty interior, \emph{separating} ($A\ket{\Omega}=0 \implies A=0$), encoding universal spacelike vacuum entanglement \cite{streater2000}. For the right Rindler wedge $R = \{x : x^1 > \abs{x^0}\}$, the Tomita--Takesaki modular operator is generated by the Lorentz boost, $\Delta_R = \ee^{-K_R}$, with \emph{Rindler modular Hamiltonian}
+      \begin{equation}K_R = 2\pi \int_{x^1>0} \dd^{d-1}x\, x^1 T_{00}, \qquad \rho_R = \PartZ_R^{-1}\ee^{-K_R}, \label{eq:introductory_field_theory:rindler_modular}\end{equation}
+      using the Hilbert stress tensor $T_{\mu\nu} = -\frac{2}{\sqrt{-g}}\fdv{\Act}{g^{\mu\nu}}$ ($T_{00} = T^{00} \ge 0$). Along trajectories of proper acceleration $a$, proper-time evolution $H_\tau = \frac{a}{2\pi}K_R$ yields the thermal KMS state $\rho_R \propto \ee^{-(2\pi/a)H_\tau}$ at Unruh temperature $T_U = a/(2\pi)$ (\cref{ch:quantum_gravity}).
+    \item \textbf{Coleman--Mermin--Wagner theorem:}\index{Coleman--Mermin--Wagner theorem}
+      In spacetime dimension $d \le 2$, continuous global symmetries cannot be spontaneously broken: the Euclidean variance of a would-be massless Nambu--Goldstone boson diverges in the IR, $\vev{\pi(0)^2} = \int_{\mu_{\mathrm{IR}}}^\Lambda \frac{\dd^d p_E}{(2\pi)^d p_E^2} \to \infty$ as $\mu_{\mathrm{IR}}\to 0$ (logarithmically in $d=2$, linearly in $d=1$), destroying long-range order $\vev{\phi}\neq 0$ (though $d=2$ admits algebraic decay and topological BKT phases).
+  \end{itemize}
+\end{specialcase}
+
+\begin{summarybox}[Chapter Summary and Key Equations]
+  {\small\begin{align*}
+    \text{Canonical:} &\quad \comm{\phi(t,\vb{x})}{\pi(t,\vb{y})} = \ii\delta^{(3)}(\vb{x}-\vb{y}), \quad
+    \acomm{\psi_\alpha(t,\vb{x})}{\psi_\beta^\adj(t,\vb{y})} = \delta_{\alpha\beta}\delta^{(3)}(\vb{x}-\vb{y}). \\
+    \text{Propagators:} &\quad D_F(p) = \frac{-\ii}{p^2 + m^2 - \ii\epsilon}, \quad
+    S_F(p) = \frac{-\ii(-\fsl{p}+m)}{p^2 + m^2 - \ii\epsilon} = \frac{-\ii}{\fsl{p}+m-\ii\epsilon}. \\
+    \text{Spectral Rep.:} &\quad \tilde{G}^{(2)}(p) = \int_0^\infty\dd s\,\rho(s)\,\frac{-\ii}{p^2+s-\ii\epsilon}, \quad
+    \ImPart[\ii\tilde{G}^{(2)}] = \pi\rho(-p^2)\ge 0,\; \textstyle\int\dd s\,\rho = 1. \\
+    \text{Path Integral:} &\quad \PartZ[J] = \int\DD\phi\,\ee^{\ii\Act[\phi]+\ii\int J\phi} = \ee^{\ii W[J]}, \quad
+    \Gamma[\phi_c] = W[J] - \int J\phi_c,\; \fdv{\Gamma}{\phi_c} = -J. \\
+    \text{RG \& } V_{\mathrm{eff}}\text{:} &\quad \left(\mu\pdv{}{\mu} + \beta\pdv{}{\lambda} + \gamma_m m\pdv{}{m} + n\gamma\right)G^{(n)} = 0, \quad
+    \beta_{\phi^4}(\lambda) = +\frac{3\lambda^2}{16\pi^2} + \Order(\lambda^3). \\
+    \text{Thermal QFT:} &\quad \omega_n^{\mathrm{B}} = 2\pi n T,\; \omega_n^{\mathrm{F}} = (2n+1)\pi T, \quad
+    G_K(\omega,\vb{p}) = \coth\!\bigl(\tfrac{\beta\omega}{2}\bigr)\bigl[G_R - G_A\bigr]. \\
+    \text{Large-}N\text{:} &\quad M^2 = m_0^2 + \lambda\textstyle\int\frac{\dd^d p_E}{(2\pi)^d}\frac{1}{p_E^2+M^2}\;\;(\OO(N)), \quad
+    \ln\PartZ = \sum_{h=0}^\infty N^{2-2h} F_h(\lambda_{\mathrm{tH}}). \\
+    \text{Axioms \& BW:} &\quad P^2\le 0,\; P^0\ge 0;\quad \Theta\Lagr(x)\Theta^{-1}=\Lagr^\adj(-x);\quad
+    K_R = 2\pi\textstyle\int_{x^1>0}\dd^{d-1}x\,x^1 T_{00}.
+  \end{align*}}
+\end{summarybox}

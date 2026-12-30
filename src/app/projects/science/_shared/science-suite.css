@@ -1,0 +1,185 @@
+.science-app-root {
+  --sci-bg: #040716;
+  --sci-surface: #0a1029;
+  --sci-surface-alt: #0f183a;
+  --sci-surface-elevated: #14204a;
+  --sci-ink: #f0f5ff;
+  --sci-ink-soft: #b8c7e8;
+  --sci-ink-muted: #7a8db8;
+  --sci-border: rgba(99, 132, 255, 0.22);
+  --sci-border-strong: rgba(0, 195, 245, 0.42);
+  --sci-cyan: #00d4ff;
+  --sci-indigo: #6366f1;
+  --sci-violet: #a855f7;
+  --sci-orchid: #e879f9;
+  --sci-gold: #fbbf24;
+  --sci-emerald: #34d399;
+  --sci-rose: #fb7185;
+  --sci-accent-soft: rgba(0, 212, 255, 0.12);
+  --sci-violet-soft: rgba(168, 85, 247, 0.14);
+  --sci-indigo-soft: rgba(99, 102, 241, 0.15);
+  --sci-shadow: 0 20px 60px -24px rgba(0, 4, 24, 0.72);
+  background-color: var(--sci-bg);
+  color: var(--sci-ink);
+  background-image:
+    radial-gradient(ellipse 70% 55% at 15% 12%, rgba(0, 212, 255, 0.08), transparent 60%),
+    radial-gradient(ellipse 65% 50% at 85% 18%, rgba(168, 85, 247, 0.09), transparent 62%),
+    radial-gradient(ellipse 60% 45% at 50% 92%, rgba(99, 102, 241, 0.07), transparent 65%),
+    linear-gradient(rgba(99, 132, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(99, 132, 255, 0.04) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+}
+
+.science-app-root[data-theme="light"] {
+  --sci-bg: #f3f6fd;
+  --sci-surface: #ffffff;
+  --sci-surface-alt: #eef3fc;
+  --sci-surface-elevated: #ffffff;
+  --sci-ink: #0f172a;
+  --sci-ink-soft: #334155;
+  --sci-ink-muted: #64748b;
+  --sci-border: rgba(79, 70, 229, 0.16);
+  --sci-border-strong: rgba(2, 132, 199, 0.36);
+  --sci-cyan: #0284c7;
+  --sci-indigo: #4f46e5;
+  --sci-violet: #7c3aed;
+  --sci-orchid: #a21caf;
+  --sci-gold: #d97706;
+  --sci-emerald: #059669;
+  --sci-rose: #e11d48;
+  --sci-accent-soft: rgba(2, 132, 199, 0.10);
+  --sci-violet-soft: rgba(124, 58, 237, 0.10);
+  --sci-indigo-soft: rgba(79, 70, 229, 0.10);
+  --sci-shadow: 0 18px 45px -24px rgba(30, 41, 90, 0.18);
+  background-image:
+    radial-gradient(ellipse 70% 55% at 15% 12%, rgba(2, 132, 199, 0.08), transparent 60%),
+    radial-gradient(ellipse 65% 50% at 85% 18%, rgba(124, 58, 237, 0.07), transparent 62%),
+    linear-gradient(rgba(79, 70, 229, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(79, 70, 229, 0.035) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+}
+
+.sci-navbar {
+  background: color-mix(in srgb, var(--sci-bg) 82%, transparent);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border-bottom: 1px solid var(--sci-border);
+}
+
+.sci-bottom-nav {
+  background: color-mix(in srgb, var(--sci-bg) 90%, transparent);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border-top: 1px solid var(--sci-border);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.sci-card {
+  background: var(--sci-surface);
+  border: 1px solid var(--sci-border);
+  box-shadow: var(--sci-shadow);
+}
+
+.sci-card-alt {
+  background: var(--sci-surface-alt);
+  border: 1px solid var(--sci-border);
+}
+
+.sci-canvas-box {
+  background: color-mix(in srgb, var(--sci-bg) 72%, var(--sci-surface));
+  border: 1px solid var(--sci-border);
+  border-radius: 1rem;
+  overflow: hidden;
+  position: relative;
+}
+
+.sci-pill {
+  border-radius: 9999px;
+  border: 1px solid var(--sci-border);
+  background: var(--sci-surface-alt);
+  color: var(--sci-ink-soft);
+  transition: all 150ms ease;
+}
+
+.sci-pill:hover {
+  border-color: var(--sci-border-strong);
+  color: var(--sci-cyan);
+}
+
+.sci-pill-active {
+  background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 55%, #9333ea 100%);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 6px 20px -6px rgba(99, 102, 241, 0.65);
+}
+
+.sci-serif {
+  font-family: var(--font-playfair), Georgia, serif;
+}
+
+.sci-mono {
+  font-family: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
+}
+
+.sci-gradient-text {
+  background-image: linear-gradient(125deg, #00e5ff 0%, #38bdf8 26%, #818cf8 56%, #c084fc 84%, #e879f9 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.science-app-root[data-theme="light"] .sci-gradient-text {
+  background-image: linear-gradient(125deg, #0369a1 0%, #0284c7 26%, #4f46e5 56%, #7c3aed 84%, #a21caf 100%);
+}
+
+.sci-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 5px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--sci-cyan) 45%, transparent),
+    color-mix(in srgb, var(--sci-violet) 45%, transparent)
+  );
+  outline: none;
+  cursor: pointer;
+}
+
+.sci-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #00d4ff, #a855f7);
+  border: 2px solid var(--sci-surface);
+  box-shadow: 0 0 0 2px rgba(0, 212, 255, 0.25);
+  cursor: pointer;
+  transition: transform 120ms ease;
+}
+
+.sci-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}
+
+.sci-slider::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #00d4ff, #a855f7);
+  border: 2px solid var(--sci-surface);
+  box-shadow: 0 0 0 2px rgba(0, 212, 255, 0.25);
+  cursor: pointer;
+}
+
+.sci-katex-wrap .katex-display {
+  margin: 0.35rem 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 0.15rem;
+}
+
+.sci-katex-wrap .katex {
+  font-size: 1em;
+}

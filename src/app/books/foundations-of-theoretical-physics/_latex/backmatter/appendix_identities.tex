@@ -1,0 +1,85 @@
+% =============================================================================
+% backmatter/appendix_identities.tex — Quick-Reference Mathematical Identities
+% =============================================================================
+\chapter{Compendium of Mathematical Identities}
+\label{app:identities}
+
+\section{Vector, Levi-Civita, and Tensor Identities}
+
+In 3D Euclidean space with the Levi-Civita symbol $\varepsilon_{ijk}$ ($\varepsilon_{123}=+1$):
+\begin{align}
+  \varepsilon_{ijk}\varepsilon_{ilm} &= \delta_{jl}\delta_{km} - \delta_{jm}\delta_{kl}, &
+  \varepsilon_{ijk}\varepsilon_{ijm} &= 2\delta_{km}, &
+  \varepsilon_{ijk}\varepsilon_{ijk} &= 6.
+\end{align}
+Essential vector differential identities (for smooth scalars $f,g$ and vector fields $\vb{A},\vb{B}$):
+\begin{align}
+  \curl(\grad f) &= \vb{0}, & \divg(\curl\vb{A}) &= 0, \\
+  \curl(\curl\vb{A}) &= \grad(\divg\vb{A}) - \lapl\vb{A}, &
+  \divg(\vb{A}\times\vb{B}) &= \vb{B}\cdot(\curl\vb{A}) - \vb{A}\cdot(\curl\vb{B}), \\
+  \curl(\vb{A}\times\vb{B}) &= \vb{A}(\divg\vb{B}) - \vb{B}(\divg\vb{A}) + (\vb{B}\cdot\grad)\vb{A} - (\vb{A}\cdot\grad)\vb{B}.
+\end{align}
+In 4D Lorentzian signature $\eta_{\mu\nu} = \diag(-1,+1,+1,+1)$ with $\varepsilon_{0123} = +1$ and $\varepsilon^{0123} = -1$:
+\begin{align}
+  \varepsilon^{\mu\nu\rho\sigma}\varepsilon_{\mu\nu\rho\sigma} &= -24, &
+  \varepsilon^{\mu\nu\rho\sigma}\varepsilon_{\mu\nu\rho\lambda} &= -6\,\delta^\sigma_\lambda, &
+  \varepsilon^{\mu\nu\rho\sigma}\varepsilon_{\mu\nu\alpha\beta} &= -2(\delta^\rho_\alpha\delta^\sigma_\beta - \delta^\rho_\beta\delta^\sigma_\alpha).
+\end{align}
+
+\section{Dirac Gamma Matrix Identities (Mostly-Plus Metric)}
+
+With $\acomm{\gamma^\mu}{\gamma^\nu} = -2\eta^{\mu\nu}\1$ and $\gamma^5 = \ii\gamma^0\gamma^1\gamma^2\gamma^3$ in $d=4$ dimensions:
+\begin{align}
+  \gamma^\mu\gamma_\mu &= -4\1, &
+  \gamma^\mu\gamma^\nu\gamma_\mu &= 2\gamma^\nu, &
+  \gamma^\mu\gamma^\nu\gamma^\rho\gamma_\mu &= -4\eta^{\nu\rho}\1,
+\end{align}
+and in general $d$ dimensions, $\gamma^\mu\gamma_\mu = -d\1$, $\gamma^\mu\gamma^\nu\gamma_\mu = (d-2)\gamma^\nu$, $\gamma^\mu\gamma^\nu\gamma^\rho\gamma_\mu = -4\eta^{\nu\rho}\1 - (d-4)\gamma^\nu\gamma^\rho$.
+Trace identities (odd products of $\gamma^\mu$ have vanishing trace):
+\begin{align}
+  \tr(\1) &= 4, &
+  \tr(\gamma^\mu\gamma^\nu) &= -4\eta^{\mu\nu}, \\
+  \tr(\gamma^\mu\gamma^\nu\gamma^\rho\gamma^\sigma) &= 4(\eta^{\mu\nu}\eta^{\rho\sigma} - \eta^{\mu\rho}\eta^{\nu\sigma} + \eta^{\mu\sigma}\eta^{\nu\rho}), \\
+  \tr(\gamma^5) &= 0, &
+  \tr(\gamma^5\gamma^\mu\gamma^\nu) &= 0, \\
+  \tr(\gamma^5\gamma^\mu\gamma^\nu\gamma^\rho\gamma^\sigma) &= -4\ii\,\varepsilon^{\mu\nu\rho\sigma}.
+\end{align}
+Note that $\fsl{a}\fsl{b} = -a\cdot b\,\1 + \frac{1}{2}\comm{\fsl{a}}{\fsl{b}}$ and in particular $\fsl{p}^2 = -p^2\1 = +m^2\1$ on-shell.
+
+\section{$\SU(N)$ Lie Algebra Invariants}
+
+With Hermitian generators $T^a$ ($a = 1,\ldots,N^2-1$) satisfying $\comm{T^a}{T^b} = \ii f^{abc}T^c$ and fundamental normalization $\tr(T^a T^b) = T_F\delta^{ab}$ ($T_F = \frac{1}{2}$):
+\begin{align}
+  \dim(\SU(N)) &= N^2 - 1, &
+  C_F &= \frac{N^2 - 1}{2N}, &
+  C_A &= N, \\
+  (T^a)_{ij}(T^a)_{kl} &= \frac{1}{2}\!\left(\delta_{il}\delta_{jk} - \frac{1}{N}\delta_{ij}\delta_{kl}\right), &
+  f^{acd}f^{bcd} &= N\delta^{ab}.
+\end{align}
+For QCD ($N=3$): $\dim(\SU(3)) = 8$, $T_F = \frac{1}{2}$, $C_F = \frac{4}{3}$, $C_A = 3$.
+
+\section{Gaussian Integrals and Fourier Transform Conventions}
+
+For a real symmetric positive-definite $n\times n$ matrix $A$ and vector $J\in\RR^n$:
+\begin{align}
+  \int_{\RR^n}\!\dd^n x\,\exp\!\left(-\tfrac{1}{2}x^\mathsf{T}Ax + J^\mathsf{T}x\right)
+  &= \sqrt{\frac{(2\pi)^n}{\det A}}\,\exp\!\left(\tfrac{1}{2}J^\mathsf{T}A^{-1}J\right).
+\end{align}
+For complex variables $z,\bar{z}\in\CC^n$ and Hermitian positive-definite $H$:
+\begin{align}
+  \int\!\prod_{k=1}^n\frac{\dd z_k\,\dd\bar{z}_k}{2\pi\ii}\,\exp\!\left(-z^\adj H z + J^\adj z + z^\adj J\right)
+  &= \frac{1}{\det H}\,\exp\!\left(J^\adj H^{-1}J\right).
+\end{align}
+For Grassmann variables $\theta_k,\bar{\theta}_k$ with $\int\dd\theta_k\,\theta_k = 1$:
+\begin{align}
+  \int\!\prod_{k=1}^n(\dd\bar{\theta}_k\,\dd\theta_k)\,\exp\!\left(-\bar{\theta}^\mathsf{T}M\theta + \bar{\eta}^\mathsf{T}\theta + \bar{\theta}^\mathsf{T}\eta\right)
+  &= (\det M)\,\exp\!\left(\bar{\eta}^\mathsf{T}M^{-1}\eta\right).
+\end{align}
+Standard physics Fourier transform pair (in $d$ dimensions):
+\begin{equation}
+  \tilde{f}(\vb{k}) = \int_{\RR^d}\!\dd^d x\,\ee^{-\ii\vb{k}\cdot\vb{x}}f(\vb{x}),
+  \qquad
+  f(\vb{x}) = \int_{\RR^d}\!\frac{\dd^d k}{(2\pi)^d}\,\ee^{+\ii\vb{k}\cdot\vb{x}}\tilde{f}(\vb{k}),
+  \qquad
+  \int_{\RR^d}\!\dd^d x\,\ee^{\ii\vb{k}\cdot\vb{x}} = (2\pi)^d\delta^{(d)}(\vb{k}).
+\end{equation}

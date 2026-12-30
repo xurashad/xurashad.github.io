@@ -1,0 +1,584 @@
+\chapter{Cosmology}
+\label{ch:cosmology}
+
+Applying Einstein's field equations (\cref{ch:general_relativity}) on the largest observable scales yields the $\Lambda$CDM model, coupling spacetime geometry to thermodynamics (\cref{ch:classical_thermodynamics,ch:quantum_statistical_mechanics}) and quantum field theory (\cref{ch:introductory_field_theory,ch:standard_model}). We derive the FLRW spacetime and background dynamics, trace the thermal history through freeze-out, nucleosynthesis, and recombination, develop inflation, primordial perturbations, non-Gaussianity, and stochastic gravitational waves, and conclude with the CMB, large-scale structure (including 21-cm cosmology and EFTofLSS), and dark energy. Throughout, $c = \hbar = \kB = 1$, $\MPl = (8\pi G)^{-1/2}$, and $\eta_{\mu\nu} = \diag(-1,+1,+1,+1)$.
+
+% =============================================================================
+\section{Symmetry and the Expanding Spacetime}
+\label{sec:cosmology:flrw}
+
+Beyond $\sim 100\,\mathrm{Mpc}$, galaxy surveys and the $\sim 10^{-5}$ isotropy of the CMB motivate maximal spatial symmetry \cite{weinberg2008cosmo,baumann2022,dodelson2020,piattella2018}.
+
+\begin{physlaw}[Cosmological Principle]
+On large scales, spacetime is foliated by maximally symmetric Riemannian three-manifolds $\Sigma_t$ (homogeneous and isotropic), each carrying $\frac{1}{2}d(d+1)=6$ independent Killing vector fields.
+\end{physlaw}
+
+By the classification of symmetric spaces (\cref{ch:symmetric_spaces}), a simply connected maximally symmetric $\Sigma_t$ is isometric to $S^3 \cong \SO(4)/\SO(3)$ ($k=+1$), $\RR^3 \cong \ISO(3)/\SO(3)$ ($k=0$), or $\HH^3 \cong \SO^+(1,3)/\SO(3)$ ($k=-1$). Choosing cosmic time $t$ orthogonal to $\Sigma_t$ removes $g_{0i}$ and restricts the metric coefficients to functions of $t$ \cite{wald1984,carroll2004,mtw1973}.
+
+\begin{definition}[FLRW Metric]
+\label{def:cosmology:flrw}
+In comoving coordinates $(t, r, \theta, \phi)$, the FLRW line element is\index{FLRW metric}
+\begin{equation}
+  \dd s^2 = -\dd t^2 + a^2(t)\!\left[\frac{\dd r^2}{1 - k r^2} + r^2\,\dd\Omega_2^2\right] = -\dd t^2 + a^2(t)\bigl[\dd\chi^2 + S_k^2(\chi)\,\dd\Omega_2^2\bigr], \label{eq:cosmology:flrw_metric}
+\end{equation}
+where $a(t)>0$ is the scale factor ($a_0 = a(t_0) = 1$ today), $\dd\Omega_2^2 = \dd\theta^2 + \sin^2\theta\,\dd\phi^2$, ${}^{(3)}R = 6k/a^2$, and $\dd\chi = \dd r/\sqrt{1-kr^2}$ gives (with $K \equiv k/a_0^2$)
+\begin{equation}
+  S_k(\chi) = \bigl\{\,K^{-1/2}\sin(K^{1/2}\chi)\;\ (k=+1),\quad \chi\;\ (k=0),\quad \abs{K}^{-1/2}\sinh(\abs{K}^{1/2}\chi)\;\ (k=-1)\,\bigr\}. \label{eq:cosmology:Sk}
+\end{equation}
+Conformal time $\tau$ (defined by $\dd\tau = \dd t/a(t)$) renders radial null cones Minkowskian: $\dd s^2 = a^2(\tau)\bigl[-\dd\tau^2 + \dd\chi^2 + S_k^2(\chi)\,\dd\Omega_2^2\bigr]$.
+\end{definition}
+
+Comoving observers ($u^\mu = (1,\vb{0})$) separate physically as $d_{\mathrm{phys}}(t) = a(t)\chi$, defining the Hubble rate $H(t) \equiv \dot{a}/a$ with $H_0 = 100\,h\,\mathrm{km\,s^{-1}\,Mpc^{-1}}$ ($h \approx 0.674$).
+
+\begin{proposition}[Cosmological Redshift]
+\label{prop:cosmology:redshift}
+Along any FLRW geodesic, the physical three-momentum magnitude $p = \sqrt{g_{ij}p^i p^j}$ scales as $p \propto a^{-1}$, so photons emitted at $t_e$ and observed at $t_0$ obey\index{Redshift!cosmological}
+\begin{equation}
+  1 + z \equiv \frac{\nu_e}{\nu_0} = \frac{a_0}{a(t_e)}.
+  \label{eq:cosmology:redshift}
+\end{equation}
+\end{proposition}
+\begin{proof}
+The $0$-component of $p^\mu\nabla_\mu p^0 = 0$ with $\Gamma^0_{ij} = a\dot{a}\gamma_{ij}$ gives $E\dot{E} + (\dot{a}/a)p^2 = 0$. From the mass shell $E^2 - p^2 = m^2$, $E\dot{E} = p\dot{p}$, so $\dot{p}/p = -\dot{a}/a$ and $p \propto a^{-1}$. For photons, $E = p = 2\pi\nu \propto a^{-1}$ yields \eqref{eq:cosmology:redshift}.
+\end{proof}
+
+With $a_0 = 1$ ($\dd a = -a^2\dd z$), the comoving, luminosity, and angular-diameter distances are
+\begin{equation}
+  \chi(z) = \int_0^z \frac{\dd z'}{H(z')}, \qquad d_L(z) = (1+z)\,S_k\!\bigl(\chi(z)\bigr), \qquad d_A(z) = \frac{S_k\!\bigl(\chi(z)\bigr)}{1+z}, \label{eq:cosmology:distances}
+\end{equation}
+entering bolometric flux $F = L/(4\pi d_L^2)$ and angular size $\delta\theta = \ell_{\mathrm{phys}}/d_A$, and obeying Etherington reciprocity $d_L = (1+z)^2 d_A$. With $q_0 \equiv -\ddot{a}_0/(a_0 H_0^2)$,
+\begin{equation}
+  d_L(z) = \frac{1}{H_0}\left[z + \frac{1 - q_0}{2}\,z^2 + \Order(z^3)\right]. \label{eq:cosmology:hubble_law}
+\end{equation}
+Type~Ia supernovae measure $q_0 \approx -0.53 < 0$, directly establishing late-time acceleration.
+
+% =============================================================================
+\section{Friedmann Dynamics and Cosmic Eras}
+\label{sec:cosmology:friedmann}
+
+For \eqref{eq:cosmology:flrw_metric}, $\Gamma^0_{ij} = a\dot{a}\gamma_{ij}$, $\Gamma^i_{0j} = (\dot{a}/a)\delta^i_j$, and ${}^{(3)}R_{ij} = 2k\gamma_{ij}$. From $R_{\mu\nu} = R^\rho{}_{\mu\rho\nu}$:
+\begin{equation}
+  R_{00} = -3\frac{\ddot{a}}{a}, \qquad R_{ij} = \bigl(a\ddot{a} + 2\dot{a}^2 + 2k\bigr)\gamma_{ij}, \qquad R = 6\left(\frac{\ddot{a}}{a} + \frac{\dot{a}^2}{a^2} + \frac{k}{a^2}\right), \label{eq:cosmology:ricci_flrw}
+\end{equation}
+so $G_{00} = 3(H^2 + k/a^2)$ and $G_{ij} = -(2a\ddot{a} + \dot{a}^2 + k)\gamma_{ij}$. Symmetry restricts the total source to a comoving perfect fluid $T_{\mu\nu} = (\rho + p)u_\mu u_\nu + p g_{\mu\nu}$, absorbing $\Lambda$ as $\rho_\Lambda = \Lambda\MPl^2$, $p_\Lambda = -\rho_\Lambda$.
+
+\begin{physlaw}[Friedmann, Acceleration, and Continuity Equations]
+For total energy density $\rho = \sum_i\rho_i$ and pressure $p = \sum_i p_i$, the Einstein equations $G_{\mu\nu} + \Lambda g_{\mu\nu} = \MPl^{-2}T_{\mu\nu}$ reduce to\index{Friedmann equations}
+\begin{equation}
+  H^2 = \frac{\rho}{3\MPl^2} - \frac{k}{a^2}, \qquad \frac{\ddot{a}}{a} = -\frac{\rho + 3p}{6\MPl^2}, \qquad \dot{\rho} + 3H(\rho + p) = 0, \label{eq:cosmology:friedmann}
+\end{equation}
+only two of which are independent when $\dot{a} \neq 0$.
+\end{physlaw}
+
+Each non-interacting fluid with constant $w_i \equiv p_i/\rho_i$ scales as $\rho_i(a) = \rho_{i,0}(a/a_0)^{-3(1+w_i)}$. With $\rho_{\mathrm{crit}} \equiv 3\MPl^2 H^2$, $\Omega_i \equiv \rho_i/\rho_{\mathrm{crit}}$, and $\Omega_k \equiv -k/(a^2H^2)$, the sum rule $\sum_i\Omega_i + \Omega_k = 1$ gives
+\begin{equation}
+  E^2(z) \equiv \frac{H^2(z)}{H_0^2} = \Omega_{r,0}(1+z)^4 + \Omega_{m,0}(1+z)^3 + \Omega_{k,0}(1+z)^2 + \Omega_{\Lambda,0}. \label{eq:cosmology:Hz}
+\end{equation}
+\Cref{tab:cosmology:eras} collects exact single-component scaling laws, conformal time $\tau(t)$, and proper particle horizon $d_H(t) = a(t)\int_{t_{\mathrm{init}}}^t \dd t'/a(t')$ \cite{piattella2018}.
+
+\begin{table}[htbp]
+  \centering
+  \footnotesize
+  \caption{Flat single-component FLRW eras ($w = \text{const.}$, $a_0 = 1$). For $w>-1/3$, $\tau$ is integrated from $t=0$ and $d_H = a\tau$; for $w=-1$, $\tau < 0$ and the proper event horizon is $d_E = H^{-1}$.}
+  \label{tab:cosmology:eras}
+  \renewcommand{\arraystretch}{1.24}
+  \begin{tabular}{@{}lcccccc@{}}
+    \toprule
+    Era / Component & $w$ & $\rho(a)$ & $a(t)$ & $H(t)$ & $\tau(t)$ & $d_H(t)$ \\
+    \midrule
+    Stiff / kination & $1$    & $a^{-6}$ & $t^{1/3}$   & $\frac{1}{3t}$  & $\frac{3}{2}\frac{t}{a} = \frac{1}{2aH}$ & $\frac{3}{2}t = \frac{1}{2H}$ \\
+    Radiation (RD)   & $1/3$  & $a^{-4}$ & $t^{1/2}$   & $\frac{1}{2t}$  & $2\frac{t}{a} = \frac{1}{aH}$            & $2t = H^{-1}$ \\
+    Matter (MD)      & $0$    & $a^{-3}$ & $t^{2/3}$   & $\frac{2}{3t}$  & $3\frac{t}{a} = \frac{2}{aH}$            & $3t = 2H^{-1}$ \\
+    Curvature (eff.) & $-1/3$ & $a^{-2}$ & $H_0 t$     & $\frac{1}{t}$   & $H_0^{-1}\ln(t/t_*)$                     & $\infty$ \\
+    de Sitter ($\Lambda$) & $-1$ & const. & $\ee^{Ht}$ & $H$             & $-(aH)^{-1}$                             & $\infty$ ($d_E = H^{-1}$) \\
+    General $w>-1/3$ & $w$    & $a^{-3(1+w)}$ & $t^{\frac{2}{3(1+w)}}$ & $\frac{2}{3(1+w)t}$ & $\frac{2}{(1+3w)aH}$ & $\frac{2}{(1+3w)H}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{specialcase}[Exact Flat $\Lambda$CDM, Single-Component Limits, and Turnaround]
+\label{rem:cosmology:lcdm_exact}
+\begin{enumerate}[leftmargin=1.5em, itemsep=1.5pt]
+  \item \emph{Flat matter + $\Lambda$.} Setting $u = \sqrt{\Omega_{\Lambda,0}/\Omega_{m,0}}\,a^{3/2}$ integrates \eqref{eq:cosmology:Hz} to
+  \begin{equation}
+    a(t) = \left(\frac{\Omega_{m,0}}{\Omega_{\Lambda,0}}\right)^{1/3}\sinh^{2/3}\!\left(\frac{3}{2}\sqrt{\Omega_{\Lambda,0}}\,H_0 t\right), \quad H_0 t_0 = \frac{2}{3\sqrt{\Omega_{\Lambda,0}}}\operatorname{arsinh}\!\sqrt{\frac{\Omega_{\Lambda,0}}{\Omega_{m,0}}} \approx 0.951, \label{eq:cosmology:exact_lcdm}
+  \end{equation}
+  giving $t_0 \approx 13.8\,\mathrm{Gyr}$ for $(\Omega_{m,0},\Omega_{\Lambda,0})=(0.315,0.685)$. Key epochs: $a_{\mathrm{eq}} = \Omega_{r,0}/\Omega_{m,0} \approx 2.9\times 10^{-4}$ ($z_{\mathrm{eq}}\approx 3420$), $a_{\mathrm{acc}} = (\Omega_{m,0}/2\Omega_{\Lambda,0})^{1/3} \approx 0.61$ ($z_{\mathrm{acc}}\approx 0.63$), and $a_{m\Lambda} = (\Omega_{m,0}/\Omega_{\Lambda,0})^{1/3} \approx 0.77$ ($z_{m\Lambda}\approx 0.30$).
+  \item \emph{Einstein--de Sitter ($\Omega_{m,0}=1$).} Here $a=(t/t_0)^{2/3}$ ($H_0 t_0 = 2/3$) and $d_A(z) = \frac{2}{H_0(1+z)}(1 - (1+z)^{-1/2})$, peaking at $z_{\max} = 5/4$ before decreasing as $z^{-1}$.
+  \item \emph{Radiation + matter.} In conformal time, $a(\tau) = a_{\mathrm{eq}}\bigl[2(\tau/\tilde{\tau}) + (\tau/\tilde{\tau})^2\bigr]$ with $\tilde{\tau} = \bigl(\frac{1}{24}\MPl^{-2}\rho_{\mathrm{eq}}a_{\mathrm{eq}}^2\bigr)^{-1/2} = 2\sqrt{2}/(a_{\mathrm{eq}}H_{\mathrm{eq}})$ and $\tau_{\mathrm{eq}} = (\sqrt{2}-1)\tilde{\tau}$ \cite{piattella2018}.
+\end{enumerate}
+\end{specialcase}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[t]{0.49\textwidth}\centering
+    \begin{tikzpicture}
+      \begin{axis}[width=\textwidth, height=5.0cm, xlabel={$\log_{10} a$}, ylabel={$\log_{10}\!\bigl[\rho_i(a)/\rho_{\mathrm{crit},0}\bigr]$},
+        xmin=-5.5, xmax=1.0, ymin=-2, ymax=18, grid=both, legend pos=north east, legend style={font=\scriptsize, cells={anchor=west}}, clip=true]
+        \addplot[LawBurgundy, line width=1.15pt, domain=-5.5:1.0, samples=40] {-4.036 - 4*x}; \addlegendentry{Radiation $\rho_r$}
+        \addplot[PrimaryNavy, line width=1.15pt, domain=-5.5:1.0, samples=40] {-0.502 - 3*x}; \addlegendentry{Matter $\rho_m$}
+        \addplot[TealDef, line width=1.15pt, domain=-5.5:1.0, samples=40] {-0.164}; \addlegendentry{Dark energy $\rho_\Lambda$}
+        \draw[guideline] (axis cs:-3.535,-2) -- (axis cs:-3.535,10.10);
+        \draw[guideline] (axis cs:-0.112,-2) -- (axis cs:-0.112,-0.164);
+        \node[circle, fill=InkDark, inner sep=1.4pt] at (axis cs:-3.535,10.10) {};
+        \node[circle, fill=InkDark, inner sep=1.4pt] at (axis cs:-0.112,-0.164) {};
+        \node[font=\scriptsize, fill=white, inner sep=1pt, anchor=west] at (axis cs:-3.40,1.6) {$a_{\mathrm{eq}}$};
+        \node[font=\scriptsize, fill=white, inner sep=1pt, anchor=south east] at (axis cs:-0.26,1.35) {$a_{m\Lambda}$};
+        \draw[dotted, WarmGold, line width=0.8pt] (axis cs:0,-2) -- (axis cs:0,18);
+        \node[font=\scriptsize, text=WarmGold, fill=white, inner sep=1pt, anchor=west] at (axis cs:0.06,6.8) {today};
+      \end{axis}
+    \end{tikzpicture}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\textwidth}\centering
+    \begin{tikzpicture}
+      \begin{axis}[width=\textwidth, height=5.0cm, xlabel={$\log_{10} a$}, ylabel={Fractional density $\Omega_i(a)$},
+        xmin=-5.5, xmax=1.0, ymin=0, ymax=1.06, grid=both,
+        legend style={at={(0.53,0.48)}, anchor=center, font=\scriptsize, cells={anchor=west}, fill=white, fill opacity=0.95}, clip=true]
+        \addplot[LawBurgundy, line width=1.15pt, domain=-5.5:1.0, samples=120] {9.2e-5 / (9.2e-5 + 0.315*10^x + 0.685*10^(4*x))}; \addlegendentry{$\Omega_r(a)$}
+        \addplot[PrimaryNavy, line width=1.15pt, domain=-5.5:1.0, samples=120] {0.315*10^x / (9.2e-5 + 0.315*10^x + 0.685*10^(4*x))}; \addlegendentry{$\Omega_m(a)$}
+        \addplot[TealDef, line width=1.15pt, domain=-5.5:1.0, samples=120] {0.685*10^(4*x) / (9.2e-5 + 0.315*10^x + 0.685*10^(4*x))}; \addlegendentry{$\Omega_\Lambda(a)$}
+        \draw[guideline] (axis cs:-3.535,0) -- (axis cs:-3.535,0.50);
+        \draw[guideline] (axis cs:-0.112,0) -- (axis cs:-0.112,0.50);
+        \node[circle, fill=InkDark, inner sep=1.4pt] at (axis cs:-3.535,0.50) {};
+        \node[circle, fill=InkDark, inner sep=1.4pt] at (axis cs:-0.112,0.50) {};
+        \node[font=\scriptsize, fill=white, inner sep=1pt, anchor=west] at (axis cs:-3.42,0.12) {$a_{\mathrm{eq}}$};
+        \node[font=\scriptsize, fill=white, inner sep=1pt, anchor=east] at (axis cs:-0.30,0.50) {$a_{m\Lambda}$};
+        \draw[dotted, WarmGold, line width=0.8pt] (axis cs:0,0) -- (axis cs:0,1.06);
+        \node[font=\scriptsize, text=WarmGold, fill=white, inner sep=1pt, anchor=west] at (axis cs:0.08,0.12) {today};
+      \end{axis}
+    \end{tikzpicture}
+  \end{subfigure}
+  \caption{Flat $\Lambda$CDM background evolution ($\Omega_{r,0}=9.2\times 10^{-5}$, $\Omega_{m,0}=0.315$, $\Omega_{\Lambda,0}=0.685$). \emph{Left:} Log--log energy densities $\rho_i/\rho_{\mathrm{crit},0}$ (slopes $-4,-3,0$). \emph{Right:} Fractional densities $\Omega_i(a)$, marking $a_{\mathrm{eq}}$ and $a_{m\Lambda}$.}
+  \label{fig:cosmology:evolution}
+\end{figure}
+
+% =============================================================================
+\section{Thermal History and Dark Matter}
+\label{sec:cosmology:thermal}
+
+In equilibrium ($\Gamma \gg H$), species $i$ with $g_i$ internal states obeys $f_i(p) = \bigl[\exp((E_i-\mu_i)/T_i) \mp 1\bigr]^{-1}$ (bosons/fermions), with $n_i = \frac{g_i}{2\pi^2}\int f_i p^2\,\dd p$, $\rho_i = \frac{g_i}{2\pi^2}\int E_i f_i p^2\,\dd p$, and $p_i = \frac{g_i}{6\pi^2}\int \frac{p^4}{E_i}f_i\,\dd p$.
+
+\subsection{Relativistic Degrees of Freedom and Entropy Conservation}
+\label{sec:cosmology:entropy}
+
+For ultra-relativistic species ($T_i \gg m_i, \abs{\mu_i}$), referencing the photon temperature $T \equiv T_\gamma$ defines $g_*(T)$ and $g_{*S}(T)$:\index{Effective degrees of freedom!$g_*, g_{*S}$}
+\begin{align}
+  \rho_r(T) &= \frac{\pi^2}{30}\,g_*(T)\,T^4, &
+  g_*(T) &\equiv \sum_b g_b\!\left(\frac{T_b}{T}\right)^4 + \frac{7}{8}\sum_f g_f\!\left(\frac{T_f}{T}\right)^4,
+  \label{eq:cosmology:rho_r} \\
+  s(T) &= \frac{\rho_r + p_r}{T} = \frac{2\pi^2}{45}\,g_{*S}(T)\,T^3, &
+  g_{*S}(T) &\equiv \sum_b g_b\!\left(\frac{T_b}{T}\right)^3 + \frac{7}{8}\sum_f g_f\!\left(\frac{T_f}{T}\right)^3.
+  \label{eq:cosmology:entropy}
+\end{align}
+Above the top mass ($T \gtrsim 175\,\mathrm{GeV}$), the SM has $g_* = g_{*S} = 28 + \frac{7}{8}(90) = 106.75$. During RD,
+\begin{equation}
+  H(T) = \sqrt{\frac{\pi^2 g_*(T)}{90}}\,\frac{T^2}{\MPl} \;\Longrightarrow\; t \simeq \frac{1}{2H} \simeq 1.51\,g_*^{-1/2}\frac{\MPl}{T^2} \simeq 0.30\,g_*^{-1/2}\frac{G^{-1/2}}{T^2}. \label{eq:cosmology:H_of_T}
+\end{equation}
+Comoving entropy $g_{*S}a^3 T^3$ is conserved ($\mu_i = 0$). Weak interactions ($\Gamma_\nu \sim G_F^2 T^5$) decouple at $T_{\nu,\mathrm{dec}} \sim 1\,\mathrm{MeV}$; $e^+e^-$ annihilation lowers $g_{*S}^{(\gamma,e^\pm)}$ from $11/2$ to $2$, fixing
+\begin{equation}
+  \frac{T_\nu}{T_\gamma} = \left(\frac{4}{11}\right)^{1/3} \approx 0.714 \;\Longrightarrow\; T_{\nu,0} \approx 1.95\,\mathrm{K}. \label{eq:cosmology:T_nu}
+\end{equation}
+Today, $g_* \approx 3.38$ and $g_{*S} \approx 3.94$ with $N_{\mathrm{eff}} \approx 3.044$ \cite{dodelson2020,baumann2022}.
+
+\subsection{Boltzmann Freeze-Out and Dark Matter Candidates}
+\label{sec:cosmology:freezeout}
+
+Integrating the covariant Boltzmann equation for $X\bar{X} \leftrightarrow \mathrm{SM}\,\mathrm{SM}$ gives\index{Boltzmann equation!freeze-out}
+\begin{equation}
+  \dot{n}_X + 3Hn_X = -\expval{\sigma v}\bigl(n_X^2 - n_{X,\mathrm{eq}}^2\bigr).
+  \label{eq:cosmology:boltzmann}
+\end{equation}
+In terms of yield $Y \equiv n_X/s$ and $x \equiv m_X/T$ (constant $g_{*S}$),
+\begin{equation}
+  \dv{Y}{x} = -\frac{\lambda_0\expval{\sigma v}}{x^2}\bigl(Y^2 - Y_{\mathrm{eq}}^2\bigr), \qquad \lambda_0 \equiv \frac{s(m_X)}{H(m_X)} = \frac{2\pi\sqrt{90}}{45}\frac{g_{*S}}{\sqrt{g_*}}\,\MPl m_X \simeq 1.32\frac{g_{*S}}{\sqrt{g_*}}\,\MPl m_X. \label{eq:cosmology:Y_eq}
+\end{equation}
+
+\begin{technique}[Boltzmann Freeze-Out and the Lee--Weinberg Bound]
+\label{ex:cosmology:freezeout}
+\begin{enumerate}[leftmargin=1.5em, itemsep=1.5pt]
+  \item \emph{Relativistic ($x_f \ll 1$).} $Y_\infty = Y_{\mathrm{eq}} = \frac{45\zeta(3)}{2\pi^4}\frac{g_{\mathrm{eff}}}{g_{*S}}$ ($g_{\mathrm{eff}} = g$ bosons, $\frac{3}{4}g$ fermions). For light neutrinos ($g_{*S}=10.75$), $\Omega_\nu h^2 \simeq \sum m_\nu/(93\,\mathrm{eV})$.
+  \item \emph{Non-relativistic ($x_f \gg 1$).} Expanding $\expval{\sigma v} = a + b/x + \Order(x^{-2})$ and matching $n_{X,\mathrm{eq}}\expval{\sigma v} \sim H$ gives $x_f \approx \ln(\lambda_0 a) - \frac{1}{2}\ln\ln(\lambda_0 a)$ ($\approx 20\text{--}25$ for WIMPs).
+  \item \emph{Late-time relic density.} For $x \gg x_f$, $Y \gg Y_{\mathrm{eq}}$ integrates \eqref{eq:cosmology:Y_eq} to
+  \begin{equation}
+    Y_\infty \simeq \frac{x_f}{\lambda_0\bigl(a + b/(2x_f)\bigr)} \;\Longrightarrow\; \Omega_X h^2 = \frac{m_X Y_\infty s_0}{\rho_{\mathrm{crit},0}/h^2} \approx 0.12\left(\frac{2.2\times 10^{-26}\,\mathrm{cm}^3\,\mathrm{s}^{-1}}{a + b/(2x_f)}\right). \label{eq:cosmology:relic_omega}
+  \end{equation}
+  \item \emph{WIMP miracle \& Lee--Weinberg bound.} Weak-scale annihilation ($\alpha_W^2/m_X^2 \sim 10^{-26}\,\mathrm{cm}^3\,\mathrm{s}^{-1}$) matches $\Omega_{c,0}h^2 \approx 0.120$. Heavy Dirac neutrinos ($m_X \ll m_Z$) have $\expval{\sigma v} \propto G_F^2 m_X^2$, requiring $m_X \gtrsim \text{few GeV}$ to avoid overclosure.
+\end{enumerate}
+\end{technique}
+
+Observations establish cold, neutral, non-baryonic, nearly collisionless dark matter ($\sigma/m \lesssim 1.25\,\mathrm{cm}^2\,\mathrm{g}^{-1}$). \Cref{tab:cosmology:dm_candidates} summarizes leading candidates.
+
+\begin{table}[htbp]
+  \centering
+  \footnotesize
+  \caption{Principal dark matter candidates, production mechanisms, and bounds \cite{dodelson2020}.}
+  \label{tab:cosmology:dm_candidates}
+  \renewcommand{\arraystretch}{1.18}
+  \begin{tabularx}{\textwidth}{@{}lccc>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    Candidate & Mass scale & Class & Production & Key property / bound \\
+    \midrule
+    WIMP ($\chi$)          & $10\,\mathrm{GeV}$--$10\,\mathrm{TeV}$ & Cold & Freeze-out   & $\expval{\sigma v}\sim 2\times 10^{-26}\,\mathrm{cm}^3\,\mathrm{s}^{-1}$; direct limits \\
+    QCD axion ($a$)        & $10^{-6}$--$10^{-2}\,\mathrm{eV}$      & Cold & Misalignment & Strong-$CP$; $m_a \approx 5.7\,\mu\mathrm{eV}(10^{12}\,\mathrm{GeV}/f_a)$ \\
+    Sterile $\nu_s$        & $1$--$50\,\mathrm{keV}$                & Warm & Oscillation  & Free-streaming; X-ray line bounds \\
+    FIMP / gravitino       & $\mathrm{keV}$--$\mathrm{TeV}$         & Cold & Freeze-in    & Feeble coupling ($\sim 10^{-11}$--$10^{-13}$) \\
+    Primordial BH          & $10^{-16}$--$10^{-11}\,M_\odot$        & Cold & Collapse     & Gravity only; evaporation \& lensing windows \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Big Bang Nucleosynthesis and Recombination}
+\label{sec:cosmology:bbn_rec}
+
+\emph{BBN.}\index{Big Bang Nucleosynthesis} Weak $n \leftrightarrow p$ freezes out at $T_f \approx 0.7\,\mathrm{MeV}$ with $(n/p)_f = \ee^{-\Delta m/T_f} \approx 1/6$ ($\Delta m = 1.293\,\mathrm{MeV}$). Decay ($\tau_n \approx 879\,\mathrm{s}$) lowers $n/p \approx 1/7$ by $t \approx 180\,\mathrm{s}$ ($T_{\mathrm{BBN}} \approx 0.07\,\mathrm{MeV}$), when the low $\eta_B \equiv n_B/n_\gamma \approx 6.1\times 10^{-10}$ finally allows deuterium ($B_D = 2.22\,\mathrm{MeV}$) to survive photodissociation. Nearly all neutrons fuse into ${}^4\mathrm{He}$: $Y_p \simeq 2(n/p)/(1+n/p) \approx 0.25$, plus trace D ($\sim 2.5\times 10^{-5}$), ${}^3\mathrm{He}$ ($\sim 10^{-5}$), and ${}^7\mathrm{Li}$ ($\sim 10^{-10}$).
+
+\emph{Recombination.}\index{Recombination} Equilibrium of $p+e^-\leftrightarrow \mathrm{H}+\gamma$ obeys the Saha equation $X_e^2/(1-X_e) = n_B^{-1}\bigl(\frac{m_e T}{2\pi}\bigr)^{3/2}\ee^{-B_H/T}$ ($B_H = 13.6\,\mathrm{eV}$). High photon entropy delays $X_e = 0.5$ to $T_{\mathrm{rec}} \approx 0.32\,\mathrm{eV}$ ($z_{\mathrm{rec}}\approx 1350$), and nonequilibrium Peebles kinetics fixes last scattering at $z_* \approx 1090$ ($T_* \approx 0.26\,\mathrm{eV}$, $t_* \approx 3.8\times 10^5\,\mathrm{yr}$), observed today at $T_0 = 2.725\,\mathrm{K}$. \Cref{tab:cosmology:thermal_history} summarizes the cosmic timeline.
+
+\begin{table}[htbp]
+  \centering\scriptsize
+  \caption{Thermal history and cosmological eras ($T_0 = 2.725\,\mathrm{K} \approx 0.235\,\mathrm{meV}$, $t_0 \approx 13.8\,\mathrm{Gyr}$).}
+  \label{tab:cosmology:thermal_history}
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabularx}{\textwidth}{@{}lccr>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    Epoch / Event & $T$ (energy) & Cosmic time $t$ & Redshift $z$ & Key physics \\
+    \midrule
+    Planck epoch           & $\sim 10^{19}\,\mathrm{GeV}$         & $\sim 10^{-43}\,\mathrm{s}$       & $\sim 10^{32}$ & Quantum gravity ($H \sim \MPl$); GR breaks down \\
+    Inflation              & $V^{1/4}\!\lesssim\!10^{16}\,\mathrm{GeV}$ & $\sim 10^{-36}\text{--}10^{-32}\,\mathrm{s}$ & $N\gtrsim 60$ & Quasi-dS ($\ddot{a}>0$); Bunch--Davies modes freeze \\
+    Reheating              & $\lesssim 10^{15}\,\mathrm{GeV}$     & $\sim 10^{-32}\,\mathrm{s}$       & $\sim 10^{28}$ & Inflaton decay ($\Gamma_\phi$) thermalizes SM; RD begins \\
+    EW crossover           & $\sim 160\,\mathrm{GeV}$             & $\sim 10^{-11}\,\mathrm{s}$       & $\sim 2\times 10^{15}$ & Higgs VEV turns on; $SU(2)_L\times U(1)_Y\!\to\!U(1)_{\mathrm{em}}$ \\
+    QCD transition         & $\sim 160\,\mathrm{MeV}$             & $\sim 10^{-5}\,\mathrm{s}$        & $\sim 10^{12}$ & Confinement, $\chi$SB; $g_*$ drops ($61.75\!\to\!17.25$) \\
+    $\nu$-decoupling       & $\sim 1\,\mathrm{MeV}$               & $\sim 1\,\mathrm{s}$              & $\sim 6\times 10^9$ & $\Gamma_\nu\!\sim\!G_F^2 T^5 < H$; $n\!\leftrightarrow\!p$ starts freezing \\
+    $e^\pm$ annihilation   & $\sim 0.5\,\mathrm{MeV}$             & $\sim 3\text{--}6\,\mathrm{s}$    & $\sim 2\times 10^9$ & Heats $\gamma$ over $\nu$: $T_\nu/T_\gamma = (4/11)^{1/3}$ \\
+    BBN                    & $\sim 0.07\,\mathrm{MeV}$            & $\sim 3\,\mathrm{min}$            & $\sim 3\times 10^8$ & D bottleneck breaks; ${}^4\mathrm{He}$ ($Y_p\!\approx\!0.25$), D, ${}^7\mathrm{Li}$ \\
+    Mat.--rad.\ eq.        & $\approx 0.80\,\mathrm{eV}$          & $\approx 5\times 10^4\,\mathrm{yr}$ & $3420$       & $\rho_m=\rho_r$; CDM growth $\delta\!\propto\!a$ begins \\
+    Recombination / CMB    & $\approx 0.26\,\mathrm{eV}$          & $\approx 3.8\times 10^5\,\mathrm{yr}$ & $1090$     & $p+e^-\!\to\!\mathrm{H}+\gamma$; universe transparent \\
+    Reionization           & $\approx 2\,\mathrm{meV}$            & $\sim 0.5\text{--}1\,\mathrm{Gyr}$ & $\sim 7\text{--}8$ & First stars/AGN ionize IGM ($\tau_{\mathrm{reio}}\!\approx\!0.054$) \\
+    $\Lambda$-domination   & $\approx 0.31\,\mathrm{meV}$         & $\approx 10.3\,\mathrm{Gyr}$      & $0.30$         & $\rho_\Lambda>\rho_m$ (accel.\ began at $z_{\mathrm{acc}}\!\approx\!0.63$) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% =============================================================================
+\section{Cosmic Inflation}
+\label{sec:cosmology:inflation}
+
+A purely decelerating Big Bang faces three fine-tunings \cite{mukhanov2005,baumann2022,weinberg2008cosmo}: (i)~\emph{Horizon}---the particle horizon at $z_*$ subtends $\Delta\theta \sim 1^\circ$ ($\sim 10^4$ disconnected patches at uniform $T$); (ii)~\emph{Flatness}---$\abs{\Omega-1} = \abs{k}/(aH)^2$ grows as $a^2$ (RD) and $a$ (MD), forcing $\abs{\Omega-1} \lesssim 10^{-60}$ at $\MPl$; (iii)~\emph{Monopoles}---heavy relics ($\propto a^{-3}$) must be diluted. An early epoch of shrinking comoving Hubble radius resolves all three:\index{Inflation!horizon problem}
+\begin{equation}
+  \dv{}{t}(aH)^{-1} = -\frac{\ddot{a}}{\dot{a}^2} < 0 \;\Longleftrightarrow\; \ddot{a} > 0 \;\Longleftrightarrow\; \epsilon_H \equiv -\frac{\dot{H}}{H^2} < 1 \;\Longleftrightarrow\; p < -\frac{\rho}{3}, \label{eq:cosmology:inflation_cond}
+\end{equation}
+requiring $N_{\mathrm{tot}} = \ln(a_{\mathrm{end}}/a_i) \gtrsim 60$ $e$-folds (\cref{fig:cosmology:horizon}).
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.90]
+    \draw[axisline] (-0.3,0) -- (12.6,0) node[right, font=\small] {$\ln a$ (time $\longrightarrow$)};
+    \draw[axisline] (0,-0.3) -- (0,5.25) node[above, font=\small] {$\ln\!\bigl[(aH)^{-1}\bigr]$};
+    \draw[guideline] (5.2,0) -- (5.2,4.78); \draw[guideline] (8.6,0) -- (8.6,4.78); \draw[guideline] (10.9,0) -- (10.9,4.78);
+    \fill[NavyTint, opacity=0.60] (0.5,0.03) rectangle (5.2,4.55);
+    \draw[PrimaryNavy, line width=1.4pt] (0.6,4.45) -- (5.2,0.90) -- (8.6,3.25) -- (10.9,4.00) -- (12.0,3.15);
+    \node[above right, font=\scriptsize, color=PrimaryNavy] at (11.45,3.58) {$\Lambda$};
+    \node[font=\scriptsize, color=PrimaryNavy, rotate=-37, anchor=south, inner sep=1.5pt] at (2.16,3.46) {slope $-1$};
+    \node[font=\scriptsize, color=PrimaryNavy, rotate=34, anchor=north, fill=white, inner sep=1pt] at (7.18,1.94) {RD ($+1$)};
+    \node[font=\scriptsize, color=PrimaryNavy, rotate=18, anchor=north, fill=white, inner sep=1pt] at (9.80,3.55) {MD ($+\tfrac{1}{2}$)};
+    \draw[LawBurgundy, dashed, line width=1.15pt] (0.5,2.45) -- (11.7,2.45) node[right, font=\footnotesize] {$k^{-1}$};
+    \node[circle, fill=LawBurgundy, inner sep=1.9pt] at (3.19,2.45) {}; \node[circle, fill=LawBurgundy, inner sep=1.9pt] at (7.44,2.45) {};
+    \node[font=\scriptsize, text=LawBurgundy, anchor=south west, inner sep=1pt] at (3.26,2.55) {horizon exit};
+    \node[font=\scriptsize, text=LawBurgundy, anchor=south east, fill=white, inner sep=1pt] at (7.36,2.55) {re-entry};
+    \draw[dotted, TealDef, line width=0.65pt] (3.19,2.38) -- (3.19,0.34); \draw[dotted, TealDef, line width=0.65pt] (7.44,2.38) -- (7.44,0.34);
+    \draw[<->, TealDef, line width=0.85pt] (3.23,0.44) -- (7.40,0.44) node[midway, font=\scriptsize, text=TealDef, fill=white, inner sep=1.2pt] {superhorizon ($k < aH$, $\mathcal{R}_k = \text{const.}$)};
+    \node[font=\sffamily\scriptsize\bfseries, text=PrimaryNavy] at (2.85,4.82) {Inflation ($N \gtrsim 60$)};
+    \node[font=\sffamily\scriptsize\bfseries, text=AccentSlate] at (5.2,5.08) {reheating};
+    \node[font=\sffamily\scriptsize\bfseries, text=AccentSlate] at (6.9,4.82) {Radiation};
+    \node[font=\sffamily\scriptsize\bfseries, text=AccentSlate] at (9.75,4.82) {Matter};
+    \node[font=\sffamily\scriptsize\bfseries, text=AccentSlate] at (11.55,4.82) {DE};
+    \node[font=\scriptsize, below] at (5.2,-0.02) {$a_{\mathrm{end}}$}; \node[font=\scriptsize, below] at (8.6,-0.02) {$a_{\mathrm{eq}}$}; \node[font=\scriptsize, below] at (10.9,-0.02) {$a_{m\Lambda}$};
+    \draw[<->, WarmGold, line width=0.85pt] (1.31,3.90) -- (11.03,3.90);
+    \node[font=\scriptsize, text=WarmGold, fill=white, inner sep=1.2pt] at (6.85,3.90) {$k_0^{-1} \sim (a_0 H_0)^{-1}$};
+  \end{tikzpicture}
+  \caption{Schematic evolution of the comoving Hubble radius $(aH)^{-1}$ versus $\ln a$. Mode $k^{-1}$ exits during inflation, freezes on superhorizon scales through reheating, and re-enters during radiation or matter domination.}
+  \label{fig:cosmology:horizon}
+\end{figure}
+
+\subsection{Single-Field Slow-Roll Inflation and Reheating}
+\label{sec:cosmology:slowroll}
+
+A canonical inflaton $\phi$ minimally coupled to gravity (\cref{ch:classical_field_theory}) has action
+\begin{equation}
+  S = \int \dd^4 x\,\sqrt{-g}\left[\frac{\MPl^2}{2}R - \frac{1}{2}g^{\mu\nu}\partial_\mu\phi\,\partial_\nu\phi - V(\phi)\right].
+  \label{eq:cosmology:inflaton_action}
+\end{equation}
+For homogeneous $\phi(t)$ in flat FLRW, $\rho_\phi = \frac{1}{2}\dot{\phi}^2 + V$ and $p_\phi = \frac{1}{2}\dot{\phi}^2 - V$, giving
+\begin{equation}
+  3\MPl^2 H^2 = \frac{1}{2}\dot{\phi}^2 + V(\phi), \qquad \dot{H} = -\frac{\dot{\phi}^2}{2\MPl^2}, \qquad \ddot{\phi} + 3H\dot{\phi} + V'(\phi) = 0. \label{eq:cosmology:inflaton_eom}
+\end{equation}
+Slow roll requires $\epsilon_H \equiv -\dot{H}/H^2 \ll 1$ and $\eta_H \equiv -\ddot{\phi}/(H\dot{\phi}) \ll 1$, so $H^2 \simeq V/(3\MPl^2)$ and $\dot{\phi} \simeq -V'/(3H)$, governed by the potential parameters\index{Inflation!slow-roll parameters}
+\begin{equation}
+  \epsilon_V \equiv \frac{\MPl^2}{2}\left(\frac{V'}{V}\right)^2 \ll 1, \qquad \eta_V \equiv \MPl^2\frac{V''}{V} \ll 1, \qquad N(\phi_*) \simeq \frac{1}{\MPl^2}\int_{\phi_{\mathrm{end}}}^{\phi_*}\frac{V}{V'}\,\dd\phi, \label{eq:cosmology:slowroll_V}
+\end{equation}
+with $\epsilon_H \simeq \epsilon_V$ and $\eta_H \simeq \eta_V - \epsilon_V$. After $\epsilon_H = 1$, coherent oscillations ($w_{\mathrm{avg}}=0$) decay at rate $\Gamma_\phi$, reheating to $T_{\mathrm{rh}} \sim \bigl(\frac{90}{\pi^2 g_*}\bigr)^{1/4}\sqrt{\Gamma_\phi\MPl}$.
+
+% =============================================================================
+\section{Perturbations, Non-Gaussianity, and Relic Gravitational Waves}
+\label{sec:cosmology:perturbations}
+
+Under spatial $\SO(3)$, linear metric perturbations around flat FLRW decouple into scalar (S), vector (V), and tensor (T) modes (SVT decomposition):\index{SVT decomposition}
+\begin{equation}
+  \dd s^2 = a^2(\tau)\Bigl[-(1+2\Phi)\,\dd\tau^2 + 2(\partial_i B + S_i)\,\dd\tau\,\dd x^i + \bigl((1-2\Psi)\delta_{ij} + 2\partial_i\partial_j E + 2\partial_{(i}F_{j)} + h_{ij}\bigr)\,\dd x^i\dd x^j\Bigr], \label{eq:cosmology:svt}
+\end{equation}
+with $\partial^i S_i = \partial^i F_i = \partial^i h_{ij} = h^i{}_i = 0$ ($4\text{ S} + 4\text{ V} + 2\text{ T}$). Under $x^\mu \to x^\mu + (T, \partial^i L + L^i)$, $\Phi \to \Phi - T' - \mathcal{H}T$, $\Psi \to \Psi + \mathcal{H}T$, $B \to B + T - L'$, and $E \to E - L$ (primes: $\dd/\dd\tau$; $\mathcal{H}\equiv a'/a = aH$). Thus $h_{ij}$, the Bardeen potentials $\Phi_B = \Phi + \mathcal{H}(B-E') + (B-E')'$, $\Psi_B = \Psi - \mathcal{H}(B-E')$ (equal to $\Phi,\Psi$ in Newtonian gauge $B=E=0$), and the comoving curvature perturbation\index{Curvature perturbation!$\mathcal{R}$}
+\begin{equation}
+  \mathcal{R} \equiv \Psi + \frac{H}{\dot{\phi}}\,\delta\phi \label{eq:cosmology:R_def}
+\end{equation}
+are gauge-invariant, with $\mathcal{R}_k' = \Order(k^2/\mathcal{H}^2)\mathcal{R}_k$ on superhorizon scales.
+
+Expanding \eqref{eq:cosmology:inflaton_action} to quadratic order in comoving gauge ($\delta\phi = E = 0$) and defining the Mukhanov--Sasaki variable $v \equiv z\mathcal{R}$, $z \equiv a\dot{\phi}/H = a\MPl\sqrt{2\epsilon_H}$, yields\index{Mukhanov--Sasaki equation}
+\begin{equation}
+  S_{(2)}^{\mathrm{S}} = \frac{1}{2}\int \dd\tau\,\dd^3 x\left[(v')^2 - (\grad v)^2 + \frac{z''}{z}\,v^2\right] \;\Longrightarrow\; v_k'' + \left(k^2 - \frac{z''}{z}\right)v_k = 0, \label{eq:cosmology:ms_eq}
+\end{equation}
+with canonical Wronskian $v_k v_k'^* - v_k' v_k^* = \ii$. For tensors $h_{ij} = \sum_{\lambda=+,\times} h_\lambda e_{ij}^\lambda$ ($e_{ij}^\lambda e^{ij}_{\lambda'} = 2\delta^\lambda_{\lambda'}$), setting $u_\lambda \equiv \frac{a\MPl}{\sqrt{2}}h_\lambda$ gives
+\begin{equation}
+  S_{(2)}^{\mathrm{T}} = \frac{\MPl^2}{8}\int \dd\tau\,\dd^3 x\,a^2\bigl[(h'_{ij})^2 - (\grad h_{ij})^2\bigr] = \frac{1}{2}\sum_{\lambda=+,\times}\int \dd\tau\,\dd^3 x\left[(u'_\lambda)^2 - (\grad u_\lambda)^2 + \frac{a''}{a}\,u_\lambda^2\right]. \label{eq:cosmology:S2_tensor}
+\end{equation}
+
+\begin{specialcase}[de Sitter Horizon and the Bunch--Davies Vacuum]
+\label{rem:cosmology:dS_BD}
+In exact de Sitter space ($a = -(H\tau)^{-1}$, $\tau < 0$), the proper future event horizon is $d_E = H^{-1}$ with Gibbons--Hawking temperature $T_{\mathrm{GH}} = H/(2\pi)$. Matching subhorizon modes ($k\abs{\tau} \gg 1$) to Minkowski space selects the Bunch--Davies vacuum $v_k \to (2k)^{-1/2}\ee^{-\ii k\tau}$, yielding\index{Bunch--Davies vacuum}
+\begin{equation}
+  v_k(\tau) = \frac{\ee^{-\ii k\tau}}{\sqrt{2k}}\left(1 - \frac{\ii}{k\tau}\right) \;\xrightarrow{\abs{k\tau}\ll 1}\; \abs{v_k(\tau)}^2 \simeq \frac{1}{2k^3\tau^2} = \frac{a^2 H^2}{2k^3}. \label{eq:cosmology:dS_mode}
+\end{equation}
+Hence a test scalar freezes with $\Delta_{\delta\phi}^2 = (H/2\pi)^2$, and the primordial dimensionless spectra ($\Delta_X^2 \equiv \frac{k^3}{2\pi^2}P_X$) at horizon exit $k = aH$ are
+\begin{equation}
+  \Delta_{\mathcal{R}}^2(k) = \left.\frac{H^2}{8\pi^2\MPl^2\epsilon_H}\right|_{k=aH} \simeq \left.\frac{V}{24\pi^2\MPl^4\epsilon_V}\right|_{k=aH}, \qquad \Delta_t^2(k) = \left.\frac{2H^2}{\pi^2\MPl^2}\right|_{k=aH}. \label{eq:cosmology:primordial_spectra}
+\end{equation}
+\end{specialcase}
+
+\begin{technique}[Slow-Roll Observables and Consistency Relation]
+\label{ex:cosmology:slowroll_recipe}
+For $\Delta_{\mathcal{R}}^2 = A_s(k/k_*)^{n_s-1}$ and $\Delta_t^2 = A_t(k/k_*)^{n_t}$, solve $\epsilon_V(\phi_{\mathrm{end}})=1$, invert $N(\phi_*)$ at $N \approx 50\text{--}60$, and use $\dd\ln k \simeq H\,\dd t$ to obtain:
+\begin{equation}
+  n_s - 1 \simeq -6\epsilon_V + 2\eta_V, \qquad n_t \simeq -2\epsilon_V, \qquad r \equiv \frac{\Delta_t^2}{\Delta_{\mathcal{R}}^2} \simeq 16\epsilon_V \;\Longrightarrow\; r = -8n_t. \label{eq:cosmology:ns_r}
+\end{equation}
+The normalization $A_s \approx 2.1\times 10^{-9}$ fixes $V_*^{1/4} \approx 1.0\times 10^{16}\,\mathrm{GeV}\,(r/0.01)^{1/4}$. \emph{Benchmarks:} $V=\frac{1}{2}m^2\phi^2$ predicts $n_s \simeq 1-2/N \approx 0.967$, $r \simeq 8/N \approx 0.13$ (excluded by $r < 0.036$). Starobinsky inflation, $V = V_0\bigl(1 - \ee^{-\sqrt{2/3}\,\phi/\MPl}\bigr)^2$, yields $\epsilon_V \simeq 3/(4N^2)$, $\eta_V \simeq -1/N$, giving $n_s \approx 0.964$ and $r \simeq 12/N^2 \approx 0.004$ ($N=55$).
+\end{technique}
+
+\subsection{Primordial Non-Gaussianity}
+\label{sec:cosmology:png}
+
+Deviations from purely Gaussian initial conditions are captured by the primordial bispectrum $B_{\mathcal{R}}$:\index{Primordial non-Gaussianity}
+\begin{equation}
+  \expval{\mathcal{R}_{\vb{k}_1}\mathcal{R}_{\vb{k}_2}\mathcal{R}_{\vb{k}_3}} = (2\pi)^3\delta^{(3)}(\vb{k}_1+\vb{k}_2+\vb{k}_3)\,B_{\mathcal{R}}(k_1,k_2,k_3), \qquad f_{\mathrm{NL}} \equiv \frac{5}{18}\frac{B_{\mathcal{R}}(k,k,k)}{P_{\mathcal{R}}(k)^2}. \label{eq:cosmology:bispectrum}
+\end{equation}
+Three orthogonalized templates span the leading triangle shapes (Planck 2018 limits in parentheses) \cite{baumann2022,dodelson2020}:
+\begin{itemize}[leftmargin=1.4em, itemsep=1.5pt]
+  \item \emph{Local ($f_{\mathrm{NL}}^{\mathrm{loc}} = -0.9 \pm 5.1$):} From $\mathcal{R}(\vb{x}) = \mathcal{R}_G + \frac{3}{5}f_{\mathrm{NL}}^{\mathrm{loc}}(\mathcal{R}_G^2 - \expval{\mathcal{R}_G^2})$ (equivalently $\Phi = \Phi_G + f_{\mathrm{NL}}^{\mathrm{loc}}(\Phi_G^2 - \expval{\Phi_G^2})$ using $\Phi = \frac{3}{5}\mathcal{R}$), giving $B_{\mathcal{R}}^{\mathrm{loc}} = \frac{6}{5}f_{\mathrm{NL}}^{\mathrm{loc}}[P_{\mathcal{R}}(k_1)P_{\mathcal{R}}(k_2) + \text{2 perms}]$. Peaks in the \emph{squeezed} limit $k_1 \ll k_2 \simeq k_3$; diagnostic of multifield dynamics.
+  \item \emph{Equilateral ($f_{\mathrm{NL}}^{\mathrm{eq}} = -26 \pm 47$):} Peaks at $k_1 \simeq k_2 \simeq k_3$; generated by derivative self-interactions in single-field EFTs with reduced sound speed $c_s < 1$, scaling as $f_{\mathrm{NL}}^{\mathrm{eq}} \sim c_s^{-2}$.
+  \item \emph{Orthogonal ($f_{\mathrm{NL}}^{\mathrm{orth}} = -38 \pm 24$):} Nearly orthogonal to local and equilateral shapes; peaks on folded ($k_1 + k_2 \simeq k_3$) and equilateral configurations, probing higher-derivative and non-Bunch--Davies terms.
+\end{itemize}
+
+\begin{theorem}[Maldacena Consistency Relation]
+\label{thm:cosmology:maldacena}
+In any single-field attractor inflation model (independent of $V(\phi)$ or $c_s$), a frozen long mode $\mathcal{R}_L$ merely rescales the local spatial metric $a \to \tilde{a} = a\,\ee^{-\mathcal{R}_L}$, shifting the short-mode spectrum as $P_{\mathcal{R}}(k_S)\big|_{\mathcal{R}_L} \simeq \bigl[1 + (n_s-1)\mathcal{R}_L\bigr]P_{\mathcal{R}}(k_S)$ and fixing the squeezed-limit bispectrum:\index{Maldacena consistency relation}
+\begin{equation}
+  \lim_{k_1 \to 0} B_{\mathcal{R}}(k_1,k_2,k_3) = (n_s - 1)\,P_{\mathcal{R}}(k_1)\,P_{\mathcal{R}}(k_2) \;\Longleftrightarrow\; f_{\mathrm{NL}}^{\mathrm{loc}} = \frac{5}{12}(n_s - 1) \approx -0.015. \label{eq:cosmology:maldacena}
+\end{equation}
+In the opposite-sign convention $\zeta = -\mathcal{R}$, $\lim_{k_1\to 0} B_\zeta = -(n_s-1)P_\zeta(k_1)P_\zeta(k_2)$. Any detection of $\abs{f_{\mathrm{NL}}^{\mathrm{loc}}} \gtrsim \Order(1)$ therefore rules out all canonical single-field attractor models \cite{baumann2022,mukhanov2005}.
+\end{theorem}
+
+\subsection{Stochastic Gravitational-Wave Background}
+\label{sec:cosmology:sgwb}
+
+A cosmological stochastic gravitational-wave background (SGWB) has energy density $\rho_{\mathrm{GW}} = \frac{\MPl^2}{4}\expval{\dot{h}_{ij}\dot{h}^{ij}}$, parameterized per logarithmic frequency $f = k/(2\pi a_0)$ by\index{Stochastic gravitational-wave background}
+\begin{equation}
+  \Omega_{\mathrm{GW}}(f) \equiv \frac{1}{\rho_{\mathrm{crit},0}}\dv{\rho_{\mathrm{GW}}}{\ln f} = \frac{k^2}{12 a_0^2 H_0^2}\,\Delta_t^2(k)\,\overline{\abs{T_t(\tau_0,k)}^2}, \label{eq:cosmology:omega_gw}
+\end{equation}
+where $T_t$ is the tensor transfer function. Two benchmark cosmological sources are:
+\begin{enumerate}[leftmargin=1.5em, itemsep=1.5pt]
+  \item \emph{Inflationary background.} Modes re-entering during RD ($f \gtrsim 10^{-16}\,\mathrm{Hz}$) evolve as $T_t(\tau,k) = j_0(k\tau)$ ($\overline{\abs{T_t'}^2} = \frac{1}{2}a^2 H^2$), producing a nearly scale-invariant plateau (with $g_*, g_{*S}$ dilution between re-entry at $T_k$ and today):
+  \begin{equation}
+    \Omega_{\mathrm{GW}}^{\mathrm{inf}}(f)\,h^2 \simeq \frac{\Omega_{r,0}h^2}{24}\!\left(\frac{g_*(T_k)}{g_{*,0}}\right)\!\left(\frac{g_{*S,0}}{g_{*S}(T_k)}\right)^{4/3}\!\Delta_t^2(k) \approx 1.4\times 10^{-17}\!\left(\frac{r}{0.01}\right)\!\left(\frac{f}{f_*}\right)^{n_t}, \label{eq:cosmology:omega_gw_inf}
+  \end{equation}
+  rising as $f^{-2}$ toward lower frequencies (MD re-entry). BBN bounds extra radiation as $\int \Omega_{\mathrm{GW}}h^2\,\dd\ln f \lesssim 10^{-6}$.
+  \item \emph{First-order phase transitions.} Bubble nucleation, expansion, and collisions at temperature $T_*$ (e.g.\ electroweak scale $T_* \sim 100\,\mathrm{GeV} \to \mathrm{mHz}$, LISA band) source GWs via bubble collisions, sound waves (dominant in thermal plasmas), and MHD turbulence. With transition strength $\alpha \equiv \Delta\rho_{\mathrm{vac}}/\rho_r(T_*)$, inverse duration $\beta/H_*$, wall velocity $v_w$, and efficiency $\kappa_{\mathrm{sw}}$, the broken-power-law spectrum ($\propto f^3$ causally at low $f$, $\propto f^{-4}$ at high $f$ for sound waves) satisfies
+  \begin{equation}
+    f_{\mathrm{peak}} \sim 1.65\times 10^{-5}\,\mathrm{Hz}\,\frac{1}{v_w}\!\left(\frac{\beta}{H_*}\right)\!\left(\frac{T_*}{100\,\mathrm{GeV}}\right)\!\left(\frac{g_*}{100}\right)^{1/6}, \qquad \Omega_{\mathrm{GW}}^{\mathrm{sw}} h^2 \propto \left(\frac{H_*}{\beta}\right)\!\left(\frac{\kappa_{\mathrm{sw}}\alpha}{1+\alpha}\right)^2 v_w. \label{eq:cosmology:fopt_gw}
+  \end{equation}
+\end{enumerate}
+
+% =============================================================================
+\section{Cosmic Microwave Background Anisotropies}
+\label{sec:cosmology:cmb}
+
+Expanding $\Theta(\vu{n}) \equiv \Delta T(\vu{n})/T_0 = \sum_{\ell,m} a_{\ell m} Y_{\ell m}(\vu{n})$ (\cref{ch:special_functions}) gives $\expval{a_{\ell m} a_{\ell' m'}^*} = C_\ell\,\delta_{\ell\ell'}\delta_{mm'}$ with $C_\ell = 4\pi \int \frac{\dd k}{k}\,\Delta_{\mathcal{R}}^2(k)\,\abs{\Delta_\ell(k)}^2$.\index{CMB!angular power spectrum}
+
+On large scales ($\ell \lesssim 30$), MD gives $\delta_m = -2\Phi$ ($\Phi=\Psi$), so adiabaticity $\delta_\gamma = \frac{4}{3}\delta_m$ yields $\Theta_0 = \frac{1}{4}\delta_\gamma = -\frac{2}{3}\Phi$. Adding the gravitational redshift $+\Phi$ gives the \emph{Sachs--Wolfe effect}:\index{Sachs--Wolfe effect}
+\begin{equation}
+  \left.\frac{\Delta T}{T}\right|_{\mathrm{SW}} = \Theta_0 + \Phi = \frac{1}{3}\Phi = +\frac{1}{5}\mathcal{R},
+  \label{eq:cosmology:sw}
+\end{equation}
+using $\mathcal{R} = \Psi + \frac{2}{3(1+w)}(\Psi'/\mathcal{H}+\Phi) = \frac{5}{3}\Phi$. Thus $\mathcal{D}_\ell \equiv \ell(\ell+1)C_\ell/(2\pi) \simeq \frac{1}{25}A_s$ forms a flat plateau. Evolving potentials add the integrated Sachs--Wolfe term $\int(\dot{\Phi}+\dot{\Psi})\,\dd\tau$.
+
+For $30 \lesssim \ell \lesssim 1000$, tightly coupled photons and baryons have sound speed $c_s^2 = \frac{1}{3(1+R)}$ ($R \equiv 3\rho_b/(4\rho_\gamma)$) and obey\index{CMB!acoustic peaks}
+\begin{equation}
+  \Theta_0'' + \frac{R'}{1+R}\,\Theta_0' + k^2 c_s^2\,\Theta_0 = -\frac{k^2}{3}\Phi + \Psi'' + \frac{R'}{1+R}\Psi'.
+  \label{eq:cosmology:acoustic_osc}
+\end{equation}
+For slowly varying $R$, $\Theta_0 + (1+R)\Phi \propto \cos\bigl(kr_s(\tau)\bigr)$ with sound horizon $r_s(\tau) = \int_0^\tau c_s\,\dd\tau'$, producing peaks at $\ell_n \simeq n\pi\,d_A(z_*)/[a(z_*)r_s(z_*)]$: $\ell_1 \approx 220$ fixes flatness ($\Omega_{k,0}\approx 0$), baryon loading $R$ boosts odd peaks over even peaks, and photon diffusion causes \emph{Silk damping} for $\ell \gtrsim 1000$ (\cref{fig:cosmology:cmb_spec}).
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=0.88\textwidth, height=4.9cm, xlabel={Multipole $\ell$}, ylabel={$\mathcal{D}_\ell^{TT}$ [$\mu\mathrm{K}^2$]}, xmode=log,
+      xmin=2, xmax=2900, ymin=0, ymax=8100, xtick={2,10,30,100,220,540,810,1500,2500},
+      xticklabels={2,10,30,100,220,540,810,1500,2500}, grid=major, grid style={draw=RuleGray!60!PageBg}, clip=true]
+      \addplot[PrimaryNavy, line width=1.35pt, smooth, tension=0.55] coordinates {
+        (2,1050) (6,980) (15,960) (30,1060) (60,1550) (110,2850) (170,4750) (220,5750) (275,4700)
+        (345,2550) (410,1750) (480,2250) (540,2600) (605,2150) (675,1800) (745,2180) (810,2500)
+        (885,1950) (970,1300) (1080,1220) (1180,980) (1350,620) (1550,360) (1850,180) (2200,90) (2600,45) (2900,30)
+      };
+      \draw[guideline] (axis cs:30,0) -- (axis cs:30,8100); \draw[guideline] (axis cs:1050,0) -- (axis cs:1050,8100);
+      \node[font=\scriptsize, text=TealDef, fill=white, inner sep=1pt, anchor=south] at (axis cs:8,1350) {SW plateau};
+      \node[font=\scriptsize, text=LawBurgundy, fill=white, inner sep=1pt, anchor=south] at (axis cs:220,5820) {1st peak};
+      \node[font=\scriptsize, text=AccentSlate, fill=white, inner sep=1pt, anchor=south] at (axis cs:540,2720) {2nd};
+      \node[font=\scriptsize, text=AccentSlate, fill=white, inner sep=1pt, anchor=south] at (axis cs:810,2620) {3rd};
+      \node[font=\scriptsize, text=WarmGold, fill=white, inner sep=1pt, align=center, anchor=south] at (axis cs:1720,3000) {Silk\\damping};
+      \draw[->, WarmGold, line width=0.85pt] (axis cs:1720,2850) -- (axis cs:1720,820);
+      \node[font=\scriptsize, text=MutedGray, fill=white, inner sep=1pt, anchor=north west] at (axis cs:2.4,7820) {superhorizon};
+      \node[font=\scriptsize, text=MutedGray, fill=white, inner sep=1pt, anchor=north] at (axis cs:180,7820) {acoustic oscillations};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Schematic CMB temperature power spectrum $\mathcal{D}_\ell^{TT} = \ell(\ell+1)C_\ell^{TT}/(2\pi)$ showing the Sachs--Wolfe plateau ($\ell\lesssim 30$), acoustic peaks ($\ell_1\approx 220, \ell_2\approx 540, \ell_3\approx 810$), and Silk damping tail ($\ell\gtrsim 1000$).}
+  \label{fig:cosmology:cmb_spec}
+\end{figure}
+
+Thomson scattering of a local quadrupole generates linear polarization $Q \pm \ii U \to \ee^{\mp 2\ii\psi}(Q \pm \ii U)$, decomposing into parity-even \emph{$E$-modes} and parity-odd \emph{$B$-modes}.\index{CMB!polarization ($E$/$B$ modes)} Linear scalars produce only $E$-modes; low-$\ell$ $B$-modes uniquely probe primordial gravitational waves ($\propto r$), while lensing creates high-$\ell$ $B$-modes. \Cref{tab:cosmology:params} lists the six baseline $\Lambda$CDM parameters.
+
+\begin{table}[htbp]
+  \centering
+  \footnotesize
+  \caption{Six baseline flat-$\Lambda$CDM parameters (Planck-era values) and principal CMB signatures.}
+  \label{tab:cosmology:params}
+  \begin{tabular}{@{}lcl@{}}
+    \toprule
+    Parameter & Value & Primary CMB Observable \\
+    \midrule
+    Baryon density $\Omega_{b,0} h^2$      & $0.0224$ & Odd/even acoustic peak height ratio \\
+    Cold dark matter $\Omega_{c,0} h^2$    & $0.120$  & Height of third peak; $z_{\mathrm{eq}}$ \\
+    Acoustic scale $100\,\theta_*$         & $1.041$  & Peak spacing $\ell_n \propto \theta_*^{-1}$ (flatness) \\
+    Optical depth $\tau_{\mathrm{reio}}$   & $0.054$  & Low-$\ell$ $EE$ bump; damping $\ee^{-2\tau_{\mathrm{reio}}}$ \\
+    Scalar amplitude $\ln(10^{10} A_s)$    & $3.04$   & Overall normalization of $C_\ell$ \\
+    Spectral index $n_s$                   & $0.965$  & Overall tilt of the power spectrum \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{CMB Secondary Anisotropies and Late-Time Cosmic Probes}
+\label{sec:cosmology:secondary_probes}
+
+After decoupling, photons traverse evolving potentials, hot cluster gas, and large-scale structure; combining these secondary CMB imprints with late-time geometric and lensing probes breaks parameter degeneracies \cite{dodelson2020,baumann2022}. \Cref{tab:cosmology:probes} summarizes the four leading observables.
+
+\begin{itemize}[leftmargin=1.4em, itemsep=2pt]
+  \item \emph{Sachs--Wolfe (SW) and Integrated Sachs--Wolfe (ISW) effects.}\index{Integrated Sachs--Wolfe effect} In matter domination ($\Phi=\Psi$, zero anisotropic stress), adiabatic compression ($\Theta_0 = -\frac{2}{3}\Phi$) plus gravitational redshift ($+\Phi$) fixes the primary SW term $\bigl(\frac{\Delta T}{T}\bigr)_{\mathrm{SW}} = \frac{1}{3}\Psi = \frac{1}{3}\Phi$ (\eqref{eq:cosmology:sw}). Along the line of sight in conformal time $\tau$ (often denoted $\eta$), time-varying potentials add
+  \begin{equation}
+    \left(\frac{\Delta T}{T}\right)_{\mathrm{ISW}} = \int_{\tau_*}^{\tau_0} \bigl(\Phi' + \Psi'\bigr)\,\dd\tau \quad\Bigl(\text{i.e.\ }\int(\dot{\Phi}+\dot{\Psi})\,\dd\eta,\ \dot{f}\equiv\partial_\eta f\Bigr). \label{eq:cosmology:isw}
+  \end{equation}
+  Early ISW (residual radiation near $z_*$) boosts the first peak; late-time ISW ($\Phi'\neq 0$ as dark energy or curvature halts growth) is isolated via low-$\ell$ CMB--galaxy cross-correlations.
+  \item \emph{Sunyaev--Zeldovich (SZ) effect.}\index{Sunyaev--Zeldovich effect} Restoring $\kB,c,h$, inverse Compton scattering off hot intracluster electrons ($T_e \sim \mathrm{keV}$) produces the thermal SZ (tSZ) distortion and, from bulk line-of-sight peculiar velocity $v_\parallel = \vb{v}_e\cdot\vu{n}$, the frequency-independent kinetic SZ (kSZ) shift:
+  \begin{equation}
+    \left(\frac{\Delta T}{T}\right)_{\mathrm{tSZ}} = y\!\left(x\coth\frac{x}{2} - 4\right), \quad y = \int \frac{\kB T_e}{m_e c^2}\,\sigma_T n_e\,\dd l, \quad \left(\frac{\Delta T}{T}\right)_{\mathrm{kSZ}} = -\int \sigma_T n_e\,\frac{v_\parallel}{c}\,\dd l, \label{eq:cosmology:sz}
+  \end{equation}
+  where $x \equiv h\nu/(\kB T_{\mathrm{CMB}})$, yielding a decrement ($\simeq -2y$) for $x\ll 1$, a null at $x_0 \approx 3.830$ ($\nu_0 \approx 217\,\mathrm{GHz}$), and an increment for $\nu > 217\,\mathrm{GHz}$.
+  \item \emph{Baryon Acoustic Oscillations (BAO).} Frozen sound waves at baryon drag ($z_d\approx 1060$) set the comoving standard ruler $r_s(z_d) \approx 147\,\mathrm{Mpc}$ in galaxy clustering. Radial ($\Delta z$) and transverse ($\Delta\theta$) BAO scales directly measure $H(z)$ and the angular-diameter distance $D_A(z)\equiv d_A(z)$:
+  \begin{equation}
+    H(z) = \frac{c\,\Delta z}{r_s(z_d)}, \qquad D_A(z) = \frac{r_s(z_d)}{(1+z)\,\Delta\theta}, \label{eq:cosmology:bao}
+  \end{equation}
+  tightly constraining $\Omega_{m,0}$, $\Omega_{k,0}$, and the dark-energy equation of state $w(z)$.
+  \item \emph{Weak gravitational lensing.}\index{Weak gravitational lensing} Under the Born approximation ($\Phi=\Psi$), the lensing potential $\psi(\vb{\theta}) = \frac{2}{c^2}\int_0^{\chi_s}\frac{S_k(\chi_s-\chi)}{S_k(\chi_s)S_k(\chi)}\,\Phi\,\dd\chi$ induces the distortion Jacobian $A_{ab} = \delta_{ab} - \partial_a\partial_b\psi$, parameterized by convergence $\kappa$ and complex shear $\gamma = \gamma_1 + \ii\gamma_2$:
+  \begin{equation}
+    \kappa = \frac{1}{2}(\partial_1^2 + \partial_2^2)\psi, \qquad \gamma_1 = \frac{1}{2}(\partial_1^2 - \partial_2^2)\psi, \qquad \gamma_2 = \partial_1\partial_2\psi. \label{eq:cosmology:lensing}
+  \end{equation}
+  Via Poisson's equation, $\kappa(\vb{\theta}) = \frac{3H_0^2\Omega_{m,0}}{2c^2}\int_0^{\chi_s}\frac{S_k(\chi)S_k(\chi_s-\chi)}{S_k(\chi_s)}\frac{\delta_m}{a}\,\dd\chi$ directly maps the projected dark-matter density (and produces high-$\ell$ CMB $B$-modes).
+\end{itemize}
+
+\begin{table}[htbp]
+  \centering\scriptsize
+  \caption{CMB secondary anisotropies and late-time cosmic probes complementing primary $C_\ell$.}
+  \label{tab:cosmology:probes}
+  \renewcommand{\arraystretch}{1.14}
+  \begin{tabularx}{\textwidth}{@{}lll>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    Probe & Key quantity & Scale / epoch & Primary cosmological sensitivity \\
+    \midrule
+    Primary SW / ISW & $\frac{1}{3}\Psi$, $\int(\Phi'+\Psi')\,\dd\tau$ & $\ell\lesssim 30$, $z\lesssim 2$ & Potential decay; dark energy ($\Phi'\neq 0$), $\Omega_{k,0}$ \\
+    tSZ / kSZ        & $y(x\coth\frac{x}{2}-4)$, $-\tau_e v_\parallel/c$ & $\ell\gtrsim 10^3$, clusters & Cluster pressure, $v_\parallel$, reionization; null $217\,\mathrm{GHz}$ \\
+    BAO              & $r_s(z_d)\approx 147\,\mathrm{Mpc}$ & $\sim 100\,h^{-1}\mathrm{Mpc}$ & Geometric ruler fixing $H(z)$, $D_A(z)$, $w(z)$ \\
+    Weak lensing     & $\kappa$, $\gamma = \gamma_1+\ii\gamma_2$ & arcmin--deg, $z\lesssim 2$ & Projected dark-matter density, $\sigma_8\sqrt{\Omega_{m,0}}$ \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% =============================================================================
+\section{Large-Scale Structure, 21-cm Cosmology, and Dark Energy}
+\label{sec:cosmology:lss}
+
+On subhorizon scales ($k \gg aH$), linearizing the fluid--Poisson equations for $\delta \equiv \delta\rho/\bar{\rho}$ yields the \emph{Jeans equation}:\index{Jeans instability}
+\begin{equation}
+  \ddot{\delta}_k + 2H\dot{\delta}_k + \left(\frac{c_s^2 k^2}{a^2} - 4\pi G\bar{\rho}_m\right)\delta_k = 0.
+  \label{eq:cosmology:jeans}
+\end{equation}
+Modes below $k_J \equiv a\sqrt{4\pi G\bar{\rho}_m}/c_s$ grow, while shorter modes oscillate. For CDM ($c_s\simeq 0$), growth stalls logarithmically during RD ($\delta_k \propto \ln a$, \emph{M\'esz\'aros effect}) and follows $\delta_+ \propto a$, $\delta_- \propto a^{-3/2}$ during MD. In flat matter+$\Lambda$ ($D_- = H$),
+\begin{equation}
+  D(a) = \frac{5}{2}\Omega_{m,0}H_0^2\,H(a)\int_0^a \frac{\dd a'}{\bigl[a'H(a')\bigr]^3}, \qquad f(a) \equiv \dv{\ln D}{\ln a} \approx \Omega_m(a)^{0.55}, \label{eq:cosmology:growth_D}
+\end{equation}
+normalized to $D(a)=a$ during MD. The linear matter power spectrum is
+\begin{equation}
+  P_m(k,a) = \frac{4}{25}\frac{k^4}{\Omega_{m,0}^2 H_0^4}\,P_{\mathcal{R}}(k)\,T^2(k)\,D^2(a),
+  \label{eq:cosmology:Pm}
+\end{equation}
+turning over at $k_{\mathrm{eq}} = a_{\mathrm{eq}}H_{\mathrm{eq}} \approx 0.01\,\mathrm{Mpc}^{-1}$ ($P_m \propto k^{n_s}$ for $k \ll k_{\mathrm{eq}}$ and $k^{n_s-4}\ln^2 k$ for $k \gg k_{\mathrm{eq}}$). Frozen sound waves at baryon drag ($z_d \approx 1060$) imprint the BAO standard ruler at $r_d \equiv r_s(z_d) \approx 147\,\mathrm{Mpc}$.\index{Baryon acoustic oscillations (BAO)}
+
+In nonlinear EdS \emph{spherical collapse}, $R(\theta) = A(1-\cos\theta)$, $t(\theta) = B(\theta-\sin\theta)$ ($A^3/B^2 = GM$). Turnaround ($\theta=\pi$) reaches $\Delta_{\mathrm{ta}} = 9\pi^2/16 \approx 5.55$; virialization ($R_{\mathrm{vir}}=R_{\mathrm{ta}}/2$, $\theta=2\pi$) gives $\Delta_{\mathrm{vir}} = 18\pi^2 \approx 178$ and linear collapse threshold $\delta_c = \frac{3}{20}(12\pi)^{2/3} \approx 1.686$.
+
+\subsection{21-cm Cosmology and EFTofLSS}
+\label{sec:cosmology:21cm_eft}
+
+\emph{21-cm Cosmology.}\index{21-cm cosmology} The neutral-hydrogen hyperfine line ($\nu_{21} = 1420.4\,\mathrm{MHz}$, $T_* = 68\,\mathrm{mK}$), redshifted to $\nu_{\mathrm{obs}} = \nu_{21}/(1+z)$, maps the dark ages, cosmic dawn, and reionization ($z \sim 6\text{--}200$). Spin temperature $T_S$ ($n_1/n_0 = 3\,\ee^{-T_*/T_S}$) interpolates among $T_\gamma$, kinetic temperature $T_K$ (via collisions $x_c$), and Lyman-$\alpha$ color temperature $T_\alpha$ (Wouthuysen--Field coupling $x_\alpha$): $T_S^{-1} = (T_\gamma^{-1} + x_c T_K^{-1} + x_\alpha T_\alpha^{-1})/(1+x_c+x_\alpha)$. For $\tau_{21} \ll 1$, the brightness contrast against the CMB is
+\begin{equation}
+  \delta T_b(z) \simeq 27\,x_{\mathrm{HI}}(1+\delta_b)\!\left(\frac{\Omega_{b,0}h^2}{0.023}\right)\!\left(\frac{0.15}{\Omega_{m,0}h^2}\frac{1+z}{10}\right)^{1/2}\!\left(1 - \frac{T_\gamma}{T_S}\right)\!\left(\frac{H/(1+z)}{\partial_\parallel v_\parallel}\right)\mathrm{mK},
+  \label{eq:cosmology:21cm_Tb}
+\end{equation}
+appearing in absorption ($T_S < T_\gamma$) during cosmic dawn and emission ($T_S > T_\gamma$) during X-ray heating and reionization.
+
+\emph{EFTofLSS.}\index{Effective field theory of LSS (EFTofLSS)} Smoothing the collisionless Vlasov--Poisson system at a UV cutoff below $k_{\mathrm{NL}} \sim 0.3\,h\,\mathrm{Mpc}^{-1}$ adds an effective stress tensor $-\rho_l^{-1}\partial_j\tau^{ij}$ to the long-wavelength Euler equation, parameterizing small-scale virialization via effective sound speed $c_s^2$, bulk/shear viscosities, and stochastic noise $\Delta\tau^{ij}_{\mathrm{stoch}}$. Renormalizing UV loop divergences yields the one-loop matter power spectrum
+\begin{equation}
+  P_{mm}^{\mathrm{EFT}}(k,z) = P_{11}(k,z) + P_{22}(k,z) + P_{13}(k,z) - 2c_s^2(z)\,k^2 P_{11}(k,z) + P_{\mathrm{stoch}}(k,z),
+  \label{eq:cosmology:eft_pk}
+\end{equation}
+extended to galaxies via the perturbative bias expansion $\delta_g = b_1\delta_l + \frac{1}{2}b_2\delta_l^2 + b_{\mathcal{G}_2}\mathcal{G}_2 + b_{\nabla^2\delta}\nabla^2\delta_l + \epsilon$ and redshift-space counterterms \cite{baumann2022,dodelson2020}.
+
+\subsection{Dark Energy and the Cosmological Constant}
+\label{sec:cosmology:de}
+
+Observations pin dark energy ($w \approx -1$) to
+\begin{equation}
+  \rho_{\Lambda,\mathrm{obs}} = \Lambda\MPl^2 \approx 2.5\times 10^{-47}\,\mathrm{GeV}^4 \approx (2.2\,\mathrm{meV})^4.
+  \label{eq:cosmology:rho_Lambda_obs}
+\end{equation}
+
+\begin{remark}[The Cosmological Constant and Coincidence Problems]
+A QFT with cutoff $M_{\mathrm{UV}}$ generates $\rho_{\mathrm{vac}} \sim M_{\mathrm{UV}}^4/(16\pi^2)$: setting $M_{\mathrm{UV}} \sim \MPl$ overshoots \eqref{eq:cosmology:rho_Lambda_obs} by $\sim 10^{120}$ (electroweak/QCD: $\sim 10^{55}/10^{44}$). Because $\rho_m/\rho_\Lambda \propto a^{-3}$, the near-equality $\Omega_{m,0} \sim \Omega_{\Lambda,0}$ today poses the \emph{coincidence problem}, motivating tests of $w(a) \neq -1$ and modified gravity (\cref{ch:supersymmetry,ch:quantum_gravity}).\index{Cosmological constant problem}
+\end{remark}
+
+% =============================================================================
+\begin{summarybox}[Chapter Summary and Key Equations]
+\begin{align*}
+  \text{FLRW:} &\quad \dd s^2 = -\dd t^2 + a^2\bigl[\dd\chi^2 + S_k^2(\chi)\,\dd\Omega_2^2\bigr], \quad 1+z = a_0/a, \\
+  \text{Distances:} &\quad \chi(z) = \int_0^z \frac{\dd z'}{H(z')}, \quad d_L = (1+z)S_k(\chi) = (1+z)^2 d_A, \\
+  \text{Friedmann:} &\quad H^2 = \frac{\rho}{3\MPl^2} - \frac{k}{a^2}, \quad \frac{\ddot{a}}{a} = -\frac{\rho+3p}{6\MPl^2}, \quad \dot{\rho} + 3H(\rho+p) = 0, \\
+  \text{Thermal:} &\quad \rho_r = \frac{\pi^2}{30}g_* T^4, \quad g_{*S} a^3 T^3 = \text{const.}, \quad T_\nu/T_\gamma = (4/11)^{1/3}, \\
+  \text{Freeze-out:} &\quad \Omega_X h^2 \approx 0.12\left(\frac{2.2\times 10^{-26}\,\mathrm{cm}^3\,\mathrm{s}^{-1}}{a + b/(2x_f)}\right), \\
+  \text{Inflation:} &\quad \Delta_{\mathcal{R}}^2 = \left.\frac{H^2}{8\pi^2\MPl^2\epsilon_H}\right|_{k=aH}, \quad n_s - 1 \simeq -6\epsilon_V + 2\eta_V, \quad r \simeq 16\epsilon_V = -8n_t, \\
+  \text{PNG \& SGWB:} &\quad \lim_{k_1\to 0} B_{\mathcal{R}} = (n_s-1)P_{\mathcal{R}}(k_1)P_{\mathcal{R}}(k_2), \quad \Omega_{\mathrm{GW}}^{\mathrm{inf}} h^2 \approx 1.4\times 10^{-17}(r/0.01)(f/f_*)^{n_t}, \\
+  \text{CMB \& LSS:} &\quad \left.\frac{\Delta T}{T}\right|_{\mathrm{SW}} = \frac{1}{3}\Phi = +\frac{1}{5}\mathcal{R}, \quad P_{mm}^{\mathrm{EFT}} = P_{1\text{-loop}} - 2c_s^2 k^2 P_{11} + P_{\mathrm{stoch}}.
+\end{align*}
+\end{summarybox}

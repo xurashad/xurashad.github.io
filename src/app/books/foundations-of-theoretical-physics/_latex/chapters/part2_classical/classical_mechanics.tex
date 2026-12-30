@@ -1,0 +1,598 @@
+﻿\chapter{Classical Mechanics}
+\label{ch:classical_mechanics}
+
+We develop analytical classical mechanics in SI units from Newton's laws to symplectic geometry, adiabatic holonomy, and integrable/chaotic dynamics \cite{landau1,goldstein2002,arnold1989,chow2013}. Building on vector analysis (\cref{ch:vector_calculus}), ODEs (\cref{ch:differential_equations}), and Lie groups (\cref{ch:lie_groups}), the Lagrangian, Routhian, Hamiltonian, Hamilton--Jacobi, action--angle, and Lax-pair formalisms prepare \cref{ch:classical_electromagnetism,ch:classical_statistical_mechanics,ch:quantum_mechanics,ch:special_relativity,ch:classical_field_theory,ch:amplitudes_integrability_twistors}.
+
+% =============================================================================
+\section{Newtonian Foundations and Constraints}
+\label{sec:classical_mechanics:newtonian}
+% =============================================================================
+In an inertial frame ($\RR \times \RR^3$, absolute time $t$, position $\vb{r} \in \RR^3$), inertial frames are linked by the ten-parameter Galilean group $\mathrm{Gal}(3)$ (\cref{ch:lie_groups}):
+\begin{equation}\label{eq:classical_mechanics:galilean}
+\vb{r}' = R\vb{r} + \vb{v}t + \vb{a}, \qquad t' = t + t_0,
+\end{equation}
+with $R \in \SO(3)$, boost $\vb{v}$, translation $\vb{a}$, and shift $t_0$ (replaced by Poincar\'e symmetry in \cref{ch:special_relativity}).
+
+\begin{physlaw}[Newton's Laws of Motion]
+\index{Newton's laws}
+For $N$ particles of masses $m_i > 0$, positions $\vb{r}_i(t)$, and momenta $\vb{p}_i = m_i\dot{\vb{r}}_i$ in an inertial frame:
+\begin{enumerate}[leftmargin=1.6em, itemsep=1pt, topsep=2pt]
+  \item \textbf{Inertia:} $\vb{F}_i = \vb{0} \implies \dot{\vb{r}}_i = \text{const}$.
+  \item \textbf{Dynamics:} $\dot{\vb{p}}_i = \vb{F}_i = \vb{F}_i^{\mathrm{ext}} + \sum_{j \neq i} \vb{F}_{ij}$.
+  \item \textbf{Action--reaction:} $\vb{F}_{ij} = -\vb{F}_{ji}$ (weak); additionally $\vb{F}_{ij} \parallel (\vb{r}_i - \vb{r}_j)$ (strong).
+\end{enumerate}
+\end{physlaw}
+
+Summing over $i$ cancels internal forces: total momentum $\vb{P} = \sum_i \vb{p}_i = M\dot{\vb{R}}_{\mathrm{cm}}$ ($M = \sum_i m_i$, $\vb{R}_{\mathrm{cm}} = M^{-1}\sum_i m_i\vb{r}_i$) obeys $\dot{\vb{P}} = \vb{F}^{\mathrm{ext}}$ (weak third law), while angular momentum $\vb{L} = \sum_i \vb{r}_i \times \vb{p}_i$ obeys
+\begin{equation}\label{eq:classical_mechanics:torque_balance}
+\dot{\vb{L}} = \sum_{i=1}^{N} \vb{r}_i \times \vb{F}_i^{\mathrm{ext}} + \sum_{i<j} (\vb{r}_i - \vb{r}_j) \times \vb{F}_{ij} = \vb{\tau}^{\mathrm{ext}}
+\end{equation}
+(strong third law). For conservative static forces $\vb{F}_i = -\grad_i V$, mechanical energy $E = T + V$ ($T = \frac{1}{2}\sum_i m_i\dot{\vb{r}}_i^2$) satisfies $\dv{E}{t} = \sum_i (m_i\ddot{\vb{r}}_i + \grad_i V)\cdot\dot{\vb{r}}_i = 0$.
+
+Constraints are \emph{holonomic} if given by $k$ independent relations $f_\alpha(\vb{r}_1,\dots,\vb{r}_N,t) = 0$ ($\alpha=1,\dots,k$), and \emph{non-holonomic} otherwise (e.g., inequalities or non-integrable Pfaffian forms $\sum_i \vb{a}_{\alpha i}\cdot\dd\vb{r}_i + b_\alpha\,\dd t = 0$, such as rolling without slipping); they are \emph{scleronomic} if $t$-independent and \emph{rheonomic} otherwise. Holonomic constraints restrict motion to an $n$-dimensional configuration manifold $Q$ ($n = 3N - k$) with generalized coordinates $q = (q^1,\dots,q^n)$, $\vb{r}_i = \vb{r}_i(q,t)$ (Einstein summation on repeated Latin $i,j$ and Greek $\alpha$). Virtual displacements $\delta\vb{r}_i = \pdv{\vb{r}_i}{q^j}\delta q^j$ hold $t$ fixed ($\delta t = 0$). Splitting $\vb{F}_i = \vb{F}_i^{(a)} + \vb{F}_i^{(c)}$, constraints are \emph{ideal} when $\sum_i \vb{F}_i^{(c)}\cdot\delta\vb{r}_i = 0$.
+
+\begin{physlaw}[D'Alembert's Principle]
+\index{D'Alembert's principle}
+Under ideal constraints, applied and reversed inertial forces do zero total virtual work:
+\begin{equation}\label{eq:classical_mechanics:dalembert}
+\sum_{i=1}^{N} \bigl(\vb{F}_i^{(a)} - \dot{\vb{p}}_i\bigr)\cdot\delta\vb{r}_i = 0.
+\end{equation}
+\end{physlaw}
+
+Writing $\vb{v}_i = \pdv{\vb{r}_i}{q^j}\dot{q}^j + \pdv{\vb{r}_i}{t}$ and using $\pdv{\vb{v}_i}{\dot{q}^j} = \pdv{\vb{r}_i}{q^j}$, $\dv{}{t}\pdv{\vb{r}_i}{q^j} = \pdv{\vb{v}_i}{q^j}$ transforms \cref{eq:classical_mechanics:dalembert} into
+\begin{equation}\label{eq:classical_mechanics:lagrange_gen}
+\dv{}{t}\!\left(\pdv{T}{\dot{q}^j}\right) - \pdv{T}{q^j} = Q_j, \qquad Q_j \equiv \sum_{i=1}^{N} \vb{F}_i^{(a)}\cdot\pdv{\vb{r}_i}{q^j}.
+\end{equation}
+For potential forces $Q_j = -\pdv{V}{q^j}$, setting $\Lagr = T - V$ gives the Euler--Lagrange equations.
+
+\subsection{Non-Inertial Frames and the Foucault Pendulum}
+In a frame whose origin accelerates at $\vb{A}_0(t)$ and rotates at angular velocity $\vb{\Omega}(t)$ relative to an inertial frame, any vector satisfies $(\dv{\vb{Q}}{t})_{\mathrm{in}} = (\dv{\vb{Q}}{t})_{\mathrm{rot}} + \vb{\Omega}\times\vb{Q}$. Differentiating $\vb{r}$ twice yields Newton's law in the rotating frame (SI units, $\vb{v} \equiv \dot{\vb{r}}_{\mathrm{rot}}$):
+\begin{equation}\label{eq:classical_mechanics:non_inertial}
+m\ddot{\vb{r}}_{\mathrm{rot}} = \vb{F} - m\vb{A}_0 \,\underbrace{- 2m\vb{\Omega}\times\vb{v}}_{\text{Coriolis}} \,\underbrace{- m\vb{\Omega}\times(\vb{\Omega}\times\vb{r})}_{\text{centrifugal}} \,\underbrace{- m\dot{\vb{\Omega}}\times\vb{r}}_{\text{Euler}}.
+\end{equation}
+For a \emph{Foucault pendulum}\index{Foucault pendulum} of length $l$ ($\omega_0 = \sqrt{g/l} \gg \Omega$) at latitude $\lambda$ in local East--North--Up axes $(\vu{e}_x,\vu{e}_y,\vu{e}_z)$, $\vb{\Omega} = \Omega(\cos\lambda\,\vu{e}_y + \sin\lambda\,\vu{e}_z)$ and small horizontal deflections satisfy $\ddot{x} - 2\Omega\sin\lambda\,\dot{y} + \omega_0^2 x = 0$, $\ddot{y} + 2\Omega\sin\lambda\,\dot{x} + \omega_0^2 y = 0$ (absorbing the centrifugal term into $\vb{g}_{\mathrm{eff}}$). Setting $w = x + \ii y$ gives $\ddot{w} + 2\ii\Omega\sin\lambda\,\dot{w} + \omega_0^2 w = 0$, solved to $\Order(\Omega/\omega_0)$ by $w(t) \approx \ee^{-\ii\Omega\sin\lambda\,t}(A\ee^{\ii\omega_0 t} + B\ee^{-\ii\omega_0 t})$: the swing plane precesses at $\dot{\phi} = -\Omega\sin\lambda$ (clockwise for $\lambda > 0$), accumulating $-2\pi\sin\lambda$ per sidereal day (\cref{sec:classical_mechanics:hannay}).
+
+% =============================================================================
+\section{Lagrangian Mechanics and Variational Principles}
+\label{sec:classical_mechanics:lagrangian}
+% =============================================================================
+\begin{definition}[Action Functional and Lagrangian]
+\index{Action functional}
+On the tangent bundle $TQ$ with coordinates $(q^i,\dot{q}^i)$, a smooth Lagrangian $\Lagr\colon TQ \times \RR \to \RR$ defines the \emph{action functional} on $C^2$ curves $q\colon [t_1,t_2] \to Q$:
+\begin{equation}\label{eq:classical_mechanics:action}
+\Act[q] = \int_{t_1}^{t_2} \Lagr\bigl(q(t),\dot{q}(t),t\bigr)\,\dd t.
+\end{equation}
+\end{definition}
+
+\begin{physlaw}[Hamilton's Principle of Stationary Action]
+\index{Hamilton's principle}
+Among smooth curves with fixed endpoints $q(t_1) = q_1$ and $q(t_2) = q_2$, the physical trajectory satisfies $\delta\Act[q] = 0$.
+\end{physlaw}
+
+\begin{theorem}[Euler--Lagrange Equations]\label{thm:classical_mechanics:el}
+\index{Euler--Lagrange equations}
+A curve $q(t)$ with fixed endpoints obeys $\delta\Act[q] = 0$ iff
+\begin{equation}\label{eq:classical_mechanics:el}
+\dv{}{t}\!\left(\pdv{\Lagr}{\dot{q}^i}\right) - \pdv{\Lagr}{q^i} = 0, \qquad i = 1,\dots,n.
+\end{equation}
+\end{theorem}
+\begin{proof}
+Vary $q_\epsilon^i = q^i + \epsilon\eta^i$ with $\eta^i(t_1)=\eta^i(t_2)=0$. Differentiating $\Act[q_\epsilon]$ at $\epsilon=0$ and integrating by parts gives $\delta\Act = \bigl[\pdv{\Lagr}{\dot{q}^i}\eta^i\bigr]_{t_1}^{t_2} + \int_{t_1}^{t_2}\bigl[\pdv{\Lagr}{q^i} - \dv{}{t}\pdv{\Lagr}{\dot{q}^i}\bigr]\eta^i\,\dd t = 0$. The boundary term vanishes; arbitrariness of $\eta^i$ yields \cref{eq:classical_mechanics:el}.
+\end{proof}
+
+\subsection{Velocity-Dependent Potentials, Gauge Freedom, and Multipliers}
+Generalized forces $Q_i = \dv{}{t}\pdv{U}{\dot{q}^i} - \pdv{U}{q^i}$ preserve \cref{eq:classical_mechanics:el} with $\Lagr = T - U$. For a charge $q_e$ of mass $m$ in an electromagnetic field $(\Phi,\vb{A})$ (SI units; \cref{ch:classical_electromagnetism}),
+\begin{equation}\label{eq:classical_mechanics:em_lagr}
+\Lagr(\vb{r},\dot{\vb{r}},t) = \frac{1}{2}m\dot{\vb{r}}^2 - q_e\Phi(\vb{r},t) + q_e\dot{\vb{r}}\cdot\vb{A}(\vb{r},t),
+\end{equation}
+giving $m\ddot{\vb{r}} = q_e(\vb{E} + \dot{\vb{r}}\times\vb{B})$ ($\vb{E} = -\grad\Phi - \pdv{\vb{A}}{t}$, $\vb{B} = \curl\vb{A}$) and canonical momentum $\vb{p} = m\dot{\vb{r}} + q_e\vb{A}$.
+
+\begin{proposition}[Gauge Freedom of the Lagrangian]\label{prop:classical_mechanics:gauge}
+For smooth $F(q,t)$, $\Lagr' = \Lagr + \dv{F}{t}$ yields identical Euler--Lagrange equations since $\Act'[q] = \Act[q] + F(q_2,t_2) - F(q_1,t_1)$ leaves fixed-endpoint variations unchanged.
+\end{proposition}
+Under $\Phi \to \Phi - \pdv{\chi}{t}$, $\vb{A} \to \vb{A} + \grad\chi$, \cref{eq:classical_mechanics:em_lagr} shifts by $\dv{(q_e\chi)}{t}$---classically inert, yet contributing to the quantum phase $\ee^{\ii\Act/\hbar}$ (\cref{ch:quantum_mechanics}).
+
+For $r$ independent linear velocity constraints $a_{\alpha i}(q,t)\dot{q}^i + b_\alpha(q,t) = 0$ ($\alpha=1,\dots,r$),\index{Lagrange multipliers} ideal displacements obey $a_{\alpha i}\delta q^i = 0$. Lagrange multipliers $\lambda^\alpha(t)$ yield
+\begin{equation}\label{eq:classical_mechanics:el_mult}
+\dv{}{t}\!\left(\pdv{\Lagr}{\dot{q}^i}\right) - \pdv{\Lagr}{q^i} = \lambda^\alpha a_{\alpha i}(q,t),
+\end{equation}
+solved jointly with $a_{\alpha i}\dot{q}^i + b_\alpha = 0$, where $Q_i^{(c)} = \lambda^\alpha a_{\alpha i}$. For non-holonomic constraints, D'Alembert's \cref{eq:classical_mechanics:el_mult} generally differs from the \emph{vakonomic} extremals of $\int[\Lagr + \lambda^\alpha(a_{\alpha i}\dot{q}^i + b_\alpha)]\,\dd t$ \cite{arnold1989}.
+
+\begin{example}[Bead on a Rotating Vertical Hoop]\label{ex:classical_mechanics:hoop}
+A bead of mass $m$ slides frictionlessly on a hoop of radius $R$ rotating about a vertical diameter at rate $\Omega$. With $\theta$ from the downward vertical, $r = R$, $\phi = \Omega t$, and radial multiplier $\lambda$, $\Lagr = \frac{1}{2}m(\dot{r}^2 + r^2\dot{\theta}^2 + r^2\Omega^2\sin^2\theta) + mgr\cos\theta + \lambda(r-R)$. Thus $\ddot{\theta} = \sin\theta(\Omega^2\cos\theta - g/R) = -(mR^2)^{-1}\dv{U_{\mathrm{eff}}}{\theta}$, with $U_{\mathrm{eff}} = -mgR\cos\theta - \frac{1}{2}m\Omega^2 R^2\sin^2\theta$. For $\Omega > \Omega_c = \sqrt{g/R}$, $\theta = 0$ destabilizes via a supercritical pitchfork bifurcation into $\cos\theta_0 = g/(R\Omega^2)$, and the radial constraint force is $F_r^{(c)} = \lambda = -mR(\dot{\theta}^2 + \Omega^2\sin^2\theta) - mg\cos\theta$.
+\end{example}
+
+% =============================================================================
+\section{Symmetries, Noether's Theorem, and Routhian Reduction}
+\label{sec:classical_mechanics:noether}
+% =============================================================================
+The conjugate momentum is $p_i \equiv \pdv{\Lagr}{\dot{q}^i}$. If $q^k$ is \emph{cyclic} ($\pdv{\Lagr}{q^k} = 0$), \cref{eq:classical_mechanics:el} gives $p_k = \text{const}$.
+
+\begin{theorem}[Noether's Theorem in Mechanics]\label{thm:classical_mechanics:noether}
+\index{Noether's theorem}
+If an infinitesimal variation $\delta q^i = \epsilon X^i(q,t)$ ($\delta t = 0$) shifts $\Lagr$ by $\delta\Lagr = \pdv{\Lagr}{q^i}\delta q^i + \pdv{\Lagr}{\dot{q}^i}\delta\dot{q}^i = \epsilon\,\dv{K(q,t)}{t}$, then the Noether charge $Q = p_i X^i(q,t) - K(q,t)$ is conserved on shell ($\dv{Q}{t} = 0$).
+\end{theorem}
+\begin{proof}
+Using $\delta\dot{q}^i = \dv{}{t}(\delta q^i)$, write $\delta\Lagr - \epsilon\dv{K}{t} = \bigl(\pdv{\Lagr}{q^i} - \dv{p_i}{t}\bigr)\epsilon X^i + \epsilon\dv{}{t}(p_i X^i - K) = 0$; the first term vanishes by \cref{eq:classical_mechanics:el}.
+\end{proof}
+
+Time translations $\delta q^i = \epsilon\dot{q}^i$ ($\pdv{\Lagr}{t} = 0$) give $K = \Lagr$ and the Jacobi energy $h = \dot{q}^i p_i - \Lagr$ ($= T + V$ for scleronomic quadratic $T$). \Cref{tab:classical_mechanics:noether} lists the ten Galilean charges.
+
+\begin{table}[htbp]
+\centering
+\caption{Galilean symmetries and Noether charges for $\Lagr = \frac{1}{2}\sum_a m_a\dot{\vb{r}}_a^2 - V(\{\vb{r}_a - \vb{r}_b\})$.}
+\label{tab:classical_mechanics:noether}
+\footnotesize
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\textwidth}{@{}l l l >{\raggedright\arraybackslash}X@{}}
+\toprule
+Symmetry & Variation $\delta\vb{r}_a$ & $K$ & Conserved charge \\
+\midrule
+Time translation & $\epsilon\dot{\vb{r}}_a$ ($\pdv{\Lagr}{t}=0$) & $\Lagr$ & Energy $E = \dot{q}^i p_i - \Lagr$ \\
+Space translation & $\epsilon\vu{e}$ & $0$ & Linear momentum $\vu{e}\cdot\vb{P}$ \\
+Rotation & $\epsilon\vu{n}\times\vb{r}_a$ & $0$ & Angular momentum $\vu{n}\cdot\vb{L}$ \\
+Galilean boost & $\epsilon\vb{u}t$ & $\sum_a m_a\vb{u}\cdot\vb{r}_a$ & $\vb{u}\cdot(\vb{P}t - M\vb{R}_{\mathrm{cm}})$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{technique}[Routhian Reduction of Cyclic Coordinates]
+Split $q = (q^a, q^\alpha)$ with $q^\alpha$ cyclic ($\pdv{\Lagr}{q^\alpha} = 0$, $p_\alpha = \text{const}$). The \emph{Routhian} (Landau convention \cite{landau1}) is $\mathcal{R}(q^a,\dot{q}^a,p_\alpha,t) \equiv \Lagr(q,\dot{q},t) - p_\alpha\dot{q}^\alpha$:
+\begin{enumerate}[leftmargin=1.6em, itemsep=1pt, topsep=2pt]
+  \item Invert $p_\alpha = \pdv{\Lagr}{\dot{q}^\alpha}$ for $\dot{q}^\alpha(q^a,\dot{q}^a,p_\alpha,t)$ and substitute into $\mathcal{R}$.
+  \item Solve the reduced equations $\dv{}{t}\pdv{\mathcal{R}}{\dot{q}^a} - \pdv{\mathcal{R}}{q^a} = 0$ at fixed $p_\alpha$.
+  \item Recover cyclic angles by quadrature from $\dot{q}^\alpha = -\pdv{\mathcal{R}}{p_\alpha}$.
+\end{enumerate}
+\emph{Central force:} $\Lagr = \frac{1}{2}\mu(\dot{r}^2 + r^2\dot{\phi}^2) - V(r)$, $p_\phi = L \implies \mathcal{R} = \frac{1}{2}\mu\dot{r}^2 - [V(r) + L^2/(2\mu r^2)]$, $\dot{\phi} = L/(\mu r^2)$.
+\end{technique}
+
+% =============================================================================
+\section{Central-Force Motion, Scattering, and Small Oscillations}
+\label{sec:classical_mechanics:central_osc}
+% =============================================================================
+\subsection{Two-Body Reduction, Binet Equation, and the Kepler Problem}
+A central two-body potential $V(\abs{\vb{r}_1 - \vb{r}_2})$ reduces in the CM frame to reduced mass $\mu = m_1 m_2/(m_1 + m_2)$ at $\vb{r} = \vb{r}_1 - \vb{r}_2$. Conserved $\vb{L} = \mu\vb{r}\times\dot{\vb{r}}$ fixes the orbital plane; in polar coordinates $(r,\phi)$, $L = \mu r^2\dot{\phi}$ and
+\begin{equation}\label{eq:classical_mechanics:radial_energy}
+E = \frac{1}{2}\mu\dot{r}^2 + V_{\mathrm{eff}}(r), \qquad V_{\mathrm{eff}}(r) \equiv V(r) + \frac{L^2}{2\mu r^2},
+\end{equation}
+integrating to
+\begin{equation}\label{eq:classical_mechanics:orbit_quadrature}
+t - t_0 = \pm\int_{r_0}^{r}\frac{\dd r'}{\sqrt{\frac{2}{\mu}[E - V_{\mathrm{eff}}(r')]}}, \qquad
+\phi - \phi_0 = \pm\int_{r_0}^{r}\frac{(L/r'^2)\,\dd r'}{\sqrt{2\mu[E - V_{\mathrm{eff}}(r')]}}.
+\end{equation}
+With $u = 1/r$ and $\dv{}{t} = (L/\mu)u^2\dv{}{\phi}$, radial force $f(r) = -\dv{V}{r}$ satisfies the \emph{Binet equation}
+\begin{equation}\label{eq:classical_mechanics:binet}
+\dv[2]{u}{\phi} + u = -\frac{\mu}{L^2 u^2}\,f\!\left(\frac{1}{u}\right).
+\end{equation}
+For $V(r) = -k/r$ ($k > 0$; $k = Gm_1 m_2$ or $\abs{q_1 q_2}/(4\pi\varepsilon_0)$ in SI), \cref{eq:classical_mechanics:binet} yields $u'' + u = \mu k/L^2$. Setting $\phi = 0$ at periapsis gives
+\begin{equation}\label{eq:classical_mechanics:kepler_orbit}
+r(\phi) = \frac{p}{1 + e\cos\phi}, \qquad p = \frac{L^2}{\mu k}, \qquad e = \sqrt{1 + \frac{2EL^2}{\mu k^2}}.
+\end{equation}
+
+\begin{specialcase}[Kepler Orbit Classification and the LRL Vector]
+\index{Kepler problem}\index{Laplace--Runge--Lenz vector}
+Orbits of $V(r) = -k/r$ ($k > 0$, $E_{\min} = -\mu k^2/(2L^2)$, $p = L^2/(\mu k)$) follow \cref{tab:classical_mechanics:kepler} and \cref{fig:classical_mechanics:kepler_veff}.
+\begin{center}
+\refstepcounter{table}\label{tab:classical_mechanics:kepler}
+{\footnotesize\textbf{Table \thetable.} Attractive Kepler orbits ($V = -k/r$, $k > 0$).\par\vspace{2pt}}
+\footnotesize\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\linewidth}{@{}l l l l >{\raggedright\arraybackslash}X@{}}
+\toprule
+Eccentricity & Energy $E$ & Conic & Turning points & Scale / period / asymptote \\
+\midrule
+$e = 0$ & $E_{\min} = -\frac{\mu k^2}{2L^2}$ & Circle & $r_0 = p$ & $T = 2\pi\sqrt{\mu p^3/k}$ \\
+$0 < e < 1$ & $E_{\min} < E < 0$ & Ellipse & $r_{\min,\max} = a(1 \mp e)$ & $a = -\frac{k}{2E}$,\; $b = a\sqrt{1-e^2}$,\; $T = 2\pi\sqrt{\mu a^3/k}$ \\
+$e = 1$ & $E = 0$ & Parabola & $r_p = p/2$ & Unbound escape; $\phi \to \pm\pi$ \\
+$e > 1$ & $E > 0$ & Hyperbola & $r_p = a(e - 1)$ & $a = \frac{k}{2E}$;\; $\cos\phi_\infty = -1/e$ \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\textbf{LRL vector:} The vector $\vb{A} = \vb{p}\times\vb{L} - \mu k\vu{r}$ satisfies $\dot{\vb{A}} = -\frac{k}{r^3}\vb{r}\times\vb{L} + \frac{k}{r^3}\vb{r}\times\vb{L} = \vb{0}$ and $\vb{A}\cdot\vb{L} = 0$, pointing toward periapsis. Dotting with $\vb{r}$ gives \cref{eq:classical_mechanics:kepler_orbit} with $e = A/(\mu k)$ and $A^2 = \mu^2 k^2 + 2\mu E L^2$. Under Poisson brackets, $(\vb{L},\vb{A})$ generate $\lie{so}(4)$ ($E<0$) or $\lie{so}(3,1)$ ($E>0$) (\cref{ch:lie_algebras}). By \emph{Bertrand's theorem}, $V \propto -r^{-1}$ and $V \propto r^2$ are the only central potentials with all bounded orbits closed \cite{goldstein2002,arnold1989}.
+\end{specialcase}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=12.2cm, height=6.5cm, axis lines=middle, xmin=0, xmax=8.6, ymin=-0.40, ymax=0.54,
+  xlabel={$r / r_*$}, ylabel={$V_{\mathrm{eff}}(r) / V_*$},
+  xlabel style={at={(ticklabel* cs:1.01)}, anchor=west}, ylabel style={at={(ticklabel* cs:1.01)}, anchor=south},
+  xtick={2,4,6,8}, ytick={-0.25,0,0.25,0.5},
+  tick label style={font=\scriptsize},
+  xticklabel style={yshift=1pt},
+  grid=major, legend pos=north east, legend cell align=left, clip=false]
+\addplot[domain=1.38:8.4, samples=100, dashed, AccentSlate, line width=0.8pt] {1/(x*x)};
+\addlegendentry{Centrifugal $L^2/(2\mu r^2)$}
+\addplot[domain=2.50:8.4, samples=100, dashdotted, TealDef, line width=0.8pt] {-1/x};
+\addlegendentry{Kepler $V(r) = -k/r$}
+\addplot[domain=0.73:8.4, samples=190, PrimaryNavy, line width=1.4pt] {1/(x*x) - 1/x};
+\addlegendentry{Effective $V_{\mathrm{eff}}(r)$}
+\addplot[domain=0.854:8.2, samples=2, LawBurgundy, line width=0.95pt] {0.20};
+\fill[LawBurgundy] (axis cs:0.854,0.20) circle (2pt);
+\node[LawBurgundy, font=\footnotesize, anchor=south west, fill=white, fill opacity=0.94, text opacity=1, inner sep=1.2pt] at (axis cs:1.55,0.22) {Hyperbolic ($E_2 > 0$)};
+\node[LawBurgundy, font=\scriptsize, anchor=east, fill=white, fill opacity=0.94, text opacity=1, inner sep=1pt] at (axis cs:0.78,0.235) {$r_p$};
+\fill[WarmGold] (axis cs:1.0,0) circle (2pt);
+\node[WarmGold, font=\scriptsize, anchor=south, fill=white, fill opacity=0.94, text opacity=1, inner sep=1.1pt] at (axis cs:2.65,0.020) {Parabolic ($E = 0$)};
+\addplot[domain=1.225:5.442, samples=2, ForestProp, line width=1.05pt] {-0.15};
+\fill[ForestProp] (axis cs:1.225,-0.15) circle (2pt);
+\fill[ForestProp] (axis cs:5.442,-0.15) circle (2pt);
+\draw[ForestProp, densely dotted, line width=0.65pt] (axis cs:1.225,-0.15) -- (axis cs:1.225,0);
+\draw[ForestProp, densely dotted, line width=0.65pt] (axis cs:5.442,-0.15) -- (axis cs:5.442,0);
+\node[ForestProp, font=\scriptsize, anchor=south, fill=white, fill opacity=0.94, text opacity=1, inner sep=0.9pt] at (axis cs:1.36,0.025) {$r_{\min}$};
+\node[ForestProp, font=\scriptsize, anchor=north, fill=white, fill opacity=0.94, text opacity=1, inner sep=0.9pt] at (axis cs:5.44,-0.025) {$r_{\max}$};
+\node[ForestProp, font=\scriptsize, anchor=south, fill=white, fill opacity=0.94, text opacity=1, inner sep=0.9pt] at (axis cs:3.35,-0.143) {Bound ellipse ($E_1 < 0$)};
+\fill[PrimaryNavy] (axis cs:2.0,-0.25) circle (2.2pt);
+\node[PrimaryNavy, font=\scriptsize, anchor=north, fill=white, fill opacity=0.94, text opacity=1, inner sep=1.2pt] at (axis cs:2.0,-0.275) {Circular ($r_0, E_{\min}$)};
+\end{axis}
+\end{tikzpicture}
+\caption{Effective potential $V_{\mathrm{eff}}(r) = -k/r + L^2/(2\mu r^2)$ in dimensionless units ($r_* = L^2/(2\mu k)$, $V_* = 2\mu k^2/L^2$).}
+\label{fig:classical_mechanics:kepler_veff}
+\end{figure}
+
+\subsection{Rutherford Scattering and Small Oscillations}
+\index{Rutherford scattering}\index{Normal modes}
+For energy $E > 0$ and impact parameter $b$ ($L = b\sqrt{2\mu E}$), $\dv{\sigma}{\Omega} = \frac{b}{\sin\Theta}\abs{\dv{b}{\Theta}}$ with $\Theta(b) = \pi - 2\phi_\infty$. Repulsive Coulomb scattering $V(r) = \kappa/r$ ($\kappa > 0$) replaces $k \to -\kappa$ in \cref{eq:classical_mechanics:kepler_orbit}, yielding $r(\phi) = p/(-1 + e\cos\phi)$ with $e = \sqrt{1 + (2Eb/\kappa)^2}$. Then $\sin(\Theta/2) = \cos\phi_\infty = 1/e \implies b = \frac{\kappa}{2E}\cot(\Theta/2)$, giving the exact \emph{Rutherford formula} (unchanged in non-relativistic quantum mechanics):
+\begin{equation}\label{eq:classical_mechanics:rutherford}
+\dv{\sigma}{\Omega} = \left(\frac{\kappa}{4E}\right)^2 \frac{1}{\sin^4(\Theta/2)}.
+\end{equation}
+
+Expanding a scleronomic system about a stable equilibrium $q_0$ ($\pdv{V}{q^i}|_{q_0} = 0$, $K_{ij} = \frac{\partial^2 V}{\partial q^i\,\partial q^j}\big|_{q_0} > 0$) in $\eta^i = q^i - q_0^i$ gives, via $\eta(t) = \RePart(\vb{a}\,\ee^{-\ii\omega t})$,
+\begin{equation}\label{eq:classical_mechanics:quad_lagr}
+\Lagr(\eta,\dot{\eta}) = \frac{1}{2}M_{ij}\dot{\eta}^i\dot{\eta}^j - \frac{1}{2}K_{ij}\eta^i\eta^j, \qquad \det(K - \omega^2 M) = 0, \qquad (K - \omega^2 M)\vb{a} = 0.
+\end{equation}
+
+\begin{proposition}[Normal-Mode Diagonalization and Orthogonality]
+For real symmetric $M > 0$ and $K$, all $\omega_r^2$ are real (positive if $K > 0$). Distinct-frequency eigenvectors obey $\vb{a}^{(r)\mathsf{T}} M\vb{a}^{(s)} = 0$; Gram--Schmidt $M$-orthogonalizing any degenerate subspace and normalizing $\vb{a}^{(r)\mathsf{T}} M\vb{a}^{(s)} = \delta^{rs}$ gives modal matrix $A = [\vb{a}^{(1)}\cdots\vb{a}^{(n)}]$ (equivalently diagonalizing $\tilde{K} = M^{-1/2}KM^{-1/2}$) satisfying $A^{\mathsf{T}}MA = \1$ and $A^{\mathsf{T}}KA = \diag(\omega_1^2,\dots,\omega_n^2)$. Setting $\eta = A\xi$ decouples $\Lagr = \frac{1}{2}\sum_{r=1}^{n}(\dot{\xi}_r^2 - \omega_r^2\xi_r^2)$, giving $\ddot{\xi}_r + \omega_r^2\xi_r = 0$.
+\end{proposition}
+
+\subsection{Driven, Parametric, and Continuum Oscillations}
+\index{Driven oscillator}\index{Parametric resonance}\index{Mathieu equation}\index{Standing waves}
+Adding linear damping $2\gamma\dot{x}$ ($\gamma>0$) and harmonic forcing gives $\ddot{x} + 2\gamma\dot{x} + \omega_0^2 x = (F_0/m)\cos\omega t$ (SI). The steady-state response $x_{\mathrm{ss}}(t) = A(\omega)\cos(\omega t - \delta)$ (via $z = \tilde{A}\ee^{\ii\omega t}$) and quality factor $Q = \omega_0/(2\gamma)$ obey
+\begin{equation}\label{eq:classical_mechanics:driven_osc}
+A(\omega) = \frac{F_0/m}{\sqrt{(\omega_0^2-\omega^2)^2 + 4\gamma^2\omega^2}}, \qquad \tan\delta = \frac{2\gamma\omega}{\omega_0^2-\omega^2}.
+\end{equation}
+Here $A(\omega)$ peaks at $\sqrt{\omega_0^2 - 2\gamma^2}$ ($\gamma < \omega_0/\sqrt{2}$), $\delta$ spans $0 \to \pi/2$ (at $\omega_0$) $\to \pi$, and the cycle-averaged absorbed power $\langle P\rangle = \frac{F_0^2\gamma\omega^2/m}{(\omega_0^2-\omega^2)^2 + 4\gamma^2\omega^2}$ peaks exactly at $\omega_0$ with $\mathrm{FWHM} = 2\gamma = \omega_0/Q$ (Lorentzian near resonance: $\langle P\rangle/\langle P\rangle_{\max} \approx [1 + 4Q^2(\omega/\omega_0-1)^2]^{-1}$).
+
+Modulating stiffness gives the \emph{Mathieu equation} $\ddot{x} + \omega_0^2(1 + h\cos\omega_p t)x = 0$ ($0 < h \ll 1$; add $2\gamma\dot{x}$ for damping). Floquet theory produces instability tongues near $\omega_p = 2\omega_0/n$ ($n \in \NN$) of width $\propto h^n$. Near the primary tongue $\omega_p = 2\omega_0 + \varepsilon$, the slow-envelope ansatz $x = a(t)\cos(\frac{1}{2}\omega_p t) + b(t)\sin(\frac{1}{2}\omega_p t)$ gives $\dot{a} = -\frac{1}{2}(\varepsilon + \frac{1}{2}h\omega_0)b$ and $\dot{b} = \frac{1}{2}(\varepsilon - \frac{1}{2}h\omega_0)a$, yielding exponential growth $(a,b)\propto\ee^{st}$ for $\abs{\varepsilon} < \frac{1}{2}h\omega_0$ with $s = \frac{1}{2}\sqrt{(\frac{1}{2}h\omega_0)^2 - \varepsilon^2}$. With damping at $\omega_p = 2\omega_0$, the growth rate becomes $\sigma = \frac{1}{4}h\omega_0 - \gamma > 0$ (threshold $h > 4\gamma/\omega_0 = 2/Q$).
+
+Taking $N$ beads of mass $m = \mu a$ spaced by $a = L/(N+1)$ on a taut string of tension $T$ ($\mathrm{N}$), linear density $\mu$ ($\mathrm{kg\,m^{-1}}$), and fixed ends $y(0,t)=y(L,t)=0$ gives $m\ddot{y}_j = (T/a)(y_{j+1}-2y_j+y_{j-1})$. As $a\to 0$, discrete modes $\omega_j = \frac{2c}{a}\sin\frac{j\pi a}{2L}$ pass to the 1D wave equation (from $\Lagr = \frac{1}{2}\int_0^L[\mu(\partial_t y)^2 - T(\partial_x y)^2]\,\dd x$), bridging coupled oscillators to classical fields (\cref{ch:classical_field_theory}):
+\begin{equation}\label{eq:classical_mechanics:string_modes}
+\pdv[2]{y}{t} = c^2\pdv[2]{y}{x}, \quad c = \sqrt{\frac{T}{\mu}}, \quad y_n(x,t) = \sin\!\left(\frac{n\pi x}{L}\right)\!\bigl(A_n\cos\omega_n t + B_n\sin\omega_n t\bigr), \quad \omega_n = \frac{n\pi c}{L}
+\end{equation}
+($n = 1,2,\dots$).
+
+% =============================================================================
+\section{Rigid-Body Dynamics}
+\label{sec:classical_mechanics:rigid_body}
+% =============================================================================
+A rigid body evolves on $\RR^3 \times \SO(3)$. In $z$-$x'$-$z''$ \emph{Euler angles} $(\phi,\theta,\psi)$,\index{Euler angles} the body-frame angular velocity is
+\begin{equation}\label{eq:classical_mechanics:euler_omega}
+\omega_1 = \dot{\phi}\sin\theta\sin\psi + \dot{\theta}\cos\psi, \quad \omega_2 = \dot{\phi}\sin\theta\cos\psi - \dot{\theta}\sin\psi, \quad \omega_3 = \dot{\phi}\cos\theta + \dot{\psi},
+\end{equation}
+and $\bigl(\dv{\vb{v}}{t}\bigr)_{\mathrm{space}} = \bigl(\dv{\vb{v}}{t}\bigr)_{\mathrm{body}} + \vb{\omega}\times\vb{v}$ for any vector $\vb{v}$.
+
+\begin{definition}[Inertia Tensor and Principal Axes]
+\index{Inertia tensor}
+Relative to the CM or a fixed pivot, $I_{ij} = \sum_\alpha m_\alpha(r_\alpha^2\delta_{ij} - x_{\alpha i}x_{\alpha j}) = \int\rho(\vb{r})(r^2\delta_{ij} - x_i x_j)\,\dd^3 r$, giving $T_{\mathrm{rot}} = \frac{1}{2}\vb{\omega}^{\mathsf{T}} I\vb{\omega}$ and $\vb{L} = I\vb{\omega}$. Shifting by $\vb{d}$ from the CM yields $I'_{ij} = I_{ij}^{\mathrm{cm}} + M(d^2\delta_{ij} - d_i d_j)$. In the \emph{principal-axis} frame, $I = \diag(I_1,I_2,I_3)$ with $I_1 + I_2 \ge I_3$ (and cyclic).
+\end{definition}
+
+\begin{table}[htbp]
+\centering
+\caption{Principal moments of inertia (SI, $\mathrm{kg\,m^2}$) for uniform bodies of mass $M$, plus shift theorems.}
+\label{tab:classical_mechanics:inertia}
+\footnotesize\renewcommand{\arraystretch}{1.32}
+\begin{tabularx}{\textwidth}{@{}l l >{\raggedright\arraybackslash}X@{}}
+\toprule
+Body (dimensions) & Axis & Moment of inertia $I$ \\
+\midrule
+Thin rod (length $L$) & CM $\perp$ rod \;|\; end $\perp$ rod & $\frac{1}{12}ML^2$ \;|\; $\frac{1}{3}ML^2$ \\
+Hoop (radius $R$) & Symmetry axis \;|\; diameter & $MR^2$ \;|\; $\frac{1}{2}MR^2$ \\
+Disk / solid cylinder (radius $R$, height $h$) & Symmetry axis \;|\; CM $\perp$ axis & $\frac{1}{2}MR^2$ \;|\; $\frac{1}{4}MR^2 + \frac{1}{12}Mh^2$ \\
+Thin spherical shell (radius $R$) & Any diameter & $\frac{2}{3}MR^2$ \\
+Solid sphere (radius $R$) & Any diameter & $\frac{2}{5}MR^2$ \\
+Cuboid (edges $a,b,c$) & CM axis $\parallel c$ & $\frac{1}{12}M(a^2+b^2)$ \\
+\midrule
+\multicolumn{3}{@{}l@{}}{%
+  \textbf{Parallel-axis (Steiner):} $I = I_{\mathrm{cm}} + Md^2$ (shift $d$). \quad
+  \textbf{Perpendicular-axis (planar $xy$-lamina):} $I_z = I_x + I_y$.} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{theorem}[Euler's Equations]\label{thm:classical_mechanics:euler_eq}
+\index{Euler's equations}
+In the principal-axis body frame, $\dot{\vb{L}}_{\mathrm{body}} + \vb{\omega}\times\vb{L} = \vb{\tau}$ reads
+\begin{equation}\label{eq:classical_mechanics:euler_eq}
+I_1\dot{\omega}_1 - (I_2 - I_3)\omega_2\omega_3 = \tau_1, \quad I_2\dot{\omega}_2 - (I_3 - I_1)\omega_3\omega_1 = \tau_2, \quad I_3\dot{\omega}_3 - (I_1 - I_2)\omega_1\omega_2 = \tau_3.
+\end{equation}
+\end{theorem}
+
+For $\vb{\tau} = \vb{0}$, $2T_{\mathrm{rot}} = \sum_i I_i\omega_i^2$ and $L^2 = \sum_i I_i^2\omega_i^2$ are conserved (polhode intersection). Linearizing \cref{eq:classical_mechanics:euler_eq} around $(\Omega,0,0)$ gives $\delta\ddot{\omega}_2 = \frac{(I_3 - I_1)(I_1 - I_2)}{I_2 I_3}\Omega^2\delta\omega_2$: for $I_1 < I_2 < I_3$, spin about $I_1, I_3$ is linearly stable while spin about $I_2$ is exponentially unstable (\emph{intermediate-axis theorem}).
+
+For a \emph{heavy symmetric top}\index{Symmetric top} ($I_1 = I_2 \neq I_3$, pivot-to-CM distance $l$), \cref{eq:classical_mechanics:euler_omega} yields
+\begin{equation}\label{eq:classical_mechanics:top_lagr}
+\Lagr = \frac{1}{2}I_1\bigl(\dot{\theta}^2 + \dot{\phi}^2\sin^2\theta\bigr) + \frac{1}{2}I_3\bigl(\dot{\psi} + \dot{\phi}\cos\theta\bigr)^2 - mgl\cos\theta.
+\end{equation}
+Cyclic $\psi,\phi$ conserve $p_\psi = I_3\omega_3$ and $p_\phi = I_1\dot{\phi}\sin^2\theta + p_\psi\cos\theta$. Routhian reduction gives 1D nutation:
+\begin{equation}\label{eq:classical_mechanics:top_eff}
+E' \equiv E - \frac{p_\psi^2}{2I_3} = \frac{1}{2}I_1\dot{\theta}^2 + U_{\mathrm{eff}}(\theta), \qquad
+U_{\mathrm{eff}}(\theta) = \frac{(p_\phi - p_\psi\cos\theta)^2}{2I_1\sin^2\theta} + mgl\cos\theta.
+\end{equation}
+Steady precession ($\dot{\theta}=0$, $\dot{\phi}=\omega_p$) satisfies $p_\psi\omega_p - I_1\omega_p^2\cos\theta = mgl$. For fast spin ($p_\psi^2 \gg 4I_1 mgl\cos\theta$), $\omega_p^{\mathrm{slow}} \approx mgl/p_\psi$ and $\omega_p^{\mathrm{fast}} \approx p_\psi/(I_1\cos\theta)$; the sleeping top ($\theta=0$, $p_\phi=p_\psi$) is stable iff $p_\psi^2 > 4I_1 mgl$.
+
+\begin{specialcase}[Canonical Tops and Normal-Mode Benchmarks]
+\begin{itemize}[leftmargin=1.4em, itemsep=1.5pt, topsep=2pt]
+  \item \textbf{Spherical top} ($I_1=I_2=I_3=I$): For $\vb{\tau}=\vb{0}$, $\dot{\vb{\omega}} = \vb{0}$ and $\vb{L} = I\vb{\omega} = \text{const}$.
+  \item \textbf{Torque-free symmetric top} ($I_1=I_2\neq I_3$): $\omega_3 = \text{const}$; $(\omega_1,\omega_2)$ precesses about $\vu{e}_3$ at $\Omega_b = \frac{I_3-I_1}{I_1}\omega_3$, while $\vu{e}_3$ precesses about $\vb{L}$ in space at $\Omega_s = L/I_1$.
+  \item \textbf{Two coupled equal masses} (mass $m$, wall $k$, coupling $k_c$): $\omega_1 = \sqrt{k/m}$ ($\vb{a}^{(1)} \propto (1,1)^{\mathsf{T}}$), $\omega_2 = \sqrt{(k+2k_c)/m}$ ($\vb{a}^{(2)} \propto (1,-1)^{\mathsf{T}}$).
+  \item \textbf{Linear symmetric triatomic} ($\mathrm{CO}_2$: end $m$, center $M$, springs $k$): $\omega_1 = 0$ ($(1,1,1)^{\mathsf{T}}$), symmetric $\omega_2 = \sqrt{k/m}$ ($(1,0,-1)^{\mathsf{T}}$), antisymmetric $\omega_3 = \sqrt{(k/m)(1+2m/M)}$ ($(1,-2m/M,1)^{\mathsf{T}}$).
+\end{itemize}
+\end{specialcase}
+
+% =============================================================================
+\section{Hamiltonian Mechanics and Symplectic Geometry}
+\label{sec:classical_mechanics:hamiltonian}
+% =============================================================================
+\subsection{Legendre Transform, Liouville's Theorem, and Poisson Brackets}
+For hyperregular $\Lagr$ ($\det\frac{\partial^2\Lagr}{\partial\dot{q}^i\,\partial\dot{q}^j} \neq 0$), $p_i = \pdv{\Lagr}{\dot{q}^i}$ maps $TQ$ locally to phase space $T^*Q$ with coordinates $(q^i,p_i)$. Setting $\Ham(q,p,t) = p_i\dot{q}^i - \Lagr$ and taking $\extd\Ham$ eliminates $\dd\dot{q}^i$ via $\pdv{\Lagr}{q^i} = \dot{p}_i$.
+
+\begin{physlaw}[Hamilton's Canonical Equations]
+\index{Hamilton's equations}
+Phase-space flow on $T^*Q$ satisfies
+\begin{equation}\label{eq:classical_mechanics:ham_eqs}
+\dot{q}^i = \pdv{\Ham}{p_i}, \qquad \dot{p}_i = -\pdv{\Ham}{q^i}, \qquad \dv{\Ham}{t} = \pdv{\Ham}{t},
+\end{equation}
+equivalently from $\delta\int_{t_1}^{t_2}(p_i\dot{q}^i - \Ham)\,\dd t = 0$ with independent variations of $q^i$ (fixed endpoints) and $p_i$ (free endpoints).
+\end{physlaw}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=12.4cm, height=5.9cm, axis lines=middle, xmin=-7.2, xmax=7.2, ymin=-3.0, ymax=3.0,
+  trig format plots=rad,
+  xlabel={$\theta$}, ylabel={$p_\theta$},
+  xlabel style={at={(ticklabel* cs:1.01)}, anchor=west}, ylabel style={at={(ticklabel* cs:1.01)}, anchor=south},
+  xtick={-6.2832,-3.1416,0,3.1416,6.2832}, xticklabels={$-2\pi$,$-\pi$,$0$,$\pi$,$2\pi$}, ytick={-2,-1,1,2},
+  xticklabel style={font=\scriptsize, yshift=-3pt, fill=white, fill opacity=0.92, text opacity=1, inner sep=0.9pt},
+  yticklabel style={font=\scriptsize, xshift=-2pt, fill=white, fill opacity=0.95, text opacity=1, inner sep=1pt},
+  grid=major, clip=true]
+\pgfplotsinvokeforeach{-6.2832, 0, 6.2832}{
+  \addplot[variable=t, domain=-1.5708:1.5708, samples=55, ForestProp, line width=0.8pt] ({#1 + 0.9273*sin(t)}, {sqrt(max(0, 2*(-0.6 + cos(0.9273*sin(t)))))});
+  \addplot[variable=t, domain=-1.5708:1.5708, samples=55, ForestProp, line width=0.8pt] ({#1 + 0.9273*sin(t)}, {-sqrt(max(0, 2*(-0.6 + cos(0.9273*sin(t)))))});
+  \addplot[variable=t, domain=-1.5708:1.5708, samples=55, ForestProp, line width=0.8pt] ({#1 + 1.4706*sin(t)}, {sqrt(max(0, 2*(-0.1 + cos(1.4706*sin(t)))))});
+  \addplot[variable=t, domain=-1.5708:1.5708, samples=55, ForestProp, line width=0.8pt] ({#1 + 1.4706*sin(t)}, {-sqrt(max(0, 2*(-0.1 + cos(1.4706*sin(t)))))});
+  \addplot[variable=t, domain=-1.5708:1.5708, samples=55, ForestProp, line width=0.8pt] ({#1 + 2.0944*sin(t)}, {sqrt(max(0, 2*(0.5 + cos(2.0944*sin(t)))))});
+  \addplot[variable=t, domain=-1.5708:1.5708, samples=55, ForestProp, line width=0.8pt] ({#1 + 2.0944*sin(t)}, {-sqrt(max(0, 2*(0.5 + cos(2.0944*sin(t)))))});
+}
+\addplot[domain=-7.2:7.2, samples=190, LawBurgundy, line width=1.35pt] {abs(2*cos(x/2))};
+\addplot[domain=-7.2:7.2, samples=190, LawBurgundy, line width=1.35pt] {-abs(2*cos(x/2))};
+\addplot[domain=-7.2:7.2, samples=150, PrimaryNavy, line width=0.85pt] {sqrt(2*(1.6 + cos(x)))};
+\addplot[domain=-7.2:7.2, samples=150, PrimaryNavy, line width=0.85pt] {-sqrt(2*(1.6 + cos(x)))};
+\addplot[domain=-7.2:7.2, samples=150, PrimaryNavy, line width=0.85pt] {sqrt(2*(2.8 + cos(x)))};
+\addplot[domain=-7.2:7.2, samples=150, PrimaryNavy, line width=0.85pt] {-sqrt(2*(2.8 + cos(x)))};
+\draw[->, PrimaryNavy, line width=0.95pt] (axis cs:3.040,1.1001) -- (axis cs:3.240,1.0999);
+\draw[->, PrimaryNavy, line width=0.95pt] (axis cs:3.240,-1.0999) -- (axis cs:3.040,-1.1001);
+\draw[->, PrimaryNavy, line width=0.95pt] (axis cs:3.040,1.9001) -- (axis cs:3.240,1.8999);
+\draw[->, PrimaryNavy, line width=0.95pt] (axis cs:3.240,-1.8999) -- (axis cs:3.040,-1.9001);
+\draw[->, LawBurgundy, line width=1.1pt] (axis cs:1.000,1.7552) -- (axis cs:1.250,1.6219);
+\draw[->, LawBurgundy, line width=1.1pt] (axis cs:-1.000,-1.7552) -- (axis cs:-1.250,-1.6219);
+\draw[->, ForestProp, line width=0.9pt] (axis cs:0.550,1.2268) -- (axis cs:0.750,1.1240);
+\draw[->, ForestProp, line width=0.9pt] (axis cs:-0.550,-1.2268) -- (axis cs:-0.750,-1.1240);
+\fill[ForestProp] (axis cs:-6.2832,0) circle (2.2pt);
+\fill[ForestProp] (axis cs:0,0) circle (2.2pt);
+\fill[ForestProp] (axis cs:6.2832,0) circle (2.2pt);
+\fill[LawBurgundy] (axis cs:-3.1416,0) circle (2.4pt);
+\fill[LawBurgundy] (axis cs:3.1416,0) circle (2.4pt);
+\node[PrimaryNavy, font=\scriptsize, fill=white, fill opacity=0.94, text opacity=1, inner sep=1.5pt] at (axis cs:3.14,2.50) {Rotations ($h>1$)};
+\node[LawBurgundy, font=\scriptsize, fill=white, fill opacity=0.94, text opacity=1, inner sep=1.5pt] at (axis cs:-3.14,0.62) {Separatrix ($h=1$)};
+\node[ForestProp, font=\scriptsize, fill=white, fill opacity=0.94, text opacity=1, inner sep=1.5pt] at (axis cs:0,-0.45) {Librations};
+\end{axis}
+\end{tikzpicture}
+\caption{Pendulum phase portrait for $h(\theta,p_\theta) = \frac{1}{2}p_\theta^2 - \cos\theta$ ($m=l=g=1$): librations ($h<1$), rotations ($h>1$), and separatrix ($h=1$) linking saddles at $(2k+1)\pi$.}
+\label{fig:classical_mechanics:pendulum_phase}
+\end{figure}
+
+In $z^A = (q^1,\dots,q^n,p_1,\dots,p_n)$, $\pdv{\dot{z}^A}{z^A} = \frac{\partial^2\Ham}{\partial q^i\,\partial p_i} - \frac{\partial^2\Ham}{\partial p_i\,\partial q^i} = 0$.
+
+\begin{theorem}[Liouville's Theorem]\label{thm:classical_mechanics:liouville}
+\index{Liouville's theorem}
+Hamiltonian flow preserves $\dd^{2n}\Gamma = \dd^n q\,\dd^n p$; a density $\rho(q,p,t)$ obeys $\pdv{\rho}{t} + \pdv{\rho}{q^i}\pdv{\Ham}{p_i} - \pdv{\rho}{p_i}\pdv{\Ham}{q^i} = 0$ (\cref{ch:classical_statistical_mechanics}).
+\end{theorem}
+
+\begin{definition}[Poisson Bracket]
+\index{Poisson bracket}
+For $f,g \in C^\infty(T^*Q)$,
+\begin{equation}\label{eq:classical_mechanics:pb}
+\pb{f}{g} \equiv \pdv{f}{q^i}\pdv{g}{p_i} - \pdv{f}{p_i}\pdv{g}{q^i} = J^{AB}\pdv{f}{z^A}\pdv{g}{z^B}, \qquad
+J = \begin{pmatrix}0 & \1_n\\ -\1_n & 0\end{pmatrix}.
+\end{equation}
+\end{definition}
+
+The bracket defines a Lie algebra with Leibniz rule, Jacobi identity, and canonical relations $\pb{q^i}{q^j} = \pb{p_i}{p_j} = 0$, $\pb{q^i}{p_j} = \delta^i_j$. Observables evolve as $\dv{f}{t} = \pb{f}{\Ham} + \pdv{f}{t}$ (so Liouville's equation reads $\pdv{\rho}{t} + \pb{\rho}{\Ham} = 0$), and \emph{Poisson's theorem} ensures $\pb{F}{G}$ is conserved whenever $F, G$ are.
+
+\subsection{Canonical Transformations and Symplectic Geometry}
+An invertible map $(q,p) \mapsto (Q,P)$ is \emph{canonical}\index{Canonical transformation} if it preserves the fundamental brackets, equivalently if its Jacobian $M^A{}_B = \pdv{Z^A}{z^B} \in \Sp(2n,\RR)$ satisfies $M^{\mathsf{T}} J M = J$. Enforcing $p_i\dot{q}^i - \Ham = P_i\dot{Q}^i - K + \dv{F}{t}$ yields the four generating functions in \cref{tab:classical_mechanics:gen_funcs}, each with $K = \Ham + \pdv{F_a}{t}$.
+
+\begin{table}[htbp]
+\centering
+\caption{Generating functions for canonical transformations $(q,p) \mapsto (Q,P)$ with $K = \Ham + \pdv{F_a}{t}$.}
+\label{tab:classical_mechanics:gen_funcs}
+\footnotesize\renewcommand{\arraystretch}{1.26}
+\begin{tabularx}{\textwidth}{@{}l l l >{\raggedright\arraybackslash}X@{}}
+\toprule
+Type & Variables & Legendre relation & Transformation equations \\
+\midrule
+$F_1(q,Q,t)$ & $(q^i, Q^i)$ & $F_1$ & $p_i = \pdv{F_1}{q^i}$, \quad $P_i = -\pdv{F_1}{Q^i}$ \\
+$F_2(q,P,t)$ & $(q^i, P_i)$ & $F_1 + P_i Q^i$ & $p_i = \pdv{F_2}{q^i}$, \quad $Q^i = \pdv{F_2}{P_i}$ \\
+$F_3(p,Q,t)$ & $(p_i, Q^i)$ & $F_1 - p_i q^i$ & $q^i = -\pdv{F_3}{p_i}$, \quad $P_i = -\pdv{F_3}{Q^i}$ \\
+$F_4(p,P,t)$ & $(p_i, P_i)$ & $F_1 + P_i Q^i - p_i q^i$ & $q^i = -\pdv{F_4}{p_i}$, \quad $Q^i = \pdv{F_4}{P_i}$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{technique}[Canonical Transformations via Generating Functions]
+\begin{enumerate}[leftmargin=1.6em, itemsep=1pt, topsep=2pt]
+  \item \textbf{Choose $F_a$:} Match independent variables in \cref{tab:classical_mechanics:gen_funcs} ($F_2 = q^i P_i$: identity; $F_1 = \sum_i q^i Q^i$: swaps $p_i = Q^i$, $P_i = -q^i$).
+  \item \textbf{Transform:} Invert for $(Q,P)$ and compute $K(Q,P,t) = \Ham(q,p,t) + \pdv{F_a}{t}$.
+  \item \textbf{Infinitesimal map:} $F_2 = q^i P_i + \epsilon G(q,P,t)$ gives $\delta q^i = \epsilon\pb{q^i}{G}$, $\delta p_i = \epsilon\pb{p_i}{G}$ ($G = \Ham$, $\epsilon = \dd t$ generates flow).
+  \item \textbf{Verify:} Check $\pb{Q^i}{Q^j} = \pb{P_i}{P_j} = 0$, $\pb{Q^i}{P_j} = \delta^i_j$, or $M^{\mathsf{T}} J M = J$.
+\end{enumerate}
+\end{technique}
+
+Intrinsically, phase space is a $2n$-manifold $(M,\omega)$ with a closed ($\extd\omega = 0$), non-degenerate \emph{symplectic 2-form}\index{Symplectic geometry} \cite{arnold1989,flanders1989}. On $T^*Q$, $\theta = p_i\,\dd q^i$ gives $\omega = -\extd\theta = \dd q^i \wedge \dd p_i$. Each $f \in C^\infty(M)$ induces a Hamiltonian vector field $X_f$ via $\iota_{X_f}\omega = \extd f$, reproducing \cref{eq:classical_mechanics:ham_eqs} for $f = \Ham$ and $\pb{f}{g} = \omega(X_f,X_g) = X_g(f)$. Cartan's identity yields
+\begin{equation}\label{eq:classical_mechanics:cartan}
+\LieD_{X_\Ham}\omega = \extd(\iota_{X_\Ham}\omega) + \iota_{X_\Ham}(\extd\omega) = \extd^2\Ham + 0 = 0,
+\end{equation}
+so Hamiltonian flows are symplectomorphisms ($\Phi_t^*\omega = \omega$) preserving $\omega^n/n!$ and the Poincar\'e invariants $\oint_{\gamma(t)} p_i\,\dd q^i$ and $\int_{\Sigma(t)}\omega$.
+
+\begin{theorem}[Darboux's Theorem]\label{thm:classical_mechanics:darboux}
+Every point of a $2n$-dimensional symplectic manifold $(M,\omega)$ admits local coordinates $(q^i,p_i)$ with $\omega = \dd q^i \wedge \dd p_i$; symplectic geometry has no local invariants.
+\end{theorem}
+
+% =============================================================================
+\section{Hamilton--Jacobi Theory, Holonomy, Integrability, and Chaos}
+\label{sec:classical_mechanics:hj_chaos}
+% =============================================================================
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.80, transform shape,
+  lbl/.style={font=\scriptsize\sffamily, text=MutedGray, align=center}]
+  \node[flowbox, minimum width=2.2cm] (newt) at (0,0) {Newtonian\\$\dot{\vb{p}}_i = \vb{F}_i$};
+  \node[flowboxlaw, minimum width=2.55cm] (lagr) at (3.95,0) {Lagrangian ($TQ$)\\$\delta\Act = 0$};
+  \node[flowboxalt, minimum width=2.7cm] (ham) at (8.15,0) {Hamiltonian ($T^*Q$)\\$\iota_{X_\Ham}\omega = \extd\Ham$};
+  \node[flowbox, minimum width=2.55cm] (routh) at (3.95,-2.15) {Routhian\\$\mathcal{R} = \Lagr - p_\alpha\dot{q}^\alpha$};
+  \node[flowboxalt, minimum width=2.75cm] (hj) at (8.15,-2.15) {Hamilton--Jacobi\\$\Ham(q,\pdv{\Act}{q},t)+\pdv{\Act}{t}=0$};
+  \node[flowbox, minimum width=2.55cm] (aa) at (13.85,-2.15) {Action--Angle ($\mathbb{T}^n$)\\$\dot{\varphi}^i = \pdv{\Ham}{J_i}$};
+
+  \draw[vecarrow] (newt.east) -- node[lbl, above=2pt]{D'Alembert} (lagr.west);
+  \draw[vecarrow] (lagr.east) -- node[lbl, above=2pt]{Legendre} (ham.west);
+  \draw[vecarrow] (lagr.south) -- node[lbl, left=2pt]{cyclic $q^\alpha$} (routh.north);
+  \draw[vecarrow] (routh.north east) -- node[lbl, pos=0.48, above left=2pt]{full Legendre} (ham.south west);
+  \draw[vecarrow] (ham.south) -- node[lbl, right=2pt]{$F_2=\Act,\,K=0$} (hj.north);
+  \draw[vecarrow] (hj.east) -- node[lbl, above=3pt]{$J_i=\tfrac{1}{2\pi}\!\oint p_i\,\dd q^i$} (aa.west);
+\end{tikzpicture}
+\caption{Hierarchy of classical mechanical formulations and the maps connecting them.}
+\label{fig:classical_mechanics:formalisms_flow}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Comparison of the principal formulations of classical mechanics ($n$ degrees of freedom).}
+\label{tab:classical_mechanics:frameworks}
+\footnotesize\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\textwidth}{@{}l l l l >{\raggedright\arraybackslash}X@{}}
+\toprule
+Formulation & Space & Governing eq. & Order & Primary strength \\
+\midrule
+Newtonian & $\RR^3$ & $\dot{\vb{p}}_i = \vb{F}_i$ & $2$nd & Vector intuition, non-ideal forces \\
+Lagrangian & $TQ$ & $\dv{}{t}\pdv{\Lagr}{\dot{q}^i} = \pdv{\Lagr}{q^i}$ & $2$nd & Constraints, Noether symmetry \\
+Hamiltonian & $T^*Q$ & $\dot{z}^A = J^{AB}\pdv{\Ham}{z^B}$ & $1$st & Phase space, stat. mech., quantization \\
+Hamilton--Jacobi & $Q\times\RR$ & $\Ham(q,\pdv{\Act}{q},t)+\pdv{\Act}{t}=0$ & $1$st PDE & Separation, eikonal limit \\
+Symplectic & $(M,\omega)$ & $\iota_{X_\Ham}\omega = \extd\Ham$ & $1$st & Coordinate-free invariants \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Hamilton--Jacobi Equation and Action--Angle Variables}
+\index{Hamilton--Jacobi equation}\index{Action--angle variables}
+Setting $F_2(q,P,t) = \Act(q,\alpha,t)$ with $K \equiv 0$ fixes $(Q^i,P_i) = (\beta^i,\alpha_i)$ and substitutes $p_i = \pdv{\Act}{q^i}$ into $\Ham + \pdv{\Act}{t} = 0$, giving the \emph{Hamilton--Jacobi equation}:
+\begin{equation}\label{eq:classical_mechanics:hj}
+\Ham\!\left(q^1,\dots,q^n,\,\pdv{\Act}{q^1},\dots,\pdv{\Act}{q^n},\,t\right) + \pdv{\Act}{t} = 0.
+\end{equation}
+A complete integral $\Act(q,\alpha,t)$ ($\det\frac{\partial^2\Act}{\partial q^i\,\partial\alpha_j} \neq 0$) solves the flow via $\beta^i = \pdv{\Act}{\alpha_i}$ and $p_i = \pdv{\Act}{q^i}$. When $\pdv{\Ham}{t} = 0$, $\Act = W(q,\alpha) - E(\alpha)t$ yields $\Ham(q,\pdv{W}{q}) = E$; for $\Ham = \vb{p}^2/(2m) + V$, $(\grad W)^2 = 2m(E-V)$ parallels the eikonal equation, and $\psi \sim \ee^{\ii\Act/\hbar}$ leads to Schr\"odinger's equation (\cref{ch:quantum_mechanics}).
+
+For bounded separable motion, define \emph{action variables} $J_i \equiv \frac{1}{2\pi}\oint p_i(q^i;\alpha)\,\dd q^i$ (Chow \cite{chow2013} omits $(2\pi)^{-1}$, giving $\nu_i = \pdv{\Ham}{J_i}$). Generating via $W(q,J)$ yields $2\pi$-periodic \emph{angle variables} $\varphi^i = \pdv{W}{J_i}$ with $\Ham = \Ham(J)$ and
+\begin{equation}\label{eq:classical_mechanics:aa_eom}
+\dot{J}_i = -\pdv{\Ham}{\varphi^i} = 0, \qquad \dot{\varphi}^i = \pdv{\Ham}{J_i} \equiv \omega^i(J) \implies \varphi^i(t) = \omega^i t + \varphi_0^i.
+\end{equation}
+
+\begin{technique}[Hamilton--Jacobi Separation and Action--Angle Periods]
+\begin{enumerate}[leftmargin=1.6em, itemsep=1pt, topsep=2pt]
+  \item \textbf{Separate:} Try $W(q;\alpha) = \sum_i W_i(q^i;\alpha)$ (cyclic $q^k$ adds $\alpha_k q^k$) to split $\Ham(q,\pdv{W}{q}) = E$ into ODEs $p_i = W_i'(q^i;\alpha)$.
+  \item \textbf{Actions:} Compute $J_i(\alpha) = \frac{1}{2\pi}\oint p_i\,\dd q^i$ (libration: $\frac{1}{\pi}\int_{q_-}^{q_+}\abs{p_i}\,\dd q^i$; rotation: $\frac{1}{2\pi}\int_0^{2\pi}p_i\,\dd q^i$).
+  \item \textbf{Periods:} Invert for $E = \Ham(J)$, giving $\omega^i = \pdv{\Ham}{J_i}$ and $T_i = 2\pi/\omega^i$.
+\end{enumerate}
+\emph{Benchmarks:} (a) 1D harmonic oscillator: $J = E/\omega \implies \Ham = \omega J$, $T = 2\pi/\omega$. (b) Bound Kepler ($E<0$, $V=-k/r$): $J_\phi = L$, $J_r = k\sqrt{\mu/(-2E)} - L \implies E = -\frac{\mu k^2}{2(J_r+J_\phi)^2}$, degenerate $\omega_r = \omega_\phi = \frac{\mu k^2}{(J_r+J_\phi)^3} = \sqrt{k/(\mu a^3)}$.
+\end{technique}
+
+\subsection{Adiabatic Invariance and Hannay's Geometric Angle}
+\label{sec:classical_mechanics:hannay}
+\begin{proposition}[Adiabatic Invariance of the Action]
+For a 1D periodic $\Ham(q,p;\lambda(\epsilon t))$ with $\epsilon T \ll 1$, $J = \frac{1}{2\pi}\oint p\,\dd q$ is an \emph{adiabatic invariant}: under $W(q,J;\lambda(t))$, $K = \Ham + \dot{\lambda}\pdv{W}{\lambda}$ gives $\dot{J} = -\dot{\lambda}\frac{\partial^2 W}{\partial\varphi\,\partial\lambda}$, whose $\varphi$-average vanishes by $2\pi$-periodicity of $\pdv{W}{\lambda}$, bounding $\Delta J$ over $t \sim \Order(\epsilon^{-1})$ \cite{landau1,arnold1989}.
+\end{proposition}
+Hence a slowly tuned oscillator preserves $E/\omega$, and a gyrating charge in a slowly varying magnetic field conserves magnetic flux (magnetic-bottle principle \cite{chow2013}).
+
+Now let parameters $\vb{\lambda}(t)$ slowly trace a closed loop $C = \partial\Sigma$ over period $\mathcal{T} \gg T$ in an integrable system with action--angle coordinates $(\varphi^i, J_i)$ depending parametrically on $\vb{\lambda}$ \cite{arnold1989}. For 1 DOF, Hamilton's equations give $\pdv{q}{J}\dot{p} - \pdv{p}{J}\dot{q} = -\pdv{\Ham}{J} = -\omega$; expanding $\dot{q} = \pdv{q}{\varphi}\dot{\varphi} + \pdv{q}{\vb{\lambda}}\cdot\dot{\vb{\lambda}}$ (and likewise $\dot{p}$) and using $\pb{\varphi}{J} = 1$ yields
+\begin{equation}\label{eq:classical_mechanics:hannay_rate}
+\dot{\varphi} = \omega(J;\vb{\lambda}) + \left(\pdv{q}{J}\pdv{p}{\vb{\lambda}} - \pdv{p}{J}\pdv{q}{\vb{\lambda}}\right)\cdot\dot{\vb{\lambda}}.
+\end{equation}
+Averaging over the fast torus angle ($\langle f\rangle_{\mathbb{T}^n} \equiv (2\pi)^{-n}\int_{\mathbb{T}^n} f\,\dd^n\varphi$) and noting $\pdv{q}{J}\pdv{p}{\vb{\lambda}} - \pdv{p}{J}\pdv{q}{\vb{\lambda}} = -\pdv{}{J}\bigl(p\pdv{q}{\vb{\lambda}}\bigr) + \pdv{}{\vb{\lambda}}\bigl(p\pdv{q}{J}\bigr)$ drops the exact term around the closed loop $C$, splitting $\Delta\varphi^i = \int_0^{\mathcal{T}}\omega^i\,\dd t + \Delta\varphi_H^i$.
+
+\begin{definition}[Hannay's Geometric Angle]\index{Hannay's angle}
+For $n$ separable degrees of freedom with $\vb{\lambda}(t)$ traversing $C = \partial\Sigma$ adiabatically, the dynamical-time-independent shift of the $i$th angle variable is the \emph{Hannay angle}:
+\begin{equation}\label{eq:classical_mechanics:hannay}
+\Delta\varphi_H^i = -\pdv{}{J_i}\oint_C \bigl\langle p_j\,\dd_{\vb{\lambda}} q^j\bigr\rangle_{\mathbb{T}^n}
+= \pdv{}{J_i}\iint_\Sigma \bigl\langle \dd_{\vb{\lambda}} q^j \wedge \dd_{\vb{\lambda}} p_j\bigr\rangle_{\mathbb{T}^n},
+\end{equation}
+where $\dd_{\vb{\lambda}}$ differentiates at fixed $(\varphi,J)$. It is purely geometric (independent of traversal speed) and equals the semiclassical derivative of Berry's phase $\gamma_{\vb{n}}$ (\cref{ch:quantum_mechanics}): $\Delta\varphi_H^i = -\pdv{\gamma_{\vb{n}}}{n_i} = -\hbar\pdv{\gamma_{\vb{n}}}{J_i}$.
+\end{definition}
+\emph{Foucault pendulum:} As the local vertical $\vu{n}$ traces a cone of colatitude $\vartheta = \pi/2 - \lambda_{\mathrm{lat}}$ enclosing solid angle $\Omega_C = 2\pi(1-\cos\vartheta)$ in one sidereal day, the frame spin connection $\vu{e}_2\cdot\dd\vu{e}_1$ rotates the swing plane by $\Delta\varphi_H = -\oint_C \vu{e}_2\cdot\dd\vu{e}_1 = -2\pi\sin\lambda_{\mathrm{lat}} \equiv +\Omega_C \pmod{2\pi}$.
+
+\subsection{Liouville--Arnol'd Integrability, Stability, Chaos, and Lax Pairs}
+\label{sec:classical_mechanics:integrability_lax}
+\begin{theorem}[Liouville--Arnol'd Theorem]\label{thm:classical_mechanics:liouville_arnold}
+If a $2n$-dimensional Hamiltonian system $(M,\omega,\Ham)$ admits $n$ smooth independent integrals $F_1,\dots,F_n$ ($\extd F_1\wedge\cdots\wedge\extd F_n \neq 0$) in involution ($\pb{F_i}{F_j} = 0$), every compact connected regular level set $M_f = \{F_i = f_i\}$ is diffeomorphic to $\mathbb{T}^n$, with local action--angle coordinates $(J,\varphi)$ obeying $\Ham = \Ham(J)$ and $\varphi^i(t) = \omega^i(J)t + \varphi_0^i$.
+\end{theorem}
+
+Perturbing $\Ham = \Ham_0(J) + \varepsilon\Ham_1(J,\varphi)$ ($0 < \varepsilon \ll 1$) introduces \emph{small denominators} $h_{\vb{k}}(J)/[\vb{k}\cdot\vb{\omega}(J)]$ ($\vb{k} \in \ZZ^n\setminus\{\vb{0}\}$, $\omega^i = \pdv{\Ham_0}{J_i}$) diverging on resonances $\vb{k}\cdot\vb{\omega} = 0$. Resonant tori break into elliptic islands and hyperbolic points (Poincar\'e--Birkhoff), seeding chaos quantified by the maximal Lyapunov exponent
+\begin{equation}\label{eq:classical_mechanics:lyapunov}
+\lambda_{\max} = \lim_{t\to\infty}\;\lim_{\norm{\delta z(0)}\to 0}\;\frac{1}{t}\ln\frac{\norm{\delta z(t)}}{\norm{\delta z(0)}}, \qquad \delta\dot{z} = J\,\mathrm{Hess}(\Ham)\,\delta z.
+\end{equation}
+Chaos corresponds to $\lambda_{\max} > 0$; symplectic symmetry ($M^{\mathsf{T}} J M = J$) pairs the $2n$ exponents as $\pm\lambda_k$ ($\sum_k \lambda_k = 0$). \Cref{tab:classical_mechanics:stability} contrasts the three long-time perturbative regimes \cite{arnold1989}.
+
+\begin{table}[htbp]
+\centering
+\caption{Long-time stability regimes for near-integrable systems $\Ham = \Ham_0(J) + \varepsilon\Ham_1(J,\varphi)$ ($0 < \varepsilon \ll 1$).}
+\label{tab:classical_mechanics:stability}
+\footnotesize\renewcommand{\arraystretch}{1.24}
+\begin{tabularx}{\textwidth}{@{}l l l >{\raggedright\arraybackslash}X@{}}
+\toprule
+Regime & Initial data & Timescale & Key condition and mechanism \\
+\midrule
+KAM theory & Large measure & $\abs{t} < \infty$ & Non-degenerate $\det(\partial^2\Ham_0/\partial J^2) \neq 0$; Diophantine tori $\abs{\vb{k}\cdot\vb{\omega}} \ge \gamma\abs{\vb{k}}^{-\tau}$ ($\tau > n-1$) survive deformed \\
+Nekhoroshev\index{Nekhoroshev stability} & All orbits & $\abs{t} \le C_2\ee^{(\varepsilon_0/\varepsilon)^a}$ & Analytic, steep/quasi-convex $\Ham_0$: $\abs{J(t)-J(0)} \le C_1\varepsilon^b$ (optimal convex Lochak exponents $a = b = \frac{1}{2n}$) \\
+Arnol'd diffusion & Resonant web & Super-exponential & For $n \ge 3$, $\mathbb{T}^n$ has codimension $n-1 \ge 2$ in $\mathcal{E}$; $\Order(1)$ drift along connected web $\vb{k}\cdot\vb{\omega} = 0$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{specialcase}[Lax Pairs and Preview of Integrable Systems]
+\index{Lax pair}
+A finite-dimensional Hamiltonian system admits a \emph{Lax representation} if its equations of motion equal the matrix isospectral equation
+\begin{equation}\label{eq:classical_mechanics:lax}
+\dv{L}{t} = \comm{M}{L} = ML - LM
+\end{equation}
+for phase-space-dependent matrices $(L,M)$. Solving $\dot{U} = MU$ ($U(0) = \1$) yields $\dv{}{t}(U^{-1}LU) = 0$, so $L(t) = U(t)L(0)U(t)^{-1}$ preserves the entire spectrum of $L$; the trace invariants $I_k = \frac{1}{k}\Tr(L^k)$ obey $\dv{I_k}{t} = \Tr(L^{k-1}\comm{M}{L}) = 0$ by cyclicity.
+
+\textbf{Calogero--Moser system:} $\Ham = \frac{1}{2}\sum_{j=1}^N p_j^2 + g^2\sum_{j<k}(q_j - q_k)^{-2}$ obeys \cref{eq:classical_mechanics:lax} with Hermitian matrices
+\begin{equation}\label{eq:classical_mechanics:calogero}
+L_{jk} = p_j\delta_{jk} + \ii g\frac{1 - \delta_{jk}}{q_j - q_k}, \qquad
+M_{jk} = \ii g\!\left(\frac{1 - \delta_{jk}}{(q_j - q_k)^2} - \delta_{jk}\sum_{l\neq j}\frac{1}{(q_j - q_l)^2}\right),
+\end{equation}
+reproducing $\Ham = \frac{1}{2}\Tr(L^2)$. When $L(z)$ depends on a spectral parameter $z$ and a classical $r$-matrix ensures involution $\pb{I_j}{I_k} = 0$, the spectral curve $\det(L(z) - \lambda\1) = 0$ links Lax pairs directly to Liouville--Arnol'd tori (\cref{thm:classical_mechanics:liouville_arnold})---the seed for soliton hierarchies, inverse scattering, and twistor/Yangian integrability in \cref{ch:amplitudes_integrability_twistors}.
+\end{specialcase}
+
+% =============================================================================
+\begin{summarybox}[Chapter Summary and Key Equations]
+\footnotesize\renewcommand{\arraystretch}{1.26}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.27\textwidth} >{\raggedright\arraybackslash}X@{}}
+\textbf{D'Alembert / Multipliers} & $\sum_i(\vb{F}_i^{(a)} - \dot{\vb{p}}_i)\cdot\delta\vb{r}_i = 0$, \quad $\dv{}{t}\pdv{\Lagr}{\dot{q}^i} - \pdv{\Lagr}{q^i} = \lambda^\alpha a_{\alpha i}$ \\
+\textbf{Noether / Routhian} & $\delta\Lagr = \epsilon\dv{K}{t} \Rightarrow Q = p_i X^i - K$; \quad $\mathcal{R} = \Lagr - p_\alpha\dot{q}^\alpha$,\; $\dot{q}^\alpha = -\pdv{\mathcal{R}}{p_\alpha}$ \\
+\textbf{Kepler / LRL / Rutherford} & $r(\phi) = \dfrac{p}{1+e\cos\phi}$,\; $\vb{A} = \vb{p}\times\vb{L} - \mu k\vu{r}$,\; $\dv{\sigma}{\Omega} = \left(\dfrac{\kappa}{4E}\right)^2\sin^{-4}\!\left(\dfrac{\Theta}{2}\right)$ \\
+\textbf{Modes / Driven / String} & $(K-\omega^2 M)\vb{a}=0$; $Q=\frac{\omega_0}{2\gamma}$, $\sigma=\frac{1}{4}h\omega_0-\gamma$; $c=\sqrt{T/\mu}$, $\omega_n=\frac{n\pi c}{L}$ \\
+\textbf{Euler Rigid-Body Eqs.} & $I_1\dot{\omega}_1 - (I_2 - I_3)\omega_2\omega_3 = \tau_1$ (cyclic); \; top: $p_\psi\omega_p - I_1\omega_p^2\cos\theta = mgl$ \\
+\textbf{Hamilton / Poisson} & $\dot{q}^i = \pdv{\Ham}{p_i}$,\; $\dot{p}_i = -\pdv{\Ham}{q^i}$,\; $\dv{f}{t} = \pb{f}{\Ham} + \pdv{f}{t}$,\; $M^{\mathsf{T}}JM = J$ \\
+\textbf{Symplectic Geometry} & $\omega = -\extd\theta = \dd q^i\wedge\dd p_i$, \quad $\iota_{X_\Ham}\omega = \extd\Ham$, \quad $\LieD_{X_\Ham}\omega = 0$ \\
+\textbf{HJ / Action--Angle} & $\Ham\!\left(q,\pdv{\Act}{q},t\right) + \pdv{\Act}{t} = 0$, \quad $J_i = \dfrac{1}{2\pi}\oint p_i\,\dd q^i$, \quad $\omega^i = \pdv{\Ham}{J_i}$ \\
+\textbf{Hannay / Stability / Lax} & $\Delta\varphi_H^i = -\pdv{}{J_i}\oint_C\langle p_j\,\dd_{\vb{\lambda}} q^j\rangle_{\mathbb{T}^n}$;\; $\abs{t}\le C_2\ee^{(\varepsilon_0/\varepsilon)^a}$;\; $\dot{L} = \comm{M}{L}$,\; $I_k = \frac{1}{k}\Tr(L^k)$ \\
+\end{tabularx}
+\end{summarybox}

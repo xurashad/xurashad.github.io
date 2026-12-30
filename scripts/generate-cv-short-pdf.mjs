@@ -694,6 +694,53 @@ async function generateShortPDF() {
   // (Requirement 2: Shorten Pre-University Competitions)
   drawSectionHeading("Competitions & Certification Programs");
 
+  if (cvData.certifications && cvData.certifications.length > 0) {
+    cvData.certifications.forEach((group) => {
+      const items = group.items || [];
+      if (items.length === 0) return;
+      checkPageBreak(18);
+      drawBullet(marginX + 2, y);
+
+      const prefix = `AI Certifications (${group.issuer}): `;
+      const startX = marginX + 10;
+      const rightEdge = pageWidth - marginX;
+      let cx = startX;
+      cx += drawText(prefix, cx, y, fontBold, 8, colorPrimary);
+
+      items.forEach((item, idx) => {
+        const cleanedTitle = cleanWinAnsi(item.title);
+        const dateLabel = item.year
+          ? `(${item.month ? `${getMonthName(item.month)} ` : ""}${item.year})`
+          : "";
+        const dateGap = dateLabel ? 2.6 : 0;
+        const sep = idx < items.length - 1 ? ", " : ".";
+        const tokenW = fontRegular.widthOfTextAtSize(cleanedTitle, 7.7);
+        const dateW = dateLabel ? fontRegular.widthOfTextAtSize(cleanWinAnsi(dateLabel), 7.4) : 0;
+        const sepW = fontRegular.widthOfTextAtSize(sep, 7.7);
+
+        // Wrap to next line if this item (+ date + trailing separator) won't fit
+        if (cx > startX && cx + tokenW + dateGap + dateW + sepW > rightEdge) {
+          y -= 9.5;
+          checkPageBreak(12);
+          cx = startX;
+        }
+
+        if (item.credential_url) {
+          cx += drawLink(item.title, cx, y, fontRegular, 7.7, colorLink, item.credential_url);
+        } else {
+          cx += drawText(item.title, cx, y, fontRegular, 7.7, colorText);
+        }
+        if (dateLabel) {
+          cx += dateGap;
+          cx += drawText(dateLabel, cx, y, fontRegular, 7.4, colorMuted);
+        }
+        cx += drawText(sep, cx, y, fontRegular, 7.7, colorText);
+      });
+
+      y -= 10.5;
+    });
+  }
+
   cvData.competitions.forEach((comp) => {
     checkPageBreak(18);
 

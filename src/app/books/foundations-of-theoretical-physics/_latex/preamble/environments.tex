@@ -1,0 +1,248 @@
+% =============================================================================
+% preamble/environments.tex — Celestial theorem boxes, physical laws, summaries
+% Loaded AFTER cleveref and thmtools.
+% =============================================================================
+
+% Ensure all tcolorboxes inherit crisp theme-aware body ink
+\tcbset{coltext=InkDark}
+
+% Custom amsthm styles (clean sans headers, upright bodies for defs/examples)
+\declaretheoremstyle[
+  spaceabove=6pt, spacebelow=6pt,
+  headfont=\sffamily\bfseries\color{PrimaryNavy},
+  notefont=\sffamily\bfseries\color{NavyLight},
+  notebraces={(}{)},
+  bodyfont=\itshape,
+  headpunct={.\;},
+  postheadspace=0.3em
+]{theoStyle}
+
+\declaretheoremstyle[
+  spaceabove=6pt, spacebelow=6pt,
+  headfont=\sffamily\bfseries\color{ForestProp},
+  notefont=\sffamily\bfseries\color{ForestProp},
+  notebraces={(}{)},
+  bodyfont=\itshape,
+  headpunct={.\;},
+  postheadspace=0.3em
+]{propStyle}
+
+\declaretheoremstyle[
+  spaceabove=6pt, spacebelow=6pt,
+  headfont=\sffamily\bfseries\color{TealDef},
+  notefont=\sffamily\bfseries\color{TealDef},
+  notebraces={(}{)},
+  bodyfont=\normalfont,
+  headpunct={.\;},
+  postheadspace=0.3em
+]{defStyle}
+
+\declaretheoremstyle[
+  spaceabove=6pt, spacebelow=6pt,
+  headfont=\sffamily\bfseries\color{AccentSlate},
+  notefont=\sffamily\bfseries\color{AccentSlate},
+  notebraces={(}{)},
+  bodyfont=\normalfont,
+  headpunct={.\;},
+  postheadspace=0.3em
+]{exStyle}
+
+\declaretheoremstyle[
+  spaceabove=5pt, spacebelow=5pt,
+  headfont=\sffamily\bfseries\color{WarmGold},
+  notefont=\sffamily\bfseries\color{MutedGray},
+  notebraces={(}{)},
+  bodyfont=\small\normalfont,
+  headpunct={.\;},
+  postheadspace=0.3em
+]{remStyle}
+
+% Declare theorem-like environments (shared counter per chapter)
+\declaretheorem[name=Theorem,     style=theoStyle, numberwithin=chapter]{theorem}
+\declaretheorem[name=Proposition, style=propStyle, sibling=theorem]{proposition}
+\declaretheorem[name=Lemma,       style=propStyle, sibling=theorem]{lemma}
+\declaretheorem[name=Corollary,   style=propStyle, sibling=theorem]{corollary}
+\declaretheorem[name=Definition,  style=defStyle,  sibling=theorem]{definition}
+\declaretheorem[name=Example,     style=exStyle,   sibling=theorem]{example}
+\declaretheorem[name=Remark,      style=remStyle,  sibling=theorem]{remark}
+
+% Unique chapter-prefixed hyperref anchors for sibling theorem counters
+\providecommand{\theHtheorem}{}
+\renewcommand{\theHtheorem}{\thechapter.\arabic{theorem}}
+\providecommand{\theHproposition}{}
+\renewcommand{\theHproposition}{\thechapter.\arabic{theorem}}
+\providecommand{\theHlemma}{}
+\renewcommand{\theHlemma}{\thechapter.\arabic{theorem}}
+\providecommand{\theHcorollary}{}
+\renewcommand{\theHcorollary}{\thechapter.\arabic{theorem}}
+\providecommand{\theHdefinition}{}
+\renewcommand{\theHdefinition}{\thechapter.\arabic{theorem}}
+\providecommand{\theHexample}{}
+\renewcommand{\theHexample}{\thechapter.\arabic{theorem}}
+\providecommand{\theHremark}{}
+\renewcommand{\theHremark}{\thechapter.\arabic{theorem}}
+
+% Wrap theorems/definitions/examples in crisp breakable tcolorboxes
+\tcolorboxenvironment{theorem}{
+  breakable, enhanced,
+  colback=NavyTint, colframe=PrimaryNavy, coltext=InkDark,
+  boxrule=0pt, leftrule=3pt, arc=0pt, outer arc=0pt,
+  left=9pt, right=8pt, top=4.5pt, bottom=4.5pt,
+  before skip=7pt, after skip=7pt
+}
+\tcolorboxenvironment{proposition}{
+  breakable, enhanced,
+  colback=ForestTint, colframe=ForestProp, coltext=InkDark,
+  boxrule=0pt, leftrule=2.5pt, arc=0pt, outer arc=0pt,
+  left=9pt, right=8pt, top=4pt, bottom=4pt,
+  before skip=6pt, after skip=6pt
+}
+\tcolorboxenvironment{lemma}{
+  breakable, enhanced,
+  colback=ForestTint, colframe=ForestProp, coltext=InkDark,
+  boxrule=0pt, leftrule=2pt, arc=0pt, outer arc=0pt,
+  left=9pt, right=8pt, top=4pt, bottom=4pt,
+  before skip=6pt, after skip=6pt
+}
+\tcolorboxenvironment{corollary}{
+  breakable, enhanced,
+  colback=ForestTint, colframe=ForestProp, coltext=InkDark,
+  boxrule=0pt, leftrule=2pt, arc=0pt, outer arc=0pt,
+  left=9pt, right=8pt, top=4pt, bottom=4pt,
+  before skip=6pt, after skip=6pt
+}
+\tcolorboxenvironment{definition}{
+  breakable, enhanced,
+  colback=TealTint, colframe=TealDef, coltext=InkDark,
+  boxrule=0pt, leftrule=3pt, arc=0pt, outer arc=0pt,
+  left=9pt, right=8pt, top=4.5pt, bottom=4.5pt,
+  before skip=7pt, after skip=7pt
+}
+\tcolorboxenvironment{example}{
+  breakable, enhanced,
+  colback=SlateTint, colframe=AccentSlate, coltext=InkDark,
+  boxrule=0pt, leftrule=2pt, arc=0pt, outer arc=0pt,
+  left=9pt, right=8pt, top=4pt, bottom=4pt,
+  before skip=6pt, after skip=6pt
+}
+\tcolorboxenvironment{remark}{
+  breakable, enhanced,
+  colback=GoldTint, colframe=WarmGold, coltext=InkDark,
+  boxrule=0pt, leftrule=2pt, arc=0pt, outer arc=0pt,
+  left=8pt, right=7pt, top=3.5pt, bottom=3.5pt,
+  before skip=6pt, after skip=6pt
+}
+
+% Highlighted Fundamental Physical Law / Postulate box
+\NewTColorBox{physlaw}{ O{Fundamental Law} }{
+  breakable, enhanced,
+  colback=LawTint,
+  colframe=LawBurgundy,
+  coltext=InkDark,
+  coltitle=PureWhite,
+  fonttitle=\sffamily\bfseries\small,
+  title={#1},
+  attach boxed title to top left={yshift=-2mm, xshift=4mm},
+  boxed title style={
+    colback=BoxTitleLaw,
+    colframe=BoxTitleLaw,
+    arc=1.5pt,
+    boxrule=0pt,
+    top=2pt, bottom=2pt, left=7pt, right=7pt
+  },
+  boxrule=0.8pt,
+  arc=1.5pt,
+  left=10pt, right=9pt, top=10pt, bottom=6pt,
+  before skip=10pt, after skip=9pt
+}
+
+% Calculational Technique / Algorithm box
+\NewTColorBox{technique}{ O{Technique} }{
+  breakable, enhanced,
+  colback=TealTint,
+  colframe=NavyLight,
+  coltext=InkDark,
+  coltitle=PureWhite,
+  fonttitle=\sffamily\bfseries\small,
+  title={#1},
+  attach boxed title to top left={yshift=-2mm, xshift=4mm},
+  boxed title style={
+    colback=BoxTitleTech,
+    colframe=BoxTitleTech,
+    arc=1.5pt,
+    boxrule=0pt,
+    top=1.8pt, bottom=1.8pt, left=7pt, right=7pt
+  },
+  boxrule=0.6pt,
+  leftrule=3pt,
+  arc=1pt,
+  left=10pt, right=9pt, top=9pt, bottom=5.5pt,
+  before skip=9pt, after skip=8pt
+}
+
+% Special Cases / Limiting Regimes box
+\NewTColorBox{specialcase}{ O{Special Cases} }{
+  breakable, enhanced,
+  colback=GoldTint,
+  colframe=AccentSlate,
+  coltext=InkDark,
+  coltitle=PureWhite,
+  fonttitle=\sffamily\bfseries\small,
+  title={#1},
+  attach boxed title to top left={yshift=-2mm, xshift=4mm},
+  boxed title style={
+    colback=BoxTitleCase,
+    colframe=BoxTitleCase,
+    arc=1.5pt,
+    boxrule=0pt,
+    top=1.8pt, bottom=1.8pt, left=7pt, right=7pt
+  },
+  boxrule=0.6pt,
+  leftrule=3pt,
+  arc=1pt,
+  left=10pt, right=9pt, top=9pt, bottom=5.5pt,
+  before skip=9pt, after skip=8pt
+}
+
+% Chapter-closing Key Equations & Summary box
+\NewTColorBox{summarybox}{ O{Chapter Summary and Key Equations} }{
+  breakable, enhanced,
+  colback=NavyTint,
+  colframe=PrimaryNavy,
+  colbacktitle=BoxTitlePrimary,
+  coltext=InkDark,
+  coltitle=PureWhite,
+  fonttitle=\sffamily\bfseries\normalsize,
+  title={#1},
+  boxrule=0.9pt,
+  leftrule=4pt,
+  arc=1pt,
+  left=10pt, right=9pt, top=7pt, bottom=7pt,
+  before skip=12pt, after skip=10pt
+}
+
+% Chapter-closing Exercises environment
+\newenvironment{exercises}{%
+  \section*{Problems and Exercises}%
+  \addcontentsline{toc}{section}{Problems and Exercises}%
+  \begin{enumerate}[label=\textbf{\thechapter.\arabic*}, leftmargin=2.8em, itemsep=5pt, topsep=6pt]
+}{%
+  \end{enumerate}%
+}
+
+% Cleveref names (ensure consistent cross-references)
+\crefname{equation}{Eq.}{Eqs.}
+\Crefname{equation}{Equation}{Equations}
+\crefname{figure}{Fig.}{Figs.}
+\Crefname{figure}{Figure}{Figures}
+\crefname{table}{Table}{Tables}
+\crefname{chapter}{Chapter}{Chapters}
+\crefname{section}{Section}{Sections}
+\crefname{appendix}{Appendix}{Appendices}
+\crefname{theorem}{Theorem}{Theorems}
+\crefname{proposition}{Proposition}{Propositions}
+\crefname{lemma}{Lemma}{Lemmas}
+\crefname{corollary}{Corollary}{Corollaries}
+\crefname{definition}{Definition}{Definitions}
+\crefname{example}{Example}{Examples}
+\crefname{remark}{Remark}{Remarks}

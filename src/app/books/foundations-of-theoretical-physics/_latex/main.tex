@@ -1,0 +1,172 @@
+% =============================================================================
+% main.tex — Master driver for "Foundations of Theoretical Physics"
+% Build: .\build.ps1   (or .\build.ps1 -Only <chapter_slug> for fast editing)
+% =============================================================================
+\makeatletter
+\@ifundefined{ifdarkmode}{%
+  \newif\ifdarkmode
+  \darkmodefalse
+}{}
+\makeatother
+\documentclass[11pt,twoside,openright]{book}
+
+% --- Modular preamble (order is significant) ---
+\input{preamble/packages}
+\input{preamble/colors}
+\input{preamble/typography}
+\input{preamble/macros}
+\input{preamble/tikz_styles}
+\input{preamble/headings}
+\input{preamble/environments}
+
+% Optional single-chapter include hook (managed by build.ps1 -Only)
+\IfFileExists{local_includeonly.tex}{\input{local_includeonly.tex}}{}
+
+\begin{document}
+
+% =============================================================================
+% FRONTMATTER
+% =============================================================================
+\frontmatter
+\input{frontmatter/titlepage}
+\input{frontmatter/preface}
+\input{frontmatter/notation}
+
+\briefcontents
+
+\cleardoublepage
+\phantomsection
+\pdfbookmark[0]{Contents}{fullcontents}
+\tableofcontents
+\cleardoublepage
+
+% =============================================================================
+% MAINMATTER
+% =============================================================================
+\mainmatter
+
+% --- PART I: Mathematical Physics ---
+\bookpart{Mathematical Physics}{%
+  The language of nature is geometry, algebra, topology, and analysis. We develop
+  trigonometry, calculus, and series expansions alongside algebraic structures, linear
+  and spectral theory, differential forms and vector calculus, ordinary and partial
+  differential equations, special functions, Lie groups and Lie algebras, symmetric
+  spaces, topology and fiber bundles, measure-theoretic probability, and fractional
+  calculus as working tools for every subsequent part of this treatise.}
+
+\include{chapters/part1_math/introduction}
+\include{chapters/part1_math/calculus_trig_series}
+\include{chapters/part1_math/algebraic_structures}
+\include{chapters/part1_math/linear_algebra}
+\include{chapters/part1_math/vector_calculus}
+\include{chapters/part1_math/differential_equations}
+\include{chapters/part1_math/special_functions}
+\include{chapters/part1_math/lie_groups}
+\include{chapters/part1_math/lie_algebras}
+\include{chapters/part1_math/symmetric_spaces}
+\include{chapters/part1_math/topology_and_bundles}
+\include{chapters/part1_math/probability_theory}
+\include{chapters/part1_math/fractional_calculus}
+
+% --- PART II: Classical Mechanics, Continua, Waves, and Electrodynamics ---
+\bookpart{Classical Mechanics, Continua, Waves, and Electrodynamics}{%
+  The variational and symplectic geometry of particles and rigid bodies, continuum
+  elasticity, fluid turbulence, plasma kinetics, nonlinear dynamics, Maxwell's classical
+  electrodynamics, lumped electromagnetic circuits, induction, and transmission lines,
+  and geometric, wave, and nonlinear optics---all in SI units.}
+
+\include{chapters/part2_classical/classical_mechanics}
+\include{chapters/part2_classical/continuum_and_fluids}
+\include{chapters/part2_classical/classical_electromagnetism}
+\include{chapters/part2_classical/electromagnetic_circuits}
+\include{chapters/part2_classical/optics_and_waves}
+
+% --- PART III: Relativity, Gravitation, and Cosmology ---
+\bookpart{Relativity, Gravitation, and Cosmology}{%
+  Spacetime as dynamical geometry: Lorentz symmetry and Minkowski kinematics, manifestly
+  covariant electrodynamics, Riemannian curvature and Einstein's field equations, black
+  holes and gravitational waves, and FLRW cosmology, inflation, the CMB, and structure
+  formation---in natural Heaviside--Lorentz units.}
+
+\include{chapters/part3_relativity_gravity/special_relativity}
+\include{chapters/part3_relativity_gravity/relativistic_electromagnetism}
+\include{chapters/part3_relativity_gravity/general_relativity}
+\include{chapters/part3_relativity_gravity/cosmology}
+
+% --- PART IV: Quantum Mechanics, Quantum Optics, and Quantum Information ---
+\bookpart{Quantum Mechanics, Quantum Optics, and Quantum Information}{%
+  Linear operators on Hilbert space, entanglement, and measurement theory; atomic,
+  molecular, and quantum optics with cavity QED and laser cooling; quantum circuits,
+  algorithms, and error correction; and relativistic wave equations uniting quantum
+  mechanics with special relativity through Klein--Gordon and Dirac spinors.}
+
+\include{chapters/part4_quantum/quantum_mechanics}
+\include{chapters/part4_quantum/atomic_optical_quantum}
+\include{chapters/part4_quantum/quantum_computing}
+\include{chapters/part4_quantum/relativistic_quantum_mechanics}
+
+% --- PART V: Thermodynamics, Statistical Physics, and Condensed Matter ---
+\bookpart{Thermodynamics, Statistical Physics, and Condensed Matter}{%
+  From macroscopic thermodynamic laws and Boltzmann--Gibbs ensembles to quantum
+  statistics, stochastic and resource-theoretic quantum thermodynamics, and emergent
+  many-body phases---band theory, Fermi liquids, superconductivity, quantum Hall effects,
+  and topological matter.}
+
+\include{chapters/part5_thermal_condensed/classical_thermodynamics}
+\include{chapters/part5_thermal_condensed/classical_statistical_mechanics}
+\include{chapters/part5_thermal_condensed/quantum_statistical_mechanics}
+\include{chapters/part5_thermal_condensed/quantum_thermodynamics}
+\include{chapters/part5_thermal_condensed/condensed_matter}
+
+% --- PART VI: Classical and Quantum Field Theory ---
+\bookpart{Classical and Quantum Field Theory}{%
+  Continuous symmetries and Noether currents lead from classical field theory to
+  canonical and path-integral quantization, a dedicated toolkit for Feynman diagrams and
+  multi-loop integrals, renormalized QED and non-abelian QCD, effective field theory,
+  anomalies, and non-perturbative methods, exact conformal field theory, and modern
+  on-shell amplitudes, integrability, and twistor theory.}
+
+\include{chapters/part6_qft/classical_field_theory}
+\include{chapters/part6_qft/introductory_field_theory}
+\include{chapters/part6_qft/feynman_diagrams_and_loops}
+\include{chapters/part6_qft/quantum_electrodynamics}
+\include{chapters/part6_qft/quantum_chromodynamics}
+\include{chapters/part6_qft/eft_and_nonperturbative}
+\include{chapters/part6_qft/conformal_field_theory}
+\include{chapters/part6_qft/amplitudes_integrability_twistors}
+
+% --- PART VII: Nuclear, Particle Physics, Unification, and Quantum Gravity ---
+\bookpart{Nuclear, Particle Physics, Unification, and Quantum Gravity}{%
+  Synthesizing our entire mathematical and field-theoretic arsenal: nuclear and hadronic
+  physics, the Standard Model of particle physics, beyond-the-Standard-Model and
+  astroparticle physics, supersymmetry and supergravity, perturbative and non-perturbative
+  string theory, and the modern frontiers of quantum gravity.}
+
+\include{chapters/part7_unification/nuclear_and_hadronic}
+\include{chapters/part7_unification/standard_model}
+\include{chapters/part7_unification/bsm_and_astroparticle}
+\include{chapters/part7_unification/supersymmetry}
+\include{chapters/part7_unification/string_theory}
+\include{chapters/part7_unification/quantum_gravity}
+
+% =============================================================================
+% APPENDICES (before \backmatter so A, B numbering stays crisp)
+% =============================================================================
+\appendix
+\input{backmatter/appendix_constants}
+\input{backmatter/appendix_identities}
+
+% =============================================================================
+% BACKMATTER
+% =============================================================================
+\backmatter
+
+\clearpage
+\printbibliography[heading=bibintoc, title={Bibliography}]
+
+\clearpage
+\printindex
+
+\input{backmatter/backcover}
+
+\end{document}

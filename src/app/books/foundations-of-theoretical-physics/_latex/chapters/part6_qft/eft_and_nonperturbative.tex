@@ -1,0 +1,579 @@
+\chapter{Effective Field Theory, Anomalies, and Non-Perturbative QFT}
+\label{ch:eft_and_nonperturbative}
+
+Weak-coupling perturbation theory probes fluctuations around a single classical vacuum, yet scale separation, anomalous symmetry breaking, tunneling, confinement, and strong--weak dualities lie beyond any finite loop order. This chapter develops the Wilsonian effective field theory (EFT) framework, derives quantum anomalies from path-integral and topological viewpoints, surveys resurgence, instantons, and false-vacuum decay, and closes with lattice gauge theory and exact dualities. We use the mostly-plus metric $\eta_{\mu\nu} = \diag(-1,+1,+1,+1)$ and natural Heaviside--Lorentz units ($\hbar = c = \kB = \varepsilon_0 = 1$).
+
+% =============================================================================
+\section{Effective Field Theory Framework}
+\label{sec:eft_and_nonperturbative:eft}
+
+Disparate energy scales decouple: atomic spectra ignore the top-quark mass, and pion scattering at $E \ll \Lambda_{\mathrm{QCD}}$ needs neither quarks nor gluons. An \emph{effective field theory} (EFT)\index{effective field theory (EFT)} retains only the light degrees of freedom below a cutoff $\Lambda$ and encodes ultraviolet (UV) dynamics above $\Lambda$ in local operators~\cite{georgi1999,manohar2018eft,schwartz2014}.
+
+\subsection{Power Counting and the Wilsonian Lagrangian}
+\label{sec:eft_and_nonperturbative:power_counting}
+
+Integrating out heavy fields of mass $M \sim \Lambda$ yields a Wilsonian effective action at scale $\mu \le \Lambda$:
+\begin{equation}
+  \Lagr_{\mathrm{eff}}(\mu) = \sum_{d,\,i} c_i^{(d)}(\mu)\,\Lambda^{4-d}\,\mathcal{O}_i^{(d)}(x),
+  \label{eq:eft_and_nonperturbative:eft_lagr}
+\end{equation}
+where $\mathcal{O}_i^{(d)}$ spans all local operators of canonical dimension $d$ allowed by the unbroken low-energy symmetries and $c_i^{(d)}(\mu)$ are dimensionless \emph{Wilson coefficients}\index{Wilson coefficients}. In $D = 4$, $[\phi] = 1$, $[\psi] = 3/2$, $[A_\mu] = 1$, and $[\partial_\mu] = 1$.
+
+At external momentum $E \ll \Lambda$, a dimension-$d$ operator scales as $(E/\Lambda)^{d-4}$ relative to a marginal term:
+\begin{itemize}[leftmargin=1.8em, itemsep=1.5pt]
+  \item \textbf{Relevant ($d < 4$):} grow in the infrared (IR), e.g., scalar masses $m^2\phi^2$ and cubic couplings.
+  \item \textbf{Marginal ($d = 4$):} classically scale-invariant; quantum running distinguishes marginally relevant (asymptotically free: QCD, or scalar $\phi^3_6$ in \cref{sc:feynman_diagrams_and_loops:phi3_6}), marginally irrelevant (QED), and exactly marginal couplings.
+  \item \textbf{Irrelevant ($d > 4$):} suppressed by $(E/\Lambda)^{d-4}$ in the IR, encoding heavy-scale physics (flavor transitions, proton decay, vacuum polarization).
+\end{itemize}
+This yields a sharp renormalizability taxonomy. \emph{Power-counting renormalizable} theories retain only $d \le 4$ operators, so finitely many local counterterms absorb all UV divergences; nested and overlapping subdivergences are removed systematically to all orders by the BPHZ theorem and Zimmermann's forest formula (\cref{eq:feynman_diagrams_and_loops:forest})~\cite{zimmermann1969,anselmi2019}. By contrast, EFTs with $d > 4$ operators are \emph{order-by-order renormalizable}: at fixed accuracy $(E/\Lambda)^N$ only finitely many terms with $d \le 4 + N$ enter, and loops of dimension-$d_1, d_2$ vertices generate divergences absorbed by local counterterms of dimension $d \le d_1 + d_2 - 4$.
+
+\begin{theorem}[Appelquist--Carazzone Decoupling Theorem]
+\label{thm:eft_and_nonperturbative:decoupling}
+In a renormalizable theory with light fields $\ell$ ($m \ll M$) and heavy fields $h$ ($M$), unbroken gauge symmetry, and no chiral or spontaneous-symmetry-breaking couplings tying $m$ to $M$, a physical (momentum-subtraction or on-shell) scheme captures all effects of $h$ on $\ell$ Green's functions at $p \ll M$ via: (i) finite threshold shifts to renormalizable couplings and wave-function normalizations of $\ell$, and (ii) local $1/M$-suppressed higher-dimensional operators.
+\end{theorem}
+
+\begin{remark}[Exceptions to Decoupling]
+In mass-independent schemes such as $\MSbar$, heavy states do not decouple automatically from $\beta$-functions; they must be integrated out by hand at $\mu \sim M$~\cite{manohar2018eft}. Physical non-decoupling arises when heavy masses stem from Yukawa couplings $y v \gg m$ (e.g., the top quark in $h \to \gamma\gamma, gg$, or chiral anomaly cancellation; \cref{ch:standard_model}), since $y \to \infty$ at fixed $v$ is non-perturbative.
+\end{remark}
+
+\subsection{Matching, Running, and Redundant Operators}
+\label{sec:eft_and_nonperturbative:matching}
+
+Separating short-distance ($\sim \Lambda$) from long-distance ($\sim E$) physics proceeds in three steps:
+\begin{enumerate}[leftmargin=1.8em, itemsep=1.5pt]
+  \item \textbf{Matching at $\mu_H \sim \Lambda$:} Equate renormalized amplitudes (or 1PI functions with identical IR regulators), $\Ampl_{\mathrm{UV}}(\mu_H) = \Ampl_{\mathrm{EFT}}(\mu_H)$, fixing $c_i^{(d)}(\mu_H)$. IR logarithms cancel in the difference, leaving a series free of large $\ln(\Lambda/E)$.
+  \item \textbf{Running to $\mu_L \sim E$:} Solve the EFT renormalization group equation (RGE)\index{renormalization group equation}
+  \begin{equation}
+    \mu\dv{c_i^{(d)}}{\mu} = \sum_j \gamma_{ij}^{(d)}\,c_j^{(d)}(\mu),
+    \label{eq:eft_and_nonperturbative:rge}
+  \end{equation}
+  where the anomalous-dimension matrix $\gamma_{ij}^{(d)}$ resums leading/next-to-leading logarithms $\bigl(\frac{g^2}{16\pi^2}\ln\frac{\Lambda}{E}\bigr)^n$ to all orders.
+  \item \textbf{Matrix elements at $\mu_L \sim E$:} Evaluate observables purely in the EFT, where $\ln(\mu_L/E) \sim 0$.
+\end{enumerate}
+
+Under an infinitesimal local field redefinition $\phi \to \phi + \Lambda^{-p}\,\delta F[\phi]$ (preserving boundary conditions and the measure up to Jacobians), the action shifts by
+\begin{equation}
+  \Delta\Act = \int \dd^4 x\,\Lambda^{-p}\,\fdv{\Act}{\phi(x)}\,\delta F[\phi(x)] + \Order(\Lambda^{-2p}).
+  \label{eq:eft_and_nonperturbative:eom_redundancy}
+\end{equation}
+Since $S$-matrix elements are invariant under local field redefinitions, operators proportional to the equations of motion (EOM) $\fdv{\Act}{\phi} = 0$---plus total derivatives and Fierz/Bianchi/Schouten combinations---are \emph{redundant}\index{redundant operators}. Removing them yields a minimal \emph{operator basis}, such as the 59 independent baryon-number-conserving dimension-6 SMEFT operators (Warsaw basis)~\cite{manohar2018eft}; at $\Order(\Lambda^{-2p})$, second-order shifts enter dimension-8 reductions.
+
+Flavour physics illustrates this entire pipeline concretely. Integrating out the $W^\pm$ boson at $\mu_H \sim M_W$ maps the charged-current Standard Model interaction onto the $\Delta B = 1$ weak effective Hamiltonian
+\[
+  \mathcal{H}_{\mathrm{eff}}^{\Delta B = 1} = \frac{4 G_F}{\sqrt{2}}\,V_{cb} V_{cs}^* \bigl[C_1(\mu)\,Q_1 + C_2(\mu)\,Q_2\bigr] + \text{h.c.},
+\]
+with four-quark operators $Q_1 = (\bar c_\alpha \gamma^\mu P_L b_\beta)(\bar s_\beta \gamma_\mu P_L c_\alpha)$ and $Q_2 = (\bar c_\alpha \gamma^\mu P_L b_\alpha)(\bar s_\beta \gamma_\mu P_L c_\beta)$,
+with $P_L = \frac{1-\gamma^5}{2}$ and color indices $\alpha,\beta$ (penguin operators enter at loop level). Tree-level matching fixes $C_2(M_W) = 1 + \Order(\alpha_s)$ and $C_1(M_W) = \Order(\alpha_s)$. One-loop QCD evolution (\cref{eq:eft_and_nonperturbative:rge}) uses $\gamma^{(6)} = \frac{\alpha_s}{4\pi}\bigl(\begin{smallmatrix}-6/N_c & 6 \\ 6 & -6/N_c\end{smallmatrix}\bigr)$, whose eigencombinations $C_\pm = C_2 \pm C_1$ run as $C_\pm(\mu) = [\alpha_s(M_W)/\alpha_s(\mu)]^{\gamma_\pm^{(0)}/(2\beta_0)}$ with $\gamma_+^{(0)} = 4$, $\gamma_-^{(0)} = -8$ ($N_c = 3$). Down at $\mu_L \sim m_b$, QCD mixing enhances $C_2(m_b) \approx 1.11$ and dynamically generates the color-crossed coefficient $C_1(m_b) \approx -0.26$.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Selected effective field theories organized by expansion parameter, heavy cutoff $\Lambda$, and light degrees of freedom.}
+  \label{tab:eft_and_nonperturbative:eft_zoo}
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{1.85cm} >{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}p{1.75cm} >{\raggedright\arraybackslash}p{2.55cm} >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{EFT} & \textbf{Expansion} & \textbf{Heavy Scale} & \textbf{Light DOF} & \textbf{Key Applications} \\
+    \midrule
+    Euler--Heisenberg & $E/m_e$, $eF/m_e^2$ & $m_e$ & Photons $A_\mu$ & Light-by-light scattering, Schwinger pair production \\
+    ChPT & $p/\Lambda_\chi$, $m_q/\Lambda_\chi$ & $4\pi f_\pi \approx 1.2\;\text{GeV}$ & pNGBs ($\pi, K, \eta$) & Hadronic scattering, $\pi^0 \to \gamma\gamma$ (\cref{ch:quantum_chromodynamics}) \\
+    HQET & $\Lambda_{\mathrm{QCD}}/m_Q$ & $m_b, m_c$ & Heavy quark $h_v$, light $q,g$ & Heavy-flavor symmetry, $B/D$ decays, $\abs{V_{cb}}$ \\
+    NRQCD & $v \ll 1$ & $m_Q, m_Q v$ & Non-rel.\ $Q,\bar Q$, soft $g$ & Quarkonium spectra, $J/\psi$ and $\Upsilon$ production \\
+    SCET & $\lambda \sim m_J/Q$ & Hard scale $Q$ & Collinear \& ultrasoft $q,g$ & Jet substructure, Sudakov resummation, $B \to X_s\gamma$ \\
+    SMEFT & $v/\Lambda, E/\Lambda$ & New physics $\Lambda$ & Full SM field content & Indirect BSM searches (\cref{ch:bsm_and_astroparticle}) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Two entries in \cref{tab:eft_and_nonperturbative:eft_zoo} illustrate specialized power counting beyond pure $E/\Lambda$ expansions:
+\begin{itemize}[leftmargin=1.8em, itemsep=1.5pt]
+  \item \textbf{HQET ($\Lambda_{\mathrm{QCD}}/m_Q$):} Expanding $N_h$ heavy flavors ($Q = b, c$) around four-velocity $v^\mu$ ($v^2 = -1$ in mostly-plus) gives $\Lagr_{\mathrm{HQET}} = \bar{Q}_v(\ii v\cdot D)Q_v + \Order(1/m_Q)$ (\cref{sc:quantum_chromodynamics:chiral_hqet}), exhibiting emergent $\SU(2N_h)$ heavy-quark spin--flavor symmetry. All $B \to D^{(*)}\ell\bar\nu$ form factors collapse to one universal \emph{Isgur--Wise function}\index{Isgur--Wise function} $\xi(w)$ with $w \equiv -v\cdot v' \ge 1$ ($v\cdot v' = -1$ at zero recoil $v' = v$), normalized to $\xi(1) = 1$ (zero-recoil $\Order(\Lambda_{\mathrm{QCD}}/m_Q)$ shifts vanish by Luke's theorem)~\cite{manohar2018eft,schwartz2014}.
+  \item \textbf{SCET ($\lambda \sim m_J/Q$):} Energetic jets ($m_J \ll Q$) separate via lightcone vectors $n^2 = \bar{n}^2 = 0$, $n\cdot\bar{n} = -2$ into hard ($p_H \sim Q$), $n$-collinear ($(n\cdot p_c, \bar{n}\cdot p_c, p_{c\perp}) \sim Q(\lambda^2,1,\lambda)$), and ultrasoft ($p_{us} \sim \lambda^2 Q$; or soft $p_s \sim \lambda Q$ in $\mathrm{SCET}_{\mathrm{II}}$) modes. Decoupling ultrasoft gluons via Wilson lines factorizes jet rates as $\dd\sigma \sim H(Q,\mu)\otimes J_n(m_J,\mu)\otimes S(\lambda^2 Q,\mu)$ and resums Sudakov double logarithms $\ln^2\lambda$~\cite{schwartz2014,manohar2018eft}.
+\end{itemize}
+
+% =============================================================================
+\section{Quantum Anomalies}
+\label{sec:eft_and_nonperturbative:anomalies}
+
+A \emph{quantum anomaly}\index{quantum anomaly} occurs when a classical symmetry fails to survive regularization and quantization~\cite{peskin1995,weinberg1996qft2,schwartz2014}. Anomalies are exact one-loop geometric effects: broken global symmetries yield exact predictions and IR constraints, whereas broken gauge symmetries destroy unitarity.
+
+\subsection{The ABJ Chiral Anomaly and Fujikawa's Derivation}
+\label{sec:eft_and_nonperturbative:abj}
+
+Take a Dirac fermion coupled to a $\UU(1)$ gauge field in mostly-plus conventions, $\Lagr = \bar\psi(\ii\fsl{D} - m)\psi$ with $D_\mu = \partial_\mu - \ii q A_\mu$, $\acomm{\gamma^\mu}{\gamma^\nu} = -2\eta^{\mu\nu}\1$, $\gamma^5 = \ii\gamma^0\gamma^1\gamma^2\gamma^3$, and $\varepsilon^{0123} = -1$. Under a local axial rotation $\psi \to \ee^{\ii\alpha(x)\gamma^5}\psi$, $\bar\psi \to \bar\psi\ee^{\ii\alpha(x)\gamma^5}$, the classical action shifts by $\delta\Act = \int\dd^4 x\,\alpha(\partial_\mu J_5^\mu - 2\ii m\bar\psi\gamma^5\psi)$ with $J_5^\mu = \bar\psi\gamma^\mu\gamma^5\psi$, yet no regulator preserves both vector gauge invariance and axial symmetry.
+
+\begin{physlaw}[Adler--Bell--Jackiw (ABJ) Anomaly]
+\label{eq:eft_and_nonperturbative:abj_box}
+For a charge-$q$ Dirac fermion with dual field strength $\tilde{F}^{\mu\nu} = \frac{1}{2}\varepsilon^{\mu\nu\rho\sigma}F_{\rho\sigma}$ ($F_{\mu\nu}\tilde{F}^{\mu\nu} = 4\,\vb{E}\cdot\vb{B}$ in mostly-plus conventions), the gauge-invariant axial Ward identity is
+\begin{equation}
+  \partial_\mu J_5^\mu
+  = 2\ii m\,\bar\psi\gamma^5\psi + \frac{q^2}{8\pi^2}\,F_{\mu\nu}\tilde{F}^{\mu\nu}
+  = 2\ii m\,\bar\psi\gamma^5\psi + \frac{q^2}{16\pi^2}\,\varepsilon^{\mu\nu\rho\sigma}F_{\mu\nu}F_{\rho\sigma}
+  = 2\ii m\,\bar\psi\gamma^5\psi + \frac{q^2}{2\pi^2}\,\vb{E}\cdot\vb{B}.
+  \label{eq:eft_and_nonperturbative:abj}
+\end{equation}
+For $N_f$ Dirac flavors in representation $R$ of a non-Abelian group ($\Tr T^a T^b = T(R)\delta^{ab}$), $\partial_\mu J_5^\mu\big|_{\mathrm{anom}} = \frac{g^2 N_f T(R)}{8\pi^2}\,F_{\mu\nu}^a \tilde{F}^{a\mu\nu}$ (giving $\frac{g^2 N_f}{16\pi^2}\,F_{\mu\nu}^a \tilde{F}^{a\mu\nu}$ for fundamental $\SU(N_c)$, $T(R)=1/2$).
+\end{physlaw}
+
+In Fujikawa's path-integral formulation\index{Fujikawa method}, the anomaly arises purely from the Jacobian of the Grassmann measure $\DD\psi\,\DD\bar\psi$~\cite{peskin1995,nakahara2003}.
+
+\begin{technique}[Fujikawa Heat-Kernel Regularization]
+\label{tech:eft_and_nonperturbative:fujikawa}
+Wick-rotate to Euclidean space ($x^0 = -\ii x_{\mathrm{E}}^4$, $\gamma_{\mathrm{E}}^4 = \gamma^0$, $\gamma_{\mathrm{E}}^i = -\ii\gamma^i$, so $\acomm{\gamma_{\mathrm{E}}^a}{\gamma_{\mathrm{E}}^b} = 2\delta^{ab}\1$, $\fsl{D} = \ii\fsl{D}_{\mathrm{E}}$, and $\gamma^5 = -\gamma_{\mathrm{E}}^1\gamma_{\mathrm{E}}^2\gamma_{\mathrm{E}}^3\gamma_{\mathrm{E}}^4$):
+\begin{enumerate}[leftmargin=1.8em, itemsep=1.5pt]
+  \item Expand $\psi = \sum_n a_n \phi_n$ and $\bar\psi = \sum_n \bar b_n \phi_n^\adj$ in orthonormal modes of the Hermitian operator $\ii\fsl{D}_{\mathrm{E}}\phi_n = \lambda_n \phi_n$.
+  \item Under $\delta\psi = \ii\alpha\gamma^5\psi$, $\delta\bar\psi = \ii\alpha\bar\psi\gamma^5$, the Grassmann measure transforms with inverse determinant: $\DD\psi\,\DD\bar\psi \to \exp\!\bigl(-2\ii\int\dd^4 x_{\mathrm{E}}\,\alpha\mathcal{A}_{\mathrm{E}}\bigr)\DD\psi\,\DD\bar\psi$, where $\mathcal{A}_{\mathrm{E}}(x) = \sum_n \phi_n^\adj(x)\gamma^5\phi_n(x)$.
+  \item Regulate the divergent trace with a gauge-invariant heat kernel:
+  $\mathcal{A}_{\mathrm{E}}(x) = \lim_{M\to\infty}\Tr\!\bigl[\gamma^5 \mel{x}{\ee^{-(\ii\fsl{D}_{\mathrm{E}})^2/M^2}}{x}\bigr]$, where $(\ii\fsl{D}_{\mathrm{E}})^2 = -D_{\mathrm{E}}^2 + \frac{\ii q}{2}\gamma_{\mathrm{E}}^a\gamma_{\mathrm{E}}^b F_{ab}^{\mathrm{E}}$.
+  \item Insert plane waves, rescale $k_{\mathrm{E}} \to M k_{\mathrm{E}}$, and expand to $\Order(F^2)$ ($\Tr\gamma^5\gamma_{\mathrm{E}}^a\gamma_{\mathrm{E}}^b = 0$). Using $\int\frac{\dd^4 k_{\mathrm{E}}}{(2\pi)^4}\ee^{-k_{\mathrm{E}}^2} = \frac{1}{16\pi^2}$ and $\Tr(\gamma^5\gamma_{\mathrm{E}}^a\gamma_{\mathrm{E}}^b\gamma_{\mathrm{E}}^c\gamma_{\mathrm{E}}^d) = -4\varepsilon_{\mathrm{E}}^{abcd}$,
+  \[
+    \mathcal{A}_{\mathrm{E}}(x) = \frac{M^4}{16\pi^2}\cdot\frac{1}{2!}\!\left(-\frac{\ii q}{2M^2}\right)^2\!(-4\varepsilon_{\mathrm{E}}^{abcd}F_{ab}^{\mathrm{E}}F_{cd}^{\mathrm{E}}) = \frac{q^2}{32\pi^2}\,\varepsilon_{\mathrm{E}}^{abcd}F_{ab}^{\mathrm{E}}F_{cd}^{\mathrm{E}}.
+  \]
+  \item Rotate back ($\dd^4 x_{\mathrm{E}}\,\varepsilon_{\mathrm{E}}^{abcd}F_{ab}^{\mathrm{E}}F_{cd}^{\mathrm{E}} = \dd^4 x\,\varepsilon^{\mu\nu\rho\sigma}F_{\mu\nu}F_{\rho\sigma}$); invariance of $\PartZ$ yields \cref{eq:eft_and_nonperturbative:abj}.
+\end{enumerate}
+\end{technique}
+
+In perturbation theory, the anomaly stems from the linearly divergent \emph{triangle diagram}\index{triangle diagram} $\expval{J_5^\mu(p)\,J^\nu(k_1)\,J^\rho(k_2)}$ (plus the crossed graph): momentum shifts alter the surface term, and enforcing vector conservation ($k_{1\nu}\mathcal{T}^{\mu\nu\rho} = k_{2\rho}\mathcal{T}^{\mu\nu\rho} = 0$) fixes the axial divergence to \cref{eq:eft_and_nonperturbative:abj}. By the \emph{Adler--Bardeen theorem}\index{Adler--Bardeen theorem}, this coefficient receives zero corrections beyond one loop in renormalizable gauge theories. Integrating \cref{eq:eft_and_nonperturbative:abj} over Euclidean spacetime gives the \emph{Atiyah--Singer index theorem}\index{Atiyah--Singer index theorem} $n_+ - n_- = 2 N_f \nu$, tying chiral zero modes of $\ii\fsl{D}_{\mathrm{E}}$ to the instanton number $\nu$ (\cref{sec:eft_and_nonperturbative:instantons,ch:topology_and_bundles}).
+
+\begin{specialcase}[Neutral Pion Decay $\pi^0 \to \gamma\gamma$]
+In massless two-flavor QCD, the axial current $J_5^{3\mu} = \bar\psi\gamma^\mu\gamma^5\frac{\tau^3}{2}\psi$ would forbid $\pi^0 \to \gamma\gamma$ (Sutherland--Veltman theorem). Summing the QED triangle over $N_c$ colors ($Q_u = +\frac{2}{3}$, $Q_d = -\frac{1}{3}$) gives $\mathcal{A}_{\pi^0} = N_c\,\Tr(\frac{\tau^3}{2}Q^2) = \frac{N_c}{6} = \frac{1}{2}$ ($N_c = 3$), so $\partial_\mu J_5^{3\mu} = \frac{e^2}{16\pi^2}\,F_{\mu\nu}\tilde{F}^{\mu\nu}$. Matching onto $\Lagr_{\pi^0\gamma\gamma} = \frac{e^2}{16\pi^2 f_\pi}\,\pi^0 F_{\mu\nu}\tilde{F}^{\mu\nu}$ (shifting by $\alpha\,\partial_\mu J_5^{3\mu}$ under $\pi^0 \to \pi^0 + f_\pi\alpha$) yields $\Ampl = -\frac{\alpha}{\pi f_\pi}\varepsilon^{\mu\nu\rho\sigma}k_{1\mu}\epsilon_{1\nu}^* k_{2\rho}\epsilon_{2\sigma}^*$ and
+\begin{equation}
+  \Gamma(\pi^0 \to \gamma\gamma) = \left(\frac{N_c}{3}\right)^2 \frac{\alpha^2 m_\pi^3}{64\pi^3 f_\pi^2} \approx 7.76\;\text{eV}
+  \qquad (N_c = 3,\; f_\pi \approx 92.2\;\text{MeV}),
+  \label{eq:eft_and_nonperturbative:pi0_decay}
+\end{equation}
+matching experiment ($\approx 7.8\;\text{eV}$) and sharply confirming $N_c = 3$~\cite{peskin1995,schwartz2014}.
+\end{specialcase}
+
+\subsection{'t Hooft Matching, Gravitational, Global, and Generalized Anomalies}
+\label{sec:eft_and_nonperturbative:hooft_generalized}
+
+An obstruction to gauging a global symmetry $G$---a \emph{'t Hooft anomaly}\index{'t Hooft anomaly}---leaves $G$ unbroken. Coupling $G$ to weak spectator gauge fields plus canceling auxiliary fermions proves that the anomaly coefficient is strictly RG-invariant:
+\begin{equation}
+  \mathcal{A}_{\mathrm{UV}}^{abc} = \sum_{\text{UV left}} \Tr\!\bigl(T^a\{T^b,T^c\}\bigr) - \sum_{\text{UV right}} \Tr\!\bigl(T^a\{T^b,T^c\}\bigr) = \mathcal{A}_{\mathrm{IR}}^{abc}.
+  \label{eq:eft_and_nonperturbative:hooft_matching}
+\end{equation}
+A nonzero 't Hooft anomaly forbids a trivially gapped, $G$-preserving IR phase, forcing massless composite fermions, Goldstone bosons (with a Wess--Zumino--Witten term), a CFT, or topological order. By contrast, dynamical \emph{gauge anomalies} ($\mathcal{A}^{abc} \neq 0$) break unitarity and must cancel generation by generation, as in the Standard Model (\cref{ch:standard_model}).
+
+Anomalies extend beyond perturbative 4D triangle graphs:
+\begin{itemize}[leftmargin=1.8em, itemsep=1.5pt]
+  \item \textbf{Gravitational anomalies:} Chiral fermions in curved spacetime exhibit the mixed anomaly $\partial_\mu J_5^\mu\big|_{\mathrm{grav}} = \frac{1}{384\pi^2}\,\varepsilon^{\mu\nu\rho\sigma} R_{\mu\nu\alpha\beta} R_{\rho\sigma}{}^{\alpha\beta}$ (giving $\sum_i Y_i = 0$ in the SM)~\cite{weinberg1996qft2}. Pure gravitational anomalies appear only in $d = 4k + 2$ dimensions ($c_L - c_R \neq 0$ in 2D chiral CFTs; canceled by Green--Schwarz in 10D supergravity, \cref{ch:string_theory}).
+  \item \textbf{Witten global $\SU(2)$ anomaly:}\index{Witten anomaly} Since $\pi_4(\SU(2)) = \ZZ_2$, a large gauge transformation flips the sign of a single Weyl doublet's determinant, $\det(\ii\fsl{D}) \to -\det(\ii\fsl{D})$~\cite{cheng1984,schwartz2014}. An odd number of Weyl doublets forces $\PartZ = -\PartZ = 0$; the SM has $3+1=4$ per generation.
+  \item \textbf{Generalized ($p$-form) symmetries and inflow:} A $p$-form symmetry acts on $p$-dimensional extended operators (e.g., $\ZZ_N$ 1-form center symmetry acting on Wilson loops). A mixed 't Hooft anomaly between $\mathsf{T}$ at $\theta = \pi$ and 1-form center symmetry forbids a unique gapped vacuum in pure $\SU(N)$ Yang--Mills at $\theta = \pi$. Geometrically, \emph{anomaly inflow}\index{anomaly inflow} (Callan--Harvey) realizes any $d$-dimensional 't Hooft anomaly on $\partial M_{d+1}$ of a $(d+1)$-dimensional invertible topological phase (e.g., $\Act_{\mathrm{CS}}[A]$) whose gauge variation cancels the boundary anomaly.
+\end{itemize}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Classification of quantum anomalies in $d$-dimensional QFT.}
+  \label{tab:eft_and_nonperturbative:anomalies}
+  \small
+  \setlength{\tabcolsep}{4.5pt}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.50cm} >{\raggedright\arraybackslash}p{1.85cm} >{\raggedright\arraybackslash}p{2.00cm} >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Anomaly Type} & \textbf{Origin} & \textbf{Consistency} & \textbf{Signature / Consequence} \\
+    \midrule
+    ABJ (global--gauge$^2$) & 1-loop triangle & Allowed & $\pi^0 \to \gamma\gamma$; breaks $\UU(1)_A \to \ZZ_{2N_f}$ in QCD \\
+    Perturbative gauge$^3$ & 1-loop triangle & Must cancel & $\Tr(T^a\{T^b,T^c\}) = 0$ fixes SM hypercharges \\
+    Mixed gauge--grav. & $G\text{--}\text{grav}^2$ & Must cancel & $\sum Y_i = 0$ in SM; $\propto R\tilde{R}$ \\
+    Pure gravitational & $d = 4k+2$ & Must cancel & $c_L - c_R$ in 2D; Green--Schwarz in 10D \\
+    Global Witten $\SU(2)$ & $\pi_4(\SU(2)) = \ZZ_2$ & Must cancel & Even number of $\SU(2)_L$ Weyl doublets \\
+    't Hooft (incl.\ $p$-form) & Background $A$ & Allowed & UV = IR matching; forbids trivial vacuum at $\theta=\pi$ \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% =============================================================================
+\section{Resurgence, Instantons, and Semiclassics}
+\label{sec:eft_and_nonperturbative:resurgence}
+
+Perturbative QFT series almost always have zero radius of convergence; their factorial divergence encodes non-perturbative saddle points via \emph{resurgence}~\cite{marino2015,shifman2012}.
+
+\subsection{Dyson's Argument, Borel Transforms, and Renormalons}
+\label{sec:eft_and_nonperturbative:borel}
+
+Dyson noted that if QED's series $F(e^2) = \sum_{n=0}^\infty c_n e^{2n}$ converged on $\abs{e^2} < r$, it would be analytic at $e^2 < 0$, where like charges attract and the vacuum collapses into separated $e^-e^+$ clouds. Thus $F(g^2)$ is singular at $g^2 = 0$: an \emph{asymptotic series}\index{asymptotic series} whose coefficients grow factorially from diagram proliferation ($\sim n!$) or loop-momentum tails:
+\begin{equation}
+  c_n \sim C\,A^{-n}\,\Gamma(n + b + 1) \qquad (n \gg 1).
+  \label{eq:eft_and_nonperturbative:factorial_growth}
+\end{equation}
+Minimizing $\abs{c_n g^{2n}}$ gives optimal truncation at $n_* \simeq A/g^2$ and an irreducible ambiguity $\Delta F \sim \ee^{-A/g^2}$.
+
+The \emph{Borel transform}\index{Borel transform} divides out $n!$:
+\begin{equation}
+  \mathcal{B}[F](t) = \sum_{n=0}^\infty \frac{c_n}{n!}\,t^n, \qquad \mathcal{S}_\theta F(g^2) = \frac{1}{g^2}\int_0^{\ee^{\ii\theta}\infty} \dd t\,\ee^{-t/g^2}\,\mathcal{B}[F](t),
+  \label{eq:eft_and_nonperturbative:borel}
+\end{equation}
+recovering $F(g^2)$ asymptotically if $\mathcal{B}[F](t)$ is analytic along $\arg t = \theta$. Poles at $t_k = A_k > 0$ make $\RR_+$ a \emph{Stokes ray}\index{Stokes phenomenon}: lateral resummations $\mathcal{S}_{0^\pm} F$ (\cref{fig:eft_and_nonperturbative:borel_plane}) differ by an imaginary jump,
+\begin{equation}
+  \bigl(\mathcal{S}_{0^+} - \mathcal{S}_{0^-}\bigr) F(g^2) = -2\pi\ii\,\Res_{t=A_k}\!\bigl(\ee^{-t/g^2}\mathcal{B}[F](t)/g^2\bigr) \sim \ii\,\ee^{-A_k/g^2}.
+  \label{eq:eft_and_nonperturbative:stokes_jump}
+\end{equation}
+In \emph{resurgence}\index{resurgence}, this ambiguity cancels against jumps of the parameter $\sigma$ in a \emph{trans-series}
+\begin{equation}
+  F(g^2) = \sum_{k=0}^\infty \sigma^k\,\ee^{-k\Act_0/g^2}\,g^{2\alpha_k}\sum_{n=0}^\infty c_{k,n}\,g^{2n},
+  \label{eq:eft_and_nonperturbative:transseries}
+\end{equation}
+keeping physical observables real and unambiguous~\cite{marino2015}.
+
+Chains of $n$ vacuum-polarization bubbles on a gluon propagator produce \emph{renormalon}\index{renormalon} growth $c_n \sim n!\,(\beta_0/(16\pi^2 k))^n$, yielding Borel poles at $u \equiv \frac{\beta_0 t}{16\pi^2} = \pm k$ ($k \in \NN$), with $\beta_0 = \frac{11}{3}N_c - \frac{2}{3}N_f$ ($\mu\dv{g^2}{\mu} = -\frac{\beta_0 g^4}{8\pi^2}$). \emph{UV renormalons} ($u < 0$) alternate in sign and are Borel-summable; \emph{IR renormalons} ($u > 0$) lie on $\RR_+$, creating ambiguities $\sim (\Lambda_{\mathrm{QCD}}/Q)^{2k}$ matched by OPE condensates (e.g., $\vev{F^2}$ at $u = 2$ in the Adler function; \cref{ch:quantum_chromodynamics}).
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=1.02]
+    \draw[axisline] (-3.5,0) -- (5.5,0) node[right, font=\small] {$\RePart u$};
+    \draw[axisline] (0,-1.85) -- (0,1.95) node[above, font=\small] {$\ImPart u$};
+    \draw[LawBurgundy, dashed, line width=1.15pt] (0,0) -- (5.15,0);
+    \draw[WarmGold, line width=1.2pt, decorate, decoration={zigzag, amplitude=1.4pt, segment length=4.5pt}] (4.05,0) -- (5.2,0);
+    \draw[->, PrimaryNavy, line width=0.95pt] (0,0) to[out=28, in=180] (1.35,0.62) -- (4.85,0.62);
+    \draw[->, PrimaryNavy, line width=0.95pt] (0,0) to[out=-28, in=180] (1.35,-0.62) -- (4.85,-0.62);
+    \node[PrimaryNavy, font=\footnotesize\bfseries, fill=white, inner sep=1pt] at (3.25,0.92) {$\mathcal{C}_+$ ($\mathcal{S}_{0^+}$)};
+    \node[PrimaryNavy, font=\footnotesize\bfseries, fill=white, inner sep=1pt] at (3.25,-0.92) {$\mathcal{C}_-$ ($\mathcal{S}_{0^-}$)};
+    \foreach \x/\lbl in {-2.3/{-2}, -1.15/{-1}} {
+      \fill[TealDef] (\x,0) circle (2.6pt);
+      \node[below=6pt, font=\footnotesize, color=TealDef, fill=white, inner sep=1pt] at (\x,0) {$\lbl$};
+    }
+    \node[above=12pt, font=\scriptsize\sffamily\bfseries, color=TealDef, align=center] at (-1.72,0.12) {UV renormalons\\(Borel-summable)};
+    \foreach \x/\lbl in {1.3/{+1}, 2.45/{+2}} {
+      \draw[LawBurgundy, line width=1.2pt] (\x-0.11,-0.11) -- (\x+0.11,0.11) (\x-0.11,0.11) -- (\x+0.11,-0.11);
+      \node[below=6pt, font=\footnotesize, color=LawBurgundy, fill=white, inner sep=1pt] at (\x,0) {$\lbl$};
+    }
+    \node[above=22pt, font=\scriptsize\sffamily\bfseries, color=LawBurgundy, align=center] at (1.78,0.88) {IR renormalons\\$\sim (\Lambda_{\mathrm{QCD}}/Q)^{2k}$};
+    \node[diamond, fill=WarmGold, draw=InkDark, line width=0.5pt, inner sep=2.2pt] at (4.0,0) {};
+    \node[below=8pt, font=\footnotesize, color=InkDark, fill=white, inner sep=1pt] at (4.0,0) {$\beta_0$};
+    \node[above=22pt, font=\scriptsize\sffamily\bfseries, color=WarmGold!80!black, align=center] at (4.48,0.88) {$[I\bar I]$ saddle\\$\sim \ee^{-2\Act_I}$};
+    \node[below=22pt, font=\scriptsize\sffamily, color=LawBurgundy, fill=white, inner sep=1pt] at (2.45,-0.55) {Stokes ray ($\arg u = 0$)};
+    \fill[InkDark] (0,0) circle (1.5pt);
+    \node[above left=2pt, font=\scriptsize, color=MutedGray] at (0,0) {$0$};
+  \end{tikzpicture}
+  \caption{Complex Borel plane in $u = \beta_0 t/(16\pi^2)$ for an asymptotically free gauge theory. UV renormalons ($u = -1, -2, \dots$) lie off the contour; IR renormalons ($u = +1, +2, \dots$; $u = +1$ vanishes in gauge-invariant correlators like the Adler function) and the $[I\bar I]$ branch point ($u = \beta_0$) lie on the Stokes ray $\arg u = 0$. The $\mathcal{C}_+$ vs.\ $\mathcal{C}_-$ discontinuity cancels against the trans-series.}
+  \label{fig:eft_and_nonperturbative:borel_plane}
+\end{figure}
+
+\begin{technique}[Borel--Pad\'e Resummation]
+\label{tech:eft_and_nonperturbative:borel_pade}
+From a finite truncation $F_N(g^2) = \sum_{n=0}^N c_n g^{2n}$: (1) form $\mathcal{B}_N(t) = \sum_{n=0}^N \frac{c_n}{n!}t^n$; (2) replace it by a rational Pad\'e approximant $[L/M](t) = P_L(t)/Q_M(t)$ ($L+M=N$) matching through $\Order(t^N)$ to continue past the convergence disk and locate leading singularities; and (3) integrate \cref{eq:eft_and_nonperturbative:borel} along $\mathcal{C}_\pm$ (optionally after a conformal map sending branch cuts to the unit circle).
+\end{technique}
+
+\subsection{Instantons and the Yang--Mills $\theta$-Vacuum}
+\label{sec:eft_and_nonperturbative:instantons}
+
+In Euclidean 4D Yang--Mills ($\Act_{\mathrm{YM}}^{\mathrm{E}} = \frac{1}{4}\int\dd^4 x_{\mathrm{E}}\,F_{ab}^a F_{ab}^a$, $D_a = \partial_a - \ii g A_a^a T^a$), finite-action fields approach pure gauge $A_a \to \frac{\ii}{g}U^\adj\partial_a U$ on $S^3_\infty$. Because $\pi_3(\SU(N)) = \ZZ$ ($N \ge 2$), configurations fall into topological sectors labeled by the integer Pontryagin number\index{instanton}
+\begin{equation}
+  \nu = \frac{g^2}{32\pi^2}\int \dd^4 x_{\mathrm{E}}\,F_{ab}^a \tilde{F}_{ab}^a \in \ZZ, \qquad \tilde{F}_{ab}^a = \frac{1}{2}\varepsilon_{abcd}^{\mathrm{E}} F_{cd}^a.
+  \label{eq:eft_and_nonperturbative:winding}
+\end{equation}
+Completing the square gives the Bogomolny bound
+\begin{equation}
+  \Act_{\mathrm{YM}}^{\mathrm{E}} = \frac{1}{8}\int \dd^4 x_{\mathrm{E}}\,\bigl(F_{ab}^a \mp \tilde{F}_{ab}^a\bigr)^2 \pm \frac{1}{4}\int \dd^4 x_{\mathrm{E}}\,F_{ab}^a \tilde{F}_{ab}^a \ge \frac{8\pi^2}{g^2}\abs{\nu},
+  \label{eq:eft_and_nonperturbative:bogomolny}
+\end{equation}
+saturated by self-dual \emph{instantons} ($F_{ab} = +\tilde{F}_{ab}$, $\nu > 0$) and anti-self-dual \emph{anti-instantons} ($F_{ab} = -\tilde{F}_{ab}$, $\nu < 0$). The $\SU(2)$, $\nu = 1$ BPST instanton centered at $x_0$ with size $\rho$ is
+\begin{equation}
+  A_a(x) = -\frac{\ii}{g}\frac{r^2}{r^2 + \rho^2}\,U^\adj\partial_a U, \qquad U(x) = \frac{(x_4 + \ii\vb{\sigma}\cdot\vb{x}) - (x_{0,4} + \ii\vb{\sigma}\cdot\vb{x}_0)}{r},
+  \label{eq:eft_and_nonperturbative:bpst}
+\end{equation}
+with $r = \abs{x - x_0}$, classical action $\Act_I = 8\pi^2/g^2$ independent of $\rho$, and $4N$ collective coordinates in $\SU(N)$~\cite{rajaraman1982,shifman2012,coleman2018}.
+
+Instantons mediate tunneling between pure-gauge vacua $\ket{n}$ ($n \in \ZZ$). Invariance under large gauge transformations $\op{T}\ket{n} = \ket{n+1}$ selects the \emph{$\theta$-vacuum}\index{theta vacuum}
+\begin{equation}
+  \ket{\theta} = \sum_{n\in\ZZ} \ee^{\ii n\theta}\ket{n}, \qquad \op{T}\ket{\theta} = \ee^{-\ii\theta}\ket{\theta},
+  \label{eq:eft_and_nonperturbative:theta_vac}
+\end{equation}
+weighting sector $\nu$ by $\ee^{\ii\nu\theta}$, equivalent to the $\mathsf{P}$- and $\mathsf{CP}$-odd term
+\begin{equation}
+  \Lagr_\theta = \frac{\theta g^2}{32\pi^2}\,F_{\mu\nu}^a \tilde{F}^{a\mu\nu}.
+  \label{eq:eft_and_nonperturbative:theta_term}
+\end{equation}
+In the dilute instanton gas approximation (one-loop determinant factor $K$ per volume $V$; IR-divergent as $\rho \to \infty$ in 4D QCD from running $g(\rho)$),
+\begin{equation}
+  \PartZ(\theta) \simeq \sum_{n,\bar n = 0}^{\infty} \frac{\bigl(KV\ee^{-\Act_I + \ii\theta}\bigr)^n \bigl(KV\ee^{-\Act_I - \ii\theta}\bigr)^{\bar n}}{n!\,\bar n!} = \exp\!\bigl(2KV\ee^{-\Act_I}\cos\theta\bigr),
+  \label{eq:eft_and_nonperturbative:diga}
+\end{equation}
+yielding $\mathcal{E}(\theta) = -2K\ee^{-\Act_I}\cos\theta$. Chiral rotations shift $\theta \to \bar\theta = \theta + \arg\det M_q$ via \cref{eq:eft_and_nonperturbative:abj}; neutron EDM bounds force $\abs{\bar\theta} \lesssim 10^{-10}$, the \emph{strong CP problem} (\cref{ch:standard_model,ch:bsm_and_astroparticle}).
+
+\subsection{False-Vacuum Decay and the Coleman--de Luccia Bounce}
+\label{sec:eft_and_nonperturbative:bounce}
+
+A scalar $\Lagr = -\frac{1}{2}(\partial_\mu\phi)^2 - V(\phi)$ trapped in a false vacuum $\phi_+$ decays by nucleating bubbles of the true vacuum $\phi_-$ (\cref{fig:eft_and_nonperturbative:bounce_potential}). In Coleman--Callan semiclassics~\cite{coleman2018}, the decay rate per 3-volume is
+\begin{equation}
+  \frac{\Gamma}{V} = A\,\ee^{-B}, \quad
+  B = \Act_{\mathrm{E}}[\phi_B] - \Act_{\mathrm{E}}[\phi_+], \quad
+  A = \left(\frac{B}{2\pi}\right)^2 \abs{\frac{\det'\!\bigl(-\partial_{\mathrm{E}}^2 + V''(\phi_B)\bigr)}{\det\!\bigl(-\partial_{\mathrm{E}}^2 + V''(\phi_+)\bigr)}}^{-1/2},
+  \label{eq:eft_and_nonperturbative:bounce_rate}
+\end{equation}
+where the $\OO(4)$-symmetric \emph{bounce}\index{bounce solution} $\phi_B(\rho)$ ($\rho = \sqrt{x_{\mathrm{E}}^2}$) satisfies
+\begin{equation}
+  \dv[2]{\phi_B}{\rho} + \frac{3}{\rho}\dv{\phi_B}{\rho} = V'(\phi_B), \qquad \phi_B'(0) = 0, \qquad \lim_{\rho\to\infty}\phi_B(\rho) = \phi_+.
+  \label{eq:eft_and_nonperturbative:bounce_eq}
+\end{equation}
+Here $\det'$ omits the four translational zero modes (yielding $(B/2\pi)^2$ and the 4-volume), and the unique negative breathing mode supplies the factor of $\ii$ for $\Gamma \propto \ImPart\mathcal{E}_+$.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      width=0.76\textwidth, height=5.3cm, axis lines=middle,
+      xmin=-1.52, xmax=1.74, ymin=-0.18, ymax=1.02,
+      xlabel={$\phi$}, ylabel={$V(\phi)$},
+      xlabel style={at={(ticklabel* cs:1.01)}, anchor=west, font=\small},
+      ylabel style={at={(ticklabel* cs:1.02)}, anchor=south, font=\small},
+      xtick=\empty, ytick=\empty, clip=false
+    ]
+      \addplot[PrimaryNavy, line width=1.25pt, domain=-1.42:1.45, samples=160]
+        {0.5*(x^2 - 1)^2 - 0.18*(x + 1) + 0.36};
+      \draw[guideline] (axis cs:-0.9515,0.3557) -- (axis cs:1.58,0.3557);
+      \draw[guideline] (axis cs:1.0423,-0.0039) -- (axis cs:1.58,-0.0039);
+      \draw[<->, LawBurgundy, line width=0.85pt] (axis cs:1.53,-0.0039) -- (axis cs:1.53,0.3557)
+        node[midway, right=2pt, font=\footnotesize, color=LawBurgundy, fill=white, inner sep=1pt] {$\epsilon$};
+      \fill[TealDef] (axis cs:-0.9515,0.3557) circle (2.5pt);
+      \node[below=6pt, font=\footnotesize, color=TealDef, fill=white, inner sep=1pt] at (axis cs:-0.9515,0.3557) {$\phi_+$ (false)};
+      \fill[PrimaryNavy] (axis cs:1.0423,-0.0039) circle (2.5pt);
+      \node[below=5pt, font=\footnotesize, color=PrimaryNavy, fill=white, inner sep=1pt] at (axis cs:1.0423,-0.0039) {$\phi_-$ (true)};
+      \fill[WarmGold] (axis cs:0.5167,0.3557) circle (2.4pt);
+      \node[below=5pt, font=\footnotesize, color=WarmGold!80!black, fill=white, inner sep=1pt] at (axis cs:0.5167,0.3557) {$\phi_e$};
+      \draw[->, accentarrow] (axis cs:-0.88,0.44) .. controls (axis cs:-0.62,0.92) and (axis cs:0.24,0.92) .. (axis cs:0.50,0.43);
+      \node[font=\scriptsize\sffamily\bfseries, color=LawBurgundy, fill=white, inner sep=1.2pt] at (axis cs:-0.36,0.85) {bounce $\phi_B(\rho)$};
+      \fill[LawBurgundy] (axis cs:0.89,0.044) circle (2.2pt);
+      \node[left=4pt, font=\scriptsize, color=LawBurgundy, fill=white, inner sep=1pt] at (axis cs:0.85,0.06) {$\phi_B(0)$};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Asymmetric double-well potential $V(\phi)$ with false vacuum $\phi_+$, true vacuum $\phi_-$, and splitting $\epsilon = V(\phi_+) - V(\phi_-)$. In Euclidean time, $\phi_B(\rho)$ mimics a particle rolling in $-V(\phi)$ with friction $(3/\rho)\phi_B'$: starting near $\phi_-$, passing $\phi_e$ ($V(\phi_e)=V(\phi_+)$), and approaching $\phi_+$ as $\rho \to \infty$.}
+  \label{fig:eft_and_nonperturbative:bounce_potential}
+\end{figure}
+
+\begin{specialcase}[Thin-Wall Bounce Action and Coleman--de Luccia Gravity]
+For small splitting $\epsilon = V(\phi_+) - V(\phi_-)$, a thin bubble wall of tension $S_1 = \int_{\phi_+}^{\phi_-}\dd\phi\,\sqrt{2[V(\phi)-V(\phi_+)]}$ has action $B(R) = -\frac{\pi^2}{2}R^4\epsilon + 2\pi^2 R^3 S_1$. Extremizing gives
+\begin{equation}
+  R_0 = \frac{3S_1}{\epsilon}, \qquad B_0 = \frac{27\pi^2 S_1^4}{2\epsilon^3}.
+  \label{eq:eft_and_nonperturbative:thin_wall}
+\end{equation}
+With Einstein gravity ($\MPl = (8\pi G)^{-1/2}$), the \emph{Coleman--de Luccia}\index{Coleman--de Luccia bounce} action for de Sitter ($V_+ = \epsilon$, $H^2 = \epsilon/(3\MPl^2)$) to Minkowski ($V_- = 0$) decay is
+\begin{equation}
+  B_{\mathrm{CdL}} = \frac{B_0}{\bigl[1 + (R_0 H/2)^2\bigr]^2}, \qquad R_{\mathrm{CdL}} = \frac{R_0}{1 + (R_0 H/2)^2},
+  \label{eq:eft_and_nonperturbative:cdl}
+\end{equation}
+enhancing decay (approaching Hawking--Moss as $R_0 H \to 2$). For Minkowski-to-AdS decay ($\ell_{\mathrm{AdS}}^{-2} = \epsilon/(3\MPl^2)$), the denominator becomes $\bigl[1 - (R_0/2\ell_{\mathrm{AdS}})^2\bigr]^2$, suppressing tunneling and stabilizing the vacuum for $R_0 \ge 2\ell_{\mathrm{AdS}}$.
+\end{specialcase}
+
+% =============================================================================
+\section{Lattice Field Theory}
+\label{sec:eft_and_nonperturbative:lattice}
+
+A Euclidean hypercubic lattice of spacing $a$ furnishes a non-perturbative, gauge-invariant UV regulator ($\Lambda_{\mathrm{UV}} \sim \pi/a$) suited to Monte Carlo evaluation of the path integral~\cite{wilson1974,gattringer2010}.
+
+\subsection{Wilson Gauge Action and Plaquettes}
+\label{sec:eft_and_nonperturbative:wilson_action}
+
+Exact $\SU(N_c)$ invariance at finite $a$ puts gauge fields on oriented \emph{link variables}\index{link variable} from $x$ to $x + a\vu{\mu}$:
+\begin{equation}
+  U_\mu(x) = \exp\!\bigl(\ii a g A_\mu(x)\bigr) \in \SU(N_c), \qquad U_\mu(x) \longrightarrow \Omega(x)\,U_\mu(x)\,\Omega^\adj(x + a\vu{\mu}),
+  \label{eq:eft_and_nonperturbative:link}
+\end{equation}
+with $U_{-\mu}(x + a\vu{\mu}) = U_\mu^\adj(x)$. The minimal gauge-invariant loop is the elementary \emph{plaquette}\index{plaquette}:
+\begin{equation}
+  U_{\mu\nu}(x) = U_\mu(x)\,U_\nu(x + a\vu{\mu})\,U_\mu^\adj(x + a\vu{\nu})\,U_\nu^\adj(x) = \exp\!\bigl(\ii a^2 g F_{\mu\nu}(x) + \Order(a^3)\bigr).
+  \label{eq:eft_and_nonperturbative:plaquette}
+\end{equation}
+Wilson's gauge action\index{Wilson gauge action} sums over unoriented plaquettes:
+\begin{equation}
+  \Act_W[U] = \beta \sum_{x}\sum_{\mu < \nu}\!\left(1 - \frac{1}{N_c}\RePart\Tr U_{\mu\nu}(x)\right), \qquad \beta = \frac{2N_c}{g^2},
+  \label{eq:eft_and_nonperturbative:wilson_action}
+\end{equation}
+recovering $\frac{1}{4}\int\dd^4 x_{\mathrm{E}}\,F_{ab}^a F_{ab}^a + \Order(a^2)$ as $a \to 0$ ($\Tr T^a T^b = \frac{1}{2}\delta^{ab}$). The Haar measure $\int\prod_{x,\mu}\dd U_\mu(x)\,\ee^{-\Act_W[U]}$ is compact and requires no gauge fixing.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[x=1.08cm, y=1.08cm]
+    \draw[RuleGray, line width=0.5pt] (0,0) grid (7,4);
+    \foreach \x in {0,...,7} { \foreach \y in {0,...,4} { \fill[MutedGray!80!PageBg] (\x,\y) circle (1.35pt); } }
+    \draw[axisline] (0,-0.45) -- (1.1,-0.45) node[right, font=\footnotesize] {$\vu{\mu}$ (space)};
+    \draw[axisline] (-0.45,0) -- (-0.45,1.1) node[above, font=\footnotesize] {$\vu{\nu}$ (time)};
+    \fill[NavyTint] (1,1) rectangle (2,2);
+    \draw[->, PrimaryNavy, line width=1.25pt] (1,1) -- (1.96,1);
+    \draw[->, PrimaryNavy, line width=1.25pt] (2,1) -- (2,1.96);
+    \draw[->, PrimaryNavy, line width=1.25pt] (2,2) -- (1.04,2);
+    \draw[->, PrimaryNavy, line width=1.25pt] (1,2) -- (1,1.04);
+    \fill[InkDark] (1,1) circle (2.1pt);
+    \node[below left=2.5pt, font=\scriptsize, color=InkDark, fill=white, inner sep=0.8pt] at (1,1) {$x$};
+    \node[PrimaryNavy, font=\footnotesize\bfseries] at (1.5,1.5) {$U_{\mu\nu}$};
+    \node[below=4pt, font=\scriptsize, color=PrimaryNavy, fill=white, inner sep=1pt] at (1.5,1) {$U_\mu(x)$};
+    \node[right=3pt, font=\scriptsize, color=PrimaryNavy, fill=white, inner sep=1pt] at (2,1.5) {$U_\nu(x{+}a\vu{\mu})$};
+    \node[above=3pt, font=\scriptsize, color=PrimaryNavy, fill=white, inner sep=1pt] at (1.5,2) {$U_\mu^\adj(x{+}a\vu{\nu})$};
+    \node[left=3pt, font=\scriptsize, color=PrimaryNavy, fill=white, inner sep=1pt] at (1,1.5) {$U_\nu^\adj(x)$};
+    \fill[LawTint, opacity=0.75] (4,1) rectangle (6,3);
+    \draw[LawBurgundy, line width=1.35pt, midarrow] (4,1) -- (6,1);
+    \draw[LawBurgundy, line width=1.35pt, midarrow] (6,1) -- (6,3);
+    \draw[LawBurgundy, line width=1.35pt, midarrow] (6,3) -- (4,3);
+    \draw[LawBurgundy, line width=1.35pt, midarrow] (4,3) -- (4,1);
+    \node[LawBurgundy, font=\footnotesize\bfseries, align=center] at (5,2) {Wilson loop\\[-1pt]$\mathcal{C}$\\[-1pt]{\scriptsize Area $= RT$}};
+    \draw[<->, AccentSlate, line width=0.75pt] (4,0.58) -- (6,0.58)
+      node[midway, below=1pt, font=\footnotesize, color=AccentSlate, fill=white, inner sep=1pt] {$R$};
+    \draw[<->, AccentSlate, line width=0.75pt] (6.38,1) -- (6.38,3)
+      node[midway, right=2pt, font=\footnotesize, color=AccentSlate, fill=white, inner sep=1pt] {$T$};
+  \end{tikzpicture}
+  \caption{Two-dimensional Euclidean lattice slice showing an oriented plaquette $U_{\mu\nu}(x)$ (left) in $\Act_W[U]$ and a rectangular $R \times T$ Wilson loop $\mathcal{C}$ (right) probing the static $q\bar q$ potential $V(R)$.}
+  \label{fig:eft_and_nonperturbative:lattice_plaquette}
+\end{figure}
+
+\subsection{Fermion Doubling and Lattice Fermion Formulations}
+\label{sec:eft_and_nonperturbative:fermions}
+
+A symmetric difference $\frac{1}{2a}[\psi(x+a\vu{\mu}) - \psi(x-a\vu{\mu})]$ yields $D^{-1}(p) \propto \bigl(\frac{\ii}{a}\sum_\mu \gamma_{\mathrm{E}}^\mu \sin(p_\mu a) + m\bigr)^{-1}$, which vanishes at every corner $p_\mu \in \{0, \pi/a\}$ of the Brillouin zone, spawning $2^d$ species ($16$ in $d=4$)---\emph{fermion doubling}\index{fermion doubling}.
+
+\begin{theorem}[Nielsen--Ninomiya Theorem]
+\label{thm:eft_and_nonperturbative:nielsen_ninomiya}
+No quadratic lattice fermion action $\sum_{x,y}\bar\psi(x)D(x-y)\psi(y)$ can simultaneously satisfy: (i) locality ($D(p)$ analytic and periodic), (ii) translation invariance, (iii) $\gamma_5$-Hermiticity, (iv) exact chiral symmetry $\acomm{D}{\gamma^5} = 0$, and (v) a single gapless Weyl fermion mode without doublers.
+\end{theorem}
+
+This topological obstruction mirrors the ABJ anomaly. Every lattice formulation (\cref{tab:eft_and_nonperturbative:lattice_fermions}) relaxes one hypothesis; \emph{overlap} ($D_{\mathrm{ov}} = \frac{1}{a}[1 + \gamma^5\sgn(\gamma^5 D_W)]$, $m_W < 0$) and \emph{domain-wall} ($L_s \to \infty$ 5D slab) fermions evade the Nielsen--Ninomiya no-go theorem by replacing $\acomm{D}{\gamma^5} = 0$ with the \emph{Ginsparg--Wilson relation}\index{Ginsparg--Wilson relation}
+\begin{equation}
+  \gamma^5 D + D\gamma^5 = a\,D\gamma^5 D,
+  \label{eq:eft_and_nonperturbative:gw}
+\end{equation}
+preserving L\"uscher's exact modified lattice chiral symmetry $\delta\psi = \ii\alpha\gamma^5\bigl(1 - \frac{a}{2}D\bigr)\psi$, $\delta\bar\psi = \ii\alpha\bar\psi\bigl(1 - \frac{a}{2}D\bigr)\gamma^5$ and the exact Fujikawa index $n_+ - n_- = -\frac{a}{2}\Tr(\gamma^5 D)$.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Major $d=4$ lattice fermion formulations ($N_d$: doublers/tastes per flavor).}
+  \label{tab:eft_and_nonperturbative:lattice_fermions}
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.35cm} >{\raggedright\arraybackslash}p{1.2cm} >{\raggedright\arraybackslash}p{2.95cm} >{\raggedright\arraybackslash}p{1.55cm} >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Formulation} & \textbf{$N_d$} & \textbf{Chiral Symmetry} & \textbf{Leading Error} & \textbf{Mechanism / Cost} \\
+    \midrule
+    Naive & $16$ & Exact $\UU(1)_A$ & $\Order(a^2)$ & Fails due to doublers \\
+    Wilson & $1$ & Explicitly broken & $\Order(a)$\textsuperscript{a} & Adds $-\frac{ar}{2}\lapl$; cheap \\
+    Staggered (K--S) & $4$ & Remnant $\UU(1)_\epsilon$ & $\Order(a^2)$ & Spin-diagonalizes; very cheap \\
+    Domain-wall & $1$ & Exact as $L_s \to \infty$ & $\Order(a^2)$ & 5D slab, chiral edge modes; costly \\
+    Overlap & $1$ & Exact GW (\cref{eq:eft_and_nonperturbative:gw}) & $\Order(a^2)$ & Matrix sign function; very costly \\
+    \bottomrule
+  \end{tabularx}
+  \par\vspace{2pt}{\footnotesize \textsuperscript{a}Improvable to $\Order(a^2)$ via the Sheikholeslami--Wohlert clover term.}
+\end{table}
+
+\subsection{Transfer Matrix, Mass Gap, and String Tension}
+\label{sec:eft_and_nonperturbative:confinement_lattice}
+
+Reflection positivity of $\Act_W[U]$ ensures a positive self-adjoint \emph{transfer matrix} $\op{T} = \ee^{-a\op{H}}$~\cite{gattringer2010}. At large Euclidean time $t = n_t a$, a zero-momentum correlator isolates the \emph{mass gap}\index{mass gap} $m_1 = E_1 - E_0$:
+\begin{equation}
+  C(t) = \vev{\op{\mathcal{O}}(t)\,\op{\mathcal{O}}^\adj(0)} = \sum_{n \ge 1} \abs{\mel{n}{\op{\mathcal{O}}^\adj}{0}}^2 \ee^{-(E_n - E_0)t} \xrightarrow{t\to\infty} \abs{c_1}^2 \ee^{-m_1 t}.
+  \label{eq:eft_and_nonperturbative:mass_gap}
+\end{equation}
+Likewise, the $R \times T$ Wilson loop $W(R,T) = \frac{1}{N_c}\Tr\prod_{\ell\in\mathcal{C}} U_\ell$ yields $\vev{W(R,T)} \sim \ee^{-V(R)T}$ as $T\to\infty$, distinguishing confining \emph{area law} ($\sim \ee^{-\sigma RT}$, $V(R) \simeq \sigma R$, with QCD \emph{string tension}\index{string tension} $\sqrt{\sigma} \approx 440\;\text{MeV}$) from screened \emph{perimeter law} ($\sim \ee^{-\mu(2R+2T)}$, $V(R) \to 2\mu$). At strong coupling ($\beta \ll 1$), tiling the $RT/a^2$ plaquettes with $\int\dd U\,U_{ij}U_{kl}^* = \frac{1}{N_c}\delta_{ik}\delta_{jl}$ yields
+\begin{equation}
+  \vev{W(R,T)} \simeq \left(\frac{\beta}{2N_c^2}\right)^{RT/a^2} \implies \sigma \simeq -\frac{1}{a^2}\ln\!\left(\frac{\beta}{2N_c^2}\right) \qquad (N_c \ge 3,\;\beta \ll 1),
+  \label{eq:eft_and_nonperturbative:strong_coupling_sigma}
+\end{equation}
+with $\beta/4$ for $\SU(2)$. Proving $\sigma, m_1 > 0$ in the continuum limit ($\beta \to \infty$, $a \to 0$) is the Yang--Mills Millennium problem.
+
+% =============================================================================
+\section{Dualities and Exact Methods}
+\label{sec:eft_and_nonperturbative:dualities}
+
+A \emph{duality}\index{duality} equates two distinct theories, typically exchanging strong and weak coupling and mapping elementary quanta to topological solitons.
+
+\subsection{Kramers--Wannier Duality (2D Ising Model)}
+\label{sec:eft_and_nonperturbative:kramers_wannier}
+
+For the 2D square-lattice Ising model with $K = \beta J$, $\PartZ(K) = \sum_{\{\sigma_i = \pm 1\}}\exp(K\sum_{\langle ij\rangle}\sigma_i\sigma_j)$, identifying the high-$T$ loop expansion in $\tanh K$ with the low-$T$ domain-wall expansion in $\ee^{-2K}$ on the dual lattice (\cref{ch:classical_statistical_mechanics}) gives \emph{Kramers--Wannier duality}\index{Kramers--Wannier duality}~\cite{baxter1982,difrancesco1997}:
+\begin{equation}
+  \frac{\PartZ(K)}{2^N (\cosh K)^{2N}} = \frac{\PartZ(K^*)}{2\,\ee^{2NK^*}}, \qquad \sinh(2K)\,\sinh(2K^*) = 1.
+  \label{eq:eft_and_nonperturbative:kw}
+\end{equation}
+It exchanges the local spin operator $\sigma(x)$ with the non-local disorder operator $\mu(\tilde x)$, locating a unique critical point at $K = K^*$:
+\begin{equation}
+  K_c = \frac{1}{2}\ln\!\bigl(1 + \sqrt{2}\bigr) \approx 0.4407.
+  \label{eq:eft_and_nonperturbative:ising_kc}
+\end{equation}
+
+\subsection{Bosonization in $1+1$ Dimensions}
+\label{sec:eft_and_nonperturbative:bosonization}
+
+In $1+1$D, Coleman's \emph{bosonization}\index{bosonization} equivalence~\cite{shifman2012,coleman2018} maps the \emph{sine-Gordon} scalar to the \emph{massive Thirring} fermion ($\varepsilon^{01} = -1$, $\varepsilon_{01} = +1$):
+\begin{equation}
+  \Lagr_{\mathrm{SG}} = -\frac{1}{2}(\partial_\mu\phi)^2 + \frac{\alpha_0}{\beta^2}\cos(\beta\phi)
+  \;\longleftrightarrow\;
+  \Lagr_{\mathrm{MT}} = \bar\psi(\ii\fsl{\partial} - m_0)\psi - \frac{g}{2}(\bar\psi\gamma^\mu\psi)(\bar\psi\gamma_\mu\psi),
+  \label{eq:eft_and_nonperturbative:sg_mt}
+\end{equation}
+with exact dictionary
+\begin{equation}
+  \frac{\beta^2}{4\pi} = \frac{1}{1 + g/\pi}, \qquad \bar\psi\gamma^\mu\psi \;\longleftrightarrow\; \frac{\beta}{2\pi}\,\varepsilon^{\mu\nu}\partial_\nu\phi, \qquad m_0\bar\psi\psi \;\longleftrightarrow\; -\frac{\alpha_0}{\beta^2}\cos(\beta\phi).
+  \label{eq:eft_and_nonperturbative:bosonization_dict}
+\end{equation}
+The fermion is the sine-Gordon kink ($Q = \frac{\beta}{2\pi}\int\dd x\,\partial_x\phi$). Free fermions ($g=0$) sit at $\beta^2 = 4\pi$; $\beta^2 < 4\pi$ yields breathers, while $\cos(\beta\phi)$ turns irrelevant above the BKT point $\beta^2 = 8\pi$.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Benchmark solvable and large-$N$ $1+1$D QFT models illustrating non-perturbative dynamics.}
+  \label{tab:eft_and_nonperturbative:2d_models}
+  \small
+  \setlength{\tabcolsep}{4.5pt}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.70cm} >{\raggedright\arraybackslash}p{3.35cm} >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Model} & \textbf{Defining Lagrangian / Field} & \textbf{Key Non-Perturbative Phenomena} \\
+    \midrule
+    Schwinger (2D QED) & $-\frac{1}{4}F_{\mu\nu}F^{\mu\nu} + \bar\psi\ii\fsl{D}\psi$ (massless) & Anomaly-induced photon mass $m_\gamma = e/\sqrt{\pi}$; complete charge screening \\
+    Gross--Neveu & $N$ Dirac $\psi_i$, $+\frac{g^2}{2}(\bar\psi\psi)^2$ & Asymptotic freedom; $\ZZ_2$ chiral breaking \& large-$N$ mass $m \sim \mu\,\ee^{-\pi/(g^2 N)}$ \\
+    $\mathbb{CP}^{N-1}$ & $N$ complex $z_i$ ($\abs{z}^2 = 1$), aux.\ $\UU(1)$ & 2D instantons ($\pi_2 = \ZZ$), $\theta$-term; large-$N$ confinement \& mass gap \\
+    Massive Thirring $\leftrightarrow$ Sine-Gordon & \cref{eq:eft_and_nonperturbative:sg_mt}, $\frac{\beta^2}{4\pi} = (1 + g/\pi)^{-1}$ & Exact Coleman bosonization; strong $\leftrightarrow$ weak coupling, fermions $\leftrightarrow$ kinks \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Particle--Vortex Duality in $2+1$ Dimensions}
+\label{sec:eft_and_nonperturbative:particle_vortex}
+
+In $2+1$D, the 3D XY model of a complex scalar $\Phi$ is IR-dual to a scalar $\tilde\Phi$ coupled to a dynamical $\UU(1)$ gauge field $a_\mu$ (Peskin--Dasgupta--Halperin duality)~\cite{zee2010,rychkov2017}:
+\begin{equation}
+  \Lagr_{\mathrm{XY}} = -\abs{\partial_\mu\Phi}^2 - m^2\abs{\Phi}^2 - \lambda\abs{\Phi}^4
+  \;\longleftrightarrow\;
+  \Lagr_{\mathrm{dual}} = -\abs{(\partial_\mu - \ii a_\mu)\tilde\Phi}^2 - \tilde m^2\abs{\tilde\Phi}^2 - \tilde\lambda\abs{\tilde\Phi}^4 - \frac{1}{4e^2}f_{\mu\nu}f^{\mu\nu}.
+  \label{eq:eft_and_nonperturbative:pv_duality}
+\end{equation}
+Phases exchange ($\tilde m^2 \sim -m^2$): the Goldstone mode maps to the dual photon $a_\mu$, vortices of $\Phi$ become $\tilde\Phi$ quanta, and the $\UU(1)$ current maps to $J^\mu = \frac{1}{2\pi}\varepsilon^{\mu\nu\rho}\partial_\nu a_\rho$.
+
+\subsection{Electric--Magnetic (Montonen--Olive) Duality}
+\label{sec:eft_and_nonperturbative:s_duality}
+
+In terms of $\tau = \frac{\theta}{2\pi} + \frac{4\pi\ii}{g^2}$ (rescaling $gA_\mu \to A_\mu$, $\Tr T^a T^b = \frac{1}{2}\delta^{ab}$), the $3+1$D Yang--Mills action with $\theta$-term is
+\begin{equation}
+  \Lagr_{\mathrm{YM}+\theta} = -\frac{1}{4g^2}F_{\mu\nu}^a F^{a\mu\nu} + \frac{\theta}{32\pi^2}F_{\mu\nu}^a \tilde{F}^{a\mu\nu} = -\frac{1}{8\pi}\ImPart\!\bigl[\tau\,(F^{a-}_{\mu\nu})^2\bigr],
+  \qquad
+  F_{\mu\nu}^{a-} = \frac{1}{2}\bigl(F_{\mu\nu}^a - \ii\tilde{F}_{\mu\nu}^a\bigr).
+  \label{eq:eft_and_nonperturbative:ym_tau}
+\end{equation}
+Abelian Maxwell dualization yields the modular group $\SL(2,\ZZ)$ generated by
+\begin{equation}
+  T:\; \tau \longmapsto \tau + 1 \;\;(\theta \to \theta + 2\pi), \qquad S:\; \tau \longmapsto -\frac{1}{\tau} \;\;\Bigl(\text{at }\theta = 0:\; g \to \frac{4\pi}{g}\Bigr),
+  \label{eq:eft_and_nonperturbative:sl2z}
+\end{equation}
+exchanging electric and magnetic charges subject to $q_e g_m' - q_e' g_m = 2\pi n$ ($n \in \ZZ$). In $\mathcal{N} = 4$ super-Yang--Mills (vanishing $\beta$-function, protected BPS masses), \emph{Montonen--Olive ($S$-)duality}\index{Montonen--Olive duality} is conjectured to be exact, exchanging $W$-bosons with 't Hooft--Polyakov monopoles and $G$ with its Langlands dual ${}^L G$ (\cref{ch:supersymmetry,ch:string_theory}).
+
+\subsection{Generalized Global Symmetries}
+\label{sec:eft_and_nonperturbative:generalized_symmetries}
+
+Modern QFT reframes every global symmetry as a topological defect operator~\cite{gaiotto2015}. A \emph{$p$-form global symmetry}\index{$p$-form symmetry} $G^{[p]}$ is generated by unitary operators $U_g(\Sigma_{d-p-1})$ on closed codimension-$(p+1)$ manifolds (invariant under smooth deformations not crossing insertions) obeying $U_g(\Sigma)\,U_h(\Sigma) = U_{gh}(\Sigma)$. They act on $p$-dimensional extended operators $\mathcal{O}(\mathcal{C}_p)$ via linking, $U_g(\Sigma_{d-p-1})\,\mathcal{O}(\mathcal{C}_p) = R_g[\mathcal{O}]\,\mathcal{O}(\mathcal{C}_p)$ for $\mathrm{Link}(\Sigma_{d-p-1},\mathcal{C}_p)=1$, recovering ordinary symmetries at $p=0$. In the continuous case $G^{[p]} = \UU(1)^{[p]}$, a conserved $(p+1)$-form current satisfies $\dd\hodge J_{p+1} = 0$, giving $U_\alpha(\Sigma_{d-p-1}) = \exp\bigl(\ii\alpha\int_{\Sigma_{d-p-1}}\hodge J_{p+1}\bigr)$.
+\begin{itemize}[leftmargin=1.8em, itemsep=1.5pt]
+  \item \textbf{1-form $\ZZ_N$ center symmetry and confinement:} Pure $4$D $\SU(N)$ Yang--Mills has no fundamental matter, so it carries a $\ZZ_N^{[1]}$ center symmetry generated by codimension-$2$ Gukov--Witten (center-vortex) surfaces $U_k(\Sigma_2)$ ($k \in \ZZ_N$). Linking a fundamental Wilson loop $W(\mathcal{C})$ multiplies it by $\ee^{2\pi\ii k/N}$, making $W(\mathcal{C})$ the order parameter (\cref{sec:eft_and_nonperturbative:confinement_lattice}): unbroken $\ZZ_N^{[1]}$ yields the area law $\expval{W(\mathcal{C})} \sim \ee^{-\sigma\,\mathrm{Area}}$ (confinement), whereas spontaneous breaking yields the perimeter law $\sim \ee^{-\mu\,\mathrm{Perim}}$ (deconfinement).
+  \item \textbf{Non-invertible (categorical) symmetries:} Topological defects need not be invertible; instead they obey fusion-category algebras. At the self-dual point of the 2D Ising model (\cref{sec:eft_and_nonperturbative:kramers_wannier}), the Kramers--Wannier duality line $\mathcal{N}$ (exchanging $\sigma \leftrightarrow \mu$) and the $\ZZ_2$ spin-flip line $\eta$ satisfy
+  \begin{equation}
+    \mathcal{N} \times \mathcal{N} = 1 + \eta, \qquad \eta \times \mathcal{N} = \mathcal{N} \times \eta = \mathcal{N}, \qquad \eta^2 = 1,
+    \label{eq:eft_and_nonperturbative:kw_fusion}
+  \end{equation}
+  so $\mathcal{N}$ commutes with the Hamiltonian and enforces criticality at $T = T_c$ (forbidding a trivially gapped phase).
+  \item \textbf{Subsystem and fracton symmetries:} Rigid lower-dimensional symmetries act along fixed lines or planes rather than arbitrary deformable manifolds. Their conservation laws restrict quasiparticle mobility, yielding immobile \emph{fractons}, 1D-mobile \emph{lineons}, and 2D-mobile \emph{planons}.
+\end{itemize}
+
+\begin{summarybox}[Chapter Summary and Key Equations]
+\begin{itemize}[leftmargin=1.5em, itemsep=2.5pt]
+  \item \textbf{EFT framework:} $\Lagr_{\mathrm{eff}}(\mu) = \sum_{d,i} c_i^{(d)}(\mu)\,\Lambda^{4-d}\mathcal{O}_i^{(d)}$, matching at $\mu_H \sim \Lambda$, RGE running $\mu\dv{c_i}{\mu} = \gamma_{ij}c_j$ ($\Delta B = 1$ basis $Q_{1,2}$), HQET ($\SU(2N_h)$, $\xi(1)=1$ at $v\cdot v'=-1$) \& SCET factorization, and EOM-redundant operator removal; BPHZ (\cref{eq:feynman_diagrams_and_loops:forest}) handles $d \le 4$ subdivergences.
+  \item \textbf{Anomalies:} Mostly-plus ABJ identity $\partial_\mu J_5^\mu = 2\ii m\bar\psi\gamma^5\psi + \frac{q^2}{8\pi^2}F_{\mu\nu}\tilde{F}^{\mu\nu}$ ($\Gamma(\pi^0\to\gamma\gamma) \approx 7.76\;\text{eV}$). Gauge (incl.\ mixed gravitational and Witten $\pi_4(\SU(2))=\ZZ_2$) anomalies cancel; 't Hooft anomalies match UV to IR and unify via inflow.
+  \item \textbf{Resurgence, instantons \& bounces:} Factorial series ($c_n \sim n!A^{-n}$) produce Borel Stokes jumps canceled by trans-series. Instantons obey $\Act_{\mathrm{YM}}^{\mathrm{E}} \ge \frac{8\pi^2}{g^2}\abs{\nu}$; bounces give $\Gamma/V = A\ee^{-B}$ with thin-wall $B_0 = \frac{27\pi^2 S_1^4}{2\epsilon^3}$ and CdL factor $[1+(R_0H/2)^2]^{-2}$.
+  \item \textbf{Lattice QFT:} Wilson action $\Act_W = \beta\sum_{x,\mu<\nu}(1-\frac{1}{N_c}\RePart\Tr U_{\mu\nu})$; Nielsen--Ninomiya enforces doubling unless modified (Ginsparg--Wilson: $D\gamma^5+\gamma^5 D = aD\gamma^5 D$). Correlators give $m_1$; Wilson loops give $\sigma$.
+  \item \textbf{Dualities:} Kramers--Wannier ($\sinh 2K\sinh 2K^* = 1$), 1+1D bosonization ($\text{SG}\leftrightarrow\text{MT}$) and solvable benchmarks (\cref{tab:eft_and_nonperturbative:2d_models}), 2+1D particle--vortex (XY $\leftrightarrow$ Abelian Higgs), and 3+1D $\SL(2,\ZZ)$ ($\tau\to\tau+1$, $\tau\to-1/\tau$).
+\end{itemize}
+\end{summarybox}

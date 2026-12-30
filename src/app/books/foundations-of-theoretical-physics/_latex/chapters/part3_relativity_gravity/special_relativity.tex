@@ -1,0 +1,542 @@
+\chapter{Special Relativity}
+\label{ch:special_relativity}
+
+Special relativity unifies space and time into a four-dimensional pseudo-Euclidean geometry required by Maxwell's equations (\cref{ch:classical_electromagnetism}). Building on \cref{ch:lie_groups,ch:lie_algebras}, this chapter constructs the Lorentz and Poincar\'e groups, classifies elementary particles via Wigner's little groups, develops relativistic kinematics, two-component $\SL(2,\CC)$ Weyl spinors, the Newman--Penrose null tetrad, and the energy--momentum tensor with causal relativistic hydrodynamics---foundations for \cref{ch:relativistic_electromagnetism,ch:relativistic_quantum_mechanics,ch:classical_field_theory,ch:introductory_field_theory,ch:general_relativity}.
+
+We adopt the mostly-plus metric $\eta_{\mu\nu} = \diag(-1,+1,+1,+1)$ and natural units $c = 1$ (retaining $c$ explicitly only for SI comparisons).
+
+\section{Postulates and Minkowski Spacetime}
+\label{sec:special_relativity:minkowski}
+
+Einstein's postulates reconcile mechanics with the frame-independent wave speed $c = (\varepsilon_0\mu_0)^{-1/2}$ of electrodynamics \cite{rindler2006,landau2,taylor1992}.
+
+\begin{physlaw}[Einstein's Postulates of Special Relativity]
+\begin{enumerate}[label=\textbf{(\roman*)}, leftmargin=2.2em, itemsep=1.2pt]
+  \item \textbf{Principle of Relativity.} Physical laws take the same form in all inertial frames.
+  \item \textbf{Invariance of $c$.} The vacuum speed of light $c$ is identical in all inertial frames.
+\end{enumerate}
+\end{physlaw}
+
+For inertial frames $S, S'$ coinciding at $t = t' = 0$, define the interval (explicit $c$)
+\begin{equation}
+  \dd s^2 = -c^2\,\dd t^2 + \dd\vb{x}^2. \label{eq:special_relativity:interval_SI}
+\end{equation}
+Invariance of null intervals ($\dd s^2 = 0 \iff \dd s'^2 = 0$), homogeneity, isotropy, and linearity imply $\dd x'^\mu = \Lambda^\mu{}_\nu\,\dd x^\nu$ with $\dd s'^2 = \alpha(\abs{\vb{v}})\,\dd s^2$; invertibility gives $\alpha^2 = 1$ and continuity at $\vb{v}=\vb{0}$ fixes $\alpha = 1$. Setting $c = 1$ defines Minkowski geometry.
+
+\begin{definition}[Minkowski Spacetime]
+\label{def:special_relativity:minkowski}
+\index{Minkowski spacetime}
+\emph{Minkowski spacetime} $\RR^{1,3}$ is the flat four-dimensional affine space with signature $(-,+,+,+)$ metric
+\begin{equation}
+  \eta_{\mu\nu} = \eta^{\mu\nu} = \diag(-1,+1,+1,+1), \qquad \mu,\nu \in \{0,1,2,3\}. \label{eq:special_relativity:metric}
+\end{equation}
+For $x^\mu = (t,\vb{x})$, covector components are $x_\mu = \eta_{\mu\nu}x^\nu = (-t,\vb{x})$, with $\dd s^2 = -\dd t^2 + \dd\vb{x}^2$ and inner product $a\cdot b \equiv \eta_{\mu\nu}a^\mu b^\nu = -a^0 b^0 + \vb{a}\cdot\vb{b}$.
+\end{definition}
+
+With Einstein summation ($\mu\in\{0,1,2,3\}$, $i\in\{1,2,3\}$), derivatives and the d'Alembertian read
+\begin{equation}
+  \partial_\mu = (\partial_t, \grad), \qquad \partial^\mu = (-\partial_t, \grad), \qquad \dalemb \equiv \partial_\mu\partial^\mu = -\partial_t^2 + \lapl. \label{eq:special_relativity:derivatives}
+\end{equation}
+The sign of $\Delta s^2 = \eta_{\mu\nu}\Delta x^\mu\Delta x^\nu$ partitions $\RR^{1,3}$ into three causal regimes:
+\begin{itemize}[leftmargin=1.5em, itemsep=1.2pt]
+  \item \textbf{Timelike} ($\Delta s^2 < 0$, $\abs{\Delta\vb{x}} < \abs{\Delta t}$): causally connectable; $\sgn(\Delta t)$ is orthochronous-invariant; a frame exists with $\Delta\vb{x}' = \vb{0}$.
+  \item \textbf{Null} ($\Delta s^2 = 0$, $\abs{\Delta\vb{x}} = \abs{\Delta t}$): connected only by massless signals on the light cone.
+  \item \textbf{Spacelike} ($\Delta s^2 > 0$, $\abs{\Delta\vb{x}} > \abs{\Delta t}$): acausal; time ordering is frame-dependent; a frame exists with $\Delta t' = 0$.
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=1.06]
+    \fill[GoldTint, opacity=0.85] (0,0) -- (2.95,2.95) -- (-2.95,2.95) -- cycle;
+    \fill[GoldTint, opacity=0.62] (0,0) -- (2.95,-2.95) -- (-2.95,-2.95) -- cycle;
+    \draw[axisline] (-3.35,0) -- (3.55,0) node[right, font=\small] {$x$};
+    \draw[axisline] (0,-3.25) -- (0,3.45) node[above, font=\small] {$t$};
+    \draw[lightcone, line width=0.95pt] (-3.05,-3.05) -- (3.05,3.05) node[pos=0.93, sloped, above=2pt, font=\footnotesize, color=WarmGold!85!InkDark, inner sep=1pt] {$x = t$};
+    \draw[lightcone, line width=0.95pt] (-3.05,3.05) -- (3.05,-3.05) node[pos=0.06, sloped, above=2pt, font=\footnotesize, color=WarmGold!85!InkDark, inner sep=1pt] {$x = -t$};
+    \draw[accentarrow] (-1.5,-3.0) -- (1.65,3.3) node[above, font=\small, color=LawBurgundy] {$t'$};
+    \draw[accentarrow] (-3.0,-1.5) -- (3.3,1.65) node[right, font=\small, color=LawBurgundy] {$x'$};
+    \draw[LawBurgundy, line width=0.6pt] (0,2.25) arc[start angle=90, end angle=63.43, radius=2.25];
+    \node[font=\footnotesize, color=LawBurgundy, fill=GoldTint, inner sep=0.6pt] at (0.54,2.50) {$\phi$};
+    \draw[LawBurgundy, line width=0.6pt] (2.25,0) arc[start angle=0, end angle=26.57, radius=2.25];
+    \node[font=\footnotesize, color=LawBurgundy, fill=white, inner sep=0.6pt] at (2.52,0.54) {$\phi$};
+    \draw[defline, domain=-1.95:1.95, samples=80, smooth] plot (\x, {sqrt(1 + \x*\x)});
+    \draw[defline, domain=-1.95:1.95, samples=80, smooth] plot (\x, {-sqrt(1 + \x*\x)});
+    \draw[PrimaryNavy, line width=0.95pt, domain=-1.95:1.95, samples=80, smooth] plot ({sqrt(1 + \x*\x)}, \x);
+    \draw[PrimaryNavy, line width=0.95pt, domain=-1.95:1.95, samples=80, smooth] plot ({-sqrt(1 + \x*\x)}, \x);
+    \fill[TealDef] (0,1) circle (1.7pt) node[below left=1.5pt, font=\scriptsize, color=TealDef, fill=GoldTint, inner sep=0.6pt] {$1$};
+    \fill[LawBurgundy] (0.57735,1.1547) circle (1.7pt);
+    \node[font=\scriptsize, color=LawBurgundy, fill=GoldTint, inner sep=0.7pt, anchor=west] at (0.68,1.66) {$t'=1$};
+    \draw[LawBurgundy, line width=0.45pt, ->] (0.70,1.58) -- (0.59,1.22);
+    \fill[PrimaryNavy] (1,0) circle (1.7pt) node[below left=1.5pt, font=\scriptsize, color=PrimaryNavy, inner sep=0.6pt] {$1$};
+    \fill[LawBurgundy] (1.1547,0.57735) circle (1.7pt);
+    \node[font=\scriptsize, color=LawBurgundy, fill=white, inner sep=0.7pt, anchor=north west] at (1.24,0.44) {$x'=1$};
+    \node[font=\scriptsize, color=TealDef, fill=GoldTint, inner sep=1pt, align=center] at (-0.82,1.98) {$-t^2+x^2$\\[-1pt]$=-1$};
+    \node[font=\scriptsize, color=PrimaryNavy, fill=white, inner sep=1.1pt, anchor=west] at (1.60,-1.05) {$-t^2+x^2=+1$};
+    \node[font=\footnotesize\sffamily, color=InkDark, fill=GoldTint, inner sep=1.3pt] at (0,-2.12) {Past timelike};
+    \node[font=\footnotesize\sffamily, color=InkDark, fill=white, inner sep=1.1pt] at (-2.18,0.55) {Spacelike};
+  \end{tikzpicture}
+  \caption{Minkowski diagram in $1+1$ dimensions with inertial axes $(t,x)$, boosted axes $(t',x')$ ($v = \tanh\phi = 0.5$), light cone $x = \pm t$, and unit hyperbolas $-t^2+x^2 = \mp 1$ calibrating $t'=1$ and $x'=1$.}
+  \label{fig:special_relativity:minkowski_diagram}
+\end{figure}
+
+\section{The Lorentz Group, Boosts, and Lie Algebra}
+\label{sec:special_relativity:lorentz}
+
+\begin{definition}[Lorentz Group]
+\label{def:special_relativity:lorentz_group}
+\index{Lorentz group}
+The \emph{Lorentz group} $\OO(1,3)$ is the six-dimensional real Lie group of $\Lambda \in \GL(4,\RR)$ preserving $\eta$:
+\begin{equation}
+  \Lambda^\rho{}_\mu\,\Lambda^\sigma{}_\nu\,\eta_{\rho\sigma} = \eta_{\mu\nu} \qquad\Longleftrightarrow\qquad \Lambda^{\mathrm{T}}\eta\Lambda = \eta. \label{eq:special_relativity:lorentz_cond}
+\end{equation}
+\end{definition}
+
+From \cref{eq:special_relativity:lorentz_cond}, $(\det\Lambda)^2 = 1 \implies \det\Lambda = \pm 1$ and $-(\Lambda^0{}_0)^2 + \sum_i(\Lambda^i{}_0)^2 = -1 \implies \abs{\Lambda^0{}_0} \ge 1$. Thus $\OO(1,3)$ splits into four components generated from $\SO^+(1,3)$ by parity $P$ and time reversal $T$ (\cref{tab:special_relativity:lorentz_components}) \cite{hall2015,weinberg1995qft1}.
+
+\begin{table}[htbp]
+  \centering\footnotesize
+  \caption{Four connected components of $\OO(1,3)$; only $\SO^+(1,3)$ is a subgroup containing $\1$.}
+  \label{tab:special_relativity:lorentz_components}
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    Component & Name & $\det\Lambda$ & $\sgn(\Lambda^0{}_0)$ & Representative \\
+    \midrule
+    $\mathcal{L}_+^\uparrow = \SO^+(1,3)$ & Proper orthochronous & $+1$ & $+1$ & $\1$ \\
+    $\mathcal{L}_-^\uparrow = P\,\SO^+(1,3)$ & Improper orthochronous & $-1$ & $+1$ & $P = \diag(1,-1,-1,-1)$ \\
+    $\mathcal{L}_-^\downarrow = T\,\SO^+(1,3)$ & Improper non-orthochronous & $-1$ & $-1$ & $T = \diag(-1,1,1,1)$ \\
+    $\mathcal{L}_+^\downarrow = PT\,\SO^+(1,3)$ & Proper non-orthochronous & $+1$ & $-1$ & $PT = -\1$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Boosts, Rapidity, and Polar Decomposition}
+
+A pure boost along $+x$ at velocity $v$ uses the \emph{rapidity}\index{rapidity} $\phi = \tanh^{-1}v$ ($\cosh\phi = \gamma = (1-v^2)^{-1/2}$, $\sinh\phi = \gamma v$):
+\begin{equation}
+  \Lambda(\phi\vu{x}) = \begin{pmatrix} \cosh\phi & -\sinh\phi & 0 & 0 \\ -\sinh\phi & \cosh\phi & 0 & 0 \\ 0 & 0 & 1 & 0 \\ 0 & 0 & 0 & 1 \end{pmatrix}. \label{eq:special_relativity:boost_x}
+\end{equation}
+For general velocity $\vb{v}$ ($v = \abs{\vb{v}}$, $\vu{v} = \vb{v}/v$),
+\begin{equation}
+  B(\vb{v}) = \begin{pmatrix} \gamma & -\gamma v_j \\ -\gamma v^i & \delta^i_j + (\gamma - 1)\hat{v}^i\hat{v}_j \end{pmatrix}, \quad
+  \begin{cases} t' = \gamma(t - \vb{v}\cdot\vb{x}), \\ \vb{x}' = \vb{x} + \bigl[(\gamma - 1)(\vb{x}\cdot\vu{v}) - \gamma v t\bigr]\vu{v}. \end{cases} \label{eq:special_relativity:general_boost}
+\end{equation}
+Non-collinear boosts do not close into a subgroup; their composition includes a spatial rotation.
+
+\begin{proposition}[Polar Decomposition and Wigner Rotation]
+\label{prop:special_relativity:wigner_rotation}
+\index{Wigner rotation}
+Every $\Lambda \in \SO^+(1,3)$ factors uniquely as $\Lambda = R\,B(\vb{v})$ (or $B(\vb{v}')\,R$) with $R \in \SO(3)$ and pure boost $B(\vb{v})$. Non-collinear boosts compose as
+\begin{equation}
+  B(\vb{v}_2)\,B(\vb{v}_1) = R_{\mathrm{W}}(\vb{v}_1,\vb{v}_2)\,B(\vb{v}_{12}), \label{eq:special_relativity:wigner_rot}
+\end{equation}
+where the \emph{Wigner rotation} $R_{\mathrm{W}} \in \SO(3)$ rotates about $\vb{v}_1 \times \vb{v}_2$.
+\end{proposition}
+\begin{proof}
+$B(\vb{v}) = (\Lambda^{\mathrm{T}}\Lambda)^{1/2} \in \SO^+(1,3)$ is symmetric and positive definite; then $R \equiv \Lambda B(\vb{v})^{-1}$ satisfies $R^{\mathrm{T}}R = \1$, $R^{\mathrm{T}}\eta R = \eta$, $\det R = +1$, and $R^0{}_0 = +1$, so $R \in \SO(3)$.
+\end{proof}
+
+\subsection{Generators and the Lorentz Lie Algebra}
+
+Setting $\Lambda^\rho{}_\sigma = \delta^\rho_\sigma + \omega^\rho{}_\sigma$ in \cref{eq:special_relativity:lorentz_cond} gives $\omega_{\rho\sigma} = -\omega_{\sigma\rho}$. Writing $\Lambda = \exp(-\frac{\ii}{2}\omega^{\mu\nu}M_{\mu\nu})$ yields the defining generators
+\begin{equation}
+  (M_{\mu\nu})^\rho{}_\sigma = -\ii\bigl(\delta^\rho_\mu\eta_{\nu\sigma} - \delta^\rho_\nu\eta_{\mu\sigma}\bigr), \qquad J_i \equiv \tfrac{1}{2}\varepsilon_{ijk}M_{jk}, \qquad K_i \equiv M_{0i}, \label{eq:special_relativity:M_def}
+\end{equation}
+so $\ee^{-\ii\phi K_1}$ reproduces \cref{eq:special_relativity:boost_x} and $\ee^{-\ii\theta J_3}$ actively rotates CCW by $\theta$ in the $xy$-plane.
+
+\begin{theorem}[Lorentz Lie Algebra $\lie{so}(1,3)$]
+\label{thm:special_relativity:lorentz_alg}
+\index{Lorentz algebra}
+The generators $M_{\mu\nu} = -M_{\nu\mu}$ satisfy
+\begin{equation}
+  \comm{M_{\mu\nu}}{M_{\alpha\beta}} = \ii\bigl(\eta_{\mu\alpha}M_{\nu\beta} - \eta_{\nu\alpha}M_{\mu\beta} - \eta_{\mu\beta}M_{\nu\alpha} + \eta_{\nu\beta}M_{\mu\alpha}\bigr). \label{eq:special_relativity:lorentz_comm}
+\end{equation}
+In terms of rotations $J_i$ and boosts $K_i$,
+\begin{equation}
+  \comm{J_i}{J_j} = \ii\varepsilon_{ijk}J_k, \qquad \comm{J_i}{K_j} = \ii\varepsilon_{ijk}K_k, \qquad \comm{K_i}{K_j} = -\ii\varepsilon_{ijk}J_k. \label{eq:special_relativity:JK_comm}
+\end{equation}
+\end{theorem}
+\begin{proof}
+Substitute \cref{eq:special_relativity:M_def} into $\comm{M_{\mu\nu}}{M_{\alpha\beta}}^\rho{}_\sigma$ and contract $\delta^\lambda_\alpha\eta_{\nu\lambda} = \eta_{\nu\alpha}$ to obtain \cref{eq:special_relativity:lorentz_comm}; setting $\eta_{00}=-1$, $\eta_{ij}=\delta_{ij}$ yields \cref{eq:special_relativity:JK_comm}.
+\end{proof}
+
+Defining $J_i^\pm \equiv \frac{1}{2}(J_i \pm \ii K_i)$ splits the complexified algebra as
+\begin{equation}
+  \lie{so}(1,3)_{\CC} \cong \lie{su}(2)_+ \oplus \lie{su}(2)_-, \qquad \comm{J_i^\pm}{J_j^\pm} = \ii\varepsilon_{ijk}J_k^\pm, \qquad \comm{J_i^+}{J_j^-} = 0, \label{eq:special_relativity:su2_split}
+\end{equation}
+labeling finite-dimensional irreps by $(j_+,j_-)$ of dimension $(2j_++1)(2j_-+1)$. Because $K_i$ is anti-Hermitian in finite dimensions, nontrivial unitary irreps of $\SO^+(1,3)$ are infinite-dimensional.
+
+\section{The Poincar\'e Group and Wigner's Classification}
+\label{sec:special_relativity:poincare}
+
+Adjoining translations $x^\mu \mapsto x^\mu + a^\mu$ gives the ten-dimensional \emph{Poincar\'e group}\index{Poincar\'e group}
+\begin{equation}
+  \ISO^+(1,3) = \RR^{1,3} \rtimes \SO^+(1,3), \qquad (a_2,\Lambda_2)(a_1,\Lambda_1) = (a_2 + \Lambda_2 a_1,\,\Lambda_2\Lambda_1). \label{eq:special_relativity:poincare_mult}
+\end{equation}
+Unitary representations $U(a,\Lambda) = \ee^{-\ii a^\mu P_\mu}\ee^{-\frac{\ii}{2}\omega^{\mu\nu}M_{\mu\nu}}$ carry Hermitian generators $P_\mu = (-\op{H},\op{\vb{p}})$ and $M_{\mu\nu}$ obeying \cref{eq:special_relativity:lorentz_comm} and
+\begin{equation}
+  \comm{P_\mu}{P_\nu} = 0, \qquad \comm{M_{\mu\nu}}{P_\rho} = \ii\bigl(\eta_{\mu\rho}P_\nu - \eta_{\nu\rho}P_\mu\bigr). \label{eq:special_relativity:poincare_comm}
+\end{equation}
+
+\begin{definition}[Pauli--Lubanski Vector and Casimir Invariants]
+\label{def:special_relativity:casimirs}
+\index{Pauli--Lubanski vector}
+With $\varepsilon_{0123} = +1$ ($\varepsilon^{0123} = -1$), the \emph{Pauli--Lubanski pseudovector} is
+\begin{equation}
+  W^\mu \equiv \frac{1}{2}\varepsilon^{\mu\nu\rho\sigma} M_{\nu\rho} P_\sigma. \label{eq:special_relativity:pauli_lubanski}
+\end{equation}
+It satisfies $W_\mu P^\mu = 0$, $\comm{W^\mu}{P^\nu} = 0$, and $\comm{W^\mu}{W^\nu} = \ii\varepsilon^{\mu\nu\rho\sigma}W_\rho P_\sigma$. The quadratic Casimirs of $\ISO^+(1,3)$ are $C_1 = P_\mu P^\mu = -m^2$ and $C_2 = W_\mu W^\mu$.
+\end{definition}
+
+Wigner's method \cite{wigner1939,weinberg1995qft1} picks a standard 4-momentum $k^\mu$ on each $\SO^+(1,3)$ orbit and induces UIRs of $\RR^{1,3}\rtimes\SL(2,\CC)$ from its little group $H_k = \{\Lambda \in \SO^+(1,3) : \Lambda k = k\}$.
+
+\begin{theorem}[Wigner's Classification]
+\label{thm:special_relativity:wigner}
+\index{Wigner classification}\index{helicity}
+UIRs of the covering Poincar\'e group $\RR^{1,3}\rtimes\SL(2,\CC)$ are labeled by momentum orbits and little-group UIRs (\cref{tab:special_relativity:wigner}):
+\begin{enumerate}[label=\textbf{(\alph*)}, leftmargin=2.2em, itemsep=1.2pt]
+  \item \textbf{Massive} ($P^2 = -m^2 < 0$, $P^0 > 0$): At $k^\mu = (m,\vb{0})$, $W^0 = 0$ and $W^i = -mJ_i$, so $C_2 = m^2 s(s+1)$ with spin $s \in \frac{1}{2}\ZZ_{\ge 0}$ ($2s+1$ states, from $\SU(2) \to \SO(3)$).
+  \item \textbf{Massless} ($P^2 = 0$, $P^0 > 0$): At $k^\mu = (\omega,0,0,\omega)$, the little group $\ISO(2)$ has generators $\{J_3,\, T_1 = K_2 - J_1,\, T_2 = K_1 + J_2\}$ ($\comm{T_1}{T_2}=0$, $\comm{J_3}{T_{1,2}} = \mp\ii T_{2,1}$), with $W^0 = W^3 = -\omega J_3$, $W^1 = \omega T_1$, $W^2 = -\omega T_2$. Finite-spin states enforce $T_1 = T_2 = 0$, giving $C_2 = 0$ and $W^\mu = -\lambda P^\mu$ with invariant \emph{helicity} $\lambda = \vb{J}\cdot\vu{p} \in \frac{1}{2}\ZZ$.
+\end{enumerate}
+\end{theorem}
+
+\begin{table}[htbp]
+  \centering\footnotesize
+  \caption{Momentum orbits, little groups $H_k$ (and covers), Casimirs, and state content in Wigner's classification.}
+  \label{tab:special_relativity:wigner}
+  \begin{tabular}{@{}lllll@{}}
+    \toprule
+    Orbit & $P^2$ & Standard $k^\mu$ & $H_k$ (cover) & Labels / Physical states \\
+    \midrule
+    Massive & $-m^2 < 0$ & $(m,0,0,0)$ & $\SO(3)$ ($\SU(2)$) & $m>0$, $s\in\frac{1}{2}\ZZ_{\ge 0}$ ($2s+1$ states) \\
+    Massless & $0$ & $(\omega,0,0,\omega)$ & $\ISO(2)$ ($\widetilde{\ISO}(2)$) & $C_2=0$, helicity $\lambda\in\frac{1}{2}\ZZ$ (1/sign) \\
+    Tachyonic & $+\mu^2 > 0$ & $(0,0,0,\mu)$ & $\SO^+(1,2)$ ($\SL(2,\RR)$) & unphysical ($v>c$, $\infty$-dim UIRs) \\
+    Vacuum & $0$ & $(0,0,0,0)$ & $\SO^+(1,3)$ ($\SL(2,\CC)$) & trivial 1D vacuum $\ket{0}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{remark}
+UIRs with $T_1^2 + T_2^2 > 0$ give unobserved continuous-spin towers. Parity flips $\lambda \to -\lambda$, so parity-invariant massless spin-$s$ bosons ($s>0$, e.g.\ photon, graviton) carry only two polarizations $\lambda = \pm s$.
+\end{remark}
+
+\section{Kinematics, Acceleration, and Optical Effects}
+\label{sec:special_relativity:kinematics}
+
+From \cref{eq:special_relativity:boost_x}, $\dd t' = \gamma(\dd t - v\,\dd x)$ and $\dd x' = \gamma(\dd x - v\,\dd t)$ yield \cite{rindler2006,taylor1992}:
+\begin{itemize}[leftmargin=1.5em, itemsep=1.2pt]
+  \item \textbf{Proper time \& time dilation.}\index{proper time}\index{time dilation} Along any timelike worldline, $\dd\tau \equiv \sqrt{-\dd s^2} = \sqrt{\dd t^2 - \dd\vb{x}^2} = \dd t/\gamma(t)$
+  \begin{equation}
+    \dd\tau = \dd t' = \dd t/\gamma < \dd t \quad (\dd x'=0). \label{eq:special_relativity:proper_time}
+  \end{equation}
+  \item \textbf{Length contraction.}\index{Lorentz contraction} Simultaneous measurement ($\Delta t=0$) contracts longitudinal lengths to $L = L_0/\gamma$; transverse dimensions are invariant.
+  \item \textbf{Relativity of simultaneity.} Events simultaneous in $S$ ($\Delta t=0$) satisfy $\Delta t' = -\gamma v\,\Delta x$ in $S'$.
+\end{itemize}
+
+\begin{example}[The Twin Paradox]
+\label{ex:special_relativity:twin_paradox}
+\index{twin paradox}
+Inertial twin $A$ stays at $x=0$ for $t \in [0,2T]$; twin $B$ flies at speed $v$ to $Q=(vT,T)$ and returns to $R=(0,2T)$ (\cref{fig:special_relativity:twin_paradox}). By \cref{eq:special_relativity:proper_time}, $\tau_A = 2T$ while $\tau_B = 2T/\gamma < \tau_A$. The asymmetry stems from $B$'s turn at $Q$, which sweeps $B$'s simultaneity slice across $A$'s worldline from $t_A = T/\gamma^2$ to $t_A = T(2-\gamma^{-2})$, jumping by $\Delta t_A = 2Tv^2$ so that $\gamma^{-1}(2T/\gamma) + 2Tv^2 = 2T$.
+\end{example}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[xscale=1.22, yscale=0.98]
+    \fill[LawTint, opacity=0.90] (0,1.6) -- (1.5,2.5) -- (0,3.4) -- cycle;
+    \draw[axisline] (-0.5,0) -- (3.85,0) node[right, font=\small] {$x$};
+    \draw[axisline] (0,-0.35) -- (0,5.55) node[above, font=\small] {$t$};
+    \draw[lightcone, line width=0.85pt] (0,0) -- (3.65,3.65) node[above right=-1pt, font=\scriptsize, color=WarmGold!85!InkDark] {$x=t$};
+    \draw[guideline, color=TealDef!70!PageBg] (0,0.8) -- (0.75,1.25);
+    \draw[guideline, color=TealDef!70!PageBg] (0,4.2) -- (0.75,3.75);
+    \draw[LawBurgundy, dashed, line width=0.85pt] (0,1.6) -- (1.5,2.5);
+    \draw[LawBurgundy, dashed, line width=0.85pt] (0,3.4) -- (1.5,2.5);
+    \draw[PrimaryNavy, line width=1.6pt] (0,0) -- (0,5.0);
+    \draw[worldline, line width=1.45pt] (0,0) -- (1.5,2.5) node[pos=0.46, sloped, above=2.5pt, font=\scriptsize\bfseries, color=TealDef, fill=white, inner sep=0.6pt] {$B$ ($\tau=T/\gamma$)};
+    \draw[worldline, line width=1.45pt] (1.5,2.5) -- (0,5.0) node[pos=0.66, sloped, above=2.5pt, font=\scriptsize\bfseries, color=TealDef, fill=white, inner sep=0.6pt] {$B$ ($\tau=T/\gamma$)};
+    \fill[InkDark] (0,0) circle (1.9pt) node[below left=1pt, font=\scriptsize] {$O\,(0,0)$};
+    \fill[LawBurgundy] (1.5,2.5) circle (2.1pt) node[right=4pt, font=\scriptsize, color=LawBurgundy, fill=white, inner sep=0.6pt] {$Q\,(vT,T)$};
+    \fill[InkDark] (0,5.0) circle (1.9pt) node[above left=0pt, font=\scriptsize] {$R\,(0,2T)$};
+    \fill[LawBurgundy] (0,1.6) circle (1.6pt) node[left=2pt, font=\scriptsize, color=LawBurgundy] {$T/\gamma^2$};
+    \fill[LawBurgundy] (0,3.4) circle (1.6pt) node[left=2pt, font=\scriptsize, color=LawBurgundy] {$T(2-\gamma^{-2})$};
+    \draw[LawBurgundy, line width=0.7pt, decorate, decoration={brace, amplitude=4pt, mirror}] (-1.38,1.62) -- (-1.38,3.38) node[midway, left=5pt, font=\scriptsize, color=LawBurgundy, align=right] {jump\\[-1pt]$\Delta t_A = 2Tv^2$};
+    \node[font=\scriptsize\bfseries, color=PrimaryNavy, anchor=east] at (-0.12,4.35) {Twin $A$ ($\tau_A = 2T$)};
+    \node[font=\scriptsize, color=LawBurgundy, anchor=west, fill=white, inner sep=0.8pt] at (2.25,1.68) {outbound $t'=\text{const}$};
+    \node[font=\scriptsize, color=LawBurgundy, anchor=west, fill=white, inner sep=0.8pt] at (1.72,3.26) {inbound $t'=\text{const}$};
+    \draw[LawBurgundy, line width=0.5pt, ->] (2.22,1.68) -- (0.98,2.16);
+    \draw[LawBurgundy, line width=0.5pt, ->] (1.68,3.22) -- (1.02,2.81);
+    \node[font=\scriptsize, color=MutedGray, anchor=north west, align=left] at (2.15,5.05) {$v = 0.6,\ \gamma = 1.25$\\[-1pt]$\tau_B = 0.8\,\tau_A < \tau_A$};
+  \end{tikzpicture}
+  \caption{Twin paradox for $v=0.6$ ($\gamma=5/4$). Switching frames at $Q$ jumps $B$'s simultaneity slice across $A$'s worldline by $\Delta t_A = 2Tv^2$.}
+  \label{fig:special_relativity:twin_paradox}
+\end{figure}
+
+\begin{specialcase}[Rindler Observer and Thomas--Wigner Precession]
+\index{Rindler coordinates}\index{Thomas precession}
+\textbf{(1) Rindler observer.} For constant proper acceleration $a > 0$ along $+x$ ($a^\mu a_\mu = a^2$), Rindler coordinates $(\eta,\xi)$ ($\xi > 0$, $\eta\in\RR$) cover the right wedge $x > \abs{t}$ (\cref{fig:special_relativity:rindler_wedge}):
+\begin{equation}
+  t = \xi\sinh(a\eta), \qquad x = \xi\cosh(a\eta) \quad\Longrightarrow\quad \dd s^2 = -(a\xi)^2\,\dd\eta^2 + \dd\xi^2 + \dd y^2 + \dd z^2. \label{eq:special_relativity:rindler}
+\end{equation}
+At $\xi = a^{-1}$, the worldline is $x^2 - t^2 = a^{-2}$ with proper time $\tau = \eta$. The null planes $x = \pm t$ form \emph{Rindler horizons} hiding $t > x$; in QFT ($\hbar = c = \kB = 1$), the Minkowski vacuum appears thermal at the Unruh temperature $T_{\mathrm{U}} = a/(2\pi)$.
+
+\textbf{(2) Thomas--Wigner precession.} Boosting a comoving frame from $\vb{v}$ to $\vb{v}+\dd\vb{v}$ yields an infinitesimal Wigner rotation $B(\vb{v}+\dd\vb{v})B(-\vb{v}) = R_{\mathrm{W}}(\dd\vb{\theta}_{\mathrm{T}})B(\delta\vb{v}')$. By \cref{eq:special_relativity:JK_comm} and BCH expansion ($\vb{a} = \dv{\vb{v}}{t}$) \cite{jackson1999,zangwill2013},
+\begin{equation}
+  \vb{\omega}_{\mathrm{T}} = -\frac{\gamma^2}{\gamma + 1}\,(\vb{v} \times \vb{a}) = \frac{1 - \gamma}{v^2}\,(\vb{v} \times \vb{a}). \label{eq:special_relativity:thomas}
+\end{equation}
+Limits: $\vb{\omega}_{\mathrm{T}} \approx -\frac{1}{2}\vb{v}\times\vb{a}$ for $v \ll 1$ (atomic spin--orbit factor $\frac{1}{2}$); $\vb{\omega}_{\mathrm{T}} \approx -\gamma(\vb{v}\times\vb{a})$ for $v \to 1$.
+\end{specialcase}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=1.02]
+    \fill[GoldTint, opacity=0.72] (0,0) -- (3.1,3.1) -- (3.1,-3.1) -- cycle;
+    \fill[SlateTint, opacity=0.80] (-0.8,3.1) -- (3.1,3.1) -- (0,0) -- (-0.8,0.8) -- cycle;
+    \draw[axisline] (-1.0,0) -- (3.6,0) node[right, font=\small] {$x$};
+    \draw[axisline] (0,-3.2) -- (0,3.4) node[above, font=\small] {$t$};
+    \draw[horizon, line width=1.1pt] (0,0) -- (3.15,3.15) node[pos=0.56, sloped, above=2.5pt, font=\scriptsize, color=PrimaryNavy, fill=SlateTint, inner sep=0.7pt] {future horizon ($x=t$)};
+    \draw[horizon, line width=1.1pt] (0,0) -- (3.15,-3.15) node[pos=0.58, sloped, below=2.5pt, font=\scriptsize, color=PrimaryNavy, inner sep=0.7pt] {past horizon ($x=-t$)};
+    \draw[guideline, color=LawBurgundy!70!PageBg] (0,0) -- (3.1, {3.1*tanh(0.5)}) node[right, font=\scriptsize, color=LawBurgundy] {$a\eta = 0.5$};
+    \draw[guideline, color=LawBurgundy!70!PageBg] (0,0) -- (3.1, {-3.1*tanh(0.5)}) node[right, font=\scriptsize, color=LawBurgundy] {$a\eta = -0.5$};
+    \draw[guideline, color=LawBurgundy!70!PageBg] (0,0) -- (3.1, {3.1*tanh(0.85)}) node[right, font=\scriptsize, color=LawBurgundy] {$a\eta = 0.85$};
+    \draw[PrimaryNavy, line width=0.75pt, dashed, domain=-1.85:1.85, samples=60, smooth] plot ({0.65*cosh(\x)}, {0.65*sinh(\x)});
+    \draw[worldline, line width=1.45pt, domain=-1.45:1.45, samples=60, smooth] plot ({1.25*cosh(\x)}, {1.25*sinh(\x)});
+    \draw[PrimaryNavy, line width=0.75pt, dashed, domain=-1.05:1.05, samples=60, smooth] plot ({1.95*cosh(\x)}, {1.95*sinh(\x)});
+    \fill[TealDef] (1.25,0) circle (1.8pt);
+    \node[font=\scriptsize, color=TealDef, fill=GoldTint, inner sep=0.8pt, anchor=north west] at (1.34,-0.16) {$\xi = a^{-1}$};
+    \node[font=\scriptsize\sffamily, color=AccentSlate, align=center, fill=SlateTint, inner sep=1pt] at (0.95,2.78) {Causally hidden\\[-1pt]($t > x$)};
+    \node[font=\scriptsize\sffamily, color=TealDef, align=center, fill=GoldTint, inner sep=1pt] at (2.56,0.56) {Right wedge\\[-1pt]$x > \abs{t}$};
+  \end{tikzpicture}
+  \caption{Rindler spacetime diagram in the right wedge $x > \abs{t}$. Constant-$\xi$ curves are hyperbolas $x^2 - t^2 = \xi^2$ ($\xi = a^{-1}$ solid); origin rays are constant-$\eta$ slices; $x = \pm t$ act as event horizons.}
+  \label{fig:special_relativity:rindler_wedge}
+\end{figure}
+
+\subsection{Relativistic Doppler Shift and Aberration}
+
+For a null wave 4-vector $k^\mu = \omega(1,\vu{n})$ ($\vu{n}\cdot\vu{v} = v\cos\theta$), \cref{eq:special_relativity:boost_x} yields\index{Doppler shift}
+\begin{equation}
+  \omega' = \gamma\omega(1 - v\cos\theta), \qquad \cos\theta' = \frac{\cos\theta - v}{1 - v\cos\theta}, \qquad \sin\theta' = \frac{\sin\theta}{\gamma(1 - v\cos\theta)}. \label{eq:special_relativity:doppler_aberration}
+\end{equation}
+Longitudinal shifts ($\theta=\pi, 0$) equal $\ee^{\pm\phi}$; arrival transverse in $S'$ ($\theta'=\pi/2 \iff \cos\theta=v$) yields the pure transverse Doppler redshift $\omega' = \omega/\gamma$.
+
+\begin{table}[htbp]
+  \centering\footnotesize\renewcommand{\arraystretch}{1.28}
+  \caption{Summary of relativistic kinematic effects ($c=1$; SI restores $c$ via $v\to v/c$) and classic paradox resolutions.}
+  \label{tab:special_relativity:effects_paradoxes}
+  \begin{tabular}{@{}p{0.21\textwidth}p{0.34\textwidth}p{0.39\textwidth}@{}}
+    \toprule
+    Effect / Paradox & Formula & Physical content / Resolution \\
+    \midrule
+    Time dilation & $\Delta t = \gamma\,\Delta\tau$, $\dd\tau = \sqrt{1-v^2}\,\dd t$ & Moving clock runs slow; invariant proper time $\tau = \int\dd\tau$ \\
+    Length contraction & $L_\parallel = L_0/\gamma$, $L_\perp = L_0$ & Simultaneous ($\Delta t=0$) length along $\vb{v}$ shrinks \\
+    Velocity addition & $u'_\parallel = \frac{u_\parallel - v}{1 - vu_\parallel}$, $u'_\perp = \frac{u_\perp}{\gamma(1 - vu_\parallel)}$ & Collinear rapidity $\phi_{12} = \phi_1 + \phi_2$; bounds $\abs{\vb{u}'} \le 1$ \\
+    Doppler \& aberration & $\omega' = \gamma\omega(1 - v\cos\theta)$, $\cos\theta' = \frac{\cos\theta - v}{1 - v\cos\theta}$ & Longitudinal $\ee^{\pm\phi}$; transverse $\omega'=\omega/\gamma$ ($\theta'=\pi/2$) \\
+    Thomas precession & $\vb{\omega}_{\mathrm{T}} = \frac{\gamma^2}{\gamma+1}(\vb{a}\times\vb{v}) = \frac{1-\gamma}{v^2}(\vb{v}\times\vb{a})$ & SI: $\times c^{-2}$; Wigner rotation from non-collinear boosts (spin--orbit $\frac{1}{2}$) \\
+    Twin paradox & $\tau_B = 2T/\gamma < \tau_A = 2T$ & Turnaround breaks symmetry; $B$'s simultaneity jumps $\Delta t_A = 2Tv^2$ \\
+    Ladder (barn) paradox & $\Delta t' = -\gamma v\,\Delta x$ & Doors shut together in barn frame, sequentially in ladder frame \\
+    Bell's spaceship paradox & $L_{\mathrm{proper}} = \gamma\,\Delta x > \Delta x$ & Equal lab accelerations preserve $\Delta x$; Lorentz-contracted string breaks \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Relativistic Mechanics and Scattering Kinematics}
+\label{sec:special_relativity:mechanics}
+
+For a massive particle ($m>0$) with worldline $x^\mu(\tau)$, define 4-velocity, 4-acceleration, and 4-momentum\index{four-momentum}:
+\begin{equation}
+  u^\mu \equiv \dv{x^\mu}{\tau} = \gamma(1,\vb{v}), \qquad a^\mu \equiv \dv{u^\mu}{\tau}, \qquad p^\mu \equiv m u^\mu = (E,\vb{p}) = (\gamma m,\,\gamma m\vb{v}), \label{eq:special_relativity:four_vel_mom}
+\end{equation}
+satisfying $u^2 = -1$, $u\cdot a = 0$, and the mass-shell condition
+\begin{equation}
+  p_\mu p^\mu = -E^2 + \vb{p}^2 = -m^2 \qquad\Longleftrightarrow\qquad E = \sqrt{\vb{p}^2 + m^2}, \qquad \vb{v} = \frac{\vb{p}}{E}. \label{eq:special_relativity:mass_shell}
+\end{equation}
+The free-particle action, Hamiltonian, and covariant 4-force are \cite{landau2}
+\begin{equation}
+  \Act = -m\int\dd\tau = -m\int\sqrt{1-\vb{v}^2}\,\dd t, \quad H = \sqrt{\vb{p}^2 + m^2}, \quad K^\mu \equiv \dv{p^\mu}{\tau} = \gamma(\vb{F}\cdot\vb{v},\,\vb{F}), \label{eq:special_relativity:free_action}
+\end{equation}
+with $\vb{F} \equiv \dv{\vb{p}}{t}$ and $K_\mu u^\mu = 0$. (For $v \ll 1$, $E = mc^2 + \frac{1}{2}mv^2 + \Order(v^4/c^2)$; for $m=0$, $E = \abs{\vb{p}}$.)
+
+\begin{technique}[Rapidity, Mandelstam Variables, and the K\"all\'en Function]
+\index{Mandelstam variables}
+\begin{enumerate}[label=\textbf{\arabic*.}, leftmargin=1.8em, itemsep=1.5pt]
+  \item \textbf{Rapidity addition.} Collinear boosts add linearly, $v_{12} = \tanh(\phi_1+\phi_2) = (v_1+v_2)/(1+v_1v_2)$. For mass $m$, $y \equiv \frac{1}{2}\ln\frac{E+p_z}{E-p_z}$ shifts by $y \mapsto y - \phi$ under a $z$-boost, leaving $\Delta y$ and $\vb{p}_\perp$ invariant.
+  \item \textbf{Mandelstam invariants (mostly-plus).} For $1+2\to 3+4$ ($p_i^2 = -m_i^2$):
+  \begin{equation*}
+    s \equiv -(p_1+p_2)^2 = E_{\mathrm{CM}}^2, \quad t \equiv -(p_1-p_3)^2, \quad u \equiv -(p_1-p_4)^2, \quad s+t+u = \sum_{i=1}^4 m_i^2.
+  \end{equation*}
+  \item \textbf{K\"all\'en function.} With $\lambda(a,b,c) \equiv a^2+b^2+c^2-2ab-2bc-2ca$,
+  \begin{equation*}
+    E_{1,\mathrm{CM}} = \frac{s + m_1^2 - m_2^2}{2\sqrt{s}}, \qquad \abs{\vb{p}_{1,\mathrm{CM}}} = \frac{\sqrt{\lambda(s,m_1^2,m_2^2)}}{2\sqrt{s}}, \qquad \abs{\vb{p}_{3,\mathrm{CM}}} = \frac{\sqrt{\lambda(s,m_3^2,m_4^2)}}{2\sqrt{s}}.
+  \end{equation*}
+  For $M\to m_1+m_2$, set $s = M^2$. For elastic scattering, $t = -2\vb{p}_{\mathrm{CM}}^2(1-\cos\theta_{\mathrm{CM}}) \le 0$.
+  \item \textbf{Lab threshold.} On stationary target $2$, $s = m_1^2+m_2^2+2m_2 E_1 = (\sum_{a=3}^N m_a)^2$ gives $E_{1,\mathrm{th}} = \bigl[(\sum_{a=3}^N m_a)^2 - m_1^2 - m_2^2\bigr]/(2m_2)$.
+\end{enumerate}
+\end{technique}
+
+\begin{example}[Antiproton Threshold and Compton Scattering]
+\label{ex:special_relativity:scattering}
+\textbf{(a) Antiproton production.} For $p+p\to p+p+p+\bar{p}$ on a stationary proton, $E_{1,\mathrm{th}} = (16-2)m_p/2 = 7m_p$ ($T_{1,\mathrm{th}} = 6m_p \approx 5.63\,\mathrm{GeV}$).
+\textbf{(b) Compton scattering.} For $\gamma(k)+e^-(p)\to\gamma(k')+e^-(p')$ with $p=(m_e,\vb{0})$, squaring $p' = p+k-k'$ gives $m_e(\omega-\omega') = \omega\omega'(1-\cos\theta)$, hence $\frac{1}{\omega'}-\frac{1}{\omega} = \frac{1}{m_e}(1-\cos\theta)$.
+\end{example}
+
+\begin{specialcase}[Astrophysical Thresholds and the Celestial Sphere]
+\index{GZK cutoff}\index{celestial sphere}
+\textbf{(1) CMB thresholds.} For head-on collisions ($\cos\theta=-1$) with a CMB photon ($\langle\epsilon\rangle \approx 6.34\times 10^{-4}\,\mathrm{eV}$ at $T_0=2.725\,\mathrm{K}$):
+\begin{itemize}[leftmargin=1.4em, itemsep=1.2pt]
+  \item \emph{Pair production} $\gamma+\gamma_{\mathrm{CMB}}\to e^+e^-$: $4E_\gamma\epsilon = 4m_e^2 \implies E_{\gamma,\mathrm{th}} = m_e^2/\epsilon \approx 410\,\mathrm{TeV}$.
+  \item \emph{GZK cutoff} $p+\gamma_{\mathrm{CMB}}\to p+\pi^0$: $E_{p,\mathrm{th}} = \frac{m_{\pi^0}(2m_p+m_{\pi^0})}{4\epsilon} \approx 1.1\times 10^{20}\,\mathrm{eV}$ ($\sim 5\times 10^{19}\,\mathrm{eV}$ on the Wien tail).
+\end{itemize}
+\textbf{(2) Celestial sphere.} A future-directed null vector $k^\mu = \omega(1,\sin\theta\cos\varphi,\sin\theta\sin\varphi,\cos\theta)$ factorizes via $K = -k_\mu\bar{\sigma}^\mu$ (\cref{sec:special_relativity:spinors}) into a two-component spinor $\lambda_a$ \cite{penrose1984}:
+\begin{equation}
+  K = \omega\begin{pmatrix} 1+\cos\theta & \sin\theta\,\ee^{-\ii\varphi} \\ \sin\theta\,\ee^{\ii\varphi} & 1-\cos\theta \end{pmatrix} = \lambda\lambda^\adj, \qquad \lambda = \sqrt{2\omega}\begin{pmatrix} \cos(\theta/2) \\ \sin(\theta/2)\,\ee^{\ii\varphi} \end{pmatrix}. \label{eq:special_relativity:celestial_null}
+\end{equation}
+The projective ratio $\zeta = \lambda_1/\lambda_2 = \cot(\theta/2)\,\ee^{-\ii\varphi} \in \mathbb{CP}^1 \cong S^2$ transforms by M\"obius maps $\zeta \mapsto (a\zeta+b)/(c\zeta+d)$ under $A \in \SL(2,\CC)$, establishing $\SO^+(1,3) \cong \PSL(2,\CC) \cong \mathrm{Conf}^+(S^2)$.
+\end{specialcase}
+
+\section{Spinors and the Double Cover \texorpdfstring{$\SL(2,\CC)$}{SL(2,C)}}
+\label{sec:special_relativity:spinors}
+
+Half-integer spin requires the universal double cover $\SL(2,\CC) \to \SO^+(1,3)$ \cite{weinberg1995qft1,hall2015,landau4,lounesto2001}. With $\sigma^\mu \equiv (\1,\vb{\sigma})$ and $\bar{\sigma}^\mu \equiv (\1,-\vb{\sigma})$,
+\begin{equation}
+  \sigma^\mu\bar{\sigma}^\nu + \sigma^\nu\bar{\sigma}^\mu = -2\eta^{\mu\nu}\1, \qquad \Tr(\sigma^\mu\bar{\sigma}^\nu) = -2\eta^{\mu\nu}. \label{eq:special_relativity:pauli_four}
+\end{equation}
+Real 4-vectors map bijectively to $2\times 2$ Hermitian matrices:
+\begin{equation}
+  X \equiv -x_\mu\bar{\sigma}^\mu = t\1 + \vb{x}\cdot\vb{\sigma} = \begin{pmatrix} t+z & x-\ii y \\ x+\ii y & t-z \end{pmatrix}, \quad \det X = -x_\mu x^\mu, \quad x^\mu = \tfrac{1}{2}\Tr(\sigma^\mu X). \label{eq:special_relativity:hermitian_map}
+\end{equation}
+For $A \in \SL(2,\CC)$, $X' = AXA^\adj$ preserves Hermiticity and $\det X$, giving
+\begin{equation}
+  \Lambda(A)^\mu{}_\nu = -\frac{1}{2}\Tr\bigl(\sigma^\mu A \bar{\sigma}_\nu A^\adj\bigr). \label{eq:special_relativity:lambda_of_A}
+\end{equation}
+
+\begin{theorem}[Double Cover $\SL(2,\CC) \to \SO^+(1,3)$]
+\label{thm:special_relativity:double_cover}
+\index{SL(2,C)@$\SL(2,\CC)$ double cover}
+The homomorphism $\Phi:\SL(2,\CC)\to\SO^+(1,3)$, $A \mapsto \Lambda(A)$, is surjective with kernel $\{\pm\1\}$. Hence $\SO^+(1,3) \cong \SL(2,\CC)/\ZZ_2$ and $\pi_1(\SO^+(1,3)) \cong \ZZ_2$.
+\end{theorem}
+\begin{proof}
+Connectedness gives $\Phi(\SL(2,\CC)) \subseteq \SO^+(1,3)$; rotations $\ee^{-\frac{\ii}{2}\vb{\theta}\cdot\vb{\sigma}}$ and boosts $\ee^{-\frac{1}{2}\vb{\phi}\cdot\vb{\sigma}}$ generate $\SO^+(1,3)$ by \cref{prop:special_relativity:wigner_rotation}. Requiring $AXA^\adj = X$ for all Hermitian $X$ forces $A = c\1$ (Schur's lemma), and $\det A = c^2 = 1$ yields $A = \pm\1$.
+\end{proof}
+
+\subsection{Two-Component Weyl Spinors and Index Conventions}
+
+The fundamental irreps $(\frac{1}{2},0)$ and $(0,\frac{1}{2})$ (\cref{tab:special_relativity:spinors}) are\index{Weyl spinor}:
+\begin{itemize}[leftmargin=1.5em, itemsep=1.2pt]
+  \item \textbf{Left-handed Weyl spinor} $\chi_a$: $\chi' = A_L\chi$, $A_L(\vb{\theta},\vb{\phi}) = \exp\!\bigl[\frac{1}{2}(-\ii\vb{\theta}+\vb{\phi})\cdot\vb{\sigma}\bigr]$, with $A_L^\adj\bar{\sigma}^\mu A_L = \Lambda^\mu{}_\nu\bar{\sigma}^\nu$.
+  \item \textbf{Right-handed Weyl spinor} $\bar{\eta}^{\dot{a}}$: $\bar{\eta}' = A_R\bar{\eta}$, $A_R = (A_L^\adj)^{-1} = \exp\!\bigl[\frac{1}{2}(-\ii\vb{\theta}-\vb{\phi})\cdot\vb{\sigma}\bigr]$, with $A_R^\adj\sigma^\mu A_R = \Lambda^\mu{}_\nu\sigma^\nu$ ($\bar{\eta}_{\dot{a}} \equiv (\eta_a)^*$).
+\end{itemize}
+In the chiral basis for $\acomm{\gamma^\mu}{\gamma^\nu} = -2\eta^{\mu\nu}\1$,
+\begin{equation}
+  \gamma^\mu = \begin{pmatrix} 0 & (\sigma^\mu)_{a\dot{a}} \\ (\bar{\sigma}^\mu)^{\dot{a}a} & 0 \end{pmatrix}, \quad \gamma^5 = \ii\gamma^0\gamma^1\gamma^2\gamma^3 = \begin{pmatrix} -\1 & 0 \\ 0 & +\1 \end{pmatrix}, \quad \Psi = \begin{pmatrix} \chi_a \\ \bar{\eta}^{\dot{a}} \end{pmatrix}, \label{eq:special_relativity:chiral_gamma}
+\end{equation}
+so $S^{\mu\nu} = \frac{\ii}{4}\comm{\gamma^\mu}{\gamma^\nu}$ generates $\diag(A_L, A_R)$, and the massless Dirac equation splits into $\ii\bar{\sigma}^\mu\partial_\mu\chi = 0$ (helicity $-\frac{1}{2}$) and $\ii\sigma^\mu\partial_\mu\bar{\eta} = 0$ (helicity $+\frac{1}{2}$) \cite{bjorken1964,greiner2000} (\cref{ch:relativistic_quantum_mechanics,ch:standard_model}).
+
+\begin{table}[htbp]
+  \centering\footnotesize
+  \caption{Low-dimensional irreps of $\lie{so}(1,3)_{\CC} \cong \lie{su}(2)_+ \oplus \lie{su}(2)_-$.}
+  \label{tab:special_relativity:spinors}
+  \begin{tabular}{@{}lclll@{}}
+    \toprule
+    $(j_+, j_-)$ & Dim & Index structure & Transformation & Physical field \\
+    \midrule
+    $(0,0)$ & $1$ & scalar $\phi$ & $\phi' = \phi$ & Higgs, scalar meson \\
+    $(\frac{1}{2},0)$ & $2$ & undotted $\chi_a$ & $\chi' = A_L\chi$ & left-handed Weyl fermion \\
+    $(0,\frac{1}{2})$ & $2$ & dotted $\bar{\eta}^{\dot{a}}$ & $\bar{\eta}' = A_R\bar{\eta}$ & right-handed Weyl fermion \\
+    $(\frac{1}{2},\frac{1}{2})$ & $4$ & $V_{a\dot{a}} \leftrightarrow V^\mu$ & $V' = \Lambda V$ & 4-vector ($p^\mu$, $A^\mu$) \\
+    $(1,0)\oplus(0,1)$ & $6$ & $F_{(ab)} \oplus \bar{F}_{(\dot{a}\dot{b})}$ & antisym.\ $F_{\mu\nu}$ & EM field strength (\cref{ch:relativistic_electromagnetism}) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{technique}[Two-Component $\SL(2,\CC)$ Spinor Index Gymnastics]
+\begin{itemize}[leftmargin=1.5em, itemsep=1.2pt]
+  \item \textbf{Invariant $\varepsilon$-tensors.} Define $\varepsilon^{12} = -\varepsilon^{21} = +1$ and $\varepsilon_{12} = -\varepsilon_{21} = -1$ (same for dotted), so $\varepsilon^{ac}\varepsilon_{cb} = \delta^a_b$. Raise/lower on the left: $\chi^a = \varepsilon^{ab}\chi_b$, $\chi_a = \varepsilon_{ab}\chi^b$ (likewise for $\bar{\eta}^{\dot{a}}, \bar{\eta}_{\dot{a}}$).
+  \item \textbf{Conjugation \& link.} $\varepsilon A_L^*\varepsilon^{-1} = A_R$ and $(\bar{\sigma}^\mu)^{\dot{a}a} = \varepsilon^{\dot{a}\dot{c}}\varepsilon^{ac}(\sigma^\mu)_{c\dot{c}}$.
+  \item \textbf{Contractions \& Fierz.} With $\chi\psi \equiv \chi^a\psi_a$ and $\bar{\chi}\bar{\psi} \equiv \bar{\chi}_{\dot{a}}\bar{\psi}^{\dot{a}}$, Grassmann spinors satisfy $\chi\psi = \psi\chi$ and $(\chi\psi)^\adj = \bar{\psi}\bar{\chi}$. Fierz completeness reads $(\sigma^\mu)_{a\dot{a}}(\bar{\sigma}_\mu)^{\dot{b}b} = -2\delta_a^b\delta_{\dot{a}}^{\dot{b}}$.
+\end{itemize}
+\end{technique}
+
+\subsection{Newman--Penrose Null Tetrad Preview}
+\label{sec:special_relativity:np_tetrad}
+\index{Newman--Penrose null tetrad}
+
+A normalized spinor dyad $\{o_a,\iota_a\}$ with $o_a\iota^a = 1$ ($\varepsilon_{ab} = o_a\iota_b - \iota_a o_b$) naturally constructs a complex \emph{Newman--Penrose (NP) null tetrad} $\{l^\mu, n^\mu, m^\mu, \bar{m}^\mu\}$ spanning Minkowski tangent space \cite{penrose1984}:
+\begin{equation}
+  l^\mu = \tfrac{1}{\sqrt{2}}\,o^\adj\sigma^\mu o, \quad n^\mu = \tfrac{1}{\sqrt{2}}\,\iota^\adj\sigma^\mu\iota, \quad m^\mu = \tfrac{1}{\sqrt{2}}\,\iota^\adj\sigma^\mu o, \quad \bar{m}^\mu = \tfrac{1}{\sqrt{2}}\,o^\adj\sigma^\mu\iota. \label{eq:special_relativity:np_spinor}
+\end{equation}
+For the canonical dyad $o = (1,0)^{\mathrm{T}}$, $\iota = (0,1)^{\mathrm{T}}$, these evaluate to
+\begin{equation}
+  l^\mu = \tfrac{1}{\sqrt{2}}(1,0,0,1), \quad n^\mu = \tfrac{1}{\sqrt{2}}(1,0,0,-1), \quad m^\mu = \tfrac{1}{\sqrt{2}}(0,1,\ii,0), \quad \bar{m}^\mu = \tfrac{1}{\sqrt{2}}(0,1,-\ii,0). \label{eq:special_relativity:np_explicit}
+\end{equation}
+All four legs are null ($l^2 = n^2 = m^2 = \bar{m}^2 = 0$), with only two nonzero contractions in mostly-plus signature:
+\begin{equation}
+  l\cdot n = -1, \qquad m\cdot\bar{m} = +1, \qquad \eta^{\mu\nu} = -l^\mu n^\nu - n^\mu l^\nu + m^\mu\bar{m}^\nu + \bar{m}^\mu m^\nu. \label{eq:special_relativity:np_metric}
+\end{equation}
+Under a $z$-boost of rapidity $\phi$, $l \mapsto \ee^{-\phi}l$, $n \mapsto \ee^{+\phi}n$, and $m$ is unchanged; under a CCW $xy$-rotation by $\psi$, $l,n$ are invariant while $m \mapsto \ee^{-\ii\psi}m$ and $\bar{m} \mapsto \ee^{+\ii\psi}\bar{m}$. Thus $l,n$ define outgoing/ingoing radial null rays and $m,\bar{m}$ span the transverse celestial $S^2$---the basis used in \cref{ch:general_relativity} to form the Weyl scalars $\Psi_0,\dots,\Psi_4$ for Petrov classification and gravitational waves.
+
+\section{The Energy--Momentum Tensor and Relativistic Hydrodynamics}
+\label{sec:special_relativity:stress_energy}
+
+Energy density, momentum density, and stress form the symmetric \emph{energy--momentum tensor}\index{energy--momentum tensor}
+\begin{equation}
+  T^{\mu\nu} = \begin{pmatrix} T^{00} & T^{0j} \\ T^{i0} & T^{ij} \end{pmatrix} = \begin{pmatrix} \text{energy density} & \text{energy flux} \\ \text{momentum density} & \text{stress tensor} \end{pmatrix}, \qquad T^{\mu\nu} = T^{\nu\mu}, \qquad \partial_\mu T^{\mu\nu} = 0. \label{eq:special_relativity:T_components}
+\end{equation}
+For localized sources, Gauss's theorem gives conserved global charges:
+\begin{equation}
+  P^\nu = \int_{\RR^3} T^{0\nu}\,\dd^3 x, \qquad M^{\mu\nu} = \int_{\RR^3}\bigl(x^\mu T^{0\nu} - x^\nu T^{0\mu}\bigr)\,\dd^3 x, \qquad \dv{P^\nu}{t} = \dv{M^{\mu\nu}}{t} = 0. \label{eq:special_relativity:global_charges}
+\end{equation}
+
+\begin{definition}[Relativistic Perfect Fluid]
+\label{def:special_relativity:perfect_fluid}
+An isotropic fluid with comoving energy density $\rho$, pressure $P$, and 4-velocity $u^\mu$ ($u^2=-1$) has
+\begin{equation}
+  T^{\mu\nu} = (\rho + P)\,u^\mu u^\nu + P\,\eta^{\mu\nu} = \rho u^\mu u^\nu + P\,\Delta^{\mu\nu}, \qquad \Delta^{\mu\nu} \equiv \eta^{\mu\nu} + u^\mu u^\nu, \label{eq:special_relativity:perfect_fluid}
+\end{equation}
+where $\Delta^{\mu\nu}$ projects orthogonally to $u^\mu$ ($\Delta^\mu{}_\nu u^\nu = 0$, $\Delta^\mu{}_\mu = 3$).
+\end{definition}
+
+In the rest frame $u^\mu=(1,\vb{0})$, $T^{\mu\nu} = \diag(\rho,P,P,P)$ with trace $T^\mu{}_\mu = -\rho + 3P$ (vanishing for radiation, $P=\rho/3$; \cref{ch:conformal_field_theory}). In \cref{ch:general_relativity,ch:cosmology}, $T^{\mu\nu}$ sources gravity via $G_{\mu\nu} + \Lambda g_{\mu\nu} = 8\pi G T_{\mu\nu}$.
+
+\subsection{Relativistic Hydrodynamics: Frames and Causality}
+\label{sec:special_relativity:hydro}
+
+Projecting $\partial_\mu T^{\mu\nu} = 0$ parallel ($u_\nu$) and orthogonal ($\Delta^\rho{}_\nu$) to $u^\mu$ gives the ideal continuity and \emph{relativistic Euler equations} (with enthalpy density $\rho + P$ acting as inertia) \cite{landau6}:
+\begin{equation}
+  u^\mu\partial_\mu\rho + (\rho + P)\partial_\mu u^\mu = 0, \qquad (\rho + P)u^\mu\partial_\mu u^\rho + \Delta^{\rho\mu}\partial_\mu P = 0. \label{eq:special_relativity:rel_hydro}
+\end{equation}
+Including dissipation relative to a chosen timelike $u^\mu$ decomposes the stress tensor and conserved particle current $N^\mu$ ($\partial_\mu N^\mu = 0$) as
+\begin{equation}
+  T^{\mu\nu} = \rho u^\mu u^\nu + (P + \Pi)\Delta^{\mu\nu} + q^\mu u^\nu + q^\nu u^\mu + \pi^{\mu\nu}, \qquad N^\mu = n u^\mu + \nu^\mu, \label{eq:special_relativity:viscous_decomp}
+\end{equation}
+where $\Pi$ is bulk viscous pressure, $q^\mu$ is heat flux ($q\cdot u = 0$), $\nu^\mu$ is particle diffusion ($\nu\cdot u = 0$), and $\pi^{\mu\nu}$ is symmetric, traceless, and transverse ($\pi^{\mu\nu}u_\nu = 0$, $\pi^\mu{}_\mu = 0$). Fixing the freedom in defining $u^\mu$ selects a hydrodynamic frame:
+
+\begin{table}[htbp]
+  \centering\footnotesize
+  \caption{Comparison of the two standard hydrodynamic frames for dissipative relativistic fluids.}
+  \label{tab:special_relativity:hydro_frames}
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    Frame & Definition of $u^\mu$ & Vanishing flux & Typical regime \\
+    \midrule
+    Eckart (particle) & $u^\mu \parallel N^\mu$ ($N^\mu = n u^\mu$) & $\nu^\mu = 0$ ($q^\mu \neq 0$) & Finite density, low $T$ \\
+    Landau--Lifshitz (energy) & $T^\mu{}_\nu u^\nu = -\rho u^\mu$ & $q^\mu = 0$ ($\nu^\mu \neq 0$) & High-energy / QGP, $\mu \approx 0$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{Causality and Israel--Stewart theory.}\index{Israel--Stewart theory}
+With $D \equiv u^\alpha\partial_\alpha$, expansion $\theta \equiv \partial_\mu u^\mu$, acceleration $a_\nu \equiv D u_\nu$, and shear $\sigma^{\mu\nu} \equiv \Delta^{\mu\alpha}\Delta^{\nu\beta}\partial_{(\alpha}u_{\beta)} - \frac{1}{3}\Delta^{\mu\nu}\theta$, first-order relativistic Navier--Stokes relations $\Pi = -\zeta\theta$, $q^\mu = -\kappa\,\Delta^{\mu\nu}(\partial_\nu T + T a_\nu)$, $\pi^{\mu\nu} = -2\eta\,\sigma^{\mu\nu}$ (with $\zeta,\kappa,\eta \ge 0$ ensuring $\partial_\mu s^\mu \ge 0$, and $+T a_\nu$ enforcing Tolman equilibrium) produce \emph{parabolic} PDEs with acausal instantaneous propagation and boost-frame instabilities. \emph{Israel--Stewart second-order theory} restores causality via positive relaxation times $\tau_\Pi, \tau_q, \tau_\pi$:
+\begin{align}
+  \tau_\Pi D\Pi + \Pi &= -\zeta\theta + \dots, \qquad \tau_q \Delta^\mu{}_\nu D q^\nu + q^\mu = -\kappa\Delta^{\mu\nu}(\partial_\nu T + T a_\nu) + \dots, \nonumber \\
+  \tau_\pi \Delta^{\langle\mu}{}_\alpha\Delta^{\nu\rangle}{}_\beta D\pi^{\alpha\beta} + \pi^{\mu\nu} &= -2\eta\sigma^{\mu\nu} + \dots, \label{eq:special_relativity:israel_stewart}
+\end{align}
+where angle brackets denote symmetric, traceless, spatially projected components. This renders the system \emph{hyperbolic} and linearly causal for sufficiently large relaxation times (e.g.\ shear-wave speed squared $v_{\mathrm{shear}}^2 = \eta / [\tau_\pi(\rho+P)] \le 1$).
+
+\begin{summarybox}[Chapter Summary and Key Equations]
+{\small\begin{align*}
+  \text{Metric \& Interval:} &\quad \eta_{\mu\nu} = \diag(-1,+1,+1,+1), \qquad \dd s^2 = -\dd t^2 + \dd\vb{x}^2 = -\dd\tau^2 \\
+  \text{Lorentz Algebra:} &\quad \comm{J_i}{J_j} = \ii\varepsilon_{ijk}J_k,\quad \comm{J_i}{K_j} = \ii\varepsilon_{ijk}K_k,\quad \comm{K_i}{K_j} = -\ii\varepsilon_{ijk}J_k \\
+  \text{Poincar\'e Casimirs:} &\quad P^2 = -m^2, \qquad W^\mu = \tfrac{1}{2}\varepsilon^{\mu\nu\rho\sigma}M_{\nu\rho}P_\sigma, \qquad W^2 = m^2 s(s+1) \\
+  \text{Rindler \& Thomas:} &\quad \dd s^2 = -(a\xi)^2\dd\eta^2 + \dd\xi^2 + \dd\vb{x}_\perp^2, \qquad \vb{\omega}_{\mathrm{T}} = -\tfrac{\gamma^2}{\gamma+1}(\vb{v}\times\vb{a}) \\
+  \text{Scattering \& K\"all\'en:} &\quad s+t+u = \sum_{i=1}^4 m_i^2, \qquad \abs{\vb{p}_{1,\mathrm{CM}}} = \tfrac{1}{2\sqrt{s}}\sqrt{\lambda(s,m_1^2,m_2^2)} \\
+  \text{Weyl Spinors \& NP:} &\quad \Lambda(A)^\mu{}_\nu = -\tfrac{1}{2}\Tr(\sigma^\mu A\bar{\sigma}_\nu A^\adj), \qquad \eta^{\mu\nu} = -2l^{(\mu}n^{\nu)} + 2m^{(\mu}\bar{m}^{\nu)} \\
+  \text{Relativistic Hydro:} &\quad (\rho+P)u^\mu\partial_\mu u^\rho + \Delta^{\rho\mu}\partial_\mu P = 0, \quad \tau_\pi\Delta^{\langle\mu}{}_\alpha\Delta^{\nu\rangle}{}_\beta D\pi^{\alpha\beta} + \pi^{\mu\nu} = -2\eta\sigma^{\mu\nu} + \dots
+\end{align*}}
+\end{summarybox}

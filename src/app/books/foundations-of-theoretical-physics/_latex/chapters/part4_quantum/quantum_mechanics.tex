@@ -1,0 +1,590 @@
+﻿\chapter{Quantum Mechanics}
+\label{ch:quantum_mechanics}
+
+We formulate non-relativistic quantum mechanics with $\hbar$ explicit to keep the classical limit $\hbar \to 0$ transparent. From Hilbert-space postulates (\cref{ch:linear_algebra}) and canonical commutation relations, we derive uncertainty bounds, Ehrenfest's theorem, exact 1D/3D spectra (\cref{ch:differential_equations,ch:special_functions}), $\SU(2)$ angular momentum (\cref{ch:lie_groups,ch:lie_algebras}), symmetries, approximation and scattering methods, path integrals, identical particles, quantum optics, and quantum foundations—underpinning \cref{ch:quantum_statistical_mechanics,ch:quantum_computing,ch:relativistic_quantum_mechanics,ch:introductory_field_theory}.
+
+\section{Mathematical Foundations and Postulates}
+\label{sec:quantum_mechanics:postulates}
+
+Pure states are unit rays $\ee^{\ii\alpha}\ket{\psi}$ ($\alpha \in \RR$) in a separable complex Hilbert space $\Hilb$ with inner product $\braket{\phi}{\psi}$ (antilinear left, linear right) and norm $\norm{\psi} = \sqrt{\braket{\psi}{\psi}}$ \cite{dirac1958,shankar1994,griffiths2018qm}.\index{Hilbert space!quantum mechanics} Mixtures and subsystems use density operators $\op{\rho}$ ($\op{\rho}^\adj = \op{\rho} \ge 0$, $\Tr\op{\rho} = 1$; \cref{ch:quantum_statistical_mechanics}).
+
+\begin{physlaw}[Postulates of Quantum Mechanics]
+\label{law:quantum_mechanics:postulates}
+\begin{enumerate}[label=\textbf{P\arabic*.}, leftmargin=2.2em, itemsep=1.5pt]
+  \item \textbf{State Space:} Isolated systems correspond to normalized rays $\ket{\psi} \in \Hilb$ ($\braket{\psi}{\psi}=1$).
+  \item \textbf{Observables:} Physical quantities are self-adjoint operators $\op{A} = \op{A}^\adj$ with spectral decomposition $\op{A} = \sum_n a_n\op{P}_n$ (or $\int a\,\dd\op{E}(a)$), $a_n \in \RR$, $\op{P}_n\op{P}_m = \delta_{nm}\op{P}_n$, $\sum_n \op{P}_n = \1$.
+  \item \textbf{Measurement:} Measuring $\op{A}$ on $\ket{\psi}$ yields $a_n$ with Born probability $p_n = \mel{\psi}{\op{P}_n}{\psi}$ and L\"uders state update $\ket{\psi} \mapsto \op{P}_n\ket{\psi}/\sqrt{p_n}$.
+  \item \textbf{Unitary Evolution:} Closed systems obey the time-dependent Schr\"odinger equation\index{Schr\"odinger equation}
+  \begin{equation}
+    \ii\hbar\,\dv{}{t}\ket{\psi(t)} = \op{H}(t)\ket{\psi(t)}, \label{eq:quantum_mechanics:tdse}
+  \end{equation}
+  so $\op{U}(t,t_0) = \exp\!\left[-\frac{\ii}{\hbar}\op{H}(t-t_0)\right]$ for static $\op{H}$.
+  \item \textbf{Composition:} Distinguishable subsystems inhabit $\Hilb_A \otimes \Hilb_B$ with observables $\op{A}\otimes\op{B}$.
+\end{enumerate}
+\end{physlaw}
+
+On $\Hilb = L^2(\RR^3)$, generalized bases satisfy $\braket{\vb{x}}{\vb{x}'} = \delta^{(3)}(\vb{x}-\vb{x}')$, $\braket{\vb{p}}{\vb{p}'} = \delta^{(3)}(\vb{p}-\vb{p}')$, and $\braket{\vb{x}}{\vb{p}} = (2\pi\hbar)^{-3/2}\ee^{\ii\vb{p}\cdot\vb{x}/\hbar}$. With $\psi(\vb{x},t) = \braket{\vb{x}}{\psi(t)}$, $\op{\vb{x}}$ acts by multiplication and $\op{\vb{p}} = -\ii\hbar\grad$, realizing the canonical commutation relations (CCR)\index{canonical commutation relations}
+\begin{equation}
+  \comm{\op{x}_i}{\op{p}_j} = \ii\hbar\,\delta_{ij}\1, \qquad \comm{\op{x}_i}{\op{x}_j} = \comm{\op{p}_i}{\op{p}_j} = 0, \label{eq:quantum_mechanics:ccr}
+\end{equation}
+matching classical Poisson brackets via $\pb{f}{g} \mapsto \frac{1}{\ii\hbar}\comm{\op{f}}{\op{g}}$ (\cref{ch:classical_mechanics}). For $\op{H} = \frac{\op{\vb{p}}^2}{2m} + V(\op{\vb{x}})$, \cref{eq:quantum_mechanics:tdse} reads
+\begin{equation}
+  \ii\hbar\,\pdv{\psi}{t} = \left(-\frac{\hbar^2}{2m}\lapl + V(\vb{x})\right)\psi(\vb{x},t), \label{eq:quantum_mechanics:tdse_pos}
+\end{equation}
+with conserved probability $\pdv{\rho}{t} + \divg\vb{J} = 0$, where $\rho = \abs{\psi}^2$ and $\vb{J} = \frac{\hbar}{m}\ImPart(\psi^*\grad\psi)$.
+
+\begin{theorem}[Robertson--Schr\"odinger Uncertainty Relation]
+\label{thm:quantum_mechanics:uncertainty}
+For self-adjoint $\op{A},\op{B}$ and normalized $\ket{\psi} \in \mathrm{Dom}(\op{A}\op{B})\cap\mathrm{Dom}(\op{B}\op{A})$, setting $\Delta\op{A} = \op{A} - \expval{\op{A}}\1$ and $\sigma_A = \sqrt{\expval{(\Delta\op{A})^2}}$,\index{uncertainty relation!Robertson--Schr\"odinger}
+\begin{equation}
+  \sigma_A^2\,\sigma_B^2 \ge \left(\frac{1}{2}\expval{\acomm{\Delta\op{A}}{\Delta\op{B}}}\right)^{\!2} + \left(\frac{1}{2\ii}\expval{\comm{\op{A}}{\op{B}}}\right)^{\!2} \ge \frac{1}{4}\abs{\expval{\comm{\op{A}}{\op{B}}}}^2. \label{eq:quantum_mechanics:robertson}
+\end{equation}
+\end{theorem}
+\begin{proof}
+Let $\ket{f} = \Delta\op{A}\ket{\psi}$, $\ket{g} = \Delta\op{B}\ket{\psi}$. Cauchy--Schwarz gives $\sigma_A^2\sigma_B^2 \ge \abs{\braket{f}{g}}^2 = (\RePart\braket{f}{g})^2 + (\ImPart\braket{f}{g})^2$; decomposing $\Delta\op{A}\Delta\op{B} = \frac{1}{2}\acomm{\Delta\op{A}}{\Delta\op{B}} + \frac{1}{2}\comm{\op{A}}{\op{B}}$ isolates the real and imaginary parts, yielding \cref{eq:quantum_mechanics:robertson}.
+\end{proof}
+From \cref{eq:quantum_mechanics:ccr}, $\sigma_{x_i}\sigma_{p_j} \ge \frac{\hbar}{2}\delta_{ij}$, saturated iff $(\Delta\op{x}_i + \ii\lambda\Delta\op{p}_i)\ket{\psi} = 0$ ($\lambda > 0$). Energy--time obeys the Mandelstam--Tamm bound $\sigma_H\,\tau_A \ge \hbar/2$, where $\tau_A = \sigma_A/\abs{\dv{\expval{\op{A}}}{t}}$.
+
+\begin{proposition}[Ehrenfest's Theorem]
+\label{prop:quantum_mechanics:ehrenfest}
+Under \cref{eq:quantum_mechanics:tdse}, any observable $\op{A}(t)$ obeys\index{Ehrenfest theorem}
+\begin{equation}
+  \dv{}{t}\expval{\op{A}} = \frac{1}{\ii\hbar}\expval{\comm{\op{A}}{\op{H}}} + \expval{\pdv{\op{A}}{t}}, \label{eq:quantum_mechanics:ehrenfest}
+\end{equation}
+giving $\dv{\expval{\vb{x}}}{t} = \expval{\vb{p}}/m$ and $\dv{\expval{\vb{p}}}{t} = -\expval{\grad V(\op{\vb{x}})}$ for $\op{H} = \frac{\op{\vb{p}}^2}{2m} + V(\op{\vb{x}})$.
+\end{proposition}
+Narrow wavepackets obey $\expval{\grad V} \approx \grad V(\expval{\op{\vb{x}}})$, recovering Newton's law for the centroid.
+
+\noindent\textbf{Wigner--Moyal Phase Space.} The Wigner quasiprobability function maps $\op\rho$ onto phase space via\index{Wigner function}\index{Moyal bracket}
+\begin{equation}
+  W(x,p) = \frac{1}{2\pi\hbar}\int_{-\infty}^{\infty}\!\dd y\,\ee^{-\ii py/\hbar}\mel{x+\tfrac{y}{2}}{\op\rho}{x-\tfrac{y}{2}}, \qquad \pdv{W}{t} = \acomm{H}{W}_{\mathrm{M}}, \label{eq:quantum_mechanics:wigner}
+\end{equation}
+with Moyal bracket $\acomm{f}{g}_{\mathrm{M}} = \frac{2}{\hbar}f\sin\!\left[\frac{\hbar}{2}(\overleftarrow{\partial}_x\overrightarrow{\partial}_p-\overleftarrow{\partial}_p\overrightarrow{\partial}_x)\right]g = \pb{f}{g}+\Order(\hbar^2)$. Its marginals give $\int W\,\dd p = \mel{x}{\op\rho}{x}$ and $\int W\,\dd x = \mel{p}{\op\rho}{p}$, purity obeys $\Tr\op\rho^2 = 2\pi\hbar\int W^2\,\dd x\,\dd p$, and negativity ($W<0$) witnesses nonclassicality (pure states satisfy $W\ge 0$ iff Gaussian).
+
+\section{Exact One-Dimensional Systems and Oscillator Algebra}
+\label{sec:quantum_mechanics:1d_systems}
+
+Setting $\psi(x,t) = \phi(x)\ee^{-\ii Et/\hbar}$ reduces \cref{eq:quantum_mechanics:tdse_pos} to $-\frac{\hbar^2}{2m}\phi'' + V(x)\phi = E\phi$. Bound states in 1D are non-degenerate (vanishing Wronskian at $\pm\infty$), and even potentials $V(-x)=V(x)$ yield definite-parity eigenstates $\phi(-x) = \pm\phi(x)$ \cite{landau3,sakurai2020}.
+
+\subsection{Wells, Barriers, and Tunneling}
+An \emph{infinite well} ($V=0$ on $(0,L)$) has $E_n = \frac{n^2\pi^2\hbar^2}{2mL^2}$ and $\phi_n(x) = \sqrt{2/L}\sin(n\pi x/L)$ ($n \in \NN$). For a \emph{finite symmetric well} ($V = -V_0$ on $(-a,a)$), setting $ka = a\sqrt{2m(V_0+E)}/\hbar$, $\kappa a = a\sqrt{-2mE}/\hbar$, and $z_0 = a\sqrt{2mV_0}/\hbar$ with $(ka)^2+(\kappa a)^2 = z_0^2$, matching $\phi'/\phi$ at $x=a$ yields
+\begin{equation}
+  ka\tan(ka) = \kappa a \;\; (\text{even}), \qquad -ka\cot(ka) = \kappa a \;\; (\text{odd}). \label{eq:quantum_mechanics:finite_well}
+\end{equation}
+Every attractive 1D well ($V_0>0$) supports at least one even bound state, and $\lceil 2z_0/\pi \rceil$ states total.
+
+For a \emph{rectangular barrier} $V(x)=V_0$ on $(0,a)$ with $E < V_0$ ($k=\sqrt{2mE}/\hbar$, $\kappa=\sqrt{2m(V_0-E)}/\hbar$), matching $\phi,\phi'$ at $x=0,a$ gives the transmission probability\index{quantum tunneling!rectangular barrier}
+\begin{equation}
+  T(E) = \left[1 + \frac{V_0^2}{4E(V_0-E)}\sinh^2(\kappa a)\right]^{-1} \;\xrightarrow{\;\kappa a \gg 1\;}\; \frac{16E(V_0-E)}{V_0^2}\,\ee^{-2\kappa a}. \label{eq:quantum_mechanics:tunneling}
+\end{equation}
+For $E > V_0$, replacing $\kappa \to \ii q$ ($q=\sqrt{2m(E-V_0)}/\hbar$) gives unit-transmission resonances ($T=1$) at $qa = n\pi$ (\cref{fig:quantum_mechanics:barrier}).
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      width=11.6cm, height=4.4cm,
+      xmin=-5.0, xmax=5.0, ymin=-1.25, ymax=2.05,
+      axis lines=middle, xlabel={$x$}, ylabel={$\RePart\psi(x),\; V(x)$},
+      xlabel style={at={(ticklabel* cs:1.01)}, anchor=west},
+      ylabel style={at={(ticklabel* cs:1.0)}, anchor=south},
+      xtick={1.4}, xticklabels={$a$},
+      ytick={1.5}, yticklabels={$V_0$},
+      yticklabel style={fill=white, inner sep=1pt, xshift=-2pt},
+      xticklabel style={fill=white, inner sep=1pt, yshift=-2pt},
+      grid=none, samples=220, clip=true, trig format plots=rad
+    ]
+      \addplot[draw=none, fill=LawTint, domain=0:1.4] {1.5} \closedcycle;
+      \draw[LawBurgundy, line width=1.1pt] (-5.0,0) -- (0,0) -- (0,1.5) -- (1.4,1.5) -- (1.4,0) -- (5.0,0);
+      \draw[guideline, color=WarmGold, line width=0.8pt] (-5.0,0.75) -- (5.0,0.75);
+      \node[font=\footnotesize, text=WarmGold, anchor=south west, fill=white, inner sep=1pt] at (axis cs:-4.8,0.79) {$E < V_0$};
+      \addplot[PrimaryNavy, line width=1.05pt, domain=-5.0:0] {0.6093*cos(1.35*x) - 0.5821*sin(1.35*x)};
+      \addplot[TealDef, line width=1.15pt, domain=0:1.4] {0.09*(exp(1.35*(x-1.4)) + exp(-1.35*(x-1.4)))};
+      \addplot[ForestProp, line width=1.05pt, domain=1.4:5.0] {0.18*cos(1.35*(x-1.4))};
+      \node[font=\scriptsize, text=PrimaryNavy, anchor=north, fill=white, inner sep=1pt] at (axis cs:-2.5,-0.90) {incident $+$ reflected};
+      \node[font=\scriptsize, text=TealDef, anchor=south, fill=LawTint, inner sep=1pt] at (axis cs:0.7,0.92) {$\sim \ee^{-\kappa x}$};
+      \node[font=\scriptsize, text=ForestProp, anchor=north, fill=white, inner sep=1pt] at (axis cs:3.2,-0.28) {transmitted};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Tunneling eigenstate ($E = \frac{1}{2}V_0$, $k=\kappa$) across a rectangular barrier $[0,a]$: $C^1$-matched oscillatory waves outside and evanescent $\cosh[\kappa(x-a)]$ inside.}
+  \label{fig:quantum_mechanics:barrier}
+\end{figure}
+
+\subsection{Harmonic Oscillator and Ladder Factorization}
+With $x_0 = \sqrt{\hbar/(m\omega)}$, $\op{H} = \frac{\op{p}^2}{2m} + \frac{1}{2}m\omega^2\op{x}^2$ defines ladder operators\index{harmonic oscillator!ladder operators}
+\begin{equation}
+  \op{a} = \frac{1}{\sqrt{2}}\!\left(\frac{\op{x}}{x_0} + \ii\frac{x_0\op{p}}{\hbar}\right), \qquad \op{a}^\adj = \frac{1}{\sqrt{2}}\!\left(\frac{\op{x}}{x_0} - \ii\frac{x_0\op{p}}{\hbar}\right), \qquad \comm{\op{a}}{\op{a}^\adj} = \1. \label{eq:quantum_mechanics:ladder_def}
+\end{equation}
+For $\op{N} = \op{a}^\adj\op{a}$, $\op{H} = \hbar\omega(\op{N}+\frac{1}{2})$, $\comm{\op{N}}{\op{a}} = -\op{a}$, and $\comm{\op{N}}{\op{a}^\adj} = +\op{a}^\adj$. Positivity fixes $\op{a}\ket{0}=0$, generating the Fock basis (\cref{fig:quantum_mechanics:qho}):
+\begin{equation}
+  \ket{n} = \frac{(\op{a}^\adj)^n}{\sqrt{n!}}\ket{0}, \qquad E_n = \hbar\omega\!\left(n + \tfrac{1}{2}\right), \qquad \psi_n(x) = \frac{H_n(x/x_0)}{\sqrt{2^n n!\,\sqrt{\pi}\,x_0}}\,\ee^{-x^2/(2x_0^2)}, \label{eq:quantum_mechanics:qho_spectrum}
+\end{equation}
+with physicists' Hermite polynomials $H_n(\xi) = (-1)^n\ee^{\xi^2}\dv[n]{}{\xi}\ee^{-\xi^2}$ (\cref{ch:special_functions}).
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      width=10.6cm, height=5.9cm,
+      xmin=-3.95, xmax=3.95, ymin=0, ymax=4.62,
+      xlabel={Dimensionless position $\xi = x/x_0$}, ylabel={Energy $E/(\hbar\omega)$},
+      xtick={-3,-2,-1,0,1,2,3}, ytick={0.5,1.5,2.5,3.5},
+      yticklabels={$\tfrac{1}{2}$,$\tfrac{3}{2}$,$\tfrac{5}{2}$,$\tfrac{7}{2}$},
+      samples=200, clip=false, grid=major
+    ]
+      \addplot[AccentSlate, line width=1.2pt, domain=-2.98:2.98] {0.5*x^2};
+      \draw[guideline] (axis cs:-3.95,0.5) -- (axis cs:3.95,0.5);
+      \addplot[PrimaryNavy, line width=1.0pt, fill=NavyTint, fill opacity=0.7, domain=-3.4:3.4]
+        {0.5 + 1.1*0.56419*exp(-x^2)} |- (axis cs:-3.4,0.5) -- cycle;
+      \draw[guideline] (axis cs:-3.95,1.5) -- (axis cs:3.95,1.5);
+      \addplot[TealDef, line width=1.0pt, fill=TealTint, fill opacity=0.7, domain=-3.6:3.6]
+        {1.5 + 1.1*1.12838*x^2*exp(-x^2)} |- (axis cs:-3.6,1.5) -- cycle;
+      \draw[guideline] (axis cs:-3.95,2.5) -- (axis cs:3.95,2.5);
+      \addplot[ForestProp, line width=1.0pt, fill=ForestTint, fill opacity=0.7, domain=-3.8:3.8]
+        {2.5 + 1.1*0.28209*(2*x^2 - 1)^2*exp(-x^2)} |- (axis cs:-3.8,2.5) -- cycle;
+      \draw[guideline] (axis cs:-3.95,3.5) -- (axis cs:3.95,3.5);
+      \addplot[LawBurgundy, line width=1.0pt, fill=LawTint, fill opacity=0.7, domain=-3.85:3.85]
+        {3.5 + 1.1*0.18806*(2*x^3 - 3*x)^2*exp(-x^2)} |- (axis cs:-3.85,3.5) -- cycle;
+      \node[font=\footnotesize, text=AccentSlate, anchor=east, fill=white, inner sep=1.4pt] at (axis cs:2.72,4.30) {$V(\xi)=\tfrac{1}{2}\xi^2$};
+      \node[font=\footnotesize\sffamily\bfseries, text=PrimaryNavy, anchor=west] at (axis cs:4.06,0.5) {$n=0$};
+      \node[font=\footnotesize\sffamily\bfseries, text=TealDef, anchor=west] at (axis cs:4.06,1.5) {$n=1$};
+      \node[font=\footnotesize\sffamily\bfseries, text=ForestProp, anchor=west] at (axis cs:4.06,2.5) {$n=2$};
+      \node[font=\footnotesize\sffamily\bfseries, text=LawBurgundy, anchor=west] at (axis cs:4.06,3.5) {$n=3$};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Harmonic oscillator potential $V(\xi)=\frac{1}{2}\xi^2$, levels $E_n=(n+\frac{1}{2})\hbar\omega$, and scaled densities $\abs{\psi_n(\xi)}^2$. Each level exhibits $n$ nodes and evanescent tails beyond $\xi = \pm\sqrt{2n+1}$.}
+  \label{fig:quantum_mechanics:qho}
+\end{figure}
+
+\begin{technique}[Ladder Factorization and Supersymmetric QM]
+\label{tech:quantum_mechanics:susy_qm}
+Shifting a 1D Hamiltonian so $E_0^- = 0$ with nodeless ground state $\phi_0(x)$ yields $\op{H}_- = \op{A}^\adj\op{A}$, where $\op{A} = \frac{\hbar}{\sqrt{2m}}\dv{}{x} + W(x)$, $\op{A}^\adj = -\frac{\hbar}{\sqrt{2m}}\dv{}{x} + W(x)$, and $W(x) = -\frac{\hbar}{\sqrt{2m}}\frac{\phi_0'(x)}{\phi_0(x)}$.\index{supersymmetric quantum mechanics} Partner potentials $V_\pm(x) = W^2(x) \pm \frac{\hbar}{\sqrt{2m}}W'(x)$ define $\op{H}_\mp = \op{A}^\adj\op{A},\,\op{A}\op{A}^\adj$.
+\begin{itemize}[leftmargin=1.5em, itemsep=1.5pt]
+  \item \textbf{Isospectrality:} $\op{H}_+(\op{A}\ket{\psi_n^-}) = E_n^-(\op{A}\ket{\psi_n^-})$ gives $E_n^+ = E_{n+1}^-$ and $\ket{\psi_n^+} = (E_{n+1}^-)^{-1/2}\op{A}\ket{\psi_{n+1}^-}$ ($n\ge 0$).
+  \item \textbf{Shape invariance:} If $V_+(x;a_0) = V_-(x;a_1) + R(a_0)$, then $E_n^- = \sum_{k=0}^{n-1}R(a_k)$ (oscillator: $W=\sqrt{\frac{m}{2}}\omega x$, $V_+-V_-=\hbar\omega \implies E_n^-=n\hbar\omega$; see \cref{ch:supersymmetry}).
+\end{itemize}
+\end{technique}
+
+\begin{specialcase}[Delta Well, Coherent States, and Squeezed States]
+\label{spec:quantum_mechanics:1d_coherent}
+\begin{itemize}[leftmargin=1.5em, itemsep=1.8pt]
+  \item \textbf{Attractive $\delta$-well} $V(x) = -\lambda\delta(x)$ ($\lambda>0$): Jump condition $\phi'(0^+)-\phi'(0^-) = -\frac{2m\lambda}{\hbar^2}\phi(0)$ yields one bound state with $\kappa = m\lambda/\hbar^2$, $E_0 = -m\lambda^2/(2\hbar^2)$, $\phi_0(x) = \sqrt{\kappa}\,\ee^{-\kappa\abs{x}}$, and $\expval{\op{T}} = -E_0$. For $E>0$, $T(E) = (1+\kappa^2/k^2)^{-1}$; the pole of $t(k)=k/(k-\ii\kappa)$ at $k=\ii\kappa$ encodes $E_0$.
+  \item \textbf{Glauber coherent states} ($\alpha \in \CC$): Generated by $\op{D}(\alpha) = \exp(\alpha\op{a}^\adj - \alpha^*\op{a})$, eigenstates $\op{a}\ket{\alpha} = \alpha\ket{\alpha}$ obey\index{coherent state}
+  \[ \ket{\alpha} = \op{D}(\alpha)\ket{0} = \ee^{-\abs{\alpha}^2/2}\sum_{n=0}^{\infty}\frac{\alpha^n}{\sqrt{n!}}\ket{n}, \quad \abs{\braket{\beta}{\alpha}}^2 = \ee^{-\abs{\alpha-\beta}^2}, \quad \frac{1}{\pi}\int_{\CC}\ketbra{\alpha}{\alpha}\,\dd^2\alpha = \1, \]
+  with Poissonian $p_n = \ee^{-\bar{n}}\bar{n}^n/n!$ ($\bar{n}=\abs{\alpha}^2$), $\sigma_x = x_0/\sqrt{2}$, $\sigma_x\sigma_p = \hbar/2$, and $\ee^{-\ii\op{H}t/\hbar}\ket{\alpha} = \ee^{-\ii\omega t/2}\ket{\alpha\ee^{-\ii\omega t}}$.
+  \item \textbf{Squeezed vacuum} ($r \in \RR$): For $\op{S}(r) = \exp\!\left[\frac{r}{2}(\op{a}^2 - \op{a}^{\adj\,2})\right]$, $\op{S}^\adj\op{a}\op{S} = \op{a}\cosh r - \op{a}^\adj\sinh r$. The state $\ket{r}=\op{S}(r)\ket{0}$ keeps $\sigma_x\sigma_p = \hbar/2$ with $\sigma_x = \frac{x_0}{\sqrt{2}}\ee^{-r}$, $\sigma_p = \frac{\hbar}{\sqrt{2}x_0}\ee^{+r}$, and $\expval{\op{N}} = \sinh^2 r$.
+\end{itemize}
+\end{specialcase}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Exact spectra of canonical 1D and 3D quantum systems (explicit $\hbar$).}
+  \label{tab:quantum_mechanics:exact_spectra}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}Xll@{}}
+    \toprule
+    \textbf{System} & \textbf{Energy Spectrum $E$} & \textbf{Quantum Numbers} & \textbf{Degeneracy} \\
+    \midrule
+    Infinite well ($L$) & $\dfrac{n^2\pi^2\hbar^2}{2mL^2}$ & $n \in \NN$ & $1$ \\[6pt]
+    $\delta$-well ($-\lambda\delta(x)$) & $-\dfrac{m\lambda^2}{2\hbar^2}$ (unique bound) & $n=0$ & $1$ \\[5pt]
+    1D harmonic osc. & $\hbar\omega\!\left(n+\tfrac{1}{2}\right)$ & $n \in \ZZ_{\ge 0}$ & $1$ \\[2pt]
+    3D isotropic osc. & $\hbar\omega\!\left(N+\tfrac{3}{2}\right)$, $N=2n_r+\ell$ & $N \in \ZZ_{\ge 0}$ & $\tfrac{1}{2}(N+1)(N+2)$ \\[4pt]
+    2D rigid rotor ($I$) & $\dfrac{\hbar^2 m^2}{2I}$ & $m \in \ZZ$ & $1$ ($m=0$), $2$ ($m\ne 0$) \\[6pt]
+    3D rigid rotor ($I$) & $\dfrac{\hbar^2\ell(\ell+1)}{2I}$ & $\ell \in \ZZ_{\ge 0}$ & $2\ell+1$ \\[6pt]
+    Hydrogenic ($Z,\mu$) & $-\dfrac{Z^2\mu e^4}{32\pi^2\varepsilon_0^2\hbar^2 n^2} = -\dfrac{Z^2\alpha^2\mu c^2}{2n^2}$ & $n = n_r+\ell+1 \in \NN$ & $n^2$ (orbital) \\[6pt]
+    2D Landau levels & $\hbar\omega_c\!\left(n+\tfrac{1}{2}\right)$, $\omega_c = \abs{q}B/m$ & $n \in \ZZ_{\ge 0}$ & $\Phi_B/\Phi_0 = A/(2\pi\ell_B^2)$ \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Angular Momentum, Spin, and Central Potentials}
+\label{sec:quantum_mechanics:angular_momentum}
+
+\subsection{$\SU(2)$ Algebra, Spin-$\frac{1}{2}$, and Orbital Momentum}
+Rotation generators $\op{\vb{J}} = (\op{J}_1,\op{J}_2,\op{J}_3)$ obey $\lie{su}(2) \cong \lie{so}(3)$ (\cref{ch:lie_groups,ch:lie_algebras}):\index{angular momentum!algebra}
+\begin{equation}
+  \comm{\op{J}_i}{\op{J}_j} = \ii\hbar\,\varepsilon_{ijk}\op{J}_k, \qquad \comm{\op{\vb{J}}^2}{\op{J}_i} = 0, \qquad \op{J}_\pm = \op{J}_1 \pm \ii\op{J}_2, \qquad \comm{\op{J}_3}{\op{J}_\pm} = \pm\hbar\op{J}_\pm. \label{eq:quantum_mechanics:ang_comm}
+\end{equation}
+Finite-dimensional irreps carry $j \in \{0,\frac{1}{2},1,\dots\}$ and $m \in \{-j,\dots,j\}$:
+\begin{equation}
+  \begin{aligned}
+    \op{\vb{J}}^2\ket{j,m} &= \hbar^2 j(j+1)\ket{j,m}, \qquad \op{J}_3\ket{j,m} = \hbar m\ket{j,m}, \\
+    \op{J}_\pm\ket{j,m} &= \hbar\sqrt{j(j+1)-m(m\pm 1)}\,\ket{j,m\pm 1}.
+  \end{aligned} \label{eq:quantum_mechanics:ang_spec}
+\end{equation}
+Rotations $\op{U}(\vu{n},\theta) = \exp\!\left(-\frac{\ii}{\hbar}\theta\,\vu{n}\cdot\op{\vb{J}}\right)$ satisfy $\op{U}(\vu{n},2\pi) = (-1)^{2j}\1$ ($\SU(2) \to \SO(3)$ double cover).
+
+For spin-$\frac{1}{2}$, $\op{\vb{S}} = \frac{\hbar}{2}\vb{\sigma}$ with Pauli matrices
+\begin{equation}
+  \sigma_1 = \begin{pmatrix} 0 & 1 \\ 1 & 0 \end{pmatrix}, \quad \sigma_2 = \begin{pmatrix} 0 & -\ii \\ \ii & 0 \end{pmatrix}, \quad \sigma_3 = \begin{pmatrix} 1 & 0 \\ 0 & -1 \end{pmatrix}, \quad \sigma_i\sigma_j = \delta_{ij}\1 + \ii\varepsilon_{ijk}\sigma_k, \label{eq:quantum_mechanics:pauli}
+\end{equation}
+so $\op{U}(\vu{n},\theta) = \cos(\theta/2)\1 - \ii\sin(\theta/2)\,\vu{n}\cdot\vb{\sigma}$. Pure qubits lie on the Bloch sphere $S^2$ (\cref{fig:quantum_mechanics:bloch_sphere}), and mixed states read $\op{\rho} = \frac{1}{2}(\1+\vb{r}\cdot\vb{\sigma})$ ($\norm{\vb{r}}\le 1$):\index{Bloch sphere}
+\begin{equation}
+  \ket{\psi(\theta,\phi)} = \cos\!\frac{\theta}{2}\ket{\uparrow} + \ee^{\ii\phi}\sin\!\frac{\theta}{2}\ket{\downarrow}, \qquad \vb{r} = \expval{\vb{\sigma}} = (\sin\theta\cos\phi,\,\sin\theta\sin\phi,\,\cos\theta). \label{eq:quantum_mechanics:bloch}
+\end{equation}
+\noindent\textbf{Stern--Gerlach Spin Quantization.} Passing neutral spin-$\frac{1}{2}$ atoms ($\op{\vb{\mu}} = -g_s\frac{\mu_B}{\hbar}\op{\vb{S}}$, $g_s\approx 2$) through an inhomogeneous field gradient $\pdv{B_z}{z}$ exerts the quantized force\index{Stern--Gerlach experiment}
+\begin{equation}
+  F_z = \mu_z\pdv{B_z}{z} = \pm\frac{g_s\mu_B}{2}\pdv{B_z}{z}, \label{eq:quantum_mechanics:stern_gerlach}
+\end{equation}
+splitting an unpolarized beam into two discrete spots ($m_s=\pm\frac{1}{2}$), not a classical continuum. Cascading filters exposes non-commuting $\op{S}_x,\op{S}_z$: blocking $\ket{\downarrow_z}$ and sending $\ket{\uparrow_z}\!\to\!\mathrm{SG}_x\!\to\!\mathrm{SG}_z$ selects $\ket{\uparrow_x}=\frac{1}{\sqrt{2}}(\ket{\uparrow_z}+\ket{\downarrow_z})$ and restores $\ket{\downarrow_z}$ with probability $\abs{\braket{\downarrow_z}{\uparrow_x}}^2=\frac{1}{2}$, erasing the prior $S_z$ outcome.
+
+Orbital momentum $\op{\vb{L}} = \op{\vb{x}}\times\op{\vb{p}}$ restricts $\ell \in \ZZ_{\ge 0}$; eigenfunctions are spherical harmonics $Y_\ell^m(\theta,\phi)$ (\cref{ch:special_functions}) with $Y_\ell^m(\pi-\theta,\phi+\pi)=(-1)^\ell Y_\ell^m(\theta,\phi)$ and $Y_\ell^{-m}=(-1)^m(Y_\ell^m)^*$.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[x={(-1.20cm,-0.643cm)}, y={(2.078cm,-0.371cm)}, z={(0cm,2.282cm)}]
+    \begin{scope}[reset cm]
+      \shade[ball color=NavyTint!85!PageBg, opacity=0.45] (0,0) circle (2.2cm);
+      \draw[PrimaryNavy, line width=0.85pt] (0,0) circle (2.2cm);
+    \end{scope}
+    \draw[AccentSlate, line width=0.65pt, samples=50, domain=-60:120] plot ({cos(\x)}, {sin(\x)}, {0});
+    \draw[AccentSlate, dashed, line width=0.55pt, samples=50, domain=120:300] plot ({cos(\x)}, {sin(\x)}, {0});
+    \draw[axisline] (0,0,0) -- (1.28,0,0) node[below left, font=\small] {$x$};
+    \draw[axisline] (0,0,0) -- (0,1.26,0) node[right, font=\small, yshift=-4pt] {$y$};
+    \draw[axisline] (0,0,0) -- (0,0,1.24) node[above, font=\small] {$z$};
+    \draw[guideline] (0,0,-1.0) -- (0,0,0);
+    \fill[PrimaryNavy] (0,0,1) circle (1.5pt) node[above right, font=\footnotesize, xshift=2.5pt, yshift=1pt, fill=white, inner sep=0.8pt] {$\ket{\uparrow}$};
+    \fill[PrimaryNavy] (0,0,-1) circle (1.5pt) node[below right, font=\footnotesize, xshift=1pt, yshift=-2pt, fill=white, inner sep=0.8pt] {$\ket{\downarrow}$};
+    \fill[AccentSlate] (1,0,0) circle (1.2pt) node[above left, font=\scriptsize, xshift=-2pt, yshift=2pt, fill=white, inner sep=1pt] {$\ket{+}$};
+    \fill[AccentSlate] (0,1,0) circle (1.2pt) node[above right, font=\scriptsize, xshift=4pt, yshift=3pt, fill=white, inner sep=1pt] {$\ket{+\ii}$};
+    \coordinate (P) at ({sin(50)*cos(62)}, {sin(50)*sin(62)}, {cos(50)});
+    \coordinate (Pxy) at ({sin(50)*cos(62)}, {sin(50)*sin(62)}, 0);
+    \draw[TealDef, densely dotted, line width=0.75pt, samples=25, domain=0:90]
+      plot ({sin(\x)*cos(62)}, {sin(\x)*sin(62)}, {cos(\x)});
+    \draw[guideline, color=LawBurgundy!80!PageBg] (P) -- (Pxy) -- (0,0,0);
+    \draw[accentarrow, line width=1.35pt] (0,0,0) -- (P);
+    \fill[LawBurgundy] (P) circle (1.9pt) node[above right, font=\footnotesize, xshift=2pt, yshift=1pt, fill=white, inner sep=1pt] {$\ket{\psi}$};
+    \draw[PrimaryNavy, line width=0.75pt, samples=20, domain=0:50]
+      plot ({0.40*sin(\x)*cos(62)}, {0.40*sin(\x)*sin(62)}, {0.40*cos(\x)});
+    \node[font=\footnotesize, text=PrimaryNavy, fill=white, inner sep=0.8pt] at ({0.56*sin(22)*cos(62)}, {0.56*sin(22)*sin(62)}, {0.56*cos(22)}) {$\theta$};
+    \draw[TealDef, line width=0.75pt, samples=20, domain=0:62] plot ({0.42*cos(\x)}, {0.42*sin(\x)}, 0);
+    \node[font=\footnotesize, text=TealDef, fill=white, inner sep=0.8pt] at ({0.64*cos(25)}, {0.64*sin(25)}, -0.10) {$\phi$};
+  \end{tikzpicture}
+  \caption{Bloch sphere representation of $\ket{\psi(\theta,\phi)} = \cos(\theta/2)\ket{\uparrow} + \ee^{\ii\phi}\sin(\theta/2)\ket{\downarrow}$ with $\vb{r}=\expval{\vb{\sigma}}\in S^2$.}
+  \label{fig:quantum_mechanics:bloch_sphere}
+\end{figure}
+
+\begin{example}[Larmor Precession]
+\label{ex:quantum_mechanics:larmor}
+A spin-$\frac{1}{2}$ particle of gyromagnetic ratio $\gamma$ in $\vb{B}=B_0\vu{z}$ has $\op{H} = -\gamma B_0\op{S}_z = \frac{1}{2}\hbar\omega_L\sigma_3$ ($\omega_L = -\gamma B_0$). Starting from $\ket{\psi(\theta,\phi_0)}$, $\ket{\psi(t)} = \ee^{-\ii\omega_L t/2}\!\left[\cos\frac{\theta}{2}\ket{\uparrow} + \ee^{\ii(\phi_0+\omega_L t)}\sin\frac{\theta}{2}\ket{\downarrow}\right]$: the Bloch vector obeys $\dv{\expval{\op{\vb{S}}}}{t} = \gamma\expval{\op{\vb{S}}}\times\vb{B}$, while the spinor acquires $-1$ at $2\pi/\omega_L$ and returns at $4\pi/\omega_L$.
+\end{example}
+
+\subsection{Addition of Angular Momenta and the Wigner--Eckart Theorem}
+For $\op{\vb{J}} = \op{\vb{J}}_1\otimes\1 + \1\otimes\op{\vb{J}}_2$, $\Hilb_{j_1}\otimes\Hilb_{j_2} \cong \bigoplus_{J=\abs{j_1-j_2}}^{j_1+j_2}\Hilb_J$ via Clebsch--Gordan coefficients:
+\begin{equation}
+  \ket{J,M} = \sum_{m_1,m_2} \braket{j_1 m_1;\,j_2 m_2}{JM}\,\ket{j_1,m_1}\otimes\ket{j_2,m_2}. \label{eq:quantum_mechanics:cg}
+\end{equation}
+A rank-$k$ \emph{spherical tensor} $\{\op{T}_q^{(k)}\}_{q=-k}^k$ satisfies
+\[\comm{\op{J}_3}{\op{T}_q^{(k)}} = \hbar q\,\op{T}_q^{(k)}, \qquad \comm{\op{J}_\pm}{\op{T}_q^{(k)}} = \hbar\sqrt{k(k+1)-q(q\pm 1)}\,\op{T}_{q\pm 1}^{(k)}.\]
+
+\begin{theorem}[Wigner--Eckart Theorem]
+\label{thm:quantum_mechanics:wigner_eckart}
+Matrix elements factorize into a Clebsch--Gordan coefficient and an $m,q$-independent reduced matrix element:\index{Wigner--Eckart theorem}
+\begin{equation} \mel{j',m'}{\op{T}_q^{(k)}}{j,m} = \braket{jm;\,kq}{j'm'}\,\langle j'\|\op{T}^{(k)}\|j\rangle. \label{eq:quantum_mechanics:wigner_eckart} \end{equation}
+\end{theorem}
+
+\begin{technique}[Clebsch--Gordan and Wigner--Eckart Selection Rules]
+\label{tech:quantum_mechanics:selection_rules}
+\begin{enumerate}[label=\textbf{\arabic*.}, leftmargin=1.8em, itemsep=1.5pt]
+  \item \textbf{Top-down CG ladder:} Start at $\ket{j_1+j_2, j_1+j_2} = \ket{j_1,j_1}\ket{j_2,j_2}$, apply $\op{J}_- = \op{J}_{1-}+\op{J}_{2-}$, and build $\ket{J-1,J-1}$ orthogonal to $\ket{J,J-1}$ (Condon--Shortley: $\braket{j_1 j_1; j_2(J-j_1)}{JJ} > 0$).
+  \item \textbf{Selection rules:} $\mel{j',m'}{\op{T}_q^{(k)}}{j,m} = 0$ unless $m' = m+q$ and $\abs{j-k} \le j' \le j+k$. Electric-dipole transitions ($\op{\vb{d}} = q\op{\vb{x}}$, $k=1$, odd parity) require $\Delta m \in \{0,\pm 1\}$, $\Delta\ell = \pm 1$.
+  \item \textbf{Land\'e projection:} For vector operators $\op{\vb{V}}$ ($k=1$) at fixed $j$, $\mel{j,m'}{\op{\vb{V}}}{j,m} = \frac{\mel{j,m}{\op{\vb{V}}\cdot\op{\vb{J}}}{j,m}}{\hbar^2 j(j+1)}\,\mel{j,m'}{\op{\vb{J}}}{j,m}$, giving $g_J = 1 + \frac{J(J+1)+S(S+1)-L(L+1)}{2J(J+1)}$ for $\op{\vb{\mu}} = -\frac{\mu_B}{\hbar}(\op{\vb{L}}+2\op{\vb{S}})$.
+\end{enumerate}
+\end{technique}
+
+\subsection{Central Potentials and the Hydrogen Atom}
+Writing $\psi = \frac{u_{n\ell}(r)}{r}Y_\ell^m(\theta,\phi)$ reduces the TISE to $\left[-\frac{\hbar^2}{2\mu}\dv[2]{}{r} + V(r) + \frac{\hbar^2\ell(\ell+1)}{2\mu r^2}\right]u_{n\ell} = E u_{n\ell}$ ($u_{n\ell}(0)=0$). For $V(r) = -\frac{Ze^2}{4\pi\varepsilon_0 r}$ ($a_0 = \frac{4\pi\varepsilon_0\hbar^2}{\mu e^2}$, $\alpha = \frac{e^2}{4\pi\varepsilon_0\hbar c}$), normalizability quantizes $n = n_r+\ell+1 \in \NN$:\index{hydrogen atom}
+\begin{equation}
+  E_n = -\frac{Z^2\mu e^4}{32\pi^2\varepsilon_0^2\hbar^2 n^2} = -\frac{Z^2\alpha^2\mu c^2}{2n^2}, \qquad R_{n\ell}(r) = N_{n\ell}\,\ee^{-\rho/2}\rho^\ell L_{n-\ell-1}^{2\ell+1}(\rho), \label{eq:quantum_mechanics:hydrogen}
+\end{equation}
+with $\rho = \frac{2Zr}{na_0}$ and $N_{n\ell} = \left[\left(\frac{2Z}{na_0}\right)^3\frac{(n-\ell-1)!}{2n(n+\ell)!}\right]^{1/2}$. The $n^2$ orbital degeneracy ($2n^2$ with spin) stems from the conserved Hermitianized Laplace--Runge--Lenz vector
+\begin{equation}
+  \op{\vb{A}} = \frac{1}{2\mu}\left(\op{\vb{p}}\times\op{\vb{L}} - \op{\vb{L}}\times\op{\vb{p}}\right) - \frac{Ze^2}{4\pi\varepsilon_0}\frac{\op{\vb{x}}}{r}, \qquad \comm{\op{H}}{\op{\vb{A}}} = 0. \label{eq:quantum_mechanics:lrl}
+\end{equation}
+For $E<0$, $\op{\vb{K}} = \sqrt{-\frac{\mu}{2E}}\,\op{\vb{A}}$ generates $\lie{so}(4) \cong \lie{su}(2)_+\oplus\lie{su}(2)_-$ via $\op{\vb{J}}_\pm = \frac{1}{2}(\op{\vb{L}}\pm\op{\vb{K}})$; $\op{\vb{L}}\cdot\op{\vb{K}}=0$ enforces $\op{\vb{J}}_+^2=\op{\vb{J}}_-^2=\hbar^2 j(j+1)$ with $n=2j+1$, giving dimension $(2j+1)^2=n^2$ \cite{weinberg2015qm}.
+
+\section{Dynamical Pictures and Symmetries}
+\label{sec:quantum_mechanics:pictures_symmetries}
+
+Unitary equivalence yields three standard pictures \cite{sakurai2020}:
+\begin{itemize}[leftmargin=1.6em, itemsep=1.5pt]
+  \item \textbf{Schr\"odinger:} $\ket{\psi_S(t)} = \op{U}(t,t_0)\ket{\psi_S(t_0)}$, static $\op{A}_S$.
+  \item \textbf{Heisenberg:} static $\ket{\psi_H}$, $\op{A}_H(t) = \op{U}^\adj\op{A}_S\op{U}$, $\ii\hbar\,\dv{\op{A}_H}{t} = \comm{\op{A}_H}{\op{H}_H} + \ii\hbar(\pdv{\op{A}_S}{t})_H$.
+  \item \textbf{Interaction:} For $\op{H}=\op{H}_0+\op{V}(t)$, $\ket{\psi_I(t)} = \ee^{\ii\op{H}_0(t-t_0)/\hbar}\ket{\psi_S(t)}$ and $\op{V}_I(t) = \ee^{\ii\op{H}_0(t-t_0)/\hbar}\op{V}\ee^{-\ii\op{H}_0(t-t_0)/\hbar}$ obey the time-ordered Dyson series:
+  \begin{equation}
+    \op{U}_I(t,t_0) = \Tord\exp\!\left(-\frac{\ii}{\hbar}\int_{t_0}^{t}\op{V}_I(t')\,\dd t'\right)
+    = \1 + \sum_{n=1}^{\infty}\left(-\frac{\ii}{\hbar}\right)^{\!n}\!\int_{t_0}^{t}\!\dd t_1\cdots\int_{t_0}^{t_{n-1}}\!\dd t_n\,\op{V}_I(t_1)\cdots\op{V}_I(t_n).
+    \label{eq:quantum_mechanics:dyson}
+  \end{equation}
+\end{itemize}
+
+\begin{theorem}[Wigner's Theorem]
+\label{thm:quantum_mechanics:wigner}
+Every bijection on rays of $\Hilb$ preserving $\abs{\braket{\phi}{\psi}}^2$ is induced by a \emph{unitary} ($\braket{\op{U}\phi}{\op{U}\psi}=\braket{\phi}{\psi}$) or \emph{antiunitary} ($\braket{\op{U}\phi}{\op{U}\psi}=\braket{\psi}{\phi}$, antilinear) operator $\op{U}$, unique up to phase.
+\end{theorem}
+Continuous symmetries are unitary ($\op{U}=\ee^{-\ii\alpha\op{G}/\hbar}$); $\comm{\op{G}}{\op{H}}=0$ yields conservation laws. Time reversal $\op{\Theta} = \op{U}_T\op{K}$ must be antiunitary so $\op{\Theta}\op{\vb{x}}\op{\Theta}^{-1}=\op{\vb{x}}$, $\op{\Theta}\op{\vb{p}}\op{\Theta}^{-1}=-\op{\vb{p}}$ preserve \cref{eq:quantum_mechanics:ccr} (\cref{tab:quantum_mechanics:symmetries}) \cite{weinberg2015qm}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Fundamental symmetries in non-relativistic quantum mechanics ($\op{U}\op{O}\op{U}^{-1}$).}
+  \label{tab:quantum_mechanics:symmetries}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.22}
+  \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}Xcccccc@{}}
+    \toprule
+    \textbf{Symmetry} & \textbf{Realization / Generator} & \textbf{Type} & $\op{\vb{x}}$ & $\op{\vb{p}}$ & $\op{\vb{L}},\op{\vb{S}}$ & $\ii$ \\
+    \midrule
+    Translation ($\vb{a}$) & $\ee^{-\ii\vb{a}\cdot\op{\vb{p}}/\hbar}$ & Unitary & $\op{\vb{x}}+\vb{a}$ & $+\op{\vb{p}}$ & $\op{\vb{x}}\!\to\!\op{\vb{x}}\!+\!\vb{a}$ & $+\ii$ \\
+    Rotation ($\vu{n},\theta$) & $\ee^{-\ii\theta\vu{n}\cdot\op{\vb{J}}/\hbar}$ & Unitary & $R\op{\vb{x}}$ & $R\op{\vb{p}}$ & $R\op{\vb{L}},R\op{\vb{S}}$ & $+\ii$ \\
+    Time shift ($t$) & $\ee^{-\ii\op{H}t/\hbar}$ & Unitary & $\op{\vb{x}}_H(t)$ & $\op{\vb{p}}_H(t)$ & $\op{\vb{L}}_H,\op{\vb{S}}_H$ & $+\ii$ \\
+    Parity ($\op{\Pi}$) & $\op{\Pi}^2 = \1$, eigvals $\pm 1$ & Unitary & $-\op{\vb{x}}$ & $-\op{\vb{p}}$ & $+\op{\vb{L}},+\op{\vb{S}}$ & $+\ii$ \\
+    Time reversal ($\op{\Theta}$) & $\op{\Theta}^2 = (-1)^{2j}\1$ ($-\ii\sigma_2\op{K}$ for $s=\frac{1}{2}$) & Antiunit. & $+\op{\vb{x}}$ & $-\op{\vb{p}}$ & $-\op{\vb{L}},-\op{\vb{S}}$ & $-\ii$ \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{theorem}[Kramers' Degeneracy Theorem]
+\label{thm:quantum_mechanics:kramers}
+If $\comm{\op{H}}{\op{\Theta}} = 0$ and $\op{\Theta}^2 = -\1$ (odd number of half-integer-spin fermions), every energy level is at least doubly degenerate.\index{Kramers degeneracy}
+\end{theorem}
+\begin{proof}
+Antiunitarity gives $\braket{\psi}{\op{\Theta}\psi} = \braket{\op{\Theta}^2\psi}{\op{\Theta}\psi} = -\braket{\psi}{\op{\Theta}\psi}$, so $\braket{\psi}{\op{\Theta}\psi} = 0$. Since $\op{H}(\op{\Theta}\ket{\psi}) = E(\op{\Theta}\ket{\psi})$, $\{\ket{\psi},\op{\Theta}\ket{\psi}\}$ is orthogonal and degenerate.
+\end{proof}
+Only a $\op{\Theta}$-odd magnetic field can lift Kramers degeneracy; electric fields and $\xi(r)\op{\vb{L}}\cdot\op{\vb{S}}$ preserve it.
+
+\section{Approximation Methods and Geometric Phases}
+\label{sec:quantum_mechanics:approximations}
+
+\subsection{Time-Independent Perturbation Theory, Variational Bound, and WKB}
+For $\op{H} = \op{H}_0 + \lambda\op{V}$ with $V_{mn} = \mel{m^{(0)}}{\op{V}}{n^{(0)}}$ and $\braket{n^{(0)}}{n}=1$, non-degenerate RSPT gives \cite{sakurai2020,landau3}:
+\begin{equation}
+  E_n^{(1)} = V_{nn}, \qquad E_n^{(2)} = \sum_{m\ne n}\frac{\abs{V_{mn}}^2}{E_n^{(0)}-E_m^{(0)}}, \qquad \ket{n^{(1)}} = \sum_{m\ne n}\frac{V_{mn}}{E_n^{(0)}-E_m^{(0)}}\ket{m^{(0)}}. \label{eq:quantum_mechanics:rspt}
+\end{equation}
+Hence a non-degenerate ground state satisfies $E_0^{(2)}\le 0$. In a degenerate subspace $\mathcal{D}$ with projector $\op{P}_{\mathcal{D}}$, first-order shifts diagonalize $\op{P}_{\mathcal{D}}\op{V}\op{P}_{\mathcal{D}}$.
+
+\noindent\textbf{Stark and Zeeman Splitting.} An electric field $\mathcal{E}\vu{z}$ adds $\op{H}_S = e\mathcal{E}\op{z}$: parity forces $\Delta E^{(1)}=0$ for non-degenerate states, yielding quadratic shifts $\Delta E_n^{(2)} = -\frac{1}{2}\alpha_n\mathcal{E}^2 = \sum_{m\ne n}\frac{\abs{\mel{m}{e\mathcal{E}\op{z}}{n}}^2}{E_n^{(0)}-E_m^{(0)}}$ (H $1s$: $\alpha = \frac{9}{2}\cdot 4\pi\varepsilon_0 a_0^3$), whereas degenerate H $n=2$ splits linearly as $\Delta E^{(1)} = \pm 3ea_0\mathcal{E}$ ($\frac{1}{\sqrt{2}}[\ket{2s}\mp\ket{2p_0}]$). A magnetic field $B\vu{z}$ adds $\op{H}_Z = \frac{\mu_B}{\hbar}(\op{\vb{L}}+2\op{\vb{S}})\cdot\vb{B}$ ($\mu_B = \frac{e\hbar}{2m_e}$): weak fields ($\mu_B B\ll\Delta E_{\mathrm{FS}}$) give anomalous Zeeman shifts $\Delta E = \mu_B B g_J m_J$ with Land\'e factor $g_J = 1 + \frac{J(J+1)+S(S+1)-L(L+1)}{2J(J+1)}$ (\cref{tech:quantum_mechanics:selection_rules}); strong fields ($\mu_B B\gg\Delta E_{\mathrm{FS}}$) enter the Paschen--Back limit where $\op{\vb{L}}$ and $\op{\vb{S}}$ decouple, $\Delta E = \mu_B B(m_L + 2m_S) + \hbar^2\expval{\xi}m_L m_S$.\index{Stark effect}\index{Zeeman effect}\index{Paschen--Back effect}
+
+\begin{theorem}[Rayleigh--Ritz Variational Principle]
+\label{thm:quantum_mechanics:variational}
+For $\op{H}$ bounded below by $E_0$ and any normalizable $\ket{\psi}\in\mathrm{Dom}(\op{H})$,
+\begin{equation} E[\psi] \equiv \frac{\mel{\psi}{\op{H}}{\psi}}{\braket{\psi}{\psi}} \ge E_0, \label{eq:quantum_mechanics:variational} \end{equation}
+with equality iff $\ket{\psi}$ is a ground state, and $E[\ket{0}+\epsilon\ket{\delta\psi}]=E_0+\Order(\epsilon^2)$. Restricting $\ket{\psi}$ to be orthogonal to $\{\ket{0},\dots,\ket{k-1}\}$ yields $E[\psi]\ge E_k$ for the $k$-th excited state (subspace diagonalization gives upper bounds on the lowest $M$ levels).
+\end{theorem}
+\begin{proof}
+Expanding $\ket{\psi}=\sum_n c_n\ket{n}$ gives $E[\psi]-E_0 = \frac{\sum_n\abs{c_n}^2(E_n-E_0)}{\sum_n\abs{c_n}^2} \ge 0$; for $c_0=\dots=c_{k-1}=0$, the same sum begins at $n=k$.
+\end{proof}
+
+In 1D, substituting $\phi = \ee^{\ii S/\hbar}$ ($S = S_0 + \hbar S_1 + \Order(\hbar^2)$) gives $(S_0')^2 = p(x)^2 \equiv 2m[E-V(x)]$ and $S_1' = \frac{\ii}{2}S_0''/S_0'$, yielding the WKB form away from turning points:\index{WKB approximation}
+\begin{equation} \phi_{\mathrm{WKB}}(x) = \frac{1}{\sqrt{p(x)}}\left[C_+\ee^{+\frac{\ii}{\hbar}\int p\,\dd x} + C_-\ee^{-\frac{\ii}{\hbar}\int p\,\dd x}\right] \quad (E>V), \label{eq:quantum_mechanics:wkb} \end{equation}
+with $p \to \ii\abs{p}$ for $E<V$. Airy matching across two smooth turning points gives Bohr--Sommerfeld quantization $2\int_{x_1}^{x_2}\sqrt{2m[E_n-V]}\,\dd x = (n+\frac{1}{2})2\pi\hbar$, and Gamow tunneling $T_{\mathrm{WKB}} \approx \exp\!\left[-\frac{2}{\hbar}\int_{x_1}^{x_2}\sqrt{2m[V-E]}\,\dd x\right]$.
+
+\begin{technique}[Hellmann--Feynman Theorem and Approximation Shortcuts]
+\label{tech:quantum_mechanics:approx_shortcuts}
+\begin{itemize}[leftmargin=1.5em, itemsep=1.5pt]
+  \item \textbf{Hellmann--Feynman:}\index{Hellmann--Feynman theorem} For normalized non-degenerate $\ket{\psi_n(\lambda)}$, $\pdv{E_n(\lambda)}{\lambda} = \mel{\psi_n(\lambda)}{\pdv{\op{H}}{\lambda}}{\psi_n(\lambda)}$ (since $\mel{\psi_n}{\op{H}}{\partial_\lambda\psi_n}+\mathrm{c.c.} = E_n\partial_\lambda\braket{\psi_n}{\psi_n}=0$). Differentiating hydrogen $E_n = -\mu k^2/(2\hbar^2 n^2)$ ($k = Ze^2/(4\pi\varepsilon_0)$) in $k$ and $\ell$ gives $\expval{r^{-1}} = Z/(n^2 a_0)$ and $\expval{r^{-2}} = Z^2/[n^3(\ell+\frac{1}{2})a_0^2]$.
+  \item \textbf{Degenerate PT:} Any self-adjoint $\op{A}$ commuting with $\op{H}_0$ and $\op{V}$ that lifts $\mathcal{D}$ automatically diagonalizes $\op{P}_{\mathcal{D}}\op{V}\op{P}_{\mathcal{D}}$.
+  \item \textbf{Maslov shifts:} Replace $(n+\frac{1}{2})$ by $(n+1)$ for two hard walls or $(n+\frac{3}{4})$ for one hard wall and one smooth turning point.
+\end{itemize}
+\end{technique}
+
+\subsection{Time-Dependent Perturbations, Rabi Oscillations, and Berry Phase}
+First-order truncation of \cref{eq:quantum_mechanics:dyson} yields $c_f^{(1)}(t) = -\frac{\ii}{\hbar}\int_0^t \ee^{\ii\omega_{fi}t'}V_{fi}(t')\,\dd t'$ ($\omega_{fi}=(E_f-E_i)/\hbar$). For a static perturbation into a continuum of density of states $\rho(E_f)$, the long-time limit yields \emph{Fermi's golden rule}:\index{Fermi's golden rule}
+\begin{equation} W_{i\to f} = \frac{2\pi}{\hbar}\abs{V_{fi}}^2\,\rho(E_f). \label{eq:quantum_mechanics:fgr} \end{equation}
+Under a near-resonant drive $\op{V}(t) = \op{W}\ee^{-\ii\omega t}+\op{W}^\adj\ee^{+\ii\omega t}$ ($\Delta = \omega - \omega_{21}$, $\abs{\Delta}\ll\omega$), the rotating-wave approximation gives Rabi oscillations with $\Omega_R = 2\abs{W_{21}}/\hbar$ and $\Omega = \sqrt{\Omega_R^2+\Delta^2}$:
+\begin{equation} P_{1\to 2}(t) = \frac{\Omega_R^2}{\Omega_R^2 + \Delta^2}\,\sin^2\!\left(\frac{\Omega t}{2}\right). \label{eq:quantum_mechanics:rabi} \end{equation}
+
+\noindent\textbf{Floquet Theory.} For time-periodic $\op{H}(t+T)=\op{H}(t)$ ($\omega=2\pi/T$), Floquet eigenstates take the form $\ket{\psi_\alpha(t)} = \ee^{-\ii\varepsilon_\alpha t/\hbar}\ket{u_\alpha(t)}$ with $\ket{u_\alpha(t+T)}=\ket{u_\alpha(t)}$, quasienergy $\varepsilon_\alpha$ defined mod $\hbar\omega$, and $(\op{H}(t)-\ii\hbar\pdv{}{t})\ket{u_\alpha}=\varepsilon_\alpha\ket{u_\alpha}$.\index{Floquet theory} The Floquet operator $\op{U}(T) = \Tord\exp\!\left(-\frac{\ii}{\hbar}\int_0^T\op{H}(t)\,\dd t\right) = \ee^{-\ii\op{H}_F T/\hbar}$ yields the leading high-frequency Magnus expansion $\op{H}_F = \op{H}_F^{(0)} + \op{H}_F^{(1)} + \Order(\omega^{-2})$, where $\op{H}_F^{(0)} = \frac{1}{T}\int_0^T\op{H}(t)\,\dd t$ and $\op{H}_F^{(1)} = \frac{1}{2\ii\hbar T}\int_0^T\!\dd t_1\int_0^{t_1}\!\dd t_2\,\comm{\op{H}(t_1)}{\op{H}(t_2)}$.
+
+Adiabatically cycling a gapped Hamiltonian $\op{H}(\vb{R}(t))$ around a closed loop $C$ adds to $-\frac{1}{\hbar}\int_0^T E_n\,\dd t$ the gauge-invariant \emph{Berry phase}:\index{Berry phase}
+\begin{equation}
+  \gamma_n(C) = \oint_C \vb{\mathcal{A}}_n(\vb{R})\cdot\dd\vb{R} = \iint_S \vb{\mathcal{F}}_n(\vb{R})\cdot\dd\vb{S}, \qquad
+  \vb{\mathcal{A}}_n = \ii\braket{n}{\grad_{\vb{R}}n}, \quad
+  \vb{\mathcal{F}}_n = \grad_{\vb{R}}\times\vb{\mathcal{A}}_n.
+  \label{eq:quantum_mechanics:berry}
+\end{equation}
+When an avoided crossing breaks adiabaticity, the \emph{Landau--Zener model} $H(t) = \frac{vt}{2}\sigma_z + \Delta\sigma_x$ (diabatic sweep rate $v$, minimum gap $2\Delta$) yields the exact non-adiabatic transition probability over $t\in(-\infty,\infty)$:\index{Landau--Zener transition}
+\begin{equation}
+  P_{\mathrm{LZ}} = \exp\!\left(-\frac{2\pi\Delta^2}{\hbar\abs{v}}\right), \label{eq:quantum_mechanics:landau_zener}
+\end{equation}
+interpolating from adiabatic following ($P_{\mathrm{LZ}}\to 0$, $\Delta^2\gg\hbar\abs{v}/2\pi$) to diabatic tunneling ($P_{\mathrm{LZ}}\to 1$, fast sweep).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Comparison of quantum approximation methods.}
+  \label{tab:quantum_mechanics:approximations}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.28}
+  \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Method} & \textbf{Validity Regime} & \textbf{Core Output / Error} \\
+    \midrule
+    Non-deg.\ RSPT & $\abs{V_{mn}} \ll \abs{E_n^{(0)}-E_m^{(0)}}$ & $E_n^{(1)}=V_{nn}$, $E_n^{(2)}=\sum_{m\ne n}\frac{\abs{V_{mn}}^2}{E_n^{(0)}-E_m^{(0)}}$ \\
+    Degenerate RSPT & Same outside $\mathcal{D}$ & Diagonalize $\op{P}_{\mathcal{D}}\op{V}\op{P}_{\mathcal{D}}$ for $E^{(1)}$ \\
+    Variational & Any $\op{H}$ bounded below & Upper bound $E[\psi]\ge E_0$, error $\Order(\epsilon^2)$ \\
+    WKB & $\abs{\dv{}{x}(\hbar/p)} = \abs{\hbar p'/p^2} \ll 1$ & $\oint p\,\dd x = (n+\frac{1}{2})2\pi\hbar$, Gamow $T_{\mathrm{WKB}}$ \\
+    Fermi GR & Weak $\op{V}$, $t_{\mathrm{tr}} \ll t \ll W^{-1}$ & $W_{i\to f} = \frac{2\pi}{\hbar}\abs{V_{fi}}^2\rho(E_f)$ \\
+    Adiabatic / Berry & $\hbar\abs{\mel{m}{\dot{\op{H}}}{n}} \ll (E_m-E_n)^2$ & Geometric phase $\gamma_n = \oint_C \vb{\mathcal{A}}_n\cdot\dd\vb{R}$ \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{specialcase}[Aharonov--Bohm Effect, Landau Levels, and Spin-$\frac{1}{2}$ Berry Phase]
+\label{spec:quantum_mechanics:topo_magnetic}
+Minimal coupling for charge $q$ ($\op{\vb{\pi}} = \op{\vb{p}}-q\vb{A}$, $\op{H} = \frac{\op{\vb{\pi}}^2}{2m}+q\Phi$; gauge $\psi\to\ee^{\ii q\chi/\hbar}\psi$, $\vb{A}\to\vb{A}+\grad\chi$) yields three geometric effects \cite{griffiths2018qm,sakurai2020}:
+\begin{itemize}[leftmargin=1.5em, itemsep=1.8pt]
+  \item \textbf{Aharonov--Bohm:}\index{Aharonov--Bohm effect} In a field-free region enclosing flux $\Phi_B = \oint_C\vb{A}\cdot\dd\vb{l}$, wavefunctions acquire $\Delta\phi_{\mathrm{AB}} = \frac{q}{\hbar}\Phi_B = 2\pi\Phi_B/\Phi_0$ ($\Phi_0 = 2\pi\hbar/\abs{q}$). On a ring of radius $b$, $E_n = \frac{\hbar^2}{2mb^2}\!\left(n - \frac{q\Phi_B}{2\pi\hbar}\right)^2$ ($n\in\ZZ$).
+  \item \textbf{Landau levels:}\index{Landau levels} In Landau gauge $\vb{A}=(0,Bx,0)$ ($B>0$), fixed $p_y=\hbar k_y$ yields a harmonic oscillator centered at $x_0=\hbar k_y/(qB)$ with $\omega_c=\abs{q}B/m$, $\ell_B=\sqrt{\hbar/(\abs{q}B)}$, $E_n(k_z) = \hbar\omega_c(n+\tfrac{1}{2}) + \frac{\hbar^2 k_z^2}{2m}$, and 2D degeneracy $g_L = L_x L_y/(2\pi\ell_B^2) = \Phi_B/\Phi_0$.
+  \item \textbf{Spin-$\frac{1}{2}$ Berry phase:} For $\op{H}(\vb{B})=\frac{1}{2}\hbar\gamma\vb{B}\cdot\vb{\sigma}$, $\vb{\mathcal{A}}_+\cdot\dd\vb{B} = -\frac{1}{2}(1-\cos\theta)\,\dd\phi$ gives monopole curvature $\vb{\mathcal{F}}_\pm(\vb{B}) = \mp\frac{\vb{B}}{2B^3}$ and $\gamma_\pm(C) = \mp\frac{1}{2}\Omega_C$ (solid angle $\Omega_C$).
+\end{itemize}
+\end{specialcase}
+
+\section{Scattering Theory}
+\label{sec:quantum_mechanics:scattering}
+
+For elastic scattering at $E = \frac{\hbar^2 k^2}{2m} > 0$ from a short-range potential $V(\vb{x})$, outgoing eigenstates satisfy the \emph{Lippmann--Schwinger equation} \cite{sakurai2020,weinberg2015qm}:
+\begin{equation}
+  \ket{\psi_{\vb{k}}^{(+)}} = \ket{\vb{k}} + \op{G}_0^{(+)}(E)\op{V}\ket{\psi_{\vb{k}}^{(+)}}, \qquad G_0^{(+)}(\vb{x}-\vb{x}') = -\frac{m}{2\pi\hbar^2}\frac{\ee^{\ii k\abs{\vb{x}-\vb{x}'}}}{\abs{\vb{x}-\vb{x}'}}, \label{eq:quantum_mechanics:lippmann}
+\end{equation}
+where $\op{G}_0^{(+)}(E)=(E-\op{H}_0+\ii 0^+)^{-1}$. As $r\to\infty$ ($\vb{k}'=k\vu{x}$),
+\begin{equation}
+  \psi_{\vb{k}}^{(+)}(\vb{x}) \to \frac{1}{(2\pi)^{3/2}}\left[\ee^{\ii\vb{k}\cdot\vb{x}} + f(\vb{k}',\vb{k})\frac{\ee^{\ii kr}}{r}\right], \qquad \dv{\sigma}{\Omega} = \abs{f(\vb{k}',\vb{k})}^2, \label{eq:quantum_mechanics:scat_asymp}
+\end{equation}
+with $f(\vb{k}',\vb{k}) = -\frac{m}{2\pi\hbar^2}(2\pi)^3\mel{\vb{k}'}{\op{V}}{\psi_{\vb{k}}^{(+)}}$. Replacing $\ket{\psi^{(+)}}\to\ket{\vb{k}}$ yields the \emph{first Born approximation} ($\vb{q}=\vb{k}'-\vb{k}$, $\abs{\vb{q}}=2k\sin(\theta/2)$):
+\begin{equation}
+  f_{\mathrm{Born}}(\vb{q}) = -\frac{m}{2\pi\hbar^2}\int_{\RR^3}\ee^{-\ii\vb{q}\cdot\vb{x}'}\,V(\vb{x}')\,\dd^3x'. \label{eq:quantum_mechanics:born}
+\end{equation}
+For Yukawa $V(r) = g\ee^{-\mu r}/r$, $f_{\mathrm{Born}} = -\frac{2mg}{\hbar^2(q^2+\mu^2)}$; $\mu\to 0$ with $g=\frac{Z_1 Z_2 e^2}{4\pi\varepsilon_0}$ yields Rutherford's $\dv{\sigma}{\Omega} = \left(\frac{Z_1 Z_2 e^2}{16\pi\varepsilon_0 E\sin^2(\theta/2)}\right)^2$. For central potentials, partial-wave phase shifts $\delta_\ell(k)$ ($S_\ell=\ee^{2\ii\delta_\ell}$) give
+\begin{equation}
+  f(\theta) = \frac{1}{k}\sum_{\ell=0}^{\infty}(2\ell+1)\,\ee^{\ii\delta_\ell}\sin\delta_\ell\,P_\ell(\cos\theta), \qquad \sigma_{\mathrm{tot}} = \frac{4\pi}{k^2}\sum_{\ell=0}^{\infty}(2\ell+1)\sin^2\delta_\ell. \label{eq:quantum_mechanics:partial_waves}
+\end{equation}
+For $ka \ll 1$, the $s$-wave dominates with scattering length $a_s = -\lim_{k\to 0}\frac{\tan\delta_0}{k}$ and $\sigma_{\mathrm{tot}} = 4\pi a_s^2$.
+
+\begin{theorem}[Optical Theorem]
+\label{thm:quantum_mechanics:optical}
+$S$-matrix unitarity relates the total cross section to the forward amplitude:\index{optical theorem}
+\begin{equation} \sigma_{\mathrm{tot}} = \frac{4\pi}{k}\ImPart f(\vb{k},\vb{k}). \label{eq:quantum_mechanics:optical} \end{equation}
+\end{theorem}
+For central potentials this follows from \cref{eq:quantum_mechanics:partial_waves} at $\theta=0$ ($P_\ell(1)=1$, $\ImPart(\ee^{\ii\delta_\ell}\sin\delta_\ell)=\sin^2\delta_\ell$).
+
+\section{Path Integrals and Identical Particles}
+\label{sec:quantum_mechanics:path_integral_identical}
+
+\subsection{Feynman Path Integral}
+Time-slicing $T = t_f-t_i = N\epsilon$ in $K(\vb{x}_f,t_f;\vb{x}_i,t_i) = \mel{\vb{x}_f}{\ee^{-\ii\op{H}T/\hbar}}{\vb{x}_i}$ and integrating out intermediate momenta gives Feynman's sum over histories \cite{altland2023,sakurai2020}:\index{path integral!Feynman}
+\begin{equation}
+  K(\vb{x}_f,t_f;\vb{x}_i,t_i)
+  = \lim_{N\to\infty}\left(\frac{m}{2\pi\ii\hbar\epsilon}\right)^{\!3N/2}\!\int\!\prod_{j=1}^{N-1}\dd^3x_j\,\ee^{\frac{\ii}{\hbar}\sum_{j=0}^{N-1}\epsilon\left[\frac{m(\vb{x}_{j+1}-\vb{x}_j)^2}{2\epsilon^2}-V(\vb{x}_j)\right]}
+  \equiv \int_{\vb{x}(t_i)=\vb{x}_i}^{\vb{x}(t_f)=\vb{x}_f}\!\DD[\vb{x}]\,\ee^{\frac{\ii}{\hbar}\Act[\vb{x}]},
+  \label{eq:quantum_mechanics:path_integral}
+\end{equation}
+with $\Act[\vb{x}] = \int_{t_i}^{t_f} L(\vb{x},\dot{\vb{x}})\,\dd t$. As $\hbar\to 0$, stationary phase selects $\fdv{\Act}{\vb{x}(t)}=0$; Wick rotation $t=-\ii\tau$ turns $\frac{\ii}{\hbar}\Act \to -\frac{1}{\hbar}\Act_E$, yielding $\PartZ(\beta) = \Tr\ee^{-\beta\op{H}} = \oint\DD[\vb{x}]\,\ee^{-\Act_E/\hbar}$ over $\beta\hbar$-periodic paths (\cref{ch:quantum_statistical_mechanics}).
+
+\subsection{Identical Particles and Exchange Symmetry}
+Observables commute with exchange $\op{P}_{ab}$ ($\op{P}_{ab}^2=\1$). In 3D, \emph{bosons} (integer spin) satisfy $\op{P}_{ab}\ket{\Psi}=+\ket{\Psi}$ and \emph{fermions} (half-integer spin) satisfy $\op{P}_{ab}\ket{\Psi}=-\ket{\Psi}$ (spin--statistics proved in \cref{ch:introductory_field_theory}). For $N$ fermions in spin-orbitals $\{\chi_\alpha(\xi)\}$ ($\xi=(\vb{x},m_s)$), the normalized state is the \emph{Slater determinant}
+\begin{equation}
+  \Psi(\xi_1,\dots,\xi_N) = \frac{1}{\sqrt{N!}}
+  \det\!\begin{pmatrix} \chi_1(\xi_1) & \cdots & \chi_N(\xi_1) \\ \vdots & \ddots & \vdots \\ \chi_1(\xi_N) & \cdots & \chi_N(\xi_N) \end{pmatrix},
+  \label{eq:quantum_mechanics:slater}
+\end{equation}
+enforcing Pauli exclusion. For two particles in orthogonal orbitals $\phi_a,\phi_b$, the (anti)symmetrized states $\psi_\pm = \frac{1}{\sqrt{2}}[\phi_a(\vb{x}_1)\phi_b(\vb{x}_2)\pm\phi_b(\vb{x}_1)\phi_a(\vb{x}_2)]$ yield
+\begin{equation}
+  \expval{(\vb{x}_1-\vb{x}_2)^2}_\pm = \expval{\vb{x}^2}_a + \expval{\vb{x}^2}_b - 2\expval{\vb{x}}_a\cdot\expval{\vb{x}}_b \mp 2\abs{\mel{\phi_a}{\op{\vb{x}}}{\phi_b}}^2:
+  \label{eq:quantum_mechanics:exchange}
+\end{equation}
+bosons and spin-singlet fermions bunch ($+$); spin-triplet fermions antibunch ($-$).
+
+\section{Quantum Optics Essentials and Quantum Foundations}
+\label{sec:quantum_mechanics:optics_foundations}
+
+\subsection{Quantum Optics Essentials}
+\label{sec:quantum_mechanics:quantum_optics}
+A single quantized cavity mode ($\omega_c$, ladder operators $\op{a},\op{a}^\adj$) dipole-coupled to a two-level atom ($\omega_a$, $\sigma_z = \ketbra{e}{e}-\ketbra{g}{g}$, $\sigma_+ = \ketbra{e}{g}$, $\sigma_- = \ketbra{g}{e}$) in the rotating-wave approximation obeys the \emph{Jaynes--Cummings Hamiltonian} \cite{scully1997qo,girvin2019}:\index{Jaynes--Cummings model}
+\begin{equation}
+  \op{H}_{\mathrm{JC}} = \hbar\omega_c\op{a}^\adj\op{a} + \frac{1}{2}\hbar\omega_a\sigma_z + \hbar g\left(\op{a}\sigma_+ + \op{a}^\adj\sigma_-\right).
+  \label{eq:quantum_mechanics:jc}
+\end{equation}
+Because total excitation number $\op{N}_{\mathrm{exc}} = \op{a}^\adj\op{a} + \ketbra{e}{e}$ commutes with $\op{H}_{\mathrm{JC}}$, the spectrum splits into the uncoupled ground state $\ket{g,0}$ ($E_0 = -\frac{1}{2}\hbar\omega_a$) and $2\times 2$ doublets $\{\ket{e,n},\ket{g,n+1}\}$ ($n\ge 0$). With detuning $\delta = \omega_a - \omega_c$ and generalized Rabi frequency $\Omega_n = \sqrt{\delta^2 + 4g^2(n+1)}$, the \emph{dressed states} and energies are
+\begin{equation}
+  E_{n,\pm} = \hbar\omega_c\!\left(n+\tfrac{1}{2}\right) \pm \frac{\hbar}{2}\Omega_n, \qquad
+  \begin{pmatrix}\ket{n,+}\\ \ket{n,-}\end{pmatrix} = \begin{pmatrix}\cos\theta_n & \sin\theta_n \\ -\sin\theta_n & \cos\theta_n\end{pmatrix}\begin{pmatrix}\ket{e,n}\\ \ket{g,n+1}\end{pmatrix},
+  \label{eq:quantum_mechanics:dressed}
+\end{equation}
+where $\tan(2\theta_n) = 2g\sqrt{n+1}/\delta$. At resonance ($\delta=0$, $\theta_n=\pi/4$), the $n$-th doublet splits by $2\hbar g\sqrt{n+1}$; for $n=0$, this is the \emph{vacuum Rabi splitting} $2\hbar g$, a direct signature of field quantization (while coherent-state input exhibits Rabi collapse and revival).
+
+Quantum light is distinguished sharply from classical waves by multiphoton interference and correlations \cite{scully1997qo}:
+\begin{itemize}[leftmargin=1.6em, itemsep=2pt]
+  \item \textbf{Hong--Ou--Mandel (HOM) interference:} A balanced 50:50 beam splitter transforms input modes unitarily as $\op{a}^\adj \mapsto \frac{1}{\sqrt{2}}(\op{c}^\adj+\op{d}^\adj)$ and $\op{b}^\adj \mapsto \frac{1}{\sqrt{2}}(\op{c}^\adj-\op{d}^\adj)$. Two indistinguishable photons entering opposite ports evolve as
+  \begin{equation}
+    \ket{1,1}_{\mathrm{in}} = \op{a}^\adj\op{b}^\adj\ket{0,0} \;\longmapsto\; \frac{1}{2}\left(\op{c}^{\adj\,2}-\op{d}^{\adj\,2}\right)\ket{0,0} = \frac{1}{\sqrt{2}}\left(\ket{2,0}-\ket{0,2}\right):
+    \label{eq:quantum_mechanics:hom}
+  \end{equation}
+  the $\ket{1,1}$ coincidence term cancels destructively by bosonic exchange, producing the HOM dip.
+  \item \textbf{Second-order coherence and antibunching:} Glauber's normalized intensity correlation function
+  \begin{equation}
+    g^{(2)}(\tau) = \frac{\expval{\op{a}^\adj(t)\op{a}^\adj(t+\tau)\op{a}(t+\tau)\op{a}(t)}}{\expval{\op{a}^\adj(t)\op{a}(t)}\expval{\op{a}^\adj(t+\tau)\op{a}(t+\tau)}}
+    \quad\Longrightarrow\quad
+    g^{(2)}(0) = \frac{\expval{\op{N}(\op{N}-1)}}{\expval{\op{N}}^2} = 1 + \frac{\Var(N)-\expval{N}}{\expval{N}^2}
+    \label{eq:quantum_mechanics:g2}
+  \end{equation}
+  classifies photon statistics: classical fields obey $g^{(2)}(0) \ge 1$ by Cauchy--Schwarz, coherent states give $g^{(2)}(\tau)=1$, thermal light gives $g^{(2)}(0)=2$ (bunching), and Fock states $\ket{n}$ ($n\ge 1$) give $g^{(2)}(0)=1-1/n < 1$ (\emph{photon antibunching}, with $g^{(2)}(0)=0$ for single photons $\ket{1}$).
+\end{itemize}
+
+\subsection{Quantum Foundations}
+\label{sec:quantum_mechanics:foundations}
+Beyond Bell non-locality (\cref{ch:quantum_computing}), three structural results constrain hidden-variable models and measurement \cite{mermin2007,nielsen2010}:
+\begin{itemize}[leftmargin=1.6em, itemsep=2.2pt]
+  \item \textbf{Kochen--Specker contextuality:}\index{Kochen--Specker theorem} On any $\Hilb$ with $\dim\Hilb \ge 3$, no non-contextual value assignment $v(\op{A}) \in \mathrm{spec}(\op{A})$ can satisfy $v(\op{A}\op{B})=v(\op{A})v(\op{B})$ for all commuting pairs. The \emph{Peres--Mermin magic square} gives an elementary two-qubit ($\dim\Hilb=4$) proof:
+  \[
+    \begin{array}{ccc}
+      \sigma_x\otimes\1 & \1\otimes\sigma_x & \sigma_x\otimes\sigma_x \\
+      \1\otimes\sigma_y & \sigma_y\otimes\1 & \sigma_y\otimes\sigma_y \\
+      \sigma_x\otimes\sigma_y & \sigma_y\otimes\sigma_x & \sigma_z\otimes\sigma_z
+    \end{array}
+  \]
+  All operators square to $+\1$ (eigenvalues $\pm 1$), and every row and column mutually commutes. Row products equal $(+\1,+\1,+\1)$ while column products equal $(+\1,+\1,-\1)$, forcing the contradiction $+1 = \prod v = -1$.
+  \item \textbf{Pusey--Barrett--Rudolph (PBR) theorem:} In ontological models assigning state distributions $\mu_\psi(\lambda)$ over hidden variables $\lambda \in \Lambda$, assume \emph{preparation independence}: product preparations $\ket{\psi_1}\otimes\ket{\psi_2}$ sample $\mu_{\psi_1}(\lambda_1)\mu_{\psi_2}(\lambda_2)$. Then distinct pure states cannot share ontic support ($\mu_{\psi_0}\mu_{\psi_1}=0$ a.e.)—the wavefunction is \emph{$\psi$-ontic}, not merely epistemic. For $\{\ket{0},\ket{+}\}$, any overlap on $\lambda_1,\lambda_2$ triggers a contradiction against the orthonormal antidistinguishing measurement basis
+  \[ \ket{\xi_1} = \tfrac{1}{\sqrt{2}}(\ket{01}+\ket{10}), \;\; \ket{\xi_2} = \tfrac{1}{\sqrt{2}}(\ket{0-}+\ket{1+}), \;\; \ket{\xi_3} = \tfrac{1}{\sqrt{2}}(\ket{+1}+\ket{-0}), \;\; \ket{\xi_4} = \tfrac{1}{\sqrt{2}}(\ket{+-}+\ket{-+}), \]
+  which satisfy $\braket{\xi_1}{00}=\braket{\xi_2}{0+}=\braket{\xi_3}{+0}=\braket{\xi_4}{++}=0$.
+  \item \textbf{Weak measurements and weak values:} Weakly coupling $\op{A}$ to a meter ($\op{H}_{\mathrm{int}} = g\,\delta(t-t_0)\op{A}\otimes\op{P}_d$, initial Gaussian pointer $\Phi(q_d)$) between pre-selection $\ket{\psi_i}$ and post-selection $\ket{\psi_f}$ ($\braket{\psi_f}{\psi_i}\ne 0$) yields, to $\Order(g)$,
+  \begin{equation}
+    \bra{\psi_f}\ee^{-\ii g\op{A}\op{P}_d/\hbar}\ket{\psi_i}\ket{\Phi} \approx \braket{\psi_f}{\psi_i}\!\left(\1 - \frac{\ii g}{\hbar}A_w\op{P}_d\right)\ket{\Phi}, \qquad
+    A_w \equiv \frac{\mel{\psi_f}{\op{A}}{\psi_i}}{\braket{\psi_f}{\psi_i}}.
+    \label{eq:quantum_mechanics:weak_value}
+  \end{equation}
+  The pointer shifts by $\Delta\expval{\op{q}_d} = g\,\RePart A_w$ and $\Delta\expval{\op{P}_d} = \frac{2g}{\hbar}\Var(P_d)\,\ImPart A_w$; when $\abs{\braket{\psi_f}{\psi_i}}\ll 1$, the complex weak value $A_w$ can exceed $\mathrm{spec}(\op{A})$ (weak-value amplification at success probability $\abs{\braket{\psi_f}{\psi_i}}^2$).
+  \item \textbf{Decoherence and einselection:} Environmental entanglement selects robust \emph{pointer states} \cite{zurek2003}.\index{decoherence}\index{einselection} In high-$T$ Caldeira--Leggett damping ($\gamma$) or collisional scattering, off-diagonal coherences decay as $\rho(x,x',t) = \rho(x,x',0)\ee^{-\Lambda(x-x')^2 t}$, with $\Lambda = 2m\gamma\kB T/\hbar^2$ (decoherence time $\tau_D = [\Lambda(\Delta x)^2]^{-1} = \gamma^{-1}(\lambda_{\mathrm{th}}/\Delta x)^2$, $\lambda_{\mathrm{th}}=\hbar/\sqrt{2m\kB T}$), erasing macroscopic superpositions far faster than relaxation $\gamma^{-1}$.
+  \item \textbf{Quantum Zeno effect:}\index{quantum Zeno effect} Expanding $P_{\mathrm{surv}}(\delta t) = \abs{\mel{\psi}{\ee^{-\ii\op{H}\delta t/\hbar}}{\psi}}^2 = 1 - (\delta t/\tau_Z)^2 + \Order(\delta t^4)$ with Zeno time $\tau_Z^{-2} = \Var_\psi(\op{H})/\hbar^2$, performing $N$ projective measurements over $[0,t]$ at intervals $\delta t = t/N$ gives
+  \begin{equation}
+    P_{\mathrm{surv}}(t) \approx \bigl[1 - (t/N\tau_Z)^2\bigr]^N \;\xrightarrow{\;N\to\infty\;}\; 1, \label{eq:quantum_mechanics:zeno}
+  \end{equation}
+  freezing unitary evolution via repeated projection (decay on longer timescales can conversely accelerate, the \emph{anti-Zeno effect}).
+\end{itemize}
+
+\begin{remark}[Scope Boundary]
+Non-relativistic QM fixes particle number and adds spin externally. Special relativity (\cref{ch:special_relativity}) forces antiparticles and $g=2$, leading to \cref{ch:relativistic_quantum_mechanics,ch:introductory_field_theory}.
+\end{remark}
+
+\begin{summarybox}[Chapter Summary and Key Equations]
+\begin{center}
+\renewcommand{\arraystretch}{1.38}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+  \toprule
+  \textbf{Concept} & \textbf{Key Relation} \\
+  \midrule
+  Schr\"odinger \& CCR & $\ii\hbar\,\dv{}{t}\ket{\psi} = \op{H}\ket{\psi}$, \quad $\comm{\op{x}_i}{\op{p}_j} = \ii\hbar\delta_{ij}\1$, \quad $\sigma_{x_i}\sigma_{p_j}\ge\frac{\hbar}{2}\delta_{ij}$ \\
+  Ehrenfest \& Hellmann--Feynman & $\dv{}{t}\expval{\op{A}}=\frac{1}{\ii\hbar}\expval{\comm{\op{A}}{\op{H}}}+\expval{\pdv{\op{A}}{t}}$, \quad $\pdv{E_n}{\lambda}=\mel{\psi_n}{\pdv{\op{H}}{\lambda}}{\psi_n}$ \\[2pt]
+  Oscillator / SUSY QM & $\op{H}=\hbar\omega(\op{a}^\adj\op{a}+\frac{1}{2})$, \quad $\op{H}_\mp = \op{A}^\adj\op{A},\,\op{A}\op{A}^\adj$ ($E_n^+=E_{n+1}^-$) \\
+  Angular momentum & $\comm{\op{J}_i}{\op{J}_j}=\ii\hbar\varepsilon_{ijk}\op{J}_k$, \quad $\mel{j'm'}{\op{T}_q^{(k)}}{jm}=\braket{jm;\,kq}{j'm'}\langle j'\|\op{T}^{(k)}\|j\rangle$ \\
+  Hydrogen ($\SO(4)$) & $E_n = -\frac{Z^2\mu e^4}{32\pi^2\varepsilon_0^2\hbar^2 n^2}$ (deg.\ $n^2$), \quad $\expval{r^{-1}}=\frac{Z}{n^2 a_0}$ \\[2pt]
+  Symmetry \& Kramers & $\op{\Theta}$ antiunitary; $\op{\Theta}^2=-\1 \implies \braket{\psi}{\op{\Theta}\psi}=0$ (2-fold deg.) \\
+  RSPT / Fermi GR & $E_n^{(2)}=\sum_{m\ne n}\frac{\abs{V_{mn}}^2}{E_n^{(0)}-E_m^{(0)}}$, \quad $W_{i\to f}=\frac{2\pi}{\hbar}\abs{V_{fi}}^2\rho(E_f)$ \\[2pt]
+  Geometric / Landau--Zener & $\gamma_n=\oint_C\vb{\mathcal{A}}_n\cdot\dd\vb{R}$, \quad $\Delta\phi_{\mathrm{AB}}=\frac{q}{\hbar}\Phi_B$, \quad $P_{\mathrm{LZ}}=\ee^{-2\pi\Delta^2/(\hbar\abs{v})}$ \\
+  Scattering \& Path Integral & $\sigma_{\mathrm{tot}}=\frac{4\pi}{k}\ImPart f(\vb{k},\vb{k})$, \quad $K=\int\DD[\vb{x}]\,\ee^{\frac{\ii}{\hbar}\Act[\vb{x}]}$ \\[2pt]
+  Quantum Optics & $\op{H}_{\mathrm{JC}}$: split $2\hbar g\sqrt{n+1}$; HOM $\ket{1,1}\!\to\!\frac{\ket{2,0}-\ket{0,2}}{\sqrt{2}}$; $g^{(2)}(0)=1+\frac{\Var N-\expval{N}}{\expval{N}^2}$ \\[2pt]
+  Foundations & KS, PBR ($\psi$-ontic), weak value $A_w$, Zeno $P_{\mathrm{surv}}\approx [1-(t/N\tau_Z)^2]^N\to 1$ \\
+  \bottomrule
+\end{tabularx}
+\end{center}
+\end{summarybox}

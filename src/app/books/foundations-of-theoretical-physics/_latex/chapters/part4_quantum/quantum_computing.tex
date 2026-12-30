@@ -1,0 +1,588 @@
+\chapter{Quantum Computing and Information}
+\label{ch:quantum_computing}
+
+Information is physical: every logical operation is executed by a quantum system. Building on Hilbert spaces (\cref{ch:linear_algebra,ch:quantum_mechanics}), the $\SU(2)\to\SO(3)$ cover (\cref{ch:lie_groups}), and entropy (\cref{ch:probability_theory,ch:quantum_statistical_mechanics,ch:quantum_thermodynamics}), we develop quantum gates, entanglement, noise, channel capacities, protocols, algorithms, error correction, measurement-based computation, and topological anyons. Throughout, logarithms are base $2$ (bits/qubits) and $\hbar = 1$ in gate Hamiltonians.
+
+\section{Qubits, Gates, and Universality}
+\label{sec:quantum_computing:qubits_gates}
+
+\subsection{The Qubit and the Bloch Sphere}
+
+A \emph{qubit} is a unit ray in $\Hilb_2 \cong \CC^2$.\index{qubit} In the Pauli-$Z$ eigenbasis $\{\ket{0},\ket{1}\}$ (eigenvalues $+1,-1$), a pure state modulo global phase is
+\begin{equation}
+  \ket{\psi} = \alpha\ket{0} + \beta\ket{1} = \cos\!\frac{\theta}{2}\ket{0} + \ee^{\ii\phi}\sin\!\frac{\theta}{2}\ket{1}, \qquad \abs{\alpha}^2 + \abs{\beta}^2 = 1, \label{eq:quantum_computing:qubit_state}
+\end{equation}
+with $(\theta,\phi)\in[0,\pi]\times[0,2\pi)$. Mixed states $\rho\in\End(\Hilb_2)$ ($\rho=\rho^\adj\ge 0$, $\Tr\rho=1$) expand in the orthogonal Pauli basis $\{\1,X,Y,Z\}$ via the real \emph{Bloch vector} $\vb{r}\in\RR^3$:\index{Bloch sphere}
+\begin{equation}
+  \rho = \frac{1}{2}\bigl(\1 + \vb{r}\cdot\vb{\sigma}\bigr), \qquad r_i = \Tr(\rho\,\sigma_i), \qquad \vb{\sigma} = (X, Y, Z). \label{eq:quantum_computing:bloch_rho}
+\end{equation}
+Because $\rho$ has eigenvalues $\frac{1}{2}(1\pm\norm{\vb{r}})$ and purity $\Tr(\rho^2)=\frac{1}{2}(1+\norm{\vb{r}}^2)$, positivity is equivalent to $\norm{\vb{r}}\le 1$: pure states sit on $S^2$, mixed states fill its interior, and $\1/2$ lies at the origin (\cref{fig:quantum_computing:bloch}).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=1.12]
+  \draw[fill=NavyTint!45!PageBg, draw=PrimaryNavy, line width=0.8pt] (0,0) circle (1.55cm);
+  \draw[guideline] (1.55,0) arc (0:180:1.55cm and 0.45cm);
+  \draw[color=PrimaryNavy!75!PageBg, line width=0.65pt] (-1.55,0) arc (180:360:1.55cm and 0.45cm);
+  \draw[axisline] (0,0) -- (0,2.08) node[above] {$z$};
+  \draw[guideline] (0,0) -- (0,-1.55);
+  \draw[axisline] (0,0) -- (1.91,-0.32) node[right] {$y$};
+  \draw[axisline] (0,0) -- (-1.63,-0.82) node[below left=1pt] {$x$};
+  \fill[PrimaryNavy] (0,1.55) circle (1.4pt) node[above right=1.5pt, font=\footnotesize, fill=white, inner sep=0.7pt] {$\ket{0}$};
+  \fill[PrimaryNavy] (0,-1.55) circle (1.4pt) node[below right=1.5pt, font=\footnotesize, fill=white, inner sep=0.7pt] {$\ket{1}$};
+  \fill[TealDef] (1.342,-0.225) circle (1.35pt) node[above=3pt, font=\footnotesize, fill=NavyTint!45!PageBg, inner sep=0.6pt] {$\ket{+\ii}$};
+  \fill[TealDef] (-0.775,-0.390) circle (1.35pt) node[above left=2pt, font=\footnotesize, fill=NavyTint!45!PageBg, inner sep=0.6pt] {$\ket{+}$};
+  \coordinate (P) at (0.681,0.714);
+  \coordinate (Pxy) at (0.681,-0.282);
+  \draw[guideline, color=PrimaryNavy!35!PageBg] plot[domain=0:90, samples=16] ({0.889*sin(\x)}, {-0.369*sin(\x)+1.55*cos(\x)});
+  \draw[vecarrow, line width=1.2pt] (0,0) -- (P) node[anchor=north west, xshift=2.5pt, yshift=1pt, font=\footnotesize, fill=NavyTint!45!PageBg, inner sep=0.5pt] {$\ket{\psi}$};
+  \fill[LawBurgundy] (P) circle (1.8pt);
+  \draw[guideline, color=LawBurgundy!70!PageBg] (P) -- (Pxy) -- (0,0);
+  \draw[defline, line width=0.8pt] (0,0.62) -- (0.052,0.592) -- (0.102,0.552) -- (0.15,0.5) -- (0.195,0.437) -- (0.236,0.365) -- (0.272,0.286);
+  \node[font=\footnotesize, color=TealDef, fill=NavyTint!45!PageBg, inner sep=0.5pt] at (0.21,0.72) {$\theta$};
+  \draw[defline, line width=0.8pt] (-0.357,-0.179) -- (-0.234,-0.196) -- (-0.103,-0.205) -- (0.031,-0.207) -- (0.164,-0.201) -- (0.292,-0.189) -- (0.409,-0.17);
+  \node[font=\footnotesize, color=TealDef, fill=NavyTint!45!PageBg, inner sep=0.5pt] at (0.05,-0.34) {$\phi$};
+  \node[font=\footnotesize, color=PrimaryNavy, fill=NavyTint!45!PageBg, inner sep=0.5pt] at (0.48,0.24) {$\vb{r}$};
+\end{tikzpicture}
+\caption{Single-qubit Bloch sphere: pure states lie on $\norm{\vb{r}}=1$ with angles $(\theta,\phi)$; mixed states occupy the interior $\norm{\vb{r}}<1$.}
+\label{fig:quantum_computing:bloch}
+\end{figure}
+
+\subsection{Quantum Gates, Clifford Group, and Euler Decomposition}
+
+Closed-system gates are unitaries $U\in\UU(2^n)$. Modulo global phase, single-qubit gates lie in $\PSU(2)\cong\SO(3)$:
+\begin{equation}
+  R_{\vu{n}}(\theta) \equiv \exp\!\left(-\ii\tfrac{\theta}{2}\,\vu{n}\cdot\vb{\sigma}\right) = \cos\!\tfrac{\theta}{2}\,\1 - \ii\sin\!\tfrac{\theta}{2}\,\bigl(\vu{n}\cdot\vb{\sigma}\bigr), \label{eq:quantum_computing:rotation_gate}
+\end{equation}
+rotating $\vb{r}$ by $\theta$ about unit axis $\vu{n}$. The $n$-qubit \emph{Pauli group} is $\mathcal{P}_n = \{\pm 1,\pm\ii\}\cdot\{\1,X,Y,Z\}^{\otimes n}$, and its normalizer $\mathcal{C}_n = \{U\in\UU(2^n): U\mathcal{P}_n U^\adj = \mathcal{P}_n\}$ is the \emph{Clifford group}, generated by $\{H,S,\mathrm{CNOT}\}$ (\cref{tab:quantum_computing:gates}).\index{Clifford group}
+
+\begin{table}[htbp]
+\centering
+\caption{Primitive gates, matrices, and Pauli conjugation $UPU^\adj$ (Clifford generators plus non-Clifford $T$).}
+\label{tab:quantum_computing:gates}
+\footnotesize
+\renewcommand{\arraystretch}{1.22}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}l c l l@{}}
+\toprule
+\textbf{Gate} & \textbf{Matrix} & \textbf{Pauli conjugation $UPU^\adj$} & \textbf{Class / remark} \\
+\midrule
+$X, Y, Z$ & $\begin{psmallmatrix}0&1\\1&0\end{psmallmatrix},\ \begin{psmallmatrix}0&-\ii\\\ii&0\end{psmallmatrix},\ \begin{psmallmatrix}1&0\\0&-1\end{psmallmatrix}$ & $\sigma_i\sigma_j\sigma_i = (2\delta_{ij}-1)\sigma_j$ & Pauli ($\pi$-rotations) \\
+$H$ & $\frac{1}{\sqrt{2}}\begin{psmallmatrix}1&1\\1&-1\end{psmallmatrix}$ & $X\leftrightarrow Z,\ Y\mapsto -Y$ & Clifford; $H\ket{0}=\ket{+}$ \\
+$S$ & $\diag(1,\ii)$ & $X\mapsto Y,\ Y\mapsto -X,\ Z\mapsto Z$ & Clifford; $S^2=Z$ \\
+$T$ & $\diag(1,\ee^{\ii\pi/4})$ & $X\mapsto \tfrac{X+Y}{\sqrt{2}},\ Z\mapsto Z$ & Non-Clifford; $T^2=S$ \\
+$\mathrm{CNOT}_{1\to 2}$ & $\ketbra{0}{0}\!\otimes\!\1 + \ketbra{1}{1}\!\otimes\! X$ & $X\1\!\mapsto\! XX,\ \1 X\!\mapsto\!\1 X,\ Z\1\!\mapsto\! Z\1,\ \1 Z\!\mapsto\! ZZ$ & Clifford entangler \\
+$\mathrm{CZ}$ & $\diag(1,1,1,-1)$ & $X\1\!\mapsto\! XZ,\ \1 X\!\mapsto\! ZX,\ Z\1\!\mapsto\! Z\1,\ \1 Z\!\mapsto\!\1 Z$ & Clifford; symmetric \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proposition}[ZYZ Euler Decomposition]
+\label{prop:quantum_computing:zyz}
+Every $U\in\UU(2)$ factorizes as $U = \ee^{\ii\alpha}R_z(\beta)R_y(\gamma)R_z(\delta)$ for real $\alpha,\beta,\gamma,\delta$.
+\end{proposition}
+\begin{proof}
+Up to $\ee^{\ii\alpha}$, $U\in\SU(2)$ reads $\begin{psmallmatrix}\ee^{-\ii(\beta+\delta)/2}\cos(\gamma/2) & -\ee^{-\ii(\beta-\delta)/2}\sin(\gamma/2)\\ \ee^{\ii(\beta-\delta)/2}\sin(\gamma/2) & \ee^{\ii(\beta+\delta)/2}\cos(\gamma/2)\end{psmallmatrix}$, matching $R_z(\beta)R_y(\gamma)R_z(\delta)$ by \cref{eq:quantum_computing:rotation_gate}.
+\end{proof}
+
+By the \emph{Gottesman--Knill theorem}, circuits of Clifford gates, Pauli measurements, and computational-basis inputs are classically simulable in $\Order(n^2)$ time per gate via the stabilizer tableau (\cref{sec:quantum_computing:qec}).\cite{nielsen2010} Adding the non-Clifford $T$ gate restores universality.
+
+\subsection{Universality and the Solovay--Kitaev Theorem}
+
+Using $AXBXC = U$ with $ABC=\1$ ($A,B,C\in\SU(2)$), any controlled-$U$ decomposes into two $\mathrm{CNOT}$s and single-qubit rotations; factoring $U\in\UU(2^n)$ into $\le\binom{2^n}{2}$ two-level Givens unitaries proves that single-qubit gates plus $\mathrm{CNOT}$ are \emph{exact universal}.\cite{nielsen2010} Fault-tolerant architectures replace continuous rotations by $\mathcal{G}_{\mathrm{C}+T}=\{H,S,T,\mathrm{CNOT}\}$, where $T$ and $HTH$ generate a dense subgroup of $\SU(2)$.
+
+\begin{theorem}[Solovay--Kitaev Theorem]
+\label{thm:quantum_computing:solovay_kitaev}
+Let $\mathcal{G}\subset\SU(d)$ be finite, inversion-closed, and dense-generating. There exists $c>0$ such that every $U\in\SU(d)$ is approximated to error $\norm{U-S}_{\mathrm{op}}<\epsilon$ by a word $S$ over $\mathcal{G}$ of length\index{Solovay--Kitaev theorem}
+\begin{equation}
+  \ell = \Order\!\bigl(\log^c(1/\epsilon)\bigr), \label{eq:quantum_computing:sk_bound}
+\end{equation}
+with $c = \log(5)/\log(3/2) \approx 3.97$ from recursive balanced group commutators.
+\end{theorem}
+
+Factoring the residual $\Delta=UU_{k-1}^\adj$ ($\norm{\Delta-\1}\le\epsilon_{k-1}$) as $VWV^\adj W^\adj$ with $\norm{V-\1},\norm{W-\1}=\Order(\sqrt{\epsilon_{k-1}})$ lowers the error to $\epsilon_k=\Order(\epsilon_{k-1}^{3/2})$ using $5$ recursive calls, giving $c=\log(5)/\log(3/2)$. Volume counting sets the lower bound $c\ge 1$.
+
+\section{Entanglement, Nonlocality, and No-Cloning}
+\label{sec:quantum_computing:entanglement}
+
+\subsection{Bipartite Entanglement and Schmidt Decomposition}
+
+A pure state $\ket{\psi}_{AB}\in\Hilb_A\otimes\Hilb_B$ is \emph{separable} if $\ket{\psi}_{AB}=\ket{\alpha}_A\otimes\ket{\beta}_B$ and \emph{entangled} otherwise; a mixed state is separable iff it is a convex mixture $\sum_k p_k\rho_A^{(k)}\otimes\rho_B^{(k)}$.\index{entanglement}
+
+\begin{theorem}[Schmidt Decomposition]
+\label{thm:quantum_computing:schmidt}
+Every pure state $\ket{\psi}_{AB}\in\Hilb_A\otimes\Hilb_B$ admits a decomposition
+\begin{equation}
+  \ket{\psi}_{AB} = \sum_{j=1}^{r}\sqrt{\lambda_j}\,\ket{u_j}_A\otimes\ket{v_j}_B, \qquad \lambda_j > 0,\quad \sum_{j=1}^r \lambda_j = 1, \label{eq:quantum_computing:schmidt}
+\end{equation}
+with orthonormal sets $\{\ket{u_j}_A\},\{\ket{v_j}_B\}$ and unique Schmidt rank $r\le\min(\dim\Hilb_A,\dim\Hilb_B)$.
+\end{theorem}
+\begin{proof}
+Write $\ket{\psi}_{AB}=\sum_{a,b}M_{ab}\ket{a}_A\ket{b}_B$ and take the SVD $M=U\Sigma V^T$, $\Sigma=\diag(\sqrt{\lambda_1},\dots,\sqrt{\lambda_r},0,\dots)$. Setting $\ket{u_j}_A=\sum_a U_{aj}\ket{a}_A$ and $\ket{v_j}_B=\sum_b V_{bj}\ket{b}_B$ yields \cref{eq:quantum_computing:schmidt}.
+\end{proof}
+
+Thus $\rho_A=\Tr_B\ketbra{\psi}{\psi}$ and $\rho_B=\Tr_A\ketbra{\psi}{\psi}$ are isospectral on their supports, and $\ket{\psi}_{AB}$ is separable iff $r=1$. Conversely, any $\rho_A=\sum_j\lambda_j\ketbra{u_j}{u_j}$ admits a \emph{purification} $\ket{\psi}_{AR}=\sum_j\sqrt{\lambda_j}\ket{u_j}_A\ket{j}_R$ ($\dim\Hilb_R\ge\rank\rho_A$), unique up to an isometry on $R$.
+
+\subsection{CHSH Inequality, Tsirelson Bound, and Multipartite States}
+
+For dichotomic $\pm 1$ observables $A,A'$ (Alice) and $B,B'$ (Bob), any local hidden-variable (LHV) model satisfies $a(b+b')+a'(b-b')=\pm 2$ and hence the Clauser--Horne--Shimony--Holt (CHSH) bound:\index{CHSH inequality}
+\begin{equation}
+  S_{\mathrm{CHSH}} \equiv \abs*{\expval{AB}+\expval{AB'}+\expval{A'B}-\expval{A'B'}} \le 2 \qquad (\text{LHV}).
+  \label{eq:quantum_computing:chsh}
+\end{equation}
+
+\begin{theorem}[Tsirelson Bound]
+\label{thm:quantum_computing:tsirelson}
+If Hermitian operators $A,A'$ on $\Hilb_A$ and $B,B'$ on $\Hilb_B$ satisfy $A^2=A'^2=B^2=B'^2=\1$, then $\mathcal{S}=A\otimes(B+B')+A'\otimes(B-B')$ obeys
+\begin{equation}
+  \abs*{\Tr(\rho_{AB}\,\mathcal{S})} \le 2\sqrt{2} \label{eq:quantum_computing:tsirelson}
+\end{equation}
+for every quantum state $\rho_{AB}$.
+\end{theorem}
+\begin{proof}
+Expanding $\mathcal{S}^2$ yields $\mathcal{S}^2 = 4\1 - \comm{A}{A'}\otimes\comm{B}{B'}$. Since $\norm{\comm{A}{A'}}_{\mathrm{op}} \le 2$ and $\norm{\comm{B}{B'}}_{\mathrm{op}} \le 2$, we obtain $\norm{\mathcal{S}^2}_{\mathrm{op}} \le 8$ and hence $\norm{\mathcal{S}}_{\mathrm{op}} \le 2\sqrt{2}$.
+\end{proof}
+
+\begin{specialcase}[Canonical Entangled States: Bell, GHZ, and W]
+\label{ex:quantum_computing:entangled_states}
+\begin{itemize}[leftmargin=1.4em, itemsep=2pt, topsep=2pt]
+  \item \emph{Bell basis (2 qubits)}: $\ket{\Phi^\pm}=\frac{\ket{00}\pm\ket{11}}{\sqrt{2}}$ and $\ket{\Psi^\pm}=\frac{\ket{01}\pm\ket{10}}{\sqrt{2}}$ have marginals $\1/2$ and connect via $(Z\otimes\1)\ket{\Phi^+}=\ket{\Phi^-}$, $(X\otimes\1)\ket{\Phi^+}=\ket{\Psi^+}$, $(\ii Y\otimes\1)\ket{\Phi^+}=\ket{\Psi^-}$. On $\ket{\Psi^-}$, where $\expval{(\vu{a}\cdot\vb{\sigma})\otimes(\vu{b}\cdot\vb{\sigma})}=-\vu{a}\cdot\vu{b}$, choosing $A=Z$, $A'=X$, $B=-\frac{Z+X}{\sqrt{2}}$, $B'=\frac{X-Z}{\sqrt{2}}$ saturates $S_{\mathrm{CHSH}}=2\sqrt{2}$ (below the algebraic maximum $4$).
+  \item \emph{GHZ state (3 qubits)}: $\ket{\mathrm{GHZ}}=\frac{\ket{000}+\ket{111}}{\sqrt{2}}$ gives Mermin's deterministic LHV contradiction:\cite{mermin2007} $X_1X_2X_3=+1$ and $X_1Y_2Y_3=Y_1X_2Y_3=Y_1Y_2X_3=-1$, whose product is $-1$, whereas pre-assigned values $x_i,y_i\in\{\pm 1\}$ force $\prod_i x_i^2 y_i^2=+1$. Losing one qubit leaves the separable state $\rho_{AB}=\frac{1}{2}(\ketbra{00}{00}+\ketbra{11}{11})$.
+  \item \emph{W state (3 qubits)}: $\ket{\mathrm{W}}=\frac{\ket{100}+\ket{010}+\ket{001}}{\sqrt{3}}$ (SLOCC-inequivalent to $\ket{\mathrm{GHZ}}$) retains bipartite entanglement after tracing out one qubit: $\rho_{AB}=\frac{2}{3}\ketbra{\Psi^+}{\Psi^+}+\frac{1}{3}\ketbra{00}{00}$, with concurrence $C(\rho_{AB})=2/3$ (\cref{eq:quantum_computing:concurrence}).
+\end{itemize}
+\end{specialcase}
+
+\subsection{The No-Cloning Theorem}
+
+\begin{theorem}[No-Cloning Theorem]
+\label{thm:quantum_computing:no_cloning}
+No unitary $U$ on $\Hilb\otimes\Hilb$ (or with ancilla $\Hilb_E$) and fixed blank state $\ket{0}$ copies two distinct non-orthogonal pure states via $U(\ket{\psi}\ket{0})=\ket{\psi}\ket{\psi}$ and $U(\ket{\phi}\ket{0})=\ket{\phi}\ket{\phi}$.\index{no-cloning theorem}
+\end{theorem}
+\begin{proof}
+Unitarity gives $\braket{\psi}{\phi}=\bra{\psi}\bra{0}U^\adj U\ket{\phi}\ket{0}=\braket{\psi}{\phi}^2$, forcing $\braket{\psi}{\phi}\in\{0,1\}$.
+\end{proof}
+
+Only known orthonormal bases can be cloned ($\mathrm{CNOT}\ket{b}\ket{0}=\ket{b}\ket{b}$); this prevents superluminal signaling and secures quantum cryptography.
+
+\section{Quantum Channels, Noise, and Distinguishability}
+\label{sec:quantum_computing:channels}
+
+\subsection{CPTP Maps, Kraus Operators, and Stinespring Dilation}
+
+\begin{definition}[CPTP Quantum Channel and Kraus Representation]
+\label{def:quantum_computing:cptp_channel}
+A \emph{quantum channel} is a linear map $\mathcal{E}:\End(\Hilb_A)\to\End(\Hilb_B)$ that is \emph{trace-preserving} ($\Tr\mathcal{E}(X)=\Tr X$) and \emph{completely positive} ($(\Id_R\otimes\mathcal{E})(Y)\ge 0$ for every $R$ and $Y\ge 0$, strictly stronger than positivity since the transpose sends $\ketbra{\Phi^+}{\Phi^+}$ to eigenvalue $-1/2$).\index{quantum channel!CPTP map} Equivalently, by Choi--Jamio\l{}kowski duality, its Choi matrix $J(\mathcal{E})=(\Id_A\otimes\mathcal{E})(\ketbra{\Omega}{\Omega})\ge 0$, where $\ket{\Omega}=d_A^{-1/2}\sum_{i=1}^{d_A}\ket{i}_A\ket{i}_A$. Its \emph{Kraus representation} reads $\mathcal{E}(\rho)=\sum_{\alpha=1}^r K_\alpha\rho K_\alpha^\adj$ with Kraus operators $K_\alpha:\Hilb_A\to\Hilb_B$ satisfying $\sum_{\alpha=1}^r K_\alpha^\adj K_\alpha=\1_A$ and minimal rank $r=\rank J(\mathcal{E})\le d_A d_B$.\index{Kraus operators}
+\end{definition}
+
+\begin{theorem}[Kraus and Stinespring Representations]
+\label{thm:quantum_computing:kraus_stinespring}
+For a linear map $\mathcal{E}:\End(\Hilb_A)\to\End(\Hilb_B)$, the following are equivalent:\cite{breuer2002,wilde2017}
+\begin{enumerate}[leftmargin=1.8em, itemsep=1.5pt, topsep=2pt]
+  \item $\mathcal{E}$ is completely positive and trace-preserving (CPTP).
+  \item $\mathcal{E}$ admits a Kraus representation $\mathcal{E}(\rho)=\sum_{\alpha=1}^r K_\alpha\rho K_\alpha^\adj$ with $r\le d_A d_B$, $\sum_{\alpha=1}^r K_\alpha^\adj K_\alpha=\1_A$.
+  \item \emph{Stinespring dilation}: there is an isometry $V:\Hilb_A\to\Hilb_B\otimes\Hilb_E$ ($V^\adj V=\1_A$) with $\mathcal{E}(\rho)=\Tr_E(V\rho V^\adj)$.
+\end{enumerate}
+Two Kraus sets $\{K_\alpha\},\{L_\beta\}$ (zero-padded to equal size) define the same channel iff $L_\beta=\sum_\alpha W_{\beta\alpha}K_\alpha$ for unitary $W$.
+\end{theorem}
+\begin{proof}[Proof sketch]
+$(3)\!\Leftrightarrow\!(2)$ via $K_\alpha=(\1_B\otimes\bra{e_\alpha})V$ and $V\ket{\psi}=\sum_\alpha(K_\alpha\ket{\psi})\otimes\ket{e_\alpha}$ for an orthonormal basis $\{\ket{e_\alpha}\}\subset\Hilb_E$. $(2)\!\Rightarrow\!(1)$ is immediate from cyclicity; $(1)\!\Rightarrow\!(2)$ follows from diagonalizing $J(\mathcal{E})=\sum_\alpha\ketbra{\phi_\alpha}{\phi_\alpha}$ with $\mel{b}{K_\alpha}{a}=\sqrt{d_A}\braket{a,b}{\phi_\alpha}$.
+\end{proof}
+
+Single-qubit channels act as affine contractions $\vb{r}\mapsto M\vb{r}+\vb{c}$ on the Bloch ball (\cref{tab:quantum_computing:noise_channels}).
+
+\begin{table}[htbp]
+\centering
+\caption{Canonical single-qubit noise channels ($p,\lambda,\gamma\in[0,1]$; $\sum_\alpha K_\alpha^\adj K_\alpha=\1$).}
+\label{tab:quantum_computing:noise_channels}
+\scriptsize
+\renewcommand{\arraystretch}{1.32}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X l l@{}}
+\toprule
+\textbf{Channel} & \textbf{Kraus operators $\{K_\alpha\}$} & \textbf{Bloch map $(r_x',r_y',r_z')$} & \textbf{Remark / fixed point} \\
+\midrule
+Depolarizing & $\sqrt{1-\tfrac{3p}{4}}\,\1,\; \tfrac{\sqrt{p}}{2}X,\; \tfrac{\sqrt{p}}{2}Y,\; \tfrac{\sqrt{p}}{2}Z$ & $(1-p)(r_x,r_y,r_z)$ & $(1-p)\rho+p\frac{\1}{2}$; f.p.\ $\1/2$ \\
+Bit flip & $\sqrt{1-p}\,\1,\; \sqrt{p}\,X$ & $(r_x,(1-2p)r_y,(1-2p)r_z)$ & $X$ error w.p.\ $p$ \\
+Phase flip & $\sqrt{1-p}\,\1,\; \sqrt{p}\,Z$ & $((1-2p)r_x,(1-2p)r_y,r_z)$ & $Z$ error w.p.\ $p$ \\
+Phase damping & $\begin{psmallmatrix}1&0\\0&\sqrt{1-\lambda}\end{psmallmatrix},\; \begin{psmallmatrix}0&0\\0&\sqrt{\lambda}\end{psmallmatrix}$ & $(\sqrt{1-\lambda}\,r_{x,y},\,r_z)$ & $\lambda=1-\ee^{-2t/T_\phi}$; $1-2p=\sqrt{1-\lambda}$ \\
+Amplitude damp. & $\begin{psmallmatrix}1&0\\0&\sqrt{1-\gamma}\end{psmallmatrix},\; \begin{psmallmatrix}0&\sqrt{\gamma}\\0&0\end{psmallmatrix}$ & $(\sqrt{1-\gamma}\,r_{x,y},\,\gamma+(1-\gamma)r_z)$ & $\gamma=1-\ee^{-t/T_1}$; f.p.\ $\ket{0}$ \\
+Gen.\ amp.\ damp. & $\sqrt{p}K_{0,1}^{\mathrm{AD}},\; \sqrt{1-p}\begin{psmallmatrix}\sqrt{1-\gamma}&0\\0&1\end{psmallmatrix},\; \sqrt{1-p}\begin{psmallmatrix}0&0\\\sqrt{\gamma}&0\end{psmallmatrix}$ & $(\sqrt{1-\gamma}\,r_{x,y},\,(2p-1)\gamma+(1-\gamma)r_z)$ & Thermal f.p.\ $\diag(p,1-p)$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{POVMs, Trace Distance, and Fidelity}
+
+A generalized measurement is specified by a \emph{positive operator-valued measure} (\textbf{POVM}):\index{POVM} a finite set $\{E_m\}$ of Hermitian effects on $\Hilb$ obeying $E_m\ge 0$ and $\sum_m E_m=\1$ (reducing to projective measurements when $E_mE_{m'}=\delta_{mm'}E_m$). On state $\rho$, outcome $m$ occurs with Born-rule probability
+\begin{equation}
+  p_m = \Tr(\rho E_m), \qquad V\ket{\psi} = \sum_m \bigl(\sqrt{E_m}\ket{\psi}\bigr)\otimes\ket{m}_A, \qquad V^\adj(\1\otimes\ketbra{m}{m}_A)V = E_m. \label{eq:quantum_computing:povm}
+\end{equation}
+The isometry $V:\Hilb\to\Hilb\otimes\Hilb_A$ ($V^\adj V=\sum_m E_m=\1$) is \emph{Naimark dilation}:\index{Naimark dilation} every POVM equals a projective measurement $\{\1\otimes\ketbra{m}{m}_A\}$ on system plus ancilla $\Hilb_A$ (general Kraus operators $M_m$ with $M_m^\adj M_m=E_m$ give post-measurement states $M_m\rho M_m^\adj/p_m$). Distinguishability and overlap are quantified via binary POVMs by the \emph{trace distance} and Uhlmann \emph{fidelity} (\cite{nielsen2010} convention):\index{trace distance}
+\begin{align}
+  D(\rho,\sigma) &\equiv \frac{1}{2}\Tr\abs{\rho - \sigma} = \max_{0\le\Lambda\le\1}\Tr\bigl[\Lambda(\rho-\sigma)\bigr],
+  \label{eq:quantum_computing:trace_distance}\\
+  F(\rho,\sigma) &\equiv \Tr\sqrt{\sqrt{\rho}\,\sigma\sqrt{\rho}} = \max_{\ket{\psi_\rho},\ket{\psi_\sigma}}\abs*{\braket{\psi_\rho}{\psi_\sigma}},
+  \label{eq:quantum_computing:fidelity}
+\end{align}
+with $\abs{A}=\sqrt{A^\adj A}$ and maximization over purifications. For qubits, $D(\rho,\sigma)=\frac{1}{2}\norm{\vb{r}-\vb{s}}$, and optimal discrimination of equiprobable $\rho,\sigma$ succeeds with probability $\frac{1}{2}[1+D(\rho,\sigma)]$ (Helstrom). Both lie in $[0,1]$, are CPTP-monotonic ($D(\mathcal{E}(\rho),\mathcal{E}(\sigma))\le D(\rho,\sigma)$, $F(\mathcal{E}(\rho),\mathcal{E}(\sigma))\ge F(\rho,\sigma)$), and satisfy Fuchs--van de Graaf:
+\begin{equation}
+  1 - F(\rho,\sigma) \le D(\rho,\sigma) \le \sqrt{1 - F(\rho,\sigma)^2},
+  \label{eq:quantum_computing:fuchs}
+\end{equation}
+with equality on the right for pure states.
+
+\section{Entropy, Entanglement Measures, and Channel Capacities}
+\label{sec:quantum_computing:entropy}
+
+\subsection{von Neumann Entropy, Relative Entropy, and Strong Subadditivity}
+
+For $\rho$ with eigenvalues $\{\lambda_i\}$, the \emph{von Neumann entropy} (in bits; cf.\ $\kB\ln 2$ in \cref{ch:quantum_statistical_mechanics}) is\index{von Neumann entropy}
+\begin{equation}
+  S(\rho) \equiv -\Tr(\rho\log_2\rho) = -\sum_i \lambda_i\log_2\lambda_i \in [0,\log_2 d]. \label{eq:quantum_computing:vn_entropy}
+\end{equation}
+It is unitarily invariant, concave, and satisfies $\abs{S(A)-S(B)}\le S(AB)\le S(A)+S(B)$. Unlike classical entropy, conditional entropy $S(A|B)\equiv S(AB)-S(B)$ can be negative (e.g., $S(A|B)=-1$ on $\ket{\Phi^+}$). The \emph{relative entropy} $D(\rho\|\sigma)\equiv\Tr[\rho(\log_2\rho-\log_2\sigma)]$ obeys Klein's inequality $D(\rho\|\sigma)\ge 0$ (equality iff $\rho=\sigma$) and data processing $D(\mathcal{E}(\rho)\|\mathcal{E}(\sigma))\le D(\rho\|\sigma)$, both following from Lieb--Ruskai:\index{strong subadditivity}
+
+\begin{theorem}[Strong Subadditivity]
+\label{thm:quantum_computing:ssa}
+For every tripartite state $\rho_{ABC}$,
+\begin{equation}
+  S(ABC) + S(B) \le S(AB) + S(BC). \label{eq:quantum_computing:ssa}
+\end{equation}
+\end{theorem}
+
+Equivalently, $S(A|BC)\le S(A|B)$ and quantum mutual information $I(A:B)\equiv S(A)+S(B)-S(AB)$ satisfies $I(A:BC)\ge I(A:B)$.\cite{nielsen2010,wilde2017}
+
+\subsection{Holevo Bound and Entanglement Measures}
+
+If Alice sends $X=x$ (probability $p_x$) as $\rho_x$ and Bob measures a POVM $\{E_y\}$ yielding $Y=y$:\index{Holevo bound}
+
+\begin{theorem}[Holevo Bound]
+\label{thm:quantum_computing:holevo}
+The accessible mutual information obeys
+\begin{equation}
+  I(X:Y) \le \chi \equiv S\!\left(\sum_x p_x\rho_x\right) - \sum_x p_x S(\rho_x). \label{eq:quantum_computing:holevo}
+\end{equation}
+\end{theorem}
+\begin{proof}
+Apply $\mathcal{M}(\tau)=\sum_y\Tr_Q(E_y\tau)\otimes\ketbra{y}{y}_M$ to $\sigma_{XQM}=\sum_x p_x\ketbra{x}{x}_X\otimes\rho_x\otimes\ketbra{0}{0}_M$; data processing (\cref{thm:quantum_computing:ssa}) yields $I(X:Y)=I(X:M)_{\mathcal{M}(\sigma)}\le I(X:Q)_\sigma=\chi$.
+\end{proof}
+
+Since $\chi\le\min\{H(X),\log_2 d\}$, $n$ unentangled qubits carry at most $n$ classical bits. For pure bipartite states, $E(\ket{\psi}_{AB})=S(\rho_A)$ uniquely measures entanglement ($E(\ket{\Phi^+})=1$ ebit). For mixed states, two standard computable measures are:
+\begin{itemize}[leftmargin=1.4em, itemsep=2pt, topsep=2pt]
+  \item \emph{Concurrence} (two qubits): letting $\lambda_1\ge\cdots\ge\lambda_4\ge 0$ be the square roots of the eigenvalues of $\rho\tilde{\rho}$ with $\tilde{\rho}=(Y\otimes Y)\rho^*(Y\otimes Y)$,
+  \begin{equation}
+    C(\rho) \equiv \max\{0,\lambda_1-\lambda_2-\lambda_3-\lambda_4\} \in [0,1] \label{eq:quantum_computing:concurrence}
+  \end{equation}
+  vanishes iff $\rho$ is separable and gives $E_F(\rho)=h\bigl(\tfrac{1+\sqrt{1-C^2}}{2}\bigr)$, $h(x)=-x\log_2 x-(1-x)\log_2(1-x)$.
+  \item \emph{PPT criterion and negativity}: separable states satisfy $\rho^{T_B}\ge 0$ (sufficient in $2\times 2, 2\times 3$). The LOCC monotone $\mathcal{N}(\rho)\equiv\frac{\norm{\rho^{T_B}}_1-1}{2}=\sum_{\mu_i<0}\abs{\mu_i}$ sums negative eigenvalues of $\rho^{T_B}$.
+\end{itemize}
+
+\subsection{Quantum Channel Capacities}
+\label{sec:quantum_computing:capacities}
+
+Let $\mathcal{E}:\End(\Hilb_{A'})\to\End(\Hilb_B)$ have Stinespring isometry $V:\Hilb_{A'}\to\Hilb_B\otimes\Hilb_E$ and complementary channel $\mathcal{E}^c(\rho)=\Tr_B(V\rho V^\adj)$ into the environment $E$. The asymptotic transmission rates (bits or qubits per channel use) are governed by four canonical capacities (\cref{tab:quantum_computing:capacities}):\cite{wilde2017}\index{quantum channel capacity}
+\begin{itemize}[leftmargin=1.4em, itemsep=1.5pt, topsep=2pt]
+  \item \emph{Coherent information}: $I(A\rangle B)\equiv -S(A|B)=S(B)-S(AB)$, evaluated on $(\Id_A\otimes\mathcal{E})(\ketbra{\psi}{\psi}_{AA'})$; unlike classical mutual information, it may be negative.
+  \item \emph{Private information}: $P^{(1)}(\mathcal{E})=\max_{\{p_x,\rho_x\}}[I(X:B)-I(X:E)]$ quantifies classical communication decoupled from the eavesdropper $E$.
+\end{itemize}
+They satisfy the hierarchy $Q(\mathcal{E})\le P(\mathcal{E})\le C(\mathcal{E})\le C_E(\mathcal{E})$. Crucially, whereas the entanglement-assisted capacity $C_E(\mathcal{E})$ is \emph{additive} and single-letter, the other three generally require regularization ($\lim_{n\to\infty}\frac{1}{n}f(\mathcal{E}^{\otimes n})$) because of \emph{superadditivity}: entangled inputs across channel uses can boost the per-use rate. For instance, the coherent information of the depolarizing channel exceeds $Q^{(1)}$ under five-qubit repetition encoding in the high-noise regime (DiVincenzo--Shor--Smolin), $\chi$ itself is non-additive (Hastings), and quantum capacity exhibits \emph{superactivation}: two channels with $Q(\mathcal{E}_1)=Q(\mathcal{E}_2)=0$ (e.g., a $50\%$ erasure channel and a zero-capacity symmetric channel) can satisfy $Q(\mathcal{E}_1\otimes\mathcal{E}_2)>0$ (Smith--Yard). By contrast, \emph{degradable} channels ($\mathcal{E}^c=\mathcal{D}\circ\mathcal{E}$) have additive coherent information, reducing to $Q(\mathcal{E})=P(\mathcal{E})=Q^{(1)}(\mathcal{E})$.
+
+\begin{table}[htbp]
+\centering
+\caption{Canonical capacities of a quantum channel $\mathcal{E}:A'\to B$, with qubit erasure-channel values $\mathcal{E}_p(\rho)=(1-p)\rho+p\ketbra{e}{e}$.}
+\label{tab:quantum_computing:capacities}
+\scriptsize
+\renewcommand{\arraystretch}{1.3}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l l c l@{}}
+\toprule
+\textbf{Capacity} & \textbf{Coding theorem formula} & \textbf{Single-letter?} & \textbf{Qubit erasure $\mathcal{E}_p$} \\
+\midrule
+Classical $C(\mathcal{E})$ & $\lim_{n\to\infty}\tfrac{1}{n}\max_{\{p_x,\rho_x\}}\chi(\mathcal{E}^{\otimes n})$ (HSW) & No (non-add.) & $1-p$ \\
+Private $P(\mathcal{E})$ & $\lim_{n\to\infty}\tfrac{1}{n}P^{(1)}(\mathcal{E}^{\otimes n})$ (DCWY) & No (non-add.) & $\max\{0,\,1-2p\}$ \\
+Quantum $Q(\mathcal{E})$ & $\lim_{n\to\infty}\tfrac{1}{n}\max_{\psi}I(A\rangle B^n)_{\mathcal{E}^{\otimes n}}$ (LSD) & No (superadd.) & $\max\{0,\,1-2p\}$ \\
+EA classical $C_E(\mathcal{E})$ & $\max_{\psi_{AA'}}I(A:B)_{(\Id\otimes\mathcal{E})(\psi)}$ (BSST) & Yes (additive) & $2(1-p)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Quantum Metrology and Quantum Fisher Information}
+\label{sec:quantum_computing:metrology}
+
+Estimating an unknown phase $\theta$ encoded as $\rho_\theta=\ee^{-\ii\theta\op G}\rho\ee^{\ii\theta\op G}$ from $\nu$ independent copies via a POVM $\{E_m\}$ yields classical Fisher information $F_C(\theta)=\sum_m p_m(\theta)\bigl(\partial_\theta\ln p_m(\theta)\bigr)^2$, with $p_m(\theta)=\Tr(\rho_\theta E_m)$. Maximizing over all POVMs gives the \emph{quantum Fisher information} $F_Q(\theta)=\Tr(\rho_\theta L_\theta^2)$, where the symmetric logarithmic derivative satisfies $\partial_\theta\rho_\theta=\frac{1}{2}\acomm{\rho_\theta}{L_\theta}$, setting the \emph{quantum Cram\'er--Rao bound}~\cite{giovannetti2011}:\index{quantum Fisher information}\index{Heisenberg limit}
+\begin{equation}
+  \Delta\theta \ge \frac{1}{\sqrt{\nu\,F_Q(\theta)}}, \qquad F_Q(\theta) = 4\Var_\psi(\op G) = 4\bigl(\expval{\op G^2}_\psi - \expval{\op G}_\psi^2\bigr) \quad (\text{pure } \ee^{-\ii\theta\op G}\ket{\psi}). \label{eq:quantum_computing:qcrb}
+\end{equation}
+For $N$ qubits under $\op G=\frac{1}{2}\sum_{j=1}^N Z_j$, separable probes (e.g.\ $\ket{+}^{\otimes N}$) give $\Var_\psi(\op G)=N/4$, $F_Q=N$, and the \emph{standard quantum limit} (SQL) $\Delta\theta_{\mathrm{SQL}}=1/\sqrt{\nu N}$. By contrast, the GHZ state $\frac{1}{\sqrt{2}}(\ket{0}^{\otimes N}+\ket{1}^{\otimes N})$---or the optical NOON state $\frac{1}{\sqrt{2}}(\ket{N,0}+\ket{0,N})$ for $\op G=\op n_1$---achieves $\Var_\psi(\op G)=N^2/4$ and $F_Q=N^2$, saturating the \emph{Heisenberg limit} $\Delta\theta_{\mathrm{HL}}=1/(\sqrt{\nu}N)$ (a $\sqrt{N}$ gain, though fragile to local decoherence).
+
+\section{Quantum Communication Protocols}
+\label{sec:quantum_computing:protocols}
+
+\emph{Quantum teleportation} transfers an unknown qubit $\ket{\psi}_A=\alpha\ket{0}+\beta\ket{1}$ using one shared $\ket{\Phi^+}_{BC}$ and two classical bits, destroying Alice's copy per no-cloning:\index{quantum teleportation}
+\begin{equation}
+  \ket{\psi}_A\ket{\Phi^+}_{BC} = \frac{1}{2}\sum_{m_1,m_2\in\{0,1\}} \ket{\beta_{m_1 m_2}}_{AB}\, X^{m_2}Z^{m_1}\ket{\psi}_C, \label{eq:quantum_computing:teleportation}
+\end{equation}
+where $\ket{\beta_{00}}=\ket{\Phi^+},\ket{\beta_{10}}=\ket{\Phi^-},\ket{\beta_{01}}=\ket{\Psi^+},\ket{\beta_{11}}=\ket{\Psi^-}$ map to $\ket{m_1m_2}_{AB}$ under $\mathrm{CNOT}_{A\to B}$ followed by $H_A$ (\cref{fig:quantum_computing:teleportation}). Receiving $(m_1,m_2)$, Bob applies $Z^{m_1}X^{m_2}$ to recover $\ket{\psi}_C$; before communication, his marginal is $\1/2$, forbidding superluminal signaling.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1cm, y=0.92cm]
+  \node[left, font=\small] at (0,2.0) {$\ket{\psi}_A$};
+  \node[left, font=\small] at (0,1.0) {$\ket{0}_B$};
+  \node[left, font=\small] at (0,0.0) {$\ket{0}_C$};
+  \draw[qwire] (0.1,2.0) -- (4.95,2.0);
+  \draw[qwire] (0.1,1.0) -- (4.95,1.0);
+  \draw[qwire] (0.1,0.0) -- (8.85,0.0);
+  \draw[qwire, double, double distance=1.5pt] (5.55,2.0) -- (7.75,2.0) -- (7.75,0.26);
+  \draw[qwire, double, double distance=1.5pt] (5.55,1.0) -- (6.95,1.0) -- (6.95,0.26);
+  \draw[dashed, color=TealDef, line width=0.65pt, rounded corners=2pt] (0.45,-0.38) rectangle (2.10,1.38);
+  \node[below=2pt, font=\scriptsize\sffamily, color=TealDef] at (1.28,-0.38) {Bell pair $\ket{\Phi^+}_{BC}$};
+  \node[qgate] at (0.95,1.0) {$H$};
+  \node[qctrl] (c0) at (1.68,1.0) {};
+  \node[qtarg] (t0) at (1.68,0.0) {};
+  \draw[qwire, color=PrimaryNavy] (c0) -- (t0);
+  \draw[guideline] (2.40,-0.52) -- (2.40,2.45);
+  \node[above, font=\scriptsize\sffamily, color=MutedGray] at (3.95,2.42) {Alice: Bell measurement};
+  \node[qctrl] (c1) at (3.15,2.0) {};
+  \node[qtarg] (t1) at (3.15,1.0) {};
+  \draw[qwire, color=PrimaryNavy] (c1) -- (t1);
+  \node[qgate] at (4.05,2.0) {$H$};
+  \foreach \yy/\lbl in {2.0/m_1, 1.0/m_2}{
+    \draw[draw=LawBurgundy, fill=LawTint, line width=0.75pt, rounded corners=1.2pt] (4.95,\yy-0.25) rectangle (5.55,\yy+0.25);
+    \draw[color=LawBurgundy, line width=0.7pt] (5.04,\yy-0.11) arc (160:20:0.22cm);
+    \draw[->, color=LawBurgundy, line width=0.65pt] (5.25,\yy-0.15) -- (5.42,\yy+0.15);
+    \node[above=1pt, font=\scriptsize, color=LawBurgundy, fill=white, inner sep=0.8pt] at (5.88,\yy+0.07) {$\lbl$};
+  }
+  \draw[guideline] (6.32,-0.52) -- (6.32,2.45);
+  \node[above, font=\scriptsize\sffamily, color=MutedGray] at (7.52,2.42) {Bob: recovery};
+  \node[qgate] at (6.95,0.0) {$X$};
+  \node[qgate] at (7.75,0.0) {$Z$};
+  \fill[InkDark] (6.95,1.0) circle (1.4pt);
+  \fill[InkDark] (7.75,2.0) circle (1.4pt);
+  \node[right, font=\small] at (8.90,0.0) {$\ket{\psi}_C$};
+  \node[below, font=\scriptsize, color=MutedGray] at (7.35,-0.38) {$Z^{m_1}X^{m_2}$};
+\end{tikzpicture}
+\caption{Quantum teleportation circuit. Double wires carry classical bits $(m_1,m_2)$ triggering Bob's Pauli correction $Z^{m_1}X^{m_2}$.}
+\label{fig:quantum_computing:teleportation}
+\end{figure}
+
+Its dual, \emph{superdense coding}, sends two classical bits $(b_1,b_2)$ via one qubit using $\ket{\Phi^+}_{AB}$: Alice applies $X^{b_2}Z^{b_1}$ to $A$ (creating $\ket{\beta_{b_1 b_2}}$) and ships it to Bob for Bell measurement, doubling the bare-qubit Holevo limit. In \emph{BB84 quantum key distribution}, Alice sends random bits in random bases $b_j\in\{Z,X\}$ and Bob measures in independent random bases $b'_j\in\{Z,X\}$; after sifting ($b_j=b'_j$, $\approx N/2$ rounds), an intercept--resend eavesdropper induces $25\%$ QBER, while below the Shor--Preskill threshold ($\approx 11\%$) error correction and privacy amplification distill a secure key. In \emph{E91 QKD}, Alice and Bob share $\ket{\Psi^-}$ pairs and verify maximal CHSH violation $S_{\mathrm{CHSH}}=2\sqrt{2}$ (\cref{thm:quantum_computing:tsirelson}) to rule out eavesdropping (\cref{tab:quantum_computing:qec_codes}).
+
+\section{Quantum Algorithms}
+\label{sec:quantum_computing:algorithms}
+
+Boolean oracles $U_f\ket{x}\ket{y}=\ket{x}\ket{y\oplus f(x)}$ with target $\ket{-}=(\ket{0}-\ket{1})/\sqrt{2}$ induce \emph{phase kickback}: $U_f\ket{x}\ket{-}=(-1)^{f(x)}\ket{x}\ket{-}$.
+
+\subsection{Oracle Algorithms: Deutsch--Jozsa, Bernstein--Vazirani, and Grover}
+
+In \emph{Deutsch--Jozsa} ($f:\{0,1\}^n\to\{0,1\}$ constant or balanced), $H^{\otimes n}U_f H^{\otimes n}\ket{0}^{\otimes n}\ket{-}$ yields
+\begin{equation}
+  \ket{\psi_{\mathrm{out}}} = \frac{1}{2^n}\sum_{x,z\in\{0,1\}^n}(-1)^{f(x)+x\cdot z}\ket{z}, \label{eq:quantum_computing:dj_state}
+\end{equation}
+($x\cdot z=\sum_j x_j z_j\bmod 2$). The $\ket{0}^{\otimes n}$ amplitude is $\pm 1$ if constant and $0$ if balanced ($1$ query vs.\ $2^{n-1}+1$ deterministic classical). For \emph{Bernstein--Vazirani} ($f(x)=s\cdot x\bmod 2$), \cref{eq:quantum_computing:dj_state} collapses to $\ket{s}$ ($1$ query vs.\ $n$ classical).
+
+In \emph{Grover's search} over $N=2^n$ items with $M\ge 1$ marked states $w$, define $O_w=\1-2\sum_w\ketbra{w}{w}$, $D=2\ketbra{s}{s}-\1$, and $\ket{s}=H^{\otimes n}\ket{0}^{\otimes n}$.\index{Grover's algorithm} Writing $\ket{s}=\cos\theta\ket{\alpha}+\sin\theta\ket{\beta}$ with $\sin\theta=\sqrt{M/N}$, the iterate $G=DO_w$ rotates by $2\theta$ in $\Span\{\ket{\alpha},\ket{\beta}\}$:
+\begin{equation}
+  G^k\ket{s} = \cos\!\bigl((2k+1)\theta\bigr)\ket{\alpha} + \sin\!\bigl((2k+1)\theta\bigr)\ket{\beta}. \label{eq:quantum_computing:grover_rot}
+\end{equation}
+The BBBV bound proves the resulting $\Order(\sqrt{N/M})$ speedup optimal for unstructured search.\cite{nielsen2010}
+
+\begin{specialcase}[Grover Optimal Iteration Count and Exact $N=4$ Search]
+\label{rem:quantum_computing:grover_exact}
+$P_k=\sin^2((2k+1)\theta)$ peaks at $(2k+1)\theta=\pi/2$, giving ($\mathrm{CI}$ rounding halves down)
+\begin{equation}
+  k_{\mathrm{opt}} = \mathrm{CI}\!\left(\frac{\pi}{4\theta} - \frac{1}{2}\right) = \mathrm{CI}\!\left(\frac{\arccos\sqrt{M/N}}{2\arcsin\sqrt{M/N}}\right) \;\xrightarrow{M\ll N}\; \left\lfloor\frac{\pi}{4}\sqrt{\frac{N}{M}}\right\rfloor, \label{eq:quantum_computing:grover_steps}
+\end{equation}
+with $P_{k_{\mathrm{opt}}}\ge 1-M/N$ (further steps over-rotate). For $M=N/4$ (e.g., $N=4,M=1$), $\theta=\pi/6$ gives $P_1=1$ in a single step. If $M>N/2$, adding one dummy qubit restores $M/N\le 1/2$.
+\end{specialcase}
+
+\subsection{QFT, Phase Estimation, and Shor's Algorithm}
+
+The $n$-qubit \emph{Quantum Fourier Transform} ($N=2^n$) factorizes into a product state:\index{Quantum Fourier Transform}
+\begin{equation}
+  \mathrm{QFT}\ket{j} = \frac{1}{\sqrt{N}}\sum_{k=0}^{N-1}\ee^{2\pi\ii\,jk/N}\ket{k} = \bigotimes_{\ell=1}^{n}\frac{\ket{0}+\ee^{2\pi\ii\,0.j_{n-\ell+1}\cdots j_n}\ket{1}}{\sqrt{2}}, \label{eq:quantum_computing:qft}
+\end{equation}
+where $0.j_r\cdots j_n=\sum_{m=r}^n j_m 2^{r-m-1}$.
+
+\begin{technique}[QFT and Quantum Phase Estimation (QPE) Circuit Construction]
+\label{rem:quantum_computing:qft_qpe}
+\begin{enumerate}[leftmargin=1.6em, itemsep=1.5pt, topsep=2pt]
+  \item \textbf{QFT synthesis ($\Order(n^2)$):} On wire $r=1,\dots,n$ (MSB to LSB), apply $H$ then controlled-$R_m$ ($R_m=\diag(1,\ee^{2\pi\ii/2^m})$) from qubits $r+m-1$ ($m=2,\dots,n-r+1$), followed by $\lfloor n/2\rfloor$ SWAPs: $n$ Hadamards, $n(n-1)/2$ $CR_m$ gates, $\lfloor n/2\rfloor$ SWAPs (vs.\ $\Order(n2^n)$ FFT).
+  \item \textbf{QPE for $U\ket{u}=\ee^{2\pi\ii\varphi}\ket{u}$, $\varphi\in[0,1)$:}\index{Quantum Phase Estimation} Apply $H^{\otimes t}$ to $\ket{0}^{\otimes t}$, controlled-$U^{2^j}$ from qubit $j$ to $\ket{u}$ (yielding $2^{-t/2}\sum_{k=0}^{2^t-1}\ee^{2\pi\ii k\varphi}\ket{k}\ket{u}$), then $\mathrm{QFT}^\adj$ and measure. Exact $\varphi=m/2^t$ returns $\ket{m}$ with probability $1$; generally, $t=n+\lceil\log_2(2+1/(2\epsilon))\rceil$ gives $\abs{\tilde{\varphi}-\varphi}\le 2^{-n}$ with probability $\ge 1-\epsilon$.\cite{nielsen2010}
+\end{enumerate}
+\end{technique}
+
+\emph{Shor's algorithm} factors odd composite $N$ in $\Order((\log N)^3)$ gates by finding the order $r$ of a random coprime $1<a<N$ ($a^r\equiv 1\bmod N$).\index{Shor's algorithm} When $r$ is even and $a^{r/2}\not\equiv -1\bmod N$ (probability $\ge 1/2$ for non-prime-power odd $N$), $\gcd(a^{r/2}\pm 1,N)$ yields a nontrivial factor. Running QPE (\cref{rem:quantum_computing:qft_qpe}, $t=2\lceil\log_2 N\rceil+1$) on $U_a\ket{y}=\ket{ay\bmod N}$, whose eigenstates are
+\begin{equation}
+  \ket{u_s} = \frac{1}{\sqrt{r}}\sum_{k=0}^{r-1}\ee^{-2\pi\ii sk/r}\ket{a^k\bmod N}, \qquad U_a\ket{u_s} = \ee^{2\pi\ii s/r}\ket{u_s}, \label{eq:quantum_computing:shor_eigenstates}
+\end{equation}
+with input $\ket{1}=r^{-1/2}\sum_{s=0}^{r-1}\ket{u_s}$ samples $\tilde{\varphi}\approx s/r$ uniformly; continued fractions recover $r$ when $\gcd(s,r)=1$ (probability $\Omega(1/\log\log N)$), beating the classical number field sieve (\cref{tab:quantum_computing:algorithms}).
+
+\begin{table}[htbp]
+\centering
+\caption{Comparison of canonical quantum algorithms.}
+\label{tab:quantum_computing:algorithms}
+\footnotesize
+\renewcommand{\arraystretch}{1.2}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}l l l l l@{}}
+\toprule
+\textbf{Algorithm} & \textbf{Problem / structure} & \textbf{Quantum cost} & \textbf{Best classical} & \textbf{Speedup} \\
+\midrule
+Deutsch--Jozsa & Constant vs.\ balanced $f$ & $1$ query & $2^{n-1}+1$ (det.) & Exp.\ (promise) \\
+Bernstein--Vazirani & Hidden $s$, $f(x)=s\cdot x$ & $1$ query & $n$ queries & Linear \\
+Grover & Unstructured search ($M/N$) & $\Order(\sqrt{N/M})$ & $\Order(N/M)$ & Quadratic (optimal) \\
+QPE & Eigenphase $\varphi$ to $n$ bits & $\Order(2^n)$ ctrl-$U$ + $\Order(n^2)$ & --- & Exponential (vs.\ FFT) \\
+Shor & Factor odd $N$ ($n=\log_2 N$) & $\Order(n^3)$ gates & $\exp[\Order(n^{1/3}\ln^{2/3}n)]$ & Super-polynomial \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Error Correction, Alternative Models, and Topological QC}
+\label{sec:quantum_computing:qec}
+
+\subsection{Knill--Laflamme Conditions and Stabilizer Formalism}
+
+Quantum error correction (QEC) encodes $k$ logical qubits in $\mathcal{C}\subset(\CC^2)^{\otimes n}$ (projector $P$) so syndromes discretize arbitrary errors into Pauli faults without reading logical data.\index{quantum error correction}
+
+\begin{theorem}[Knill--Laflamme Conditions]
+\label{thm:quantum_computing:kl}
+A code $\mathcal{C}$ (projector $P$) corrects $\{E_a\}$ iff there exists a Hermitian matrix $C=(C_{ab})$ with
+\begin{equation}
+  P E_a^\adj E_b P = C_{ab}\, P. \label{eq:quantum_computing:knill_laflamme}
+\end{equation}
+\end{theorem}
+
+A code is \emph{non-degenerate} if $C$ has full rank. Correcting $t=\lfloor(d-1)/2\rfloor$ single-qubit errors in a non-degenerate $[[n,k,d]]$ code obeys the quantum Hamming bound $\sum_{j=0}^t 3^j\binom{n}{j}2^k\le 2^n$ (forcing $n\ge 5$ for $k=1,d=3$).
+
+\begin{definition}[Stabilizer Quantum Error-Correcting Code]
+\label{def:quantum_computing:stabilizer_code}
+An $[[n,k,d]]$ \emph{stabilizer code} is defined by an abelian subgroup $\mathcal{S}=\langle g_1,\dots,g_m\rangle\subset\mathcal{P}_n$ with $-\1\notin\mathcal{S}$ and $m=n-k$ independent Pauli generators; its $2^k$-dimensional code space is the simultaneous $+1$-eigenspace\index{stabilizer formalism}
+\begin{equation}
+  \mathcal{C} = \bigl\{\ket{\psi}\in(\CC^2)^{\otimes n}: g_j\ket{\psi}=\ket{\psi}\ \forall j=1,\dots,m\bigr\}. \label{eq:quantum_computing:stabilizer_code}
+\end{equation}
+Logical Pauli operators $\bar{X}_i,\bar{Z}_i$ lie in $N(\mathcal{S})\setminus\mathcal{S}$ (normalizer of $\mathcal{S}$ in $\mathcal{P}_n$), and the code distance $d=\min_{L\in N(\mathcal{S})\setminus\mathcal{S}}\mathrm{wt}(L)$ is the minimum weight of a nontrivial logical operator.
+\end{definition}
+
+\begin{technique}[Stabilizer Tableau, Symplectic Form, and Syndrome Decoding]
+\label{rem:quantum_computing:stabilizer_tableau}
+Map each Pauli string (modulo phase) to $r=(x\,|\,z)\in\ZZ_2^{2n}$ via $(x_q,z_q)=(0,0),(1,0),(1,1),(0,1)$ for $\1,X,Y,Z$. The symplectic product $r\odot r'\equiv x\cdot z'+z\cdot x'\pmod 2$ gives $P(r)P(r')=(-1)^{r\odot r'}P(r')P(r)$.
+\begin{enumerate}[leftmargin=1.6em, itemsep=1.5pt, topsep=2pt]
+  \item \textbf{Clifford simulation:} Store generators and phases $s_j\in\ZZ_2$ in an $n\times(2n+1)$ tableau. Update under $H_q$: $x_q\leftrightarrow z_q$, $s\leftarrow s\oplus x_q z_q$; $S_q$: $s\leftarrow s\oplus x_q z_q$, $z_q\leftarrow z_q\oplus x_q$; $\mathrm{CNOT}_{c\to t}$: $s\leftarrow s\oplus x_c z_t(x_t\oplus z_c\oplus 1)$, $x_t\leftarrow x_t\oplus x_c$, $z_c\leftarrow z_c\oplus z_t$.
+  \item \textbf{Decoding:} Error $E=P(e)$ produces syndrome $s_j=r_j\odot e$. A decoder returns a minimum-weight $P(\hat{e})$ matching $s$ (e.g., MWPM on surface/toric codes), succeeding iff $\hat{e}\oplus e\in\mathcal{S}$.
+\end{enumerate}
+\end{technique}
+
+\begin{table}[htbp]
+\centering
+\caption{Summary of landmark QEC $[[n,k,d]]$ codes ($t=\lfloor(d-1)/2\rfloor$; $m=n-k$ generators) and QKD protocols.}
+\label{tab:quantum_computing:qec_codes}
+\scriptsize
+\renewcommand{\arraystretch}{1.24}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}l c c l >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Code / Protocol} & \textbf{Params} & \textbf{Deg./Type} & \textbf{Generators / Resource} & \textbf{Key property / threshold} \\
+\midrule
+3-qubit bit-flip & $[[3,1,1]]$ & Non-deg. & $ZZI,\,IZZ$ & Corrects $1$ $X$ error ($d_X\!=\!3, d_Z\!=\!1$) \\
+Laflamme 5-qubit & $[[5,1,3]]$ & Non-deg. & Cyclic shifts of $XZZXI$ ($m\!=\!4$) & Smallest $d\!=\!3$ code; saturates QHB \\
+Steane (CSS) & $[[7,1,3]]$ & Non-deg. & $X/Z$ on $[7,4,3]$ Hamming rows & Full transversal Clifford $\{H,S,\mathrm{CNOT}\}$ \\
+Shor & $[[9,1,3]]$ & Deg. & $Z_1Z_2,Z_2Z_3$ (blk), $X_1\cdots X_6, X_4\cdots X_9$ & Concatenated bit- \& phase-flip ($t\!=\!1$) \\
+Surface (toric $T^2$) & $[[2d^2,2,d]]$ & Deg. & $A_v=\prod_{e\ni v}X_e,\; B_p=\prod_{e\in\partial p}Z_e$ & Planar rotated $[[d^2,1,d]]$; $p_{\mathrm{th}}\!\approx\!1\%$ \\
+\midrule
+BB84 QKD & $Z/X$ bases & P\&M & Single qubits, $\approx 50\%$ sifted & No-cloning; QBER $\le 11\%$ (25\% int.-resend) \\
+E91 QKD & $\ket{\Psi^-}$ pairs & Entangl. & Bell pairs, CHSH test & Bell nonlocality; $S_{\mathrm{CHSH}}=2\sqrt{2}$ certifies \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Kitaev's Toric Code}
+
+On an $L\times L$ square lattice on a torus $T^2$ ($n=2L^2$ edge qubits), Kitaev's \emph{toric code}\cite{kitaev2003}\index{toric code} defines
+\begin{equation}
+  A_v = \prod_{e\ni v} X_e, \qquad B_p = \prod_{e\in\partial p} Z_e, \qquad H_{\mathrm{toric}} = -\sum_v A_v - \sum_p B_p. \label{eq:quantum_computing:toric_code}
+\end{equation}
+Stars and plaquettes share $0$ or $2$ edges, so $\comm{A_v}{B_p}=0$. Constraints $\prod_v A_v=\prod_p B_p=\1$ leave $m=2(L^2-1)$ independent generators and $k=2$ topological qubits ($k=2g$ on genus $g$ via $V-E+F=2-2g$). Non-contractible loops $\bar{X}_{1,2}$ (dual) and $\bar{Z}_{1,2}$ (primal) yield distance $d=L$ (\cref{fig:quantum_computing:toric_code}). Defects $A_v=-1$ ($e$) and $B_p=-1$ ($m$) appear in pairs and have mutual semionic braiding phase $-1$.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=1.12]
+  \foreach \i in {0,1,2,3,4}{\draw[color=RuleGray, line width=0.75pt] (\i,0)--(\i,4) (0,\i)--(4,\i);}
+  \fill[NavyTint] (2,1) rectangle (3,2);
+  \draw[color=PrimaryNavy, line width=1.35pt] (2,1) rectangle (3,2);
+  \node[font=\small\sffamily\bfseries, color=PrimaryNavy, fill=white, inner sep=1pt, rounded corners=1pt] at (2.5,1.5) {$B_p$};
+  \draw[color=LawBurgundy, line width=1.45pt] (0.5,2)--(1.5,2) (1,1.5)--(1,2.5);
+  \draw[color=LawBurgundy, dashed, line width=0.8pt] (1,2) circle (0.55cm);
+  \node[font=\small\sffamily\bfseries, color=LawBurgundy, fill=white, inner sep=1pt, rounded corners=1pt] at (1.58,2.58) {$A_v$};
+  \draw[color=TealDef, line width=1.55pt] (0,3)--(4,3);
+  \node[font=\footnotesize\sffamily\bfseries, color=TealDef, fill=white, inner sep=1pt, rounded corners=1pt] at (2.5,3.42) {$\bar{Z}_1$};
+  \draw[color=WarmGold, line width=1.55pt, dashed] (3.5,0)--(3.5,4);
+  \node[font=\footnotesize\sffamily\bfseries, color=WarmGold!78!InkDark, fill=white, inner sep=1pt, rounded corners=1pt] at (3.5,-0.36) {$\bar{X}_1$};
+  \foreach \x in {0,1,2,3}\foreach \y in {0,1,2,3,4}{\fill[white, draw=InkDark, line width=0.5pt] (\x+0.5,\y) circle (2.2pt);}
+  \foreach \x in {0,1,2,3,4}\foreach \y in {0,1,2,3}{\fill[white, draw=InkDark, line width=0.5pt] (\x,\y+0.5) circle (2.2pt);}
+  \foreach \qx/\qy in {0.5/2, 1.5/2, 1/1.5, 1/2.5}{\fill[BoxTitleLaw] (\qx,\qy) circle (3.6pt);\node[font=\tiny\sffamily\bfseries, color=PureWhite] at (\qx,\qy) {$X$};}
+  \foreach \qx/\qy in {2.5/1, 2.5/2, 2/1.5, 3/1.5}{\fill[BoxTitlePrimary] (\qx,\qy) circle (3.6pt);\node[font=\tiny\sffamily\bfseries, color=PureWhite] at (\qx,\qy) {$Z$};}
+  \foreach \qx in {0.5, 1.5, 2.5, 3.5}{\fill[TealDef] (\qx,3) circle (2.7pt);}
+  \foreach \qy in {0, 1, 2, 4}{\fill[WarmGold] (3.5,\qy) circle (2.7pt);}
+  \fill[TealDef, draw=WarmGold, line width=1.2pt] (3.5,3) circle (3.2pt);
+  \foreach \x in {0,1,2,3,4}\foreach \y in {0,1,2,3,4}{\fill[InkDark] (\x,\y) circle (0.9pt);}
+\end{tikzpicture}
+\caption{Kitaev's toric code on a periodic square lattice (edge qubits shown as circles): star stabilizer $A_v$, plaquette stabilizer $B_p$, and anticommuting non-contractible logical operators $\bar{Z}_1$ (primal, teal) and $\bar{X}_1$ (dual, gold dashed) intersecting at one qubit.}
+\label{fig:quantum_computing:toric_code}
+\end{figure}
+
+\subsection{Measurement-Based Quantum Computing}
+\label{sec:quantum_computing:mbqc}
+
+In \emph{measurement-based} (one-way) quantum computing (MBQC), entanglement is prepared upfront in a \emph{cluster} (graph) state on a graph $G=(V,E)$:\index{cluster state}
+\begin{equation}
+  \ket{G} = \prod_{(i,j)\in E}\mathrm{CZ}_{ij}\,\ket{+}^{\otimes\abs{V}}, \qquad K_i = X_i\prod_{j\in N(i)} Z_j, \qquad K_i\ket{G} = \ket{G}, \label{eq:quantum_computing:cluster_state}
+\end{equation}
+where $N(i)$ denotes the neighbors of vertex $i$ (commutation holds because adjacent pairs share two anticommuting $X$--$Z$ overlaps). Computation proceeds solely via adaptive single-qubit projective measurements. On a two-qubit link $\mathrm{CZ}_{12}\ket{\psi}_1\ket{+}_2$, measuring qubit $1$ in the rotated $xy$-basis $\ket{s_\theta}=\frac{1}{\sqrt{2}}\bigl(\ket{0}+(-1)^s\ee^{-\ii\theta}\ket{1}\bigr)$ ($s\in\{0,1\}$, eigenstates of $R_z(-\theta)XR_z(\theta)$) teleports the state onto qubit $2$ (up to global phase $\ee^{\ii\theta/2}$) as
+\begin{equation}
+  \ket{\psi_{\mathrm{out}}}_2 = X^s H R_z(\theta)\ket{\psi}_2. \label{eq:quantum_computing:mbqc_teleport}
+\end{equation}
+Because $X^s R_z(\theta') = R_z((-1)^s\theta')X^s$, future measurement angles adapt classically to absorb prior Pauli byproducts (Clifford gates require no angle feed-forward, only Pauli-frame tracking). By the Raussendorf--Briegel theorem, a 2D square-lattice cluster state is a universal resource---horizontal wires execute single-qubit Euler rotations via \cref{eq:quantum_computing:mbqc_teleport} while vertical links implement $\mathrm{CZ}$ entanglers.\cite{nielsen2010}
+
+\subsection{Non-Abelian Anyons and Topological Quantum Computation}
+\label{sec:quantum_computing:anyons}
+
+Whereas toric-code defects ($e,m$) are \emph{abelian} anyons (braiding yields scalar phases), \emph{non-abelian anyons} possess degenerate fusion spaces $\Hilb_{\mathrm{fus}}$ on which worldline braiding acts as topologically protected unitary matrices, suppressing local noise exponentially in separation and gap.\cite{kitaev2003,fradkin2013,bernevig2013} The simplest universal model is \emph{Fibonacci anyons} $\{1,\tau\}$, with fusion rule $\tau\times\tau = 1+\tau$ and quantum dimension $d_\tau=\varphi=\frac{1+\sqrt{5}}{2}$ (since $d_\tau^2=1+d_\tau$).\index{Fibonacci anyons} A collection of $n$ $\tau$-anyons with total vacuum charge $1$ spans a fusion space of dimension $F_{n-1}\sim\varphi^n$. Four $\tau$-anyons encode one logical qubit in the basis $\ket{0}_L=\ket{(\tau\tau)_1(\tau\tau)_1;1}$, $\ket{1}_L=\ket{(\tau\tau)_\tau(\tau\tau)_\tau;1}$, with basis-change ($F$) and counterclockwise exchange ($R$) matrices
+\begin{equation}
+  F^{\tau\tau\tau}_\tau = \begin{pmatrix} \varphi^{-1} & \varphi^{-1/2} \\ \varphi^{-1/2} & -\varphi^{-1} \end{pmatrix}, \qquad R^{\tau\tau} = \diag\!\bigl(\ee^{-4\pi\ii/5},\,\ee^{3\pi\ii/5}\bigr), \label{eq:quantum_computing:fibonacci}
+\end{equation}
+satisfying $F^2=\1$, $F=F^\adj$, and the hexagon relation $RFR = F\diag(1,R_\tau)F$. The elementary braid generators $\sigma_1=\sigma_3=R^{\tau\tau}$ and $\sigma_2=FR^{\tau\tau}F$ obey the Artin braid relation $\sigma_1\sigma_2\sigma_1=\sigma_2\sigma_1\sigma_2$. By the Freedman--Larsen--Wang theorem, their image is dense in $\PSU(2)$ (and $\SU(2^k)$ for $k$ encoded qubits), so braiding Fibonacci anyons alone achieves \emph{universal} topological quantum computation---compiled to precision $\epsilon$ in $\Order(\log^c(1/\epsilon))$ braids by \cref{thm:quantum_computing:solovay_kitaev}---unlike Ising/Majorana anyons, whose braiding yields only Clifford gates.
+
+\subsection{Fault Tolerance, Complexity Classes, and Adiabatic QC}
+
+\emph{Fault-tolerant} circuits prevent single faults from proliferating. By the Eastin--Knill theorem, no QEC code has a universal transversal gate set; non-Clifford gates such as $T$ require magic-state distillation.
+
+\begin{physlaw}[Threshold Theorem for Fault-Tolerant Quantum Computation]
+There exists a code- and noise-dependent threshold $p_{\mathrm{th}}>0$ such that if every physical operation fails independently with probability $p<p_{\mathrm{th}}$, any size-$G$ circuit can be simulated to failure probability $\epsilon$ with $\Order\bigl(G\,\mathrm{polylog}(G/\epsilon)\bigr)$ overhead.
+\end{physlaw}
+
+Logical failure rates scale as $p_L\sim p_{\mathrm{th}}(p/p_{\mathrm{th}})^{2^\ell}$ at concatenation depth $\ell$, and $p_L\propto(p/p_{\mathrm{th}})^{(d+1)/2}$ for surface codes ($p_{\mathrm{th}}\approx 1\%$ circuit-level). In complexity theory, $\mathsf{P}\subseteq\mathsf{BPP}\subseteq\mathsf{BQP}\subseteq\mathsf{PP}\subseteq\mathsf{PSPACE}$ (factoring $\in\mathsf{BQP}$), while estimating the ground-state energy of a $k$-local Hamiltonian ($k\ge 2$) to inverse-polynomial precision is $\mathsf{QMA}$-complete.\cite{kitaev2003}
+
+In \emph{adiabatic quantum computation} (AQC),\index{adiabatic quantum computation} a system evolves along $s=t/T\in[0,1]$ from an easily prepared non-degenerate ground state of $H_0$ to that of a problem Hamiltonian $H_P$:
+\begin{equation}
+  H(s) = (1-s)H_0 + sH_P, \qquad T \gg \max_{s\in[0,1]}\frac{\norm{\partial_s H(s)}_{\mathrm{op}}}{\Delta(s)^2}, \label{eq:quantum_computing:adiabatic}
+\end{equation}
+where $\Delta(s)=E_1(s)-E_0(s)>0$ is the instantaneous spectral gap; local-Hamiltonian AQC is \emph{polynomially equivalent} to the circuit model via the Feynman--Kitaev history-state construction (Aharonov et al.). Relaxing strict adiabaticity yields \emph{quantum annealing}, exemplified by the transverse-field Ising annealer $H(s)=-(1-s)\sum_i X_i+s(\sum_{i<j}J_{ij}Z_iZ_j+\sum_i h_iZ_i)$, whereas variational algorithms (VQE, QAOA) suffer \emph{barren plateaus} in deep unstructured ans\"atze.
+
+\begin{summarybox}[Chapter Summary and Key Equations]
+\begingroup\footnotesize
+\begin{align*}
+  \text{Bloch:} &\; \rho = \tfrac{1}{2}(\1 + \vb{r}\cdot\vb{\sigma}),\; \norm{\vb{r}}\le 1, &
+  \text{Tsirelson:} &\; \abs{\expval{\mathcal{S}_{\mathrm{CHSH}}}} \le 2\sqrt{2}, \\
+  \text{Kraus:} &\; \mathcal{E}(\rho) = \textstyle\sum_\alpha K_\alpha\rho K_\alpha^\adj,\; \sum_\alpha K_\alpha^\adj K_\alpha = \1, &
+  \text{Holevo:} &\; I(X:Y) \le S\!\bigl(\textstyle\sum_x p_x\rho_x\bigr) - \sum_x p_x S(\rho_x), \\
+  \text{SSA:} &\; S(ABC) + S(B) \le S(AB) + S(BC), &
+  \text{Coherent:} &\; I(A\rangle B) = S(B) - S(AB), \\
+  \text{Grover:} &\; k_{\mathrm{opt}} = \mathrm{CI}\!\bigl(\tfrac{\pi}{4\theta}-\tfrac{1}{2}\bigr) \approx \bigl\lfloor\tfrac{\pi}{4}\sqrt{N/M}\bigr\rfloor, &
+  \text{KL cond.:} &\; P E_a^\adj E_b P = C_{ab} P, \\
+  \text{Toric:} &\; H = -\textstyle\sum_v A_v - \sum_p B_p,\; k = 2g, &
+  \text{Cluster/Fib.:} &\; K_i = X_i \textstyle\prod_{j\in N(i)} Z_j,\; d_\tau = \varphi.
+\end{align*}
+\endgroup
+\textbf{Core principles:} Unitarity forbids cloning; POVMs dilate to ancilla projections; entanglement powers teleportation, Heisenberg-limited metrology ($\Delta\theta\ge 1/\sqrt{\nu F_Q}$), and MBQC; stabilizer, topological, and Fibonacci-anyon codes plus AQC/annealing span scalable computation below $p_{\mathrm{th}}$.
+\end{summarybox}

@@ -1,0 +1,142 @@
+/* Unique Palestinian Cultural Heritage Theme — Warm Woven Linen & Embroidered Thobe Obsidian */
+.palestine-heritage-page {
+  --pal-ground: #f7f3ec;
+  --pal-ground-deep: #ede4d5;
+  --pal-surface: #fffdf9;
+  --pal-surface-alt: #f3ece0;
+  --pal-border: #e0d3c0;
+  --pal-border-strong: #c8b69c;
+  --pal-crimson: #a8202a;
+  --pal-crimson-deep: #7f151e;
+  --pal-crimson-soft: rgba(168, 32, 42, 0.1);
+  --pal-olive: #4a5d3f;
+  --pal-olive-soft: rgba(74, 93, 63, 0.11);
+  --pal-gold: #8f6214;
+  --pal-gold-bright: #c49238;
+  --pal-gold-soft: rgba(196, 146, 56, 0.14);
+  --pal-indigo: #1e283a;
+  --pal-ink: #1b1815;
+  --pal-ink-soft: #4e453b;
+  --pal-ink-muted: #766a5c;
+  --pal-grid-line: rgba(168, 32, 42, 0.032);
+  --pal-diamond-stroke: rgba(74, 93, 63, 0.08);
+  --pal-shadow: 0 18px 50px -24px rgba(59, 32, 22, 0.24), 0 2px 10px -4px rgba(168, 32, 42, 0.08);
+
+  background-color: var(--pal-ground);
+  color: var(--pal-ink);
+  font-family: var(--font-jakarta), 'Plus Jakarta Sans', system-ui, sans-serif;
+  background-image:
+    linear-gradient(var(--pal-grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--pal-grid-line) 1px, transparent 1px),
+    radial-gradient(ellipse 80% 50% at 15% 0%, rgba(168, 32, 42, 0.06), transparent 60%),
+    radial-gradient(ellipse 70% 45% at 88% 12%, rgba(74, 93, 63, 0.07), transparent 62%),
+    radial-gradient(ellipse 60% 40% at 50% 100%, rgba(196, 146, 56, 0.07), transparent 65%);
+  background-size: 28px 28px, 28px 28px, 100% 100%, 100% 100%, 100% 100%;
+  overflow-x: clip;
+}
+
+.dark .palestine-heritage-page {
+  --pal-ground: #110d0c;
+  --pal-ground-deep: #0b0807;
+  --pal-surface: #1b1412;
+  --pal-surface-alt: #241b18;
+  --pal-border: #3a2b26;
+  --pal-border-strong: #5c4338;
+  --pal-crimson: #e04550;
+  --pal-crimson-deep: #b82834;
+  --pal-crimson-soft: rgba(224, 69, 80, 0.16);
+  --pal-olive: #7ca064;
+  --pal-olive-soft: rgba(124, 160, 100, 0.15);
+  --pal-gold: #e0b45a;
+  --pal-gold-bright: #f2cc78;
+  --pal-gold-soft: rgba(224, 180, 90, 0.14);
+  --pal-indigo: #5371a3;
+  --pal-ink: #f5efe6;
+  --pal-ink-soft: #d7cab9;
+  --pal-ink-muted: #a69582;
+  --pal-grid-line: rgba(224, 180, 90, 0.032);
+  --pal-diamond-stroke: rgba(224, 69, 80, 0.12);
+  --pal-shadow: 0 24px 64px -26px rgba(0, 0, 0, 0.72), 0 2px 16px -6px rgba(224, 69, 80, 0.18);
+
+  background-image:
+    linear-gradient(var(--pal-grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--pal-grid-line) 1px, transparent 1px),
+    radial-gradient(ellipse 80% 50% at 12% 0%, rgba(168, 32, 42, 0.16), transparent 60%),
+    radial-gradient(ellipse 70% 45% at 88% 15%, rgba(74, 93, 63, 0.16), transparent 60%),
+    radial-gradient(ellipse 65% 40% at 50% 96%, rgba(196, 146, 56, 0.12), transparent 65%);
+}
+
+.pal-serif {
+  font-family: var(--font-cormorant), 'Cormorant Garamond', Georgia, serif;
+}
+
+.pal-arabic {
+  font-family: var(--font-amiri), var(--font-arabic-ui), serif;
+}
+
+.pal-arabic-ui {
+  font-family: var(--font-arabic-ui), var(--font-jakarta), sans-serif;
+}
+
+.pal-card {
+  background: var(--pal-surface);
+  border: 1px solid var(--pal-border);
+  box-shadow: var(--pal-shadow);
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 240ms ease,
+    box-shadow 280ms ease;
+}
+
+.pal-card-hover:hover {
+  transform: translateY(-3px);
+  border-color: var(--pal-gold);
+}
+
+.pal-tatreez-divider {
+  height: 14px;
+  width: 100%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14' viewBox='0 0 28 14'%3E%3Cpath d='M14 1 L20 7 L14 13 L8 7 Z' fill='none' stroke='%23A8202A' stroke-width='1.35' stroke-opacity='0.65'/%3E%3Cpath d='M14 4 L17 7 L14 10 L11 7 Z' fill='%23C49238' fill-opacity='0.8'/%3E%3Ccircle cx='0' cy='7' r='1.6' fill='%234A5D3F' fill-opacity='0.75'/%3E%3Ccircle cx='28' cy='7' r='1.6' fill='%234A5D3F' fill-opacity='0.75'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-position: center;
+}
+
+.dark .pal-tatreez-divider {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14' viewBox='0 0 28 14'%3E%3Cpath d='M14 1 L20 7 L14 13 L8 7 Z' fill='none' stroke='%23E04550' stroke-width='1.35' stroke-opacity='0.75'/%3E%3Cpath d='M14 4 L17 7 L14 10 L11 7 Z' fill='%23E0B45A' fill-opacity='0.85'/%3E%3Ccircle cx='0' cy='7' r='1.6' fill='%237CA064' fill-opacity='0.8'/%3E%3Ccircle cx='28' cy='7' r='1.6' fill='%237CA064' fill-opacity='0.8'/%3E%3C/svg%3E");
+}
+
+.pal-weave-strip {
+  background-image: repeating-linear-gradient(
+    45deg,
+    var(--pal-diamond-stroke) 0,
+    var(--pal-diamond-stroke) 1px,
+    transparent 1px,
+    transparent 10px
+  ),
+  repeating-linear-gradient(
+    -45deg,
+    var(--pal-diamond-stroke) 0,
+    var(--pal-diamond-stroke) 1px,
+    transparent 1px,
+    transparent 10px
+  );
+}
+
+.pal-cta-primary {
+  background: linear-gradient(135deg, #8e1922 0%, #a8202a 55%, #b88424 100%);
+  color: #fffdf9;
+  box-shadow: 0 10px 28px -10px rgba(168, 32, 42, 0.55);
+  transition: transform 200ms ease, box-shadow 200ms ease, filter 200ms ease;
+}
+
+.pal-cta-primary:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+  box-shadow: 0 14px 34px -10px rgba(168, 32, 42, 0.72);
+}
+
+.pal-flag-bar {
+  display: flex;
+  height: 6px;
+  border-radius: 9999px;
+  overflow: hidden;
+}

@@ -25,6 +25,7 @@ export interface CelestialCard3DProps {
   depth?: CelestialCardDepth;
   fluxBorder?: boolean;
   cornerSigils?: boolean;
+  sigilTone?: "celestial" | "heritage";
   hover?: boolean;
   delay?: number;
   animate?: boolean;
@@ -64,6 +65,7 @@ export function CelestialCard3D({
   depth = "medium",
   fluxBorder = true,
   cornerSigils = false,
+  sigilTone = "celestial",
   hover = true,
   delay = 0,
   animate = true,
@@ -193,6 +195,7 @@ export function CelestialCard3D({
       className={`
         celestial-card-3d glass-card border
         ${hover && fluxBorder && quality !== "lite" ? "celestial-flux-border" : ""}
+        ${sigilTone === "heritage" ? "celestial-card-heritage" : ""}
         ${hover ? VARIANT_CLASSES[variant] : "border-foreground/10 dark:border-white/8"}
         ${className}
       `}
@@ -208,10 +211,34 @@ export function CelestialCard3D({
           preserveAspectRatio="none"
           className="pointer-events-none absolute inset-0 w-full h-full opacity-35 dark:opacity-45 z-[1]"
         >
-          <path d="M2 10 L2 2 L10 2" fill="none" stroke="rgba(56,189,248,0.55)" strokeWidth="0.6" vectorEffect="non-scaling-stroke" />
-          <path d="M90 2 L98 2 L98 10" fill="none" stroke="rgba(192,132,252,0.55)" strokeWidth="0.6" vectorEffect="non-scaling-stroke" />
-          <path d="M2 90 L2 98 L10 98" fill="none" stroke="rgba(165,180,252,0.45)" strokeWidth="0.6" vectorEffect="non-scaling-stroke" />
-          <path d="M90 98 L98 98 L98 90" fill="none" stroke="rgba(252,211,77,0.45)" strokeWidth="0.6" vectorEffect="non-scaling-stroke" />
+          <path
+            d="M2 10 L2 2 L10 2"
+            fill="none"
+            stroke={sigilTone === "heritage" ? "rgba(224,180,90,0.7)" : "rgba(56,189,248,0.55)"}
+            strokeWidth="0.6"
+            vectorEffect="non-scaling-stroke"
+          />
+          <path
+            d="M90 2 L98 2 L98 10"
+            fill="none"
+            stroke={sigilTone === "heritage" ? "rgba(168,32,42,0.65)" : "rgba(192,132,252,0.55)"}
+            strokeWidth="0.6"
+            vectorEffect="non-scaling-stroke"
+          />
+          <path
+            d="M2 90 L2 98 L10 98"
+            fill="none"
+            stroke={sigilTone === "heritage" ? "rgba(74,93,63,0.6)" : "rgba(165,180,252,0.45)"}
+            strokeWidth="0.6"
+            vectorEffect="non-scaling-stroke"
+          />
+          <path
+            d="M90 98 L98 98 L98 90"
+            fill="none"
+            stroke={sigilTone === "heritage" ? "rgba(196,146,56,0.65)" : "rgba(252,211,77,0.45)"}
+            strokeWidth="0.6"
+            vectorEffect="non-scaling-stroke"
+          />
         </svg>
       )}
 

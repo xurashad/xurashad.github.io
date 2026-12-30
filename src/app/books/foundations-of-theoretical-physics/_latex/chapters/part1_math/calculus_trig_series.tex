@@ -1,0 +1,519 @@
+\chapter{Trigonometry, Calculus, and Series Expansions}
+\label{ch:calculus_trig_series}
+
+Circular and hyperbolic trigonometry, single- and multivariable calculus, and convergent series expansions form the everyday computational grammar of theoretical physics. This chapter distills all three into compact reference tables, geometric diagrams, and exact operational rules~\cite{boas2006,riley2006,arfken2013,courant1989,olver2010}.
+
+% =============================================================================
+\section{Trigonometry: Circular, Hyperbolic, and Spherical}
+\label{sec:calculus_trig_series:trig}
+
+Euler's formula unifies oscillatory and exponential functions over $\CC$~\cite{boas2006,whittaker1996}:
+\begin{equation}
+  \ee^{\ii z} = \cos z + \ii\sin z, \qquad
+  \cos z = \frac{\ee^{\ii z} + \ee^{-\ii z}}{2}, \qquad
+  \sin z = \frac{\ee^{\ii z} - \ee^{-\ii z}}{2\ii},
+  \label{eq:calculus_trig_series:euler}
+\end{equation}
+with hyperbolic counterparts $\cosh z = \frac{1}{2}(\ee^z + \ee^{-z})$ and $\sinh z = \frac{1}{2}(\ee^z - \ee^{-z})$ linked by analytic continuation:
+\begin{equation}
+  \cos(\ii z) = \cosh z, \qquad \sin(\ii z) = \ii\sinh z, \qquad \tan(\ii z) = \ii\tanh z.
+  \label{eq:calculus_trig_series:circ_hyp_link}
+\end{equation}
+De Moivre's theorem gives $(\cos\theta + \ii\sin\theta)^n = \cos(n\theta) + \ii\sin(n\theta)$ for $n\in\ZZ$, while \emph{Osborn's rule} maps any circular identity to its hyperbolic counterpart by replacing each circular function with the corresponding hyperbolic function and negating every \emph{product of two sines} (including implicit $\tan^2 = \sin^2/\cos^2$ or $\cot^2$). Geometrically, angle $\theta$ and rapidity $\eta$ both equal twice the swept sector area on the unit circle and unit hyperbola (\cref{fig:calculus_trig_series:unit_circle_hyperbola}).
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=1.0, every node/.style={font=\footnotesize}]
+    % (a) Unit circle x^2 + y^2 = 1
+    \begin{scope}[xshift=-3.65cm]
+      \fill[TealTint] (0,0) -- (1.45,0) arc[start angle=0, end angle=42, radius=1.45] -- cycle;
+      \draw[axisline] (-1.85,0) -- (2.25,0) node[right] {$x$};
+      \draw[axisline] (0,-1.85) -- (0,1.98) node[above] {$y$};
+      \draw[PrimaryNavy, line width=1.05pt] (0,0) circle (1.45);
+      \pgfmathsetmacro{\px}{1.45*cos(42)}
+      \pgfmathsetmacro{\py}{1.45*sin(42)}
+      \pgfmathsetmacro{\ty}{1.45*tan(42)}
+      \draw[LawBurgundy, line width=0.9pt] (1.45,0) -- (1.45,\ty) node[midway, right=2pt] {$\tan\theta$};
+      \draw[TealDef, line width=1.0pt] (0,0) -- (\px,\py);
+      \draw[guideline] (\px,0) -- (\px,\py) node[midway, left=2pt, fill=TealTint, inner sep=0.6pt, font=\scriptsize] {$\sin\theta$};
+      \draw[PrimaryNavy, line width=1.1pt] (0,0) -- (\px,0) node[midway, below=3pt] {$\cos\theta$};
+      \draw[TealDef, line width=0.8pt] (0.48,0) arc[start angle=0, end angle=42, radius=0.48];
+      \node[TealDef, font=\scriptsize] at (0.66,0.23) {$\theta$};
+      \node[TealDef, font=\scriptsize, fill=TealTint, inner sep=0.3pt] at (1.20,0.27) {$\tfrac{\theta}{2}$};
+      \fill[InkDark] (\px,\py) circle (1.8pt);
+      \node[above right=1pt, fill=white, inner sep=1pt, font=\scriptsize] at (\px-0.38,\py+0.12) {$(\cos\theta,\sin\theta)$};
+      \node[below=2pt, font=\sffamily\footnotesize\bfseries, text=InkDark] at (0,-2.12) {(a) Unit circle: $x^2 + y^2 = 1$};
+    \end{scope}
+    % (b) Unit hyperbola x^2 - y^2 = 1
+    \begin{scope}[xshift=3.15cm]
+      % Shaded hyperbolic sector area = eta/2 (eta = 0.90)
+      \pgfmathsetmacro{\ha}{1.08}
+      \pgfmathsetmacro{\etaVal}{0.90}
+      \pgfmathsetmacro{\hx}{\ha*cosh(\etaVal)}
+      \pgfmathsetmacro{\hy}{\ha*sinh(\etaVal)}
+      \pgfmathsetmacro{\thy}{\ha*tanh(\etaVal)}
+      \fill[NavyTint] (0,0) -- plot[domain=0:\etaVal, samples=30] ({\ha*cosh(\x)},{\ha*sinh(\x)}) -- cycle;
+      \draw[axisline] (-0.55,0) -- (2.85,0) node[right] {$x$};
+      \draw[axisline] (0,-1.85) -- (0,1.98) node[above] {$y$};
+      \draw[guideline] (-0.42,-0.42) -- (1.85,1.85) node[above right, font=\scriptsize] {$y=x$};
+      \draw[guideline] (-0.42,0.42) -- (1.85,-1.85);
+      \draw[PrimaryNavy, line width=1.05pt, domain=-1.16:1.16, samples=60]
+        plot ({\ha*cosh(\x)},{\ha*sinh(\x)});
+      \draw[guideline] (0,\thy) -- (\ha,\thy);
+      \node[LawBurgundy, left=2pt, font=\scriptsize] at (0,\thy) {$\tanh\eta$};
+      \draw[LawBurgundy, line width=0.95pt] (\ha,0) -- (\ha,\thy);
+      \fill[LawBurgundy] (0,\thy) circle (1.2pt);
+      \draw[TealDef, line width=1.0pt] (0,0) -- (\hx,\hy);
+      \draw[guideline] (\hx,0) -- (\hx,\hy) node[midway, right=2pt] {$\sinh\eta$};
+      \draw[PrimaryNavy, line width=1.1pt] (0,0) -- (\hx,0) node[pos=0.35, below=3pt, fill=white, inner sep=0.8pt] {$\cosh\eta$};
+      \node[PrimaryNavy, font=\scriptsize] at (0.76,0.23) {$\tfrac{\eta}{2}$};
+      \fill[InkDark] (\hx,\hy) circle (1.8pt);
+      \node[above=4pt, font=\scriptsize, fill=white, inner sep=1pt] at (\hx+0.25,\hy+0.08) {$(\cosh\eta,\sinh\eta)$};
+      \node[below=2pt, font=\sffamily\footnotesize\bfseries, text=InkDark] at (1.05,-2.12) {(b) Unit hyperbola: $x^2 - y^2 = 1$};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{Circular and hyperbolic trigonometry: (a) rotation angle $\theta$ sweeps area $\theta/2$ inside $x^2+y^2=1$; (b) Lorentz rapidity $\eta$ sweeps area $\eta/2$ inside $x^2-y^2=1$ between asymptotes $y=\pm x$.}
+  \label{fig:calculus_trig_series:unit_circle_hyperbola}
+\end{figure}
+
+Inverse hyperbolic functions admit exact logarithmic forms (principal real branches):
+\begin{equation}
+  \operatorname{arsinh} x = \ln\bigl(x+\sqrt{x^2+1}\bigr),\;\;
+  \operatorname{arcosh} x = \ln\bigl(x+\sqrt{x^2-1}\bigr)\;(x\ge 1),\;\;
+  \operatorname{artanh} x = \tfrac{1}{2}\ln\frac{1+x}{1-x}\;(\abs{x}<1).
+  \label{eq:calculus_trig_series:inv_hyp}
+\end{equation}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Side-by-side circular and hyperbolic identities (linked by Osborn's rule: negate every product of two sines).}
+  \label{tab:calculus_trig_series:trig_identities}
+  \renewcommand{\arraystretch}{1.24}
+  \scriptsize
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.19\textwidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Identity Class} & \textbf{Circular ($\theta,\phi$)} & \textbf{Hyperbolic ($\eta,\xi$)} \\
+    \midrule
+    Pythagorean & $\cos^2\theta+\sin^2\theta=1$;\quad $1+\tan^2\theta=\sec^2\theta$ & $\cosh^2\eta-\sinh^2\eta=1$;\quad $1-\tanh^2\eta=\operatorname{sech}^2\eta$ \\
+    Addition / sub. & $\sin(\theta\pm\phi)=\sin\theta\cos\phi\pm\cos\theta\sin\phi$ & $\sinh(\eta\pm\xi)=\sinh\eta\cosh\xi\pm\cosh\eta\sinh\xi$ \\
+     & $\cos(\theta\pm\phi)=\cos\theta\cos\phi\mp\sin\theta\sin\phi$ & $\cosh(\eta\pm\xi)=\cosh\eta\cosh\xi\pm\sinh\eta\sinh\xi$ \\
+     & $\tan(\theta\pm\phi)=\dfrac{\tan\theta\pm\tan\phi}{1\mp\tan\theta\tan\phi}$ & $\tanh(\eta\pm\xi)=\dfrac{\tanh\eta\pm\tanh\xi}{1\pm\tanh\eta\tanh\xi}$ \\[5pt]
+    Double angle & $\sin 2\theta = 2\sin\theta\cos\theta$ & $\sinh 2\eta = 2\sinh\eta\cosh\eta$ \\
+     & $\cos 2\theta = \cos^2\theta-\sin^2\theta = 2\cos^2\theta-1$ & $\cosh 2\eta = \cosh^2\eta+\sinh^2\eta = 2\cosh^2\eta-1$ \\
+    Power reduction & $\cos^2\theta=\dfrac{1+\cos 2\theta}{2}$,\quad $\sin^2\theta=\dfrac{1-\cos 2\theta}{2}$ & $\cosh^2\eta=\dfrac{\cosh 2\eta+1}{2}$,\quad $\sinh^2\eta=\dfrac{\cosh 2\eta-1}{2}$ \\[5pt]
+    Triple angle & $\sin 3\theta=3\sin\theta-4\sin^3\theta$;\; $\cos 3\theta=4\cos^3\theta-3\cos\theta$ & $\sinh 3\eta=3\sinh\eta+4\sinh^3\eta$;\; $\cosh 3\eta=4\cosh^3\eta-3\cosh\eta$ \\
+    Product-to-sum & $\sin\theta\sin\phi=\tfrac{1}{2}[\cos(\theta-\phi)-\cos(\theta+\phi)]$ & $\sinh\eta\sinh\xi=\tfrac{1}{2}[\cosh(\eta+\xi)-\cosh(\eta-\xi)]$ \\
+     & $\cos\theta\cos\phi=\tfrac{1}{2}[\cos(\theta-\phi)+\cos(\theta+\phi)]$ & $\cosh\eta\cosh\xi=\tfrac{1}{2}[\cosh(\eta+\xi)+\cosh(\eta-\xi)]$ \\
+     & $\sin\theta\cos\phi=\tfrac{1}{2}[\sin(\theta+\phi)+\sin(\theta-\phi)]$ & $\sinh\eta\cosh\xi=\tfrac{1}{2}[\sinh(\eta+\xi)+\sinh(\eta-\xi)]$ \\
+    Sum-to-product & $\sin\theta\pm\sin\phi=2\sin\tfrac{\theta\pm\phi}{2}\cos\tfrac{\theta\mp\phi}{2}$ & $\sinh\eta\pm\sinh\xi=2\sinh\tfrac{\eta\pm\xi}{2}\cosh\tfrac{\eta\mp\xi}{2}$ \\
+     & $\cos\theta+\cos\phi=2\cos\tfrac{\theta+\phi}{2}\cos\tfrac{\theta-\phi}{2}$ & $\cosh\eta+\cosh\xi=2\cosh\tfrac{\eta+\xi}{2}\cosh\tfrac{\eta-\xi}{2}$ \\
+     & $\cos\theta-\cos\phi=-2\sin\tfrac{\theta+\phi}{2}\sin\tfrac{\theta-\phi}{2}$ & $\cosh\eta-\cosh\xi=2\sinh\tfrac{\eta+\xi}{2}\sinh\tfrac{\eta-\xi}{2}$ \\
+    Weierstrass param. & $t=\tan\tfrac{\theta}{2}$:\; $\sin\theta=\dfrac{2t}{1+t^2}$,\; $\cos\theta=\dfrac{1-t^2}{1+t^2}$,\; $\dd\theta=\dfrac{2\,\dd t}{1+t^2}$ & $u=\tanh\tfrac{\eta}{2}$:\; $\sinh\eta=\dfrac{2u}{1-u^2}$,\; $\cosh\eta=\dfrac{1+u^2}{1-u^2}$,\; $\dd\eta=\dfrac{2\,\dd u}{1-u^2}$ \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{specialcase}[Exact Special Angles, Plane Laws, and Spherical Trigonometry]
+\label{sc:calculus_trig_series:special_angles}
+\textbf{Exact values:} $\bigl(\sin\theta,\cos\theta\bigr)$ at $\theta = 0,\tfrac{\pi}{6},\tfrac{\pi}{4},\tfrac{\pi}{3},\tfrac{\pi}{2}$ are $\bigl(0,1\bigr),\bigl(\tfrac{1}{2},\tfrac{\sqrt{3}}{2}\bigr),\bigl(\tfrac{\sqrt{2}}{2},\tfrac{\sqrt{2}}{2}\bigr),\bigl(\tfrac{\sqrt{3}}{2},\tfrac{1}{2}\bigr),\bigl(1,0\bigr)$; additionally $\cos\tfrac{\pi}{5} = \tfrac{1+\sqrt{5}}{4} = \tfrac{\varphi}{2}$ and $\sin\tfrac{\pi}{12} = \tfrac{\sqrt{6}-\sqrt{2}}{4}$, $\cos\tfrac{\pi}{12} = \tfrac{\sqrt{6}+\sqrt{2}}{4}$.
+\begin{itemize}[leftmargin=1.5em, itemsep=1.5pt, topsep=2pt]
+  \item \textbf{Plane triangle (sides $a,b,c$, opposite angles $A,B,C$):} $\dfrac{a}{\sin A}=\dfrac{b}{\sin B}=\dfrac{c}{\sin C}=2R$ and $c^2 = a^2 + b^2 - 2ab\cos C$.
+  \item \textbf{Spherical triangle on unit $S^2$ (arc sides $a,b,c$, dihedral angles $A,B,C$):}
+  \begin{equation*}
+    \cos c = \cos a\cos b + \sin a\sin b\cos C, \qquad
+    \frac{\sin a}{\sin A} = \frac{\sin b}{\sin B} = \frac{\sin c}{\sin C}, \qquad
+    \Omega = A + B + C - \pi,
+  \end{equation*}
+  where $\Omega$ is the solid angle (Girard's spherical excess). As $a,b,c\to 0$, $\cos x\approx 1-x^2/2$ recovers the Euclidean laws.
+\end{itemize}
+\end{specialcase}
+
+% =============================================================================
+\section{Single- and Multivariable Calculus}
+\label{sec:calculus_trig_series:calculus}
+
+Key single-variable limit benchmarks are $\lim_{x\to 0}\frac{\sin x}{x}=1$, $\lim_{x\to 0}\frac{1-\cos x}{x^2}=\frac{1}{2}$, $\lim_{x\to\infty}(1+\frac{a}{x})^x=\ee^a$, and $\lim_{x\to 0^+}x^\alpha\ln x=0$ ($\alpha>0$). For indeterminate forms $0/0$ or $\infty/\infty$, \emph{L'H\^opital's rule} yields $\lim_{x\to a}\frac{f(x)}{g(x)} = \lim_{x\to a}\frac{f'(x)}{g'(x)}$ whenever the right-hand limit exists. For higher derivatives of products, the \emph{general Leibniz rule} gives
+\begin{equation}
+  (fg)^{(n)}(x) = \sum_{k=0}^{n}\binom{n}{k}\,f^{(k)}(x)\,g^{(n-k)}(x), \qquad
+  (f\circ g)' = (f'\circ g)\,g', \qquad
+  (f^{-1})'(y) = \frac{1}{f'(f^{-1}(y))}.
+  \label{eq:calculus_trig_series:leibniz_diff}
+\end{equation}
+
+\begin{theorem}[Multivariable Differential Rules, Euler, and Implicit Functions]
+\label{thm:calculus_trig_series:multivar}
+Let $f:\Omega\subset\RR^n\to\RR$ be $C^2$. Then~\cite{courant1989,riley2006}:
+\begin{enumerate}[label=(\alph*), leftmargin=1.8em, itemsep=2pt, topsep=2pt]
+  \item \textbf{Total differential \& chain rule:} $\dd f = \sum_i \pdv{f}{x_i}\,\dd x_i = \grad f\cdot\dd\vb{x}$; for $\vb{x}=\vb{x}(t)$, $\dv{f}{t} = \grad f\cdot\dot{\vb{x}}$; mixed partials commute ($\pdv{^2 f}{x_i\partial x_j}=\pdv{^2 f}{x_j\partial x_i}$, \emph{Clairaut--Schwarz}).
+  \item \textbf{Euler's homogeneous-function theorem:} If $f(\lambda\vb{x}) = \lambda^k f(\vb{x})$ ($\lambda>0$), then $\vb{x}\cdot\grad f(\vb{x}) = k f(\vb{x})$ (underpinning extensive thermodynamic potentials, \cref{ch:classical_thermodynamics}).
+  \item \textbf{Implicit function \& cyclic triple-product rule:} If $F(x,y,z)=0$ with $\partial F/\partial x_i\neq 0$, then
+  \begin{equation}
+    \left(\pdv{x}{y}\right)_{\!z} = -\frac{\partial F/\partial y}{\partial F/\partial x}, \qquad
+    \left(\pdv{x}{y}\right)_{\!z}\left(\pdv{y}{z}\right)_{\!x}\left(\pdv{z}{x}\right)_{\!y} = -1, \qquad
+    \left(\pdv{x}{y}\right)_{\!z} = \left[\left(\pdv{y}{x}\right)_{\!z}\right]^{-1}.
+    \label{eq:calculus_trig_series:cyclic_rule}
+  \end{equation}
+  \item \textbf{Extrema \& Lagrange multipliers:} Stationary points $\grad f = \vb{0}$ are classified by eigenvalues of the Hessian $H_{ij} = \partial_i\partial_j f$ (all $>0$: min; all $<0$: max; mixed signs: saddle). Subject to constraints $g_a(\vb{x})=0$, extrema satisfy $\grad f = \sum_a \lambda_a\grad g_a$.
+\end{enumerate}
+\end{theorem}
+
+\paragraph{Fundamental Theorem, Leibniz Integral Rule, and Jacobians.}
+For continuous $f$ and smooth $a(t),b(t)$:
+\begin{equation}
+  \begin{aligned}
+    \int_a^b f'(x)\,\dd x &= f(b) - f(a), \\
+    \dv{}{t}\int_{a(t)}^{b(t)} f(x,t)\,\dd x &= f\bigl(b(t),t\bigr)b'(t) - f\bigl(a(t),t\bigr)a'(t) + \int_{a(t)}^{b(t)}\pdv{f}{t}(x,t)\,\dd x.
+  \end{aligned}
+  \label{eq:calculus_trig_series:leibniz_int}
+\end{equation}
+Under a diffeomorphism $\vb{x} = \Phi(\vb{u})$ on $\RR^n$, $\int_{\Phi(U)} f(\vb{x})\,\dd^n x = \int_U f(\Phi(\vb{u}))\,\abs{\det J_\Phi(\vb{u})}\,\dd^n u$ where $(J_\Phi)_{ij} = \pdv{x_i}{u_j}$. Canonical volume elements: $\dd^2 x = r\,\dd r\,\dd\phi$ (polar); $\dd^3 x = \rho\,\dd\rho\,\dd\phi\,\dd z$ (cylindrical); $\dd^3 x = r^2\sin\theta\,\dd r\,\dd\theta\,\dd\phi$ (spherical); and in $d$ Euclidean dimensions, $\dd^d x = r^{d-1}\dd r\,\dd\Omega_d$ with total unit $(d-1)$-sphere area $\Omega_d = \frac{2\pi^{d/2}}{\Gamma(d/2)}$ (e.g.\ $\Omega_2=2\pi$, $\Omega_3=4\pi$, $\Omega_4=2\pi^2$).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Master elementary derivatives and antiderivatives ($a > 0$; integration constants $+C$ omitted).}
+  \label{tab:calculus_trig_series:diff_int}
+  \renewcommand{\arraystretch}{1.24}
+  \scriptsize
+  \begin{tabularx}{\textwidth}{@{}l@{\hspace{1.2em}}l@{\hspace{1.8em}}|@{\hspace{1.2em}}l@{\hspace{1.2em}}X@{}}
+    \toprule
+    \textbf{Function $f(x)$} & \textbf{Derivative $f'(x)$} & \textbf{Integrand $g(x)$} & \textbf{Antiderivative $\int g(x)\,\dd x$} \\
+    \midrule
+    $x^n$ ($n\in\RR$) & $nx^{n-1}$ & $x^n$ ($n\neq -1$) & $\dfrac{x^{n+1}}{n+1}$ \quad ($n=-1$: $\ln\abs{x}$) \\[4pt]
+    $\ee^{ax}$,\; $a^x$ & $a\ee^{ax}$,\; $a^x\ln a$ & $\ln x$ & $x\ln x - x$ \\[2pt]
+    $\sin x$,\; $\cos x$ & $\cos x$,\; $-\sin x$ & $\tan x$,\; $\cot x$ & $-\ln\abs{\cos x}$,\; $\ln\abs{\sin x}$ \\[2pt]
+    $\tan x$,\; $\sec x$ & $\sec^2 x$,\; $\sec x\tan x$ & $\sec x$ & $\ln\abs{\sec x + \tan x}$ \\[2pt]
+    $\sinh x$,\; $\cosh x$ & $\cosh x$,\; $\sinh x$ & $\tanh x$,\; $\operatorname{sech} x$ & $\ln\cosh x$,\; $2\arctan(\ee^x)$ \\[2pt]
+    $\tanh x$,\; $\operatorname{sech} x$ & $\operatorname{sech}^2 x$,\; $-\operatorname{sech} x\tanh x$ & $\dfrac{1}{a^2+x^2}$ & $\dfrac{1}{a}\arctan\dfrac{x}{a}$ \\[5pt]
+    $\arcsin x$,\; $\arccos x$ & $\pm\dfrac{1}{\sqrt{1-x^2}}$ & $\dfrac{1}{a^2-x^2}$ & $\dfrac{1}{2a}\ln\abs*{\dfrac{a+x}{a-x}}$ \;\Big($\frac{1}{a}\operatorname{artanh}\frac{x}{a}$ for $\abs{x}<a$\Big) \\[6pt]
+    $\arctan x$,\; $\operatorname{artanh} x$ & $\dfrac{1}{1+x^2}$,\; $\dfrac{1}{1-x^2}$ & $\dfrac{1}{\sqrt{a^2-x^2}}$ & $\arcsin\dfrac{x}{a}$ \\[6pt]
+    $\operatorname{arsinh} x$,\; $\operatorname{arcosh} x$ & $\dfrac{1}{\sqrt{x^2+1}}$,\; $\dfrac{1}{\sqrt{x^2-1}}$ & $\dfrac{1}{\sqrt{x^2\pm a^2}}$ & $\ln\abs*{x+\sqrt{x^2\pm a^2}}$ \\[5pt]
+    \multicolumn{2}{@{}l}{\textit{Quadratic radicals:}} & $\sqrt{a^2-x^2}$ & $\dfrac{x}{2}\sqrt{a^2-x^2} + \dfrac{a^2}{2}\arcsin\dfrac{x}{a}$ \\[4pt]
+    \multicolumn{2}{@{}l}{\scriptsize(differentiate to verify)} & $\sqrt{x^2\pm a^2}$ & $\dfrac{x}{2}\sqrt{x^2\pm a^2} \pm \dfrac{a^2}{2}\ln\abs*{x+\sqrt{x^2\pm a^2}}$ \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{technique}[Integration Strategies and Benchmark Definite Integrals]
+\label{tech:calculus_trig_series:int_tricks}
+\begin{enumerate}[leftmargin=1.5em, itemsep=1.5pt, topsep=2pt]
+  \item \textbf{Core substitutions:} Integration by parts $\int u\,\dd v = uv - \int v\,\dd u$; set $x=a\sin\theta$ for $\sqrt{a^2-x^2}$, $x=a\tan\theta$ (or $a\sinh\eta$) for $a^2+x^2$, $x=a\sec\theta$ (or $a\cosh\eta$) for $\sqrt{x^2-a^2}$, and $t=\tan(x/2)$ for rational functions of $\sin x,\cos x$.
+  \item \textbf{Wallis \& Beta integrals:} For $\RePart p,\RePart q>0$, $\int_0^{\pi/2}\sin^{2p-1}\theta\cos^{2q-1}\theta\,\dd\theta = \frac{1}{2}B(p,q) = \frac{\Gamma(p)\Gamma(q)}{2\Gamma(p+q)}$; in particular $\int_0^{\pi/2}\sin^n\theta\,\dd\theta = \frac{\sqrt{\pi}\Gamma(\frac{n+1}{2})}{2\Gamma(\frac{n}{2}+1)}$ (equals $\frac{(n-1)!!}{n!!}\frac{\pi}{2}$ for even $n$, $\frac{(n-1)!!}{n!!}$ for odd $n$).
+  \item \textbf{Frullani's integral:} For $a,b>0$ and continuous $f$ with finite $f(0),f(\infty)$, $\int_0^\infty\frac{f(ax)-f(bx)}{x}\,\dd x = [f(\infty)-f(0)]\ln(a/b)$.
+  \item \textbf{Gaussian \& contour methods:} $\int_{-\infty}^\infty \ee^{-ax^2}\,\dd x = \sqrt{\pi/a}$ ($\RePart a>0$); for Feynman's differentiation trick, Schwinger proper time, residues, and steepest descent, see \cref{sec:introduction:complex,sec:introduction:steepest_descent}.
+\end{enumerate}
+\end{technique}
+
+% =============================================================================
+\section{Infinite Series, Taylor Expansions, and Fourier Series}
+\label{sec:calculus_trig_series:series}
+
+\begin{definition}[Infinite Series and Series Expansion]
+\label{def:calculus_trig_series:series_exp}
+An \emph{infinite series} $\sum_{n=0}^\infty a_n$ converges to $S\in\CC$ if its partial sums $S_N = \sum_{n=0}^N a_n$ satisfy $\lim_{N\to\infty} S_N = S$; it converges \emph{absolutely} if $\sum\abs{a_n}<\infty$ (invariant under arbitrary rearrangements), and \emph{conditionally} otherwise (Riemann rearrangement theorem: conditional real series can be rearranged to sum to any real number). A \emph{series expansion} represents a function $f$ in terms of a basis or gauge sequence $\{\phi_n\}$ as $f(z) = \sum_n c_n\phi_n(z)$ (either convergent on a domain or Poincar\'e asymptotic as $z\to z_0$).
+\end{definition}
+
+The six standard classes of series expansions in mathematical physics are: \emph{power/Taylor} $\sum_{n\ge 0} a_n(z-z_0)^n$ (analytic functions), \emph{Laurent} $\sum_{n\in\ZZ} c_n(z-z_0)^n$ (isolated poles/annuli, \cref{thm:introduction:cauchy}), \emph{Puiseux} $\sum_n c_n(z-z_0)^{n/m}$ (algebraic branch points), \emph{Fourier/orthogonal eigenfunction} $\sum_n c_n\phi_n(x)$ (in $L^2$, \cref{thm:calculus_trig_series:fourier}), \emph{Dirichlet} $\sum_{n\ge 1} a_n n^{-s}$ (zeta/partition sums), and \emph{asymptotic} $f(z)\sim\sum_n a_n\phi_n(z)$ (\cref{sec:introduction:resummation}). Canonical finite sums and closed-form infinite series appear in \cref{tab:calculus_trig_series:named_series}; convergence criteria appear in \cref{tab:calculus_trig_series:convergence}. Uniform convergence of $\sum f_n(x)$ permits term-by-term limits, integration, and (with uniform convergence of $\sum f_n'$) differentiation.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Canonical named elementary series: finite partial sums and closed-form infinite sums~\cite{boas2006,riley2006}.}
+  \label{tab:calculus_trig_series:named_series}
+  \renewcommand{\arraystretch}{1.24}
+  \scriptsize
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.21\textwidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.16\textwidth}@{}}
+    \toprule
+    \textbf{Named Series} & \textbf{Closed Form (Finite Partial Sum / Infinite Sum)} & \textbf{Condition} \\
+    \midrule
+    Arithmetic \& power sums & $\displaystyle\sum_{k=0}^{n-1}(a+kd) = \frac{n}{2}[2a+(n-1)d]$;\quad $\displaystyle\sum_{k=1}^n k = \frac{n(n+1)}{2}$,\; $\displaystyle\sum_{k=1}^n k^2 = \frac{n(n+1)(2n+1)}{6}$,\; $\displaystyle\sum_{k=1}^n k^3 = \left[\frac{n(n+1)}{2}\right]^2$ & $n\in\NN$ \\[7pt]
+    Geometric series & $\displaystyle\sum_{k=0}^n a r^k = a\frac{1-r^{n+1}}{1-r}$;\qquad $\displaystyle\frac{1}{1-r} = \sum_{n=0}^\infty r^n = 1 + r + r^2 + \cdots$ & $r\neq 1$;\; $\abs{r}<1$ \\[6pt]
+    Arithmetico-geometric & $\displaystyle\sum_{n=1}^\infty n r^{n-1} = \frac{1}{(1-r)^2}$;\qquad $\displaystyle\sum_{n=0}^\infty (a+nd)r^n = \frac{a}{1-r} + \frac{dr}{(1-r)^2}$ & $\abs{r}<1$ \\[6pt]
+    Telescoping series & $\displaystyle\sum_{k=1}^n (b_k - b_{k+1}) = b_1 - b_{n+1}$;\quad e.g.\ $\displaystyle\sum_{k=1}^\infty \frac{1}{k(k+1)} = 1$ & $\lim_{n\to\infty} b_{n+1}$ exists \\[5pt]
+    Harmonic \& alternating & $\displaystyle H_n = \sum_{k=1}^n \frac{1}{k} = \ln n + \gamma_E + \frac{1}{2n} - \Order(n^{-2})$;\quad $\displaystyle\sum_{n=1}^\infty \frac{(-1)^{n-1}}{n} = \ln 2$ & Div.;\; cond.\ conv. \\[5pt]
+    $p$-series \& Riemann $\zeta$ & $\displaystyle\zeta(p) = \sum_{n=1}^\infty n^{-p}$;\; $\zeta(2)=\dfrac{\pi^2}{6}$,\; $\zeta(4)=\dfrac{\pi^4}{90}$;\; $\displaystyle\sum_{n=1}^\infty\frac{(-1)^{n-1}}{n^p} = (1-2^{1-p})\zeta(p)$ & $\RePart p > 1$ \\[6pt]
+    Binomial series & $\displaystyle(a+b)^n = \sum_{k=0}^n \binom{n}{k}a^{n-k}b^k$;\qquad $\displaystyle(1+x)^\alpha = \sum_{n=0}^\infty \binom{\alpha}{n}x^n$ & $n\in\NN_0$;\; $\abs{x}<1$ \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Quick-reference convergence tests for infinite series $\sum a_n$ and function series $\sum f_n(x)$~\cite{boas2006,riley2006}.}
+  \label{tab:calculus_trig_series:convergence}
+  \renewcommand{\arraystretch}{1.15}
+  \scriptsize
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.20\textwidth}>{\raggedright\arraybackslash}p{0.31\textwidth}>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Test} & \textbf{Hypothesis / Quantity} & \textbf{Conclusion} \\
+    \midrule
+    $n$-th term & $\lim_{n\to\infty} a_n \neq 0$ (or DNE) & Diverges (necessary, \emph{not} sufficient for conv.) \\
+    Geometric / $p$-series & $\sum r^n$;\quad $\sum n^{-p}$ ($p\in\RR$) & Conv.\ iff $\abs{r}<1$ ($\to\frac{1}{1-r}$);\quad iff $p>1$ \\
+    Integral test & $a_n=f(n)\ge 0$ decreasing & $\sum_{n=N}^\infty a_n$ conv.\ $\iff \int_N^\infty f(x)\,\dd x < \infty$ \\
+    Limit comparison & $a_n,b_n>0$,\; $L = \lim a_n/b_n$ & $0<L<\infty$: share fate;\; $L=0,\sum b_n$ conv. $\Rightarrow \sum a_n$ conv. \\
+    Ratio (d'Alembert) & $L = \lim\abs{a_{n+1}/a_n}$ & $L<1$: abs.\ conv.;\; $L>1$: div.;\; $L=1$: inconclusive \\
+    Root (Cauchy) & $L = \limsup\abs{a_n}^{1/n}$ & $L<1$: abs.\ conv.;\; $L>1$: div.;\; $L=1$: inconclusive \\
+    Alternating (Leibniz) & $a_n=(-1)^n b_n$,\; $b_n\downarrow 0$ & Conv.; truncation error $\abs{S-S_N}\le b_{N+1}$ \\
+    Dirichlet & Bounded $\sum_{k=1}^N a_k$,\; $b_n\downarrow 0$ & $\sum a_n b_n$ conv.\ (also if $\sum b_n$ conv.\ and $a_n$ monotone bdd.: \emph{Abel}) \\
+    Weierstrass $M$-test & $\abs{f_n(x)}\le M_n$ on $E$,\; $\sum M_n<\infty$ & $\sum f_n(x)$ converges uniformly and absolutely on $E$ \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Power Series and Taylor's Theorem.}
+A complex power series $\sum_{n=0}^\infty a_n(z-z_0)^n$ has \emph{Cauchy--Hadamard radius of convergence} $R = (\limsup_{n\to\infty}\abs{a_n}^{1/n})^{-1}$ (converging absolutely and uniformly on compact subsets of $\abs{z-z_0}<R$, diverging for $\abs{z-z_0}>R$, and permitting term-by-term differentiation/integration inside the disk).
+
+\begin{theorem}[Taylor's Theorem (1D and Multivariate)]
+\label{thm:calculus_trig_series:taylor}
+If $f\in C^{n+1}$ on an interval containing $x_0$ and $x$, then
+\begin{equation}
+  f(x) = \sum_{k=0}^{n}\frac{f^{(k)}(x_0)}{k!}(x-x_0)^k + R_n(x), \qquad
+  R_n(x) = \frac{1}{n!}\int_{x_0}^{x} (x-t)^n f^{(n+1)}(t)\,\dd t = \frac{f^{(n+1)}(\xi)}{(n+1)!}(x-x_0)^{n+1}
+  \label{eq:calculus_trig_series:taylor}
+\end{equation}
+for some $\xi$ between $x_0$ and $x$ (Lagrange form). For smooth $f:\RR^d\to\RR$, the shift operator generates the multivariate expansion:
+\begin{equation}
+  f(\vb{x}+\vb{h}) = \ee^{\vb{h}\cdot\grad}f(\vb{x}) = \sum_{k=0}^\infty \frac{1}{k!}(\vb{h}\cdot\grad)^k f(\vb{x})
+  = f(\vb{x}) + \vb{h}\cdot\grad f(\vb{x}) + \tfrac{1}{2}\vb{h}^{\mathsf{T}}H_f(\vb{x})\vb{h} + \cdots.
+  \label{eq:calculus_trig_series:taylor_multivar}
+\end{equation}
+\end{theorem}
+
+Smoothness ($C^\infty$) does not guarantee analyticity: $f(x)=\ee^{-1/x^2}$ ($f(0)=0$) has $f^{(k)}(0)=0$ for all $k$, so its Maclaurin series vanishes identically while $f(x)>0$ for $x\neq 0$ (the prototype of nonperturbative $\ee^{-1/g}$ terms in QFT, \cref{ch:eft_and_nonperturbative}). Master Maclaurin series appear in \cref{tab:calculus_trig_series:maclaurin}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Master Maclaurin expansions with exact radii of convergence ($B_n$: Bernoulli numbers, $E_n$: Euler numbers; $B_0=1, B_1=-\tfrac{1}{2}, B_2=\tfrac{1}{6}, B_4=-\tfrac{1}{30}$; $E_0=1, E_2=-1, E_4=5$).}
+  \label{tab:calculus_trig_series:maclaurin}
+  \renewcommand{\arraystretch}{1.18}
+  \scriptsize
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.19\textwidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.18\textwidth}@{}}
+    \toprule
+    \textbf{Function} & \textbf{Maclaurin Series} & \textbf{Convergence} \\
+    \midrule
+    $\dfrac{1}{1\mp x}$ (geometric) & $\displaystyle\sum_{n=0}^\infty (\pm 1)^n x^n = 1 \pm x + x^2 \pm x^3 + \cdots$ & $\abs{x}<1$ \\[6pt]
+    $\ee^x$ & $\displaystyle\sum_{n=0}^\infty \frac{x^n}{n!} = 1 + x + \frac{x^2}{2!} + \frac{x^3}{3!} + \cdots$ & $\abs{x}<\infty$ \\[6pt]
+    $\sin x$,\; $\sinh x$ & $\displaystyle\sum_{n=0}^\infty \frac{(\mp 1)^n x^{2n+1}}{(2n+1)!} = x \mp \frac{x^3}{3!} + \frac{x^5}{5!} \mp \frac{x^7}{7!} + \cdots$ & $\abs{x}<\infty$ \\[6pt]
+    $\cos x$,\; $\cosh x$ & $\displaystyle\sum_{n=0}^\infty \frac{(\mp 1)^n x^{2n}}{(2n)!} = 1 \mp \frac{x^2}{2!} + \frac{x^4}{4!} \mp \frac{x^6}{6!} + \cdots$ & $\abs{x}<\infty$ \\[6pt]
+    $\tan x$,\; $\tanh x$ & $\displaystyle x + \frac{x^3}{3} + \frac{2x^5}{15} + \frac{17x^7}{315} + \cdots$;\quad $\displaystyle x - \frac{x^3}{3} + \frac{2x^5}{15} - \frac{17x^7}{315} + \cdots$ & $\abs{x}<\dfrac{\pi}{2}$ \\[6pt]
+    $\sec x$ & $\displaystyle\sum_{n=0}^\infty \frac{(-1)^n E_{2n}}{(2n)!}x^{2n} = 1 + \frac{x^2}{2} + \frac{5x^4}{24} + \frac{61x^6}{720} + \cdots$ & $\abs{x}<\dfrac{\pi}{2}$ \\[6pt]
+    $\ln(1+x)$ & $\displaystyle\sum_{n=1}^\infty \frac{(-1)^{n-1}}{n}x^n = x - \frac{x^2}{2} + \frac{x^3}{3} - \frac{x^4}{4} + \cdots$ & $-1<x\le 1$ \\[6pt]
+    $(1+x)^\alpha$ ($\alpha\in\CC$) & $\displaystyle\sum_{n=0}^\infty \binom{\alpha}{n}x^n = 1 + \alpha x + \frac{\alpha(\alpha-1)}{2!}x^2 + \cdots$;\quad $\displaystyle\frac{1}{(1-x)^k}=\sum_{n=0}^\infty \binom{n+k-1}{k-1}x^n$ & $\abs{x}<1$ \\[6pt]
+    $\arctan x$,\; $\operatorname{artanh} x$ & $\displaystyle\sum_{n=0}^\infty \frac{(\mp 1)^n x^{2n+1}}{2n+1} = x \mp \frac{x^3}{3} + \frac{x^5}{5} \mp \frac{x^7}{7} + \cdots$ & $\abs{x}\le 1$ ($\abs{x}<1$) \\[6pt]
+    $\arcsin x$ & $\displaystyle\sum_{n=0}^\infty \frac{(2n)!}{4^n (n!)^2 (2n+1)}x^{2n+1} = x + \frac{x^3}{6} + \frac{3x^5}{40} + \cdots$ & $\abs{x}\le 1$ \\[6pt]
+    $\dfrac{x}{\ee^x - 1}$ & $\displaystyle\sum_{n=0}^\infty \frac{B_n}{n!}x^n = 1 - \frac{x}{2} + \frac{x^2}{12} - \frac{x^4}{720} + \cdots$ & $\abs{x}<2\pi$ \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{technique}[Series Algebra, Reversion, and Generalized Expansions]
+\begin{itemize}[leftmargin=1.5em, itemsep=1.5pt, topsep=2pt]
+  \item \textbf{Cauchy product:} $\bigl(\sum_{n\ge 0} a_n x^n\bigr)\bigl(\sum_{n\ge 0} b_n x^n\bigr) = \sum_{n\ge 0} c_n x^n$ with $c_n = \sum_{k=0}^n a_k b_{n-k}$ (valid inside the smaller convergence disk).
+  \item \textbf{Lagrange inversion (series reversion):} If $y = f(x)$ is analytic near $x=0$ with $f(0)=0$, $f'(0)\neq 0$, then the inverse $x = g(y)$ satisfies $x = \sum_{n=1}^\infty \frac{y^n}{n!}\bigl.\dv[n-1]{}{t}\bigl(\frac{t}{f(t)}\bigr)^n\bigr|_{t=0}$ (e.g.\ solving Kepler's equation $M = E - e\sin E$ order-by-order in eccentricity $e$).
+  \item \textbf{Beyond Taylor:} Functions with poles/essential singularities expand in \emph{Laurent series} (\cref{thm:introduction:cauchy}); divergent perturbative series are handled via \emph{Poincar\'e asymptotics, Pad\'e approximants, and Borel resummation} (\cref{sec:introduction:resummation}).
+\end{itemize}
+\end{technique}
+
+\begin{theorem}[Fourier Series and Parseval's Identity]
+\label{thm:calculus_trig_series:fourier}
+Let $f$ be $2L$-periodic and piecewise $C^1$ on $[-L,L]$. Its real and complex Fourier series are~\cite{boas2006,olver2010}:
+\begin{align}
+  f(x) &= \frac{a_0}{2} + \sum_{n=1}^\infty\left[a_n\cos\frac{n\pi x}{L} + b_n\sin\frac{n\pi x}{L}\right]
+        = \sum_{n=-\infty}^\infty c_n\,\ee^{\ii n\pi x/L},
+  \label{eq:calculus_trig_series:fourier} \\
+  a_n &= \frac{1}{L}\!\int_{-L}^L f(x)\cos\frac{n\pi x}{L}\,\dd x, \quad
+  b_n = \frac{1}{L}\!\int_{-L}^L f(x)\sin\frac{n\pi x}{L}\,\dd x, \quad
+  c_n = \frac{1}{2L}\!\int_{-L}^L f(x)\,\ee^{-\ii n\pi x/L}\,\dd x.
+  \nonumber
+\end{align}
+At every point, the series converges to the midpoint $\frac{1}{2}[f(x^+)+f(x^-)]$ (\emph{Dirichlet}), and satisfies \emph{Parseval's identity}:
+\begin{equation}
+  \frac{1}{2L}\int_{-L}^L \abs{f(x)}^2\,\dd x = \sum_{n=-\infty}^\infty \abs{c_n}^2 = \frac{a_0^2}{4} + \frac{1}{2}\sum_{n=1}^\infty\bigl(a_n^2 + b_n^2\bigr).
+  \label{eq:calculus_trig_series:parseval}
+\end{equation}
+\end{theorem}
+
+At jump discontinuities, partial sums exhibit a persistent \emph{Gibbs overshoot} of $\frac{1}{\pi}\operatorname{Si}(\pi) - \frac{1}{2} \approx 8.95\%$ of the jump height (\cref{fig:calculus_trig_series:taylor_fourier}(b)). Applying \cref{eq:calculus_trig_series:parseval} to $f(x)=x$ on $[-\pi,\pi]$ ($b_n = \frac{2(-1)^{n+1}}{n}$, $a_n=0$) immediately gives Basel's sum $\sum_{n=1}^\infty n^{-2} = \pi^2/6$.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[every node/.style={font=\footnotesize}]
+    % (a) Taylor approximations to sin(x)
+    \begin{axis}[
+      name=taylor,
+      width=0.45\textwidth, height=3.85cm,
+      trig format plots=rad,
+      xmin=-3.2, xmax=3.2, ymin=-2.1, ymax=2.1,
+      xtick={-3.14159,-1.5708,0,1.5708,3.14159},
+      xticklabels={$-\pi$,$-\frac{\pi}{2}$,$0$,$\frac{\pi}{2}$,$\pi$},
+      xlabel={$x$}, ylabel={$y$},
+      grid=both,
+      title={\textbf{(a) Taylor polynomials of $\sin x$}},
+      legend style={at={(0.03,0.97)}, anchor=north west, font=\tiny, inner sep=2pt},
+      legend cell align=left
+    ]
+      \addplot[InkDark, line width=1.15pt, domain=-3.2:3.2, samples=120] {sin(x)};
+      \addlegendentry{$\sin x$}
+      \addplot[MutedGray, dashed, line width=0.8pt, domain=-2.05:2.05, samples=40] {x};
+      \addlegendentry{$T_1$}
+      \addplot[TealDef, line width=0.9pt, domain=-2.75:2.75, samples=80] {x - x^3/6};
+      \addlegendentry{$T_3$}
+      \addplot[LawBurgundy, line width=0.95pt, domain=-3.2:3.2, samples=100] {x - x^3/6 + x^5/120};
+      \addlegendentry{$T_5$}
+    \end{axis}
+    % (b) Fourier partial sums of sgn(x) showing Gibbs overshoot
+    \begin{axis}[
+      at={(taylor.east)}, anchor=west, xshift=1.45cm,
+      width=0.45\textwidth, height=3.85cm,
+      trig format plots=rad,
+      xmin=-3.15, xmax=3.15, ymin=-1.48, ymax=1.48,
+      xtick={-3.14159,-1.5708,0,1.5708,3.14159},
+      xticklabels={$-\pi$,$-\frac{\pi}{2}$,$0$,$\frac{\pi}{2}$,$\pi$},
+      xlabel={$x$},
+      grid=both,
+      title={\textbf{(b) Fourier sums of $\sgn(x)$ (Gibbs)}},
+      legend style={at={(0.03,0.97)}, anchor=north west, font=\tiny, inner sep=2pt},
+      legend cell align=left
+    ]
+      \addplot[InkDark, line width=0.95pt, domain=-3.14:-0.01] {-1};
+      \addplot[InkDark, line width=0.95pt, domain=0.01:3.14, forget plot] {1};
+      \addlegendentry{$\sgn(x)$}
+      \addplot[TealDef, dashed, line width=0.85pt, domain=-3.14:3.14, samples=120] {(4/pi)*sin(x)};
+      \addlegendentry{$S_1$}
+      \addplot[PrimaryNavy, line width=0.85pt, domain=-3.14:3.14, samples=220]
+        {(4/pi)*(sin(x)+sin(3*x)/3+sin(5*x)/5)};
+      \addlegendentry{$S_5$}
+      \addplot[LawBurgundy, line width=0.9pt, domain=-3.14:3.14, samples=340]
+        {(4/pi)*(sin(x)+sin(3*x)/3+sin(5*x)/5+sin(7*x)/7+sin(9*x)/9+sin(11*x)/11+sin(13*x)/13+sin(15*x)/15)};
+      \addlegendentry{$S_{15}$}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Local vs.\ global approximations: (a) Taylor polynomials $T_{2k+1}(x)$ hug $\sin x$ rapidly around $x=0$; (b) Fourier partial sums $S_N(x) = \frac{4}{\pi}\sum_{k=0}^{(N-1)/2}\frac{\sin((2k+1)x)}{2k+1}$ approximate $\sgn(x)$ in $L^2[-\pi,\pi]$ while exhibiting the persistent $\approx 8.95\%$ Gibbs overshoot at $x=0,\pm\pi$.}
+  \label{fig:calculus_trig_series:taylor_fourier}
+\end{figure}
+
+% =============================================================================
+\section{Real Analysis, Function Spaces, and Measure Convergence}
+\label{sec:calculus_trig_series:real_analysis}
+
+Rigorous limits, variational existence, and quantum state spaces rest on complete normed spaces and Lebesgue integration~\cite{rudin1976,folland1999}.
+
+\begin{definition}[Completeness, Compactness, and Banach/Hilbert Spaces]
+\label{def:calculus_trig_series:spaces}
+Let $(X,d)$ be a metric space. A sequence $\{x_n\}\subset X$ is \emph{Cauchy} if for every $\varepsilon>0$ there exists $N$ with $d(x_m,x_n)<\varepsilon$ for all $m,n\ge N$; $X$ is \emph{complete} if every Cauchy sequence converges to a limit in $X$. A \emph{Banach space} is a complete normed vector space $(V,\norm{\cdot})$; a \emph{Hilbert space} is a complete inner-product space $(\Hilb,\braket{\cdot}{\cdot})$ whose norm $\norm{x}=\sqrt{\braket{x}{x}}$ obeys the parallelogram law $\norm{x+y}^2+\norm{x-y}^2=2(\norm{x}^2+\norm{y}^2)$. A subset $K\subset X$ is \emph{compact} if every open cover has a finite subcover (equivalently, every sequence in $K$ has a convergent subsequence in $K$).
+\end{definition}
+
+Two foundational structural results govern finite- and infinite-dimensional analysis~\cite{rudin1976}:
+\begin{itemize}[leftmargin=1.5em, itemsep=1.5pt, topsep=2pt]
+  \item \textbf{Heine--Borel theorem:} A subset $K\subset\RR^d$ is compact if and only if it is closed and bounded. (This fails in infinite-dimensional Banach spaces, where the closed unit ball is never compact.)
+  \item \textbf{Banach contraction fixed-point theorem:} If $(X,d)$ is nonempty and complete, and $T:X\to X$ satisfies $d(Tx,Ty)\le \kappa\,d(x,y)$ for some $\kappa\in[0,1)$, then $T$ admits a unique fixed point $x^*=Tx^*$; Picard iterates $x_{n+1}=Tx_n$ converge geometrically with $d(x_n,x^*)\le \frac{\kappa^n}{1-\kappa}d(x_1,x_0)$.
+\end{itemize}
+
+\paragraph{$L^p$ and Sobolev Spaces.}
+On a measure space $(\Omega,\mu)$, identifying functions equal $\mu$-a.e., the Lebesgue norm is $\norm{f}_{L^p}=(\int_\Omega\abs{f}^p\,\dd\mu)^{1/p}$ for $1\le p<\infty$ and $\norm{f}_{L^\infty}=\operatorname*{ess\,sup}_{x\in\Omega}\abs{f(x)}$. For conjugate exponents $\frac{1}{p}+\frac{1}{q}=1$, \emph{H\"older's inequality} states $\int_\Omega\abs{fg}\,\dd\mu\le\norm{f}_{L^p}\norm{g}_{L^q}$ (reducing at $p=q=2$ to \emph{Cauchy--Schwarz}, $\abs{\braket{f}{g}}\le\norm{f}_2\norm{g}_2$), while \emph{Minkowski's inequality} $\norm{f+g}_{L^p}\le\norm{f}_{L^p}+\norm{g}_{L^p}$ ensures $L^p(\Omega)$ is a Banach space~\cite{folland1999}.
+
+Sobolev spaces control weak derivatives: $W^{k,p}(\Omega)=\{f\in L^p(\Omega):D^\alpha f\in L^p(\Omega),\,\abs{\alpha}\le k\}$ with $\norm{f}_{W^{k,p}}=(\sum_{\abs{\alpha}\le k}\norm{D^\alpha f}_{L^p}^p)^{1/p}$. For $p=2$ on $\RR^d$, the Fourier transform $\widehat{f}(k)=\int_{\RR^d}\ee^{-\ii k\cdot x}f(x)\,\dd^d x$ extends $H^s(\RR^d)=W^{s,2}(\RR^d)$ to all real orders $s\in\RR$:
+\begin{equation}
+  \norm{f}_{H^s}^2 = \int_{\RR^d} (1+\abs{k}^2)^s\,\abs{\widehat{f}(k)}^2\,\frac{\dd^d k}{(2\pi)^d},
+  \label{eq:calculus_trig_series:sobolev_hs}
+\end{equation}
+embedding continuously into $C_b^m(\RR^d)$ whenever $s>m+d/2$ (and capturing finite quantum kinetic energy for $s=1$).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Master function spaces and classical inequalities ($1\le p,q,r\le\infty$; $\mu$ a positive measure; $\phi$ convex)~\cite{rudin1976,folland1999}.}
+  \label{tab:calculus_trig_series:spaces_ineq}
+  \renewcommand{\arraystretch}{1.20}
+  \scriptsize
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.20\textwidth}>{\raggedright\arraybackslash}p{0.34\textwidth}>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Space / Inequality} & \textbf{Norm or Statement} & \textbf{Structure / Key Condition} \\
+    \midrule
+    $C_b^k(\Omega)$ & $\sum_{\abs{\alpha}\le k}\sup_{x\in\Omega}\abs{D^\alpha f(x)}$ & Banach; uniform convergence of derivatives \\
+    $L^p(\Omega,\mu)$ ($1\le p<\infty$) & $\bigl(\int_\Omega \abs{f}^p\,\dd\mu\bigr)^{1/p}$ & Banach; reflexive for $1<p<\infty$; dual $L^q$ ($\frac{1}{p}+\frac{1}{q}=1$) \\
+    $L^\infty(\Omega,\mu)$ & $\operatorname*{ess\,sup}_{x\in\Omega}\abs{f(x)}$ & Banach; non-separable on $\RR^d$ \\
+    $L^2(\Omega,\mu)$ & $\braket{f}{g}=\int_\Omega f^* g\,\dd\mu$,\; $\norm{f}_2=\sqrt{\braket{f}{f}}$ & Hilbert; unitary Fourier/Plancherel transform \\
+    $W^{k,p}(\Omega)$ & $\bigl(\sum_{\abs{\alpha}\le k}\norm{D^\alpha f}_{L^p}^p\bigr)^{1/p}$ & Banach (Hilbert for $p=2$); weak derivatives \\
+    $H^s(\RR^d)$ ($s\in\RR$) & $\bigl(\int_{\RR^d}(1+\abs{k}^2)^s\abs{\widehat f(k)}^2\frac{\dd^d k}{(2\pi)^d}\bigr)^{1/2}$ & Hilbert; embeds into $C_b^m(\RR^d)$ for $s>m+d/2$ \\
+    $\mathcal{S}(\RR^d)$ (Schwartz) & $\sup_x\abs{x^\beta D^\alpha f(x)}<\infty\;\forall\alpha,\beta$ & Fr\'echet; dual $\mathcal{S}'(\RR^d)$ = tempered distributions \\
+    \midrule
+    H\"older & $\int_\Omega\abs{fg}\,\dd\mu \le \norm{f}_p\norm{g}_q$ & $\frac{1}{p}+\frac{1}{q}=1$ ($p=1,q=\infty$ allowed) \\
+    Cauchy--Schwarz & $\abs{\braket{f}{g}} \le \norm{f}_2\norm{g}_2$ & H\"older at $p=q=2$; equality iff $f,g$ collinear \\
+    Minkowski & $\norm{f+g}_p \le \norm{f}_p + \norm{g}_p$ & $1\le p\le\infty$; triangle inequality in $L^p$ \\
+    Young (convolution) & $\norm{f*g}_r \le \norm{f}_p\norm{g}_q$ & $1+\frac{1}{r}=\frac{1}{p}+\frac{1}{q}$ on $\RR^d$ \\
+    Jensen & $\phi\bigl(\int f\,\dd\mu\bigr) \le \int \phi(f)\,\dd\mu$ & $\mu(\Omega)=1$, $\phi$ convex, $f\in L^1(\mu)$ \\
+    Markov / Chebyshev & $\mu(\{\abs{f}\ge\varepsilon\}) \le \varepsilon^{-p}\int\abs{f}^p\,\dd\mu$ & $\varepsilon>0$, $p>0$; gives $L^p\Rightarrow$ conv.\ in measure \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{theorem}[Lebesgue Convergence and Product-Measure Theorems]
+\label{thm:calculus_trig_series:lebesgue_conv}
+Let $(\Omega,\mu)$ be a measure space and $\{f_n\}$ measurable functions~\cite{folland1999}:
+\begin{enumerate}[label=(\alph*), leftmargin=1.8em, itemsep=1.5pt, topsep=2pt]
+  \item \textbf{Monotone Convergence (Beppo Levi):} If $0\le f_1\le f_2\le\cdots$ pointwise, then $\lim_{n\to\infty}\int_\Omega f_n\,\dd\mu = \int_\Omega \lim_{n\to\infty} f_n\,\dd\mu$ (allowing $+\infty$).
+  \item \textbf{Fatou's Lemma:} If $f_n\ge 0$, then $\int_\Omega \liminf_{n\to\infty} f_n\,\dd\mu \le \liminf_{n\to\infty}\int_\Omega f_n\,\dd\mu$ (strict inequality when mass escapes to $\infty$ or concentrates).
+  \item \textbf{Dominated Convergence (DCT):} If $f_n\to f$ $\mu$-a.e.\ and there exists $g\in L^1(\mu)$ with $\abs{f_n}\le g$ a.e.\ for all $n$, then $f\in L^1(\mu)$, $\norm{f_n-f}_{L^1}\to 0$, and $\lim_{n\to\infty}\int_\Omega f_n\,\dd\mu = \int_\Omega f\,\dd\mu$.
+  \item \textbf{Fubini--Tonelli:} On $\sigma$-finite product spaces $(X\times Y,\mu\times\nu)$, iterated integrals equal the double integral unconditionally if $f\ge 0$ is measurable (\emph{Tonelli}), or for complex/signed $f$ provided $\iint\abs{f}\,\dd\mu\,\dd\nu<\infty$ (\emph{Fubini}).
+\end{enumerate}
+\end{theorem}
+
+Functions converge in inequivalent topologies (\cref{fig:calculus_trig_series:convergence_modes}(a)); only \emph{finite measure} links uniform/$L^p$/a.e.\ modes without a dominating envelope, while in $\CC$ the Taylor disk extends precisely to the nearest singularity (\cref{fig:calculus_trig_series:convergence_modes}(b)).
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[every node/.style={font=\scriptsize}]
+    % (a) Convergence modes implication diagram
+    \begin{scope}[xshift=-3.30cm, yshift=0.10cm]
+      \node[flowbox, minimum width=1.65cm, inner xsep=4pt, inner ysep=3.5pt] (unif) at (0,1.45) {Uniform\\$f_n\rightrightarrows f$};
+      \node[flowboxalt, minimum width=1.65cm, inner xsep=4pt, inner ysep=3.5pt] (ae) at (-2.05,0.12) {$\mu$-a.e.\\$f_n\to f$ a.e.};
+      \node[flowboxalt, minimum width=1.65cm, inner xsep=4pt, inner ysep=3.5pt] (lp) at (2.05,0.12) {$L^p$ ($p<\infty$)\\$\norm{f_n-f}_p\to 0$};
+      \node[flowbox, minimum width=1.75cm, inner xsep=4pt, inner ysep=3.5pt] (meas) at (-0.80,-1.32) {In measure\\$f_n\xrightarrow{\mu} f$};
+      \node[flowboxlaw, minimum width=1.72cm, inner xsep=4pt, inner ysep=3.5pt] (sub) at (2.15,-1.32) {Subseq.\ a.e.\\$f_{n_k}\to f$ a.e.};
+      \draw[vecarrow, line width=0.85pt] (unif.west) -| (ae.north) node[pos=0.22, above=1pt, font=\tiny, color=MutedGray] {always};
+      \draw[vecarrow, line width=0.85pt] (unif.east) -| (lp.north) node[pos=0.22, above=1pt, font=\tiny, color=LawBurgundy] {finite $\mu$};
+      \draw[accentarrow, line width=0.8pt, dashed] (ae.east) -- (lp.west) node[midway, above=1pt, font=\tiny, color=LawBurgundy] {DCT ($\abs{f_n}\le g\in L^p$)};
+      \draw[vecarrow, line width=0.85pt] (ae.south) |- (meas.west) node[pos=0.36, left=2pt, font=\tiny, color=LawBurgundy] {finite $\mu$};
+      \draw[vecarrow, line width=0.85pt] (lp.south) -- (2.05,-0.62) -| (meas.north) node[pos=0.25, above=0.5pt, font=\tiny, color=TealDef, fill=white, inner sep=0.8pt] {Markov};
+      \draw[vecarrow, line width=0.85pt] (meas.east) -- (sub.west) node[midway, above=1pt, font=\tiny, color=MutedGray] {Riesz};
+      \node[font=\tiny, color=MutedGray] at (0.10,-2.06) {$L^p\Rightarrow L^q$ ($1\le q<p$) also requires finite $\mu$};
+      \node[below=2pt, font=\sffamily\footnotesize\bfseries, text=InkDark] at (0.05,-2.28) {(a) Function-sequence convergence modes};
+    \end{scope}
+    % (b) Complex power-series disk of convergence touching nearest singularity z_s
+    \begin{scope}[xshift=3.85cm, yshift=0.10cm]
+      \pgfmathsetmacro{\zx}{0.15} \pgfmathsetmacro{\zy}{0.08} \pgfmathsetmacro{\rad}{1.28}
+      \pgfmathsetmacro{\sx}{\zx+\rad*cos(36)} \pgfmathsetmacro{\sy}{\zy+\rad*sin(36)}
+      \draw[axisline] (-1.85,0) -- (2.35,0) node[right] {$\RePart z$};
+      \draw[axisline] (0,-1.65) -- (0,1.80) node[above] {$\ImPart z$};
+      \fill[TealTint] (\zx,\zy) circle (\rad);
+      \draw[PrimaryNavy, dashed, line width=0.95pt] (\zx,\zy) circle (\rad);
+      \draw[TealDef, dotted, line width=0.75pt] (\zx,\zy) circle (0.78*\rad);
+      \draw[vecarrow, line width=0.9pt] (\zx,\zy) -- ({\zx+\rad*cos(-30)},{\zy+\rad*sin(-30)})
+        node[midway, below left=-1pt, font=\scriptsize, fill=TealTint, inner sep=0.6pt] {$R$};
+      \fill[InkDark] (\zx,\zy) circle (1.6pt) node[below left=1pt, font=\scriptsize] {$z_0$};
+      \node[TealDef, font=\tiny, align=center, fill=TealTint, inner sep=0.8pt] at (\zx-0.12,\zy+0.50) {abs.\ \& unif.\\on compact $K$};
+      \draw[LawBurgundy, line width=1.2pt] (\sx-0.08,\sy-0.08) -- (\sx+0.08,\sy+0.08) (\sx-0.08,\sy+0.08) -- (\sx+0.08,\sy-0.08);
+      \node[LawBurgundy, above right=2pt, font=\scriptsize] at (\sx,\sy) {$z_s$ (nearest)};
+      \draw[MutedGray, line width=0.95pt] (-1.45,1.25) -- (-1.31,1.39) (-1.45,1.39) -- (-1.31,1.25);
+      \node[MutedGray, left=2pt, font=\tiny] at (-1.45,1.32) {$z_s'$};
+      \node[MutedGray, font=\tiny] at (1.72,-1.18) {diverges};
+      \node[below=2pt, font=\sffamily\footnotesize\bfseries, text=InkDark] at (0.20,-2.28) {(b) Disk $\abs{z-z_0}<R$ hitting $z_s$};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{Convergence structure: (a) implications among convergence modes for measurable functions (labeled arrows indicate extra hypotheses such as $\mu(\Omega)<\infty$ or a dominating $g\in L^p$); (b) a complex Taylor series centered at $z_0$ converges absolutely and uniformly on compact subsets $K\subset\{\abs{z-z_0}<R\}$, where $R=\abs{z_s-z_0}$ is fixed by the nearest singularity $z_s$ in $\CC$.}
+  \label{fig:calculus_trig_series:convergence_modes}
+\end{figure}
+
+\clearpage
+\begin{summarybox}[Chapter Summary and Key Equations]
+\footnotesize
+\begin{align*}
+\text{Euler / Osborn}: &\quad \ee^{\ii z} = \cos z + \ii\sin z, \qquad \cos(\ii z) = \cosh z, \qquad \sin(\ii z) = \ii\sinh z. \\
+\text{Spherical } S^2: &\quad \cos c = \cos a\cos b + \sin a\sin b\cos C, \qquad \Omega = A + B + C - \pi. \\
+\text{Leibniz / Euler}: &\quad (fg)^{(n)} = \sum_{k=0}^n\binom{n}{k}f^{(k)}g^{(n-k)}, \qquad \vb{x}\cdot\grad f = kf, \qquad \left(\pdv{x}{y}\right)_z\left(\pdv{y}{z}\right)_x\left(\pdv{z}{x}\right)_y = -1. \\
+\text{Integral Leibniz}: &\quad \dv{}{t}\int_{a(t)}^{b(t)} f(x,t)\,\dd x = f(b,t)b' - f(a,t)a' + \int_{a(t)}^{b(t)}\pdv{f}{t}\,\dd x, \qquad \Omega_d = \frac{2\pi^{d/2}}{\Gamma(d/2)}. \\
+\text{Geometric / Binomial}: &\quad \frac{1}{1-r} = \sum_{n=0}^\infty r^n \;\; (\abs{r}<1), \qquad (1+x)^\alpha = \sum_{n=0}^\infty \binom{\alpha}{n}x^n \;\; (\abs{x}<1). \\
+\text{Radius / Taylor}: &\quad R^{-1} = \limsup_{n\to\infty}\abs{a_n}^{1/n}, \qquad f(\vb{x}+\vb{h}) = \ee^{\vb{h}\cdot\grad}f(\vb{x}). \\
+\text{Fourier / Parseval}: &\quad f(x) = \sum_{n\in\ZZ} c_n\,\ee^{\ii n\pi x/L}, \qquad c_n = \frac{1}{2L}\int_{-L}^L f(x)\,\ee^{-\ii n\pi x/L}\,\dd x, \qquad \frac{1}{2L}\int_{-L}^L\abs{f}^2 = \sum_{n\in\ZZ}\abs{c_n}^2. \\
+\text{H\"older / Sobolev}: &\quad \int\abs{fg}\,\dd\mu \le \norm{f}_p\norm{g}_q\;(\tfrac{1}{p}+\tfrac{1}{q}=1), \qquad \norm{f}_{H^s}^2 = \int(1+\abs{k}^2)^s\abs{\widehat f(k)}^2\frac{\dd^d k}{(2\pi)^d}. \\
+\text{Measure conv.}: &\quad \text{MCT}\;(0\le f_n\!\uparrow\!f),\;\text{Fatou}\;\bigl(\!\int\!\liminf\!\le\!\liminf\!\int\!\bigr),\;\text{DCT}\;(\abs{f_n}\!\le\!g\!\in\!L^1),\;\text{Fubini--Tonelli}.
+\end{align*}
+\end{summarybox}

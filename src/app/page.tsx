@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   Atom, Database, User, Mail,
   ArrowRight, ChevronDown, ChevronUp, Zap, Star, Code2, Sparkles,
-  GitFork, Infinity as InfinityIcon, Calendar, Orbit, LayoutGrid, Play, Pause,
+  GitFork, Infinity as InfinityIcon, Calendar, Orbit, LayoutGrid, Play, Pause, Compass,
 } from "lucide-react";
 import { CelestialHeroField } from "@/components/celestial/CelestialHeroField";
 import { CelestialOrreryLoader } from "@/components/celestial/CelestialOrreryLoader";
@@ -68,7 +68,7 @@ function TypedTitle() {
 const STATS = [
   { value: "3+", label: "Research Papers", icon: Star },
   { value: "3", label: "Open Datasets", icon: Database },
-  { value: "17", label: "Apps Built", icon: Code2 },
+  { value: "26", label: "Apps Built", icon: Code2 },
   { value: "∞", label: "Passion", icon: Zap },
 ];
 
@@ -76,6 +76,7 @@ const STATS = [
 const QUICK_LINKS = [
   { href: "/apps", icon: Atom, label: "Apps", color: "text-quantum", bg: "bg-quantum/10", variant: "quantum" as const, desc: "Software & tools", subBadges: [] as string[] },
   { href: "/resources", icon: Database, label: "Resources", color: "text-nebula-600 dark:text-nebula-300", bg: "bg-nebula/10", variant: "nebula" as const, desc: "Datasets & documents", subBadges: ["Datasets", "Documents"] },
+  { href: "/projects", icon: Compass, label: "Projects", color: "text-[#A8202A] dark:text-[#E86670]", bg: "bg-[#A8202A]/10", variant: "crimson" as const, desc: "Science & Palestinian heritage", subBadges: ["Science", "Palestine"] },
   { href: "/personal", icon: Sparkles, label: "Personal", color: "text-indigo-600 dark:text-lunar-300", bg: "bg-aurora/10", variant: "lunar" as const, desc: "Essays, art & photography", subBadges: ["Blog", "Art", "Photography"] },
   { href: "/cv", icon: User, label: "CV", color: "text-amber-600 dark:text-solar-300", bg: "bg-solar-400/12", variant: "solar" as const, desc: "Orbital career path", subBadges: [] as string[] },
   { href: "/contact", icon: Mail, label: "Contact", color: "text-quantum dark:text-fluor-cyan", bg: "bg-nebula/10", variant: "stellar" as const, desc: "Quantum entanglement", subBadges: [] as string[] },
@@ -908,7 +909,7 @@ export default function HomePage() {
                 </button>
               </motion.div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
                 {QUICK_LINKS.map(({ href, icon: Icon, label, color, bg, variant, desc, subBadges }, i) => (
                   <CelestialCard3D
                     key={href}
@@ -1123,7 +1124,7 @@ export default function HomePage() {
                     Featured <span className="gradient-text-quantum">Interactive Lab</span>
                   </h2>
                   <Link href="/apps" className="text-xs text-foreground/45 hover:text-quantum transition-colors font-mono flex items-center gap-1">
-                    All 24 apps <ArrowRight size={10} />
+                    All 26 apps <ArrowRight size={10} />
                   </Link>
                 </div>
               </motion.div>

@@ -1,0 +1,123 @@
+% =============================================================================
+% preamble/macros.tex — Unified mathematical & theoretical physics notation
+% Replaces physics.sty cleanly without conflicts with newpxmath / mathtools.
+% =============================================================================
+
+% --- Number systems & spaces ---
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\CC}{\mathbb{C}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\NN}{\mathbb{N}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\HH}{\mathbb{H}}
+\newcommand{\Hilb}{\mathcal{H}}
+\newcommand{\1}{\mathds{1}}
+
+% --- Differentials & measures ---
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\DD}{\mathcal{D}}
+\newcommand{\dbar}{\mkern3mu\mathchar'26\mkern-12mu \mathrm{d}}
+
+% --- Derivatives (ordinary, partial, functional) ---
+\NewDocumentCommand{\dv}{ O{} m m }{%
+  \ifstrempty{#1}{\frac{\dd #2}{\dd #3}}{\frac{\dd^{#1} #2}{\dd #3^{#1}}}%
+}
+\NewDocumentCommand{\pdv}{ O{} m m }{%
+  \ifstrempty{#1}{\frac{\partial #2}{\partial #3}}{\frac{\partial^{#1} #2}{\partial #3^{#1}}}%
+}
+\newcommand{\fdv}[2]{\frac{\delta #1}{\delta #2}}
+
+% --- Vector calculus ---
+\newcommand{\grad}{\nabla}
+\newcommand{\divg}{\nabla\cdot}
+\newcommand{\curl}{\nabla\times}
+\newcommand{\lapl}{\nabla^{2}}
+\newcommand{\dalemb}{\Box}
+\newcommand{\vb}[1]{\bm{#1}}
+\newcommand{\vu}[1]{\hat{\bm{#1}}}
+\newcommand{\op}[1]{\hat{#1}}
+\newcommand{\adj}{\dagger}
+
+% --- Linear algebra & analysis operators ---
+\DeclareMathOperator{\Tr}{Tr}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\sgn}{sgn}
+\DeclareMathOperator{\Res}{Res}
+\DeclareMathOperator{\RePart}{Re}
+\DeclareMathOperator{\ImPart}{Im}
+\DeclareMathOperator{\Order}{\mathcal{O}}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\Cov}{Cov}
+\DeclareMathOperator{\Prob}{\mathbb{P}}
+\DeclareMathOperator{\ExpVal}{\mathbb{E}}
+\DeclareMathOperator{\supp}{supp}
+\DeclareMathOperator{\Span}{span}
+\DeclareMathOperator{\Id}{id}
+
+% --- Delimiters & brackets ---
+\DeclarePairedDelimiter{\abs}{\lvert}{\rvert}
+\DeclarePairedDelimiter{\norm}{\lVert}{\rVert}
+\newcommand{\comm}[2]{\left[#1,\,#2\right]}
+\newcommand{\acomm}[2]{\left\{#1,\,#2\right\}}
+\newcommand{\pb}[2]{\left\{#1,\,#2\right\}_{\mathrm{PB}}}
+\newcommand{\expval}[1]{\left\langle #1 \right\rangle}
+\newcommand{\vev}[1]{\left\langle #1 \right\rangle}
+
+% --- Dirac bra-ket notation ---
+\newcommand{\ket}[1]{\left|#1\right\rangle}
+\newcommand{\bra}[1]{\left\langle#1\right|}
+\newcommand{\braket}[2]{\left\langle #1 \middle| #2 \right\rangle}
+\newcommand{\ketbra}[2]{\left|#1\right\rangle\!\left\langle#2\right|}
+\newcommand{\mel}[3]{\left\langle #1 \middle| #2 \middle| #3 \right\rangle}
+
+% --- Differential geometry, Lie groups & Lie algebras ---
+\newcommand{\lie}[1]{\mathfrak{#1}}
+\newcommand{\LieD}{\mathcal{L}}
+\newcommand{\extd}{\mathrm{d}}
+\newcommand{\hodge}{\star}
+\DeclareMathOperator{\Ad}{Ad}
+\DeclareMathOperator{\ad}{ad}
+\DeclareMathOperator{\Aut}{Aut}
+\DeclareMathOperator{\End}{End}
+\DeclareMathOperator{\Hom}{Hom}
+\DeclareMathOperator{\Der}{Der}
+\DeclareMathOperator{\GL}{GL}
+\DeclareMathOperator{\SL}{SL}
+\DeclareMathOperator{\SO}{SO}
+\DeclareMathOperator{\OO}{O}
+\DeclareMathOperator{\SU}{SU}
+\DeclareMathOperator{\UU}{U}
+\DeclareMathOperator{\Sp}{Sp}
+\DeclareMathOperator{\Spin}{Spin}
+\DeclareMathOperator{\Pin}{Pin}
+\DeclareMathOperator{\ISO}{ISO}
+\DeclareMathOperator{\PSL}{PSL}
+\DeclareMathOperator{\PSU}{PSU}
+
+% --- Field theory & particle physics ---
+\newcommand{\fsl}[1]{\slashed{#1}}
+\newcommand{\Lagr}{\mathcal{L}}
+\newcommand{\Ham}{\mathcal{H}}
+\newcommand{\Act}{S}
+\newcommand{\PartZ}{\mathcal{Z}}
+\newcommand{\Ampl}{\mathcal{M}}
+\newcommand{\Tord}{\mathcal{T}}
+\newcommand{\Nord}[1]{\mathopen{:}#1\mathclose{:}}
+\newcommand{\MSbar}{\overline{\mathrm{MS}}}
+\newcommand{\MPl}{M_{\mathrm{Pl}}}
+
+% --- Thermodynamics & statistical mechanics ---
+\newcommand{\kB}{k_{\mathrm{B}}}
+\newcommand{\NA}{N_{\mathrm{A}}}
+
+% --- Fractional calculus ---
+\newcommand{\RLint}[2]{\prescript{\mathrm{RL}}{}{#1}_{#2}}
+\newcommand{\RLderiv}[2]{\prescript{\mathrm{RL}}{}{#1}_{#2}}
+\newcommand{\Cderiv}[2]{\prescript{\mathrm{C}}{}{#1}_{#2}}
+\newcommand{\ML}[2]{E_{#1}\!\left(#2\right)}
+
+% --- Euler's number & imaginary unit convenience ---
+\newcommand{\ee}{\mathrm{e}}
+\newcommand{\ii}{\mathrm{i}}

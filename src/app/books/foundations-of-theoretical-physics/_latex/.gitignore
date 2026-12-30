@@ -1,0 +1,7 @@
+build/
+build_dark/
+local_includeonly.tex
+main.synctex*
+main_dark.synctex*
+*.aux
+*.log

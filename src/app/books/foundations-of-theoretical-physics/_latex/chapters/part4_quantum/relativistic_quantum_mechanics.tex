@@ -1,0 +1,555 @@
+\chapter{Relativistic Quantum Mechanics}
+\label{ch:relativistic_quantum_mechanics}
+
+This chapter unites special relativity (\cref{ch:special_relativity}) with single-particle quantum mechanics (\cref{ch:quantum_mechanics}). We show why a positive-energy square-root Hamiltonian breaks causality, analyze the Klein--Gordon equation, derive the Dirac equation from $\mathrm{Cl}_{1,3}$ and $\Spin^+(1,3)$ (\cref{ch:lie_groups,ch:lie_algebras}), construct plane waves, covariant projectors, and the Foldy--Wouthuysen limit ($g=2$), solve Dirac hydrogen, Landau levels, and the Klein step, survey higher-spin wave equations and curved-spacetime spinors, and bridge to quantum field theory (\cref{ch:introductory_field_theory}).
+
+We work in natural Heaviside--Lorentz units ($\hbar = c = \varepsilon_0 = 1$) with mostly-plus metric $\eta_{\mu\nu} = \diag(-1,+1,+1,+1)$, $x^\mu = (t,\vb{x})$, $p^\mu = (E,\vb{p})$, $p_\mu = (-E,\vb{p})$, $\partial_\mu = (\partial_t,\grad)$, $\dalemb = \partial_\mu\partial^\mu = -\partial_t^2 + \lapl$, $\op{p}_\mu = -\ii\partial_\mu$, and $p^2 = -E^2 + \vb{p}^2 = -m^2$. Minimal coupling uses $D_\mu = \partial_\mu - \ii q A_\mu$ ($A^\mu = (\Phi,\vb{A})$, $\psi \to \ee^{\ii q\chi}\psi$, $A_\mu \to A_\mu + \partial_\mu\chi$), with $q = -e$ ($e > 0$) for the electron.
+
+\section{Limits of Single-Particle Theory and the Klein--Gordon Equation}
+\label{sec:relativistic_quantum_mechanics:kg}
+
+Promoting $E = \sqrt{\vb{p}^2 + m^2}$ directly gives the non-local \emph{Salpeter equation}, $\ii\partial_t\psi = \sqrt{\op{\vb{p}}^2 + m^2}\,\psi$. Despite positive energy ($E_p \ge m$) and $\abs{\psi}^2 \ge 0$, it breaks manifest covariance and Einstein causality \cite{weinberg1995qft1}.
+
+\begin{proposition}[Acausal Propagation of the Positive-Energy Kernel]
+\label{prop:relativistic_quantum_mechanics:causality}
+For $\ii\partial_t\psi = \sqrt{\op{\vb{p}}^2 + m^2}\,\psi$, the amplitude $U(t,\vb{x}) = \mel{\vb{x}}{\ee^{-\ii t\sqrt{\op{\vb{p}}^2+m^2}}}{\vb{0}}$ is non-zero outside the forward light cone ($s = \sqrt{r^2 - t^2} > 0$, $t > 0$):
+\begin{equation}
+  U(t,\vb{x}) = \frac{\ii m^2 t}{2\pi^2 s^2}\,K_2(ms) \;\underset{ms \gg 1}{\sim}\; \ii\sqrt{\frac{m^3}{8\pi^3}}\,\frac{t}{s^{5/2}}\,\ee^{-ms} \neq 0.
+  \label{eq:relativistic_quantum_mechanics:acausal_kernel}
+\end{equation}
+\end{proposition}
+\begin{proof}
+Write $U(t,\vb{x}) = 2\ii\partial_t D(t,\vb{x})$, where $D(t,\vb{x}) = \int \frac{\dd^3 p}{(2\pi)^3}\frac{\ee^{\ii(\vb{p}\cdot\vb{x}-E_p t)}}{2E_p}$ is orthochronous-Lorentz invariant. Boosting $(t,\vb{x})$ to $(0,\vb{x}')$ with $\abs{\vb{x}'}=s$ yields
+\[
+  D(0,s) = \frac{1}{4\pi^2 s}\int_0^\infty \frac{p\sin(ps)}{\sqrt{p^2+m^2}}\,\dd p = \frac{m}{4\pi^2 s}\,K_1(ms),
+\]
+using $\int_0^\infty \frac{\cos(ps)}{\sqrt{p^2+m^2}}\,\dd p = K_0(ms)$ and $K_0'(z) = -K_1(z)$ (\cref{ch:special_functions}). Applying $2\ii\partial_t$ via $\partial_t s = -t/s$ and $(z^{-1}K_1(z))' = -z^{-1}K_2(z)$ gives \cref{eq:relativistic_quantum_mechanics:acausal_kernel}; $K_\nu(z) \sim \sqrt{\pi/(2z)}\,\ee^{-z}$ gives the asymptotics.
+\end{proof}
+
+Localizing a particle within its reduced Compton wavelength $\lambda_{\mathrm{C}} = m^{-1}$ forces $\Delta E \gtrsim 2m$, crossing the pair-production threshold \cite{landau4}. Squaring the dispersion relation restores locality and covariance at the price of negative-energy branches $E = -\sqrt{\vb{p}^2 + m^2}$.
+
+\begin{physlaw}[Klein--Gordon Equation and Conserved Current]
+A free complex spin-$0$ field $\phi(x)$ of mass $m$ obeys \cite{bjorken1964,greiner2000}\index{Klein--Gordon equation}
+\begin{equation}
+  (-\dalemb + m^2)\phi(x) = (\partial_t^2 - \lapl + m^2)\phi(x) = 0,
+  \label{eq:relativistic_quantum_mechanics:kg_eq}
+\end{equation}
+with conserved Noether 4-current ($\partial_\mu j^\mu_{\mathrm{KG}} = 0$):
+\begin{equation}
+  j^\mu_{\mathrm{KG}} = -\frac{\ii}{2m}\bigl(\phi^*\partial^\mu\phi - (\partial^\mu\phi^*)\phi\bigr), \quad \rho_{\mathrm{KG}} = j^0_{\mathrm{KG}} = \frac{\ii}{2m}\bigl(\phi^*\partial_t\phi - (\partial_t\phi^*)\phi\bigr).
+  \label{eq:relativistic_quantum_mechanics:kg_current}
+\end{equation}
+\end{physlaw}
+
+Plane waves $\phi_\pm(x) = N\,\ee^{\pm\ii p\cdot x}$ ($E_p = \sqrt{\vb{p}^2+m^2} > 0$) carry $j^\mu_{\mathrm{KG}} = \pm(p^\mu/m)\abs{N}^2$. Since $\phi$ and $\partial_t\phi$ are independent initial data, $\rho_{\mathrm{KG}}$ is indefinite: $J^\mu_{\mathrm{em}} = q j^\mu_{\mathrm{KG}}$ is a \emph{charge} current, not a probability current.
+
+\subsection{Feshbach--Villars Form and Pionic Hydrogen}
+\label{sec:relativistic_quantum_mechanics:feshbach_villars}
+
+Under minimal coupling ($\ii D_0 = \ii\partial_t - q\Phi$, $\vb{\pi} = \op{\vb{p}} - q\vb{A}$), set $\Psi = (\phi_0, \chi_0)^T$ with $\phi_0 = \frac{1}{2}(\phi + \frac{\ii}{m}D_0\phi)$ and $\chi_0 = \frac{1}{2}(\phi - \frac{\ii}{m}D_0\phi)$. Then $(\ii D_0)^2\phi = (\vb{\pi}^2 + m^2)\phi$ becomes $\ii\partial_t\Psi = H_{\mathrm{FV}}\Psi$, with the \emph{Feshbach--Villars Hamiltonian}\index{Feshbach--Villars representation}
+\begin{equation}
+  H_{\mathrm{FV}} = (\tau_3 + \ii\tau_2)\frac{\vb{\pi}^2}{2m} + \tau_3 m + q\Phi,
+  \label{eq:relativistic_quantum_mechanics:fv_hamiltonian}
+\end{equation}
+where $\tau_i$ are Pauli matrices. It is $\tau_3$-pseudo-Hermitian ($\tau_3 H_{\mathrm{FV}}^\adj \tau_3 = H_{\mathrm{FV}}$), conserving $\rho_{\mathrm{KG}} = \Psi^\adj\tau_3\Psi = \abs{\phi_0}^2 - \abs{\chi_0}^2$. For a free positive-energy mode, $\chi_0/\phi_0 = (m - E_p)/(m + E_p) \sim -\vb{p}^2/(4m^2)$.
+
+\begin{example}[Pionic Hydrogen]\index{pionic hydrogen}
+\label{ex:relativistic_quantum_mechanics:pionic_hydrogen}
+For a spin-$0$ $\pi^-$ ($q=-e$) in $q\Phi = -Z\alpha/r$ ($\alpha = e^2/(4\pi)$), the radial equation matches non-relativistic hydrogen with $\ell' = -\frac{1}{2} + \sqrt{(\ell+\frac{1}{2})^2 - (Z\alpha)^2}$:
+\begin{equation}
+  \begin{aligned}
+    E_{n\ell}^{\mathrm{KG}}
+    &= m\left[1 + \frac{(Z\alpha)^2}{\Bigl(n - \ell - \frac{1}{2} + \sqrt{\bigl(\ell+\frac{1}{2}\bigr)^2 - (Z\alpha)^2}\Bigr)^2}\right]^{-1/2} \\
+    &= m\left[1 - \frac{(Z\alpha)^2}{2n^2} - \frac{(Z\alpha)^4}{2n^4}\!\left(\frac{n}{\ell+\frac{1}{2}} - \frac{3}{4}\right) + \Order\bigl((Z\alpha)^6\bigr)\right].
+  \end{aligned}
+  \label{eq:relativistic_quantum_mechanics:pionic_h}
+\end{equation}
+Lacking spin--orbit and Darwin terms, it overpredicts the $n=2$ hydrogen splitting by $8/3$ and collapses at $\ell=0$ for $Z\alpha > \frac{1}{2}$ ($Z > 68$).
+\end{example}
+
+\section{The Dirac Equation and Clifford Algebra}
+\label{sec:relativistic_quantum_mechanics:dirac_equation}
+
+To obtain a positive-definite probability density, Dirac linearized the Hamiltonian \cite{bjorken1964,weinberg1995qft1}:
+\begin{equation}
+  \ii\partial_t\psi = H_{\mathrm{D}}\psi = (\vb{\alpha}\cdot\op{\vb{p}} + \beta m)\psi.
+  \label{eq:relativistic_quantum_mechanics:dirac_ham}
+\end{equation}
+Hermiticity and $H_{\mathrm{D}}^2 = \op{\vb{p}}^2 + m^2$ demand Hermitian, traceless matrices satisfying $\acomm{\alpha^i}{\alpha^j} = 2\delta^{ij}\1$, $\acomm{\alpha^i}{\beta} = 0$, and $\beta^2 = \1$, whose minimal irreducible dimension is $4\times 4$. Setting $\gamma^0 \equiv \beta$ and $\gamma^i \equiv \beta\alpha^i$ gives the covariant form.
+
+\begin{definition}[Clifford Algebra and Chirality Matrix]
+\label{def:relativistic_quantum_mechanics:clifford}
+In mostly-plus signature $\eta_{\mu\nu} = \diag(-1,+1,+1,+1)$, the $\gamma^\mu$ generate $\CC \otimes \mathrm{Cl}_{1,3}$ (real form $\mathrm{Cl}_{1,3} \cong M_2(\HH)$ \cite{vaz2016,lounesto2001}):\index{Clifford algebra}\index{Dirac matrices}
+\begin{equation}
+  \acomm{\gamma^\mu}{\gamma^\nu} = -2\eta^{\mu\nu}\1_4, \quad (\gamma^\mu)^\adj = \gamma^0\gamma^\mu\gamma^0, \quad \gamma^5 \equiv \ii\gamma^0\gamma^1\gamma^2\gamma^3,
+  \label{eq:relativistic_quantum_mechanics:clifford}
+\end{equation}
+so $(\gamma^0)^2 = +\1_4$, $(\gamma^i)^2 = -\1_4$, $(\gamma^5)^2 = \1_4$, $(\gamma^5)^\adj = \gamma^5$, $\tr\gamma^5 = 0$, and $\acomm{\gamma^5}{\gamma^\mu} = 0$.
+\end{definition}
+
+With $\fsl{a} \equiv \gamma^\mu a_\mu$, we have $\fsl{\partial}^2 = -\dalemb\1_4$ and $(-\ii\fsl{\partial} - m)(\ii\fsl{\partial} - m) = (-\dalemb + m^2)\1_4$.
+
+\begin{physlaw}[Dirac Equation, Lagrangian, and Probability Current]
+A free spin-$\frac{1}{2}$ fermion $\psi(x) \in \CC^4$ with $\bar{\psi} \equiv \psi^\adj\gamma^0$ satisfies
+\begin{equation}
+  (\ii\fsl{\partial} - m)\psi = 0, \qquad \bar{\psi}(-\ii\overleftarrow{\fsl{\partial}} - m) = 0.
+  \label{eq:relativistic_quantum_mechanics:dirac_eq}
+\end{equation}
+Minimally coupled ($D_\mu = \partial_\mu - \ii q A_\mu$), it follows from $\Lagr = \bar{\psi}(\ii\fsl{D} - m)\psi$, conserving the positive-definite probability current ($\partial_\mu j^\mu = 0$):
+\begin{equation}
+  j^\mu = \bar{\psi}\gamma^\mu\psi, \qquad j^0 = \psi^\adj\psi \ge 0, \qquad j^i = \psi^\adj\alpha^i\psi.
+  \label{eq:relativistic_quantum_mechanics:dirac_current}
+\end{equation}
+\end{physlaw}
+
+All irreducible $4\times 4$ representations of \cref{eq:relativistic_quantum_mechanics:clifford} are unitarily equivalent (Pauli's theorem); \cref{tab:relativistic_quantum_mechanics:reps} lists the three standard bases.\index{Dirac matrices!Weyl representation}\index{Dirac matrices!Dirac representation}\index{Dirac matrices!Majorana representation}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Dirac gamma representations in mostly-plus signature ($\eta_{\mu\nu} = \diag(-1,+1,+1,+1)$, $\gamma^5 = \ii\gamma^0\gamma^1\gamma^2\gamma^3$); every basis obeys $\gamma^\mu = U\gamma^\mu_{\mathrm{D}}U^\adj$ and explicitly satisfies $\acomm{\gamma^\mu}{\gamma^\nu} = -2\eta^{\mu\nu}\1_4$.}
+  \label{tab:relativistic_quantum_mechanics:reps}
+  \scriptsize
+  \setlength{\tabcolsep}{3.8pt}
+  \begin{tabularx}{\textwidth}{@{}lcccllX@{}}
+    \toprule
+    Basis & $\gamma^0$ & $\gamma^i$ & $\gamma^5$ & Clifford check & $U$ from Dirac & Optimal regime \\
+    \midrule
+    Dirac--Pauli
+      & $\begin{pmatrix}\1_2&0\\0&-\1_2\end{pmatrix}$
+      & $\begin{pmatrix}0&\sigma^i\\-\sigma^i&0\end{pmatrix}$
+      & $\begin{pmatrix}0&\1_2\\\1_2&0\end{pmatrix}$
+      & $(\gamma^0)^2\!=\!+\1_4,\;(\gamma^i)^2\!=\!-\1_4$
+      & $\1_4$
+      & Non-relativistic ($E\!\approx\!m$), Pauli/FW limit \\[8pt]
+    Weyl/Chiral
+      & $\begin{pmatrix}0&\1_2\\\1_2&0\end{pmatrix}$
+      & $\begin{pmatrix}0&\sigma^i\\-\sigma^i&0\end{pmatrix}$
+      & $\begin{pmatrix}-\1_2&0\\0&\1_2\end{pmatrix}$
+      & $(\gamma^0)^2\!=\!+\1_4,\;(\gamma^i)^2\!=\!-\1_4$
+      & $\tfrac{1}{\sqrt{2}}\begin{pmatrix}\1_2&-\1_2\\\1_2&\1_2\end{pmatrix}$
+      & Ultrarelativistic ($m\!\ll\!E$), chiral symmetry \\[8pt]
+    Majorana
+      & $\begin{pmatrix}0&\sigma^2\\\sigma^2&0\end{pmatrix}$
+      & $\gamma^{1,2,3}_{\mathrm{M}}$$^\dagger$
+      & $\begin{pmatrix}\sigma^2&0\\0&-\sigma^2\end{pmatrix}$
+      & $(\gamma^0)^2\!=\!+\1_4,\;(\gamma^i)^2\!=\!-\1_4$
+      & $\tfrac{1}{\sqrt{2}}\begin{pmatrix}\1_2&\sigma^2\\\sigma^2&-\1_2\end{pmatrix}$
+      & Purely imag.\ $\gamma^\mu,\gamma^5$; real eq.\ $\psi^*\!=\!\psi$ \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{2pt}
+  {\scriptsize$^\dagger\gamma^1_{\mathrm{M}}=\diag(\ii\sigma^3,\ii\sigma^3)$, $\gamma^2_{\mathrm{M}}=\bigl(\begin{smallmatrix}0&-\sigma^2\\\sigma^2&0\end{smallmatrix}\bigr)$, $\gamma^3_{\mathrm{M}}=\diag(-\ii\sigma^1,-\ii\sigma^1)$; for all $\mu\neq\nu$, $\acomm{\gamma^\mu}{\gamma^\nu}=0$ and $(\gamma^\mu)^\adj=\gamma^0\gamma^\mu\gamma^0$.}
+\end{table}
+
+\section{Lorentz Covariance, Bilinears, and Discrete Symmetries}
+\label{sec:relativistic_quantum_mechanics:lorentz_symmetries}
+
+Under $x'^\mu = \Lambda^\mu{}_\nu x^\nu$ ($\Lambda \in \SO^+(1,3)$), spinors transform as $\psi'(x') = S[\Lambda]\psi(x)$, realizing $\Spin^+(1,3) \cong \SL(2,\CC)$ (\cref{ch:lie_groups,ch:lie_algebras}). Covariance of \cref{eq:relativistic_quantum_mechanics:dirac_eq} requires
+\begin{equation}
+  S[\Lambda]^{-1}\gamma^\mu S[\Lambda] = \Lambda^\mu{}_\nu \gamma^\nu.
+  \label{eq:relativistic_quantum_mechanics:covariance_cond}
+\end{equation}
+
+\begin{theorem}[Spinor Representation of the Lorentz Group]
+\label{thm:relativistic_quantum_mechanics:spinor_rep}
+The generators $S^{\mu\nu} \equiv \frac{\ii}{4}\comm{\gamma^\mu}{\gamma^\nu} = \frac{1}{2}\sigma^{\mu\nu}$ obey\index{Lorentz group!spinor representation}
+\begin{align}
+  \comm{S^{\mu\nu}}{\gamma^\rho} &= \ii\bigl(\eta^{\mu\rho}\gamma^\nu - \eta^{\nu\rho}\gamma^\mu\bigr), \label{eq:relativistic_quantum_mechanics:S_gamma_comm}\\
+  \comm{S^{\mu\nu}}{S^{\rho\sigma}} &= \ii\bigl(\eta^{\mu\rho}S^{\nu\sigma} - \eta^{\nu\rho}S^{\mu\sigma} - \eta^{\mu\sigma}S^{\nu\rho} + \eta^{\nu\sigma}S^{\mu\rho}\bigr). \label{eq:relativistic_quantum_mechanics:lorentz_alg}
+\end{align}
+For $\Lambda^\mu{}_\nu = \delta^\mu_\nu + \omega^\mu{}_\nu$ ($\omega_{\mu\nu} = -\omega_{\nu\mu}$), $S[\Lambda] = \exp\bigl(\frac{\ii}{2}\omega_{\mu\nu}S^{\mu\nu}\bigr)$ satisfies \cref{eq:relativistic_quantum_mechanics:covariance_cond} and $S[\Lambda]^\adj\gamma^0 = \gamma^0 S[\Lambda]^{-1}$.
+\end{theorem}
+\begin{proof}
+From $[AB,C] = A\acomm{B}{C} - \acomm{A}{C}B$ and \cref{eq:relativistic_quantum_mechanics:clifford}, $[\gamma^\mu\gamma^\nu,\gamma^\rho] = -2\eta^{\nu\rho}\gamma^\mu + 2\eta^{\mu\rho}\gamma^\nu$, antisymmetrizing to \cref{eq:relativistic_quantum_mechanics:S_gamma_comm} and giving \cref{eq:relativistic_quantum_mechanics:lorentz_alg} by derivation. Expanding $S[\Lambda]^{-1}\gamma^\mu S[\Lambda]$ to $\Order(\omega)$ yields $(\delta^\mu_\nu + \omega^\mu{}_\nu)\gamma^\nu$. Finally, $(\gamma^\mu)^\adj = \gamma^0\gamma^\mu\gamma^0$ gives $(S^{\mu\nu})^\adj = \gamma^0 S^{\mu\nu}\gamma^0$, exponentiating to $S[\Lambda]^\adj = \gamma^0 S[\Lambda]^{-1}\gamma^0$.
+\end{proof}
+
+In the Weyl basis, $S^k = \frac{1}{2}\varepsilon^{kij}S^{ij} = \frac{1}{2}\diag(\sigma^k,\sigma^k) \equiv \frac{1}{2}\Sigma^k$ and $K^i = S^{0i} = \frac{\ii}{2}\diag(-\sigma^i,\sigma^i)$, so rotations ($\vb{\theta}$) and active boosts ($\tanh\eta = v$) act block-diagonally:
+\begin{equation}
+  S_{\mathrm{rot}}(\vb{\theta}) = \diag\!\left(\ee^{-\ii\vb{\theta}\cdot\vb{\sigma}/2},\,\ee^{-\ii\vb{\theta}\cdot\vb{\sigma}/2}\right), \quad S_{\mathrm{boost}}(\vb{\eta}) = \diag\!\left(\ee^{-\vb{\eta}\cdot\vb{\sigma}/2},\,\ee^{+\vb{\eta}\cdot\vb{\sigma}/2}\right).
+\end{equation}
+Thus a Dirac spinor decomposes as $\bigl(\frac{1}{2},0\bigr)\oplus\bigl(0,\frac{1}{2}\bigr)$: $\psi_L$ and $\psi_R$ mix only via mass ($m\bar{\psi}\psi = m(\psi_L^\adj\psi_R + \psi_R^\adj\psi_L)$) or parity, $S_{\mathrm{boost}}$ is Hermitian (non-unitary), and $S_{\mathrm{rot}}(2\pi\vu{n}) = -\1_4$.
+
+\subsection{Bilinear Covariants and Discrete Symmetries ($P, C, T$)}
+\label{sec:relativistic_quantum_mechanics:bilinears}
+
+Because $\bar{\psi}' = \bar{\psi}S[\Lambda]^{-1}$, the 16 Hermitian bilinears $\bar{\psi}\Gamma^A\psi$ form five Lorentz covariants (\cref{tab:relativistic_quantum_mechanics:bilinears_cpt}) \cite{vaz2016,lounesto2001}.\index{Dirac bilinears}\index{discrete symmetries!$C$, $P$, $T$} Up to unit phases $\eta_{P,C,T}$:
+\begin{itemize}[leftmargin=1.6em, itemsep=1.2pt]
+  \item \textbf{Parity $P$ (unitary):} $\psi_P(t,-\vb{x}) = \eta_P\gamma^0\psi(t,\vb{x})$ ($P\gamma^0P^{-1}=\gamma^0$, $P\gamma^iP^{-1}=-\gamma^i$); particle and antiparticle have opposite intrinsic parities.
+  \item \textbf{Charge conjugation $C$:} $\psi^c(x) = \eta_C C\bar{\psi}^T(x)$ with $C(\gamma^\mu)^T C^{-1} = -\gamma^\mu$ flips $q \to -q$. In Weyl/Dirac bases, $C = \ii\gamma^2\gamma^0$ ($C^\adj = C^{-1} = C^T = -C$, $C^* = C$, $C^2 = -\1_4$), giving $\psi^c = \eta_C\ii\gamma^2\psi^*$ and $(\psi^c)^c = \psi$.
+  \item \textbf{Time reversal $T$ (antiunitary):} $\psi_T(-t,\vb{x}) = \eta_T\mathcal{T}\psi^*(t,\vb{x})$ with $\mathcal{T}(\gamma^0)^*\mathcal{T}^{-1} = \gamma^0$, $\mathcal{T}(\gamma^i)^*\mathcal{T}^{-1} = -\gamma^i$. In Weyl/Dirac bases, $\mathcal{T} = \ii\gamma^1\gamma^3$ satisfies $\mathcal{T}\mathcal{T}^* = -\1_4$ ($T^2 = -\1$, Kramers' degeneracy).
+\end{itemize}
+Their product $\psi_{CPT}(-x) = \eta_{CPT}\gamma^5\psi^*(x)$ leaves every local Lorentz-invariant Hermitian Lagrangian invariant.
+
+\begin{table}[htbp]
+  \centering
+  \caption{The 16 Hermitian Dirac bilinears and their transformation signs under $P$, $C$ (Grassmann fields), $T$, and $CPT$ in mostly-plus signature; $(a,b)$ lists temporal vs.\ spatial (or $0i$ vs.\ $ij$) signs.}
+  \label{tab:relativistic_quantum_mechanics:bilinears_cpt}
+  \footnotesize
+  \setlength{\tabcolsep}{4.8pt}
+  \begin{tabular}{@{}llccccccc@{}}
+    \toprule
+    Bilinear & Form & Type & Comp. & $P$ & $C$ & $T$ & $CPT$ & Role / coupling \\
+    \midrule
+    Scalar $S$ & $\bar{\psi}\psi$ & Scalar & $1$ & $+$ & $+$ & $+$ & $+$ & Dirac mass \\
+    Pseudoscalar $P$ & $\ii\bar{\psi}\gamma^5\psi$ & Pseudoscalar & $1$ & $-$ & $+$ & $-$ & $+$ & Yukawa / $\pi^0$ \\
+    Vector $V^\mu$ & $\bar{\psi}\gamma^\mu\psi$ & 4-vector & $4$ & $(+,-)$ & $-$ & $(+,-)$ & $-$ & QED current \\
+    Axial $A^\mu$ & $\bar{\psi}\gamma^\mu\gamma^5\psi$ & Pseudovector & $4$ & $(-,+)$ & $+$ & $(+,-)$ & $-$ & Spin / $V-A$ weak \\
+    Tensor $T^{\mu\nu}$ & $\bar{\psi}\sigma^{\mu\nu}\psi$ & Antisym.\ 2-tensor & $6$ & $(-,+)$ & $-$ & $(+,-)$ & $+$ & Magnetic moment \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Dirac, Weyl, and Majorana Spinors (Lounesto Classification)}
+\label{sec:relativistic_quantum_mechanics:fermion_species}
+
+In the Weyl basis $\psi = (\psi_L,\psi_R)^T$, $\psi^c = \ii\gamma^2\psi^* = (\ii\sigma^2\psi_R^*,\,-\ii\sigma^2\psi_L^*)^T$ swaps chiralities. Classical spinors obey the mostly-plus Fierz--Pauli--Kofink identities \cite{vaz2016,lounesto2001}
+\begin{equation}
+  V_\mu V^\mu = -(S^2 + P^2), \qquad A_\mu A^\mu = +(S^2 + P^2) = -V_\mu V^\mu, \qquad V_\mu A^\mu = 0,
+  \label{eq:relativistic_quantum_mechanics:fpk}
+\end{equation}
+defining Lounesto's six algebraic classes: regular (1--3: $S$ or $P \neq 0$), flag-dipole (4: $S=P=0,\,A,T\neq 0$), flagpole (5: $S=P=A=0,\,T\neq 0$), and dipole (6: $S=P=T=0,\,A\neq 0$). \Cref{tab:relativistic_quantum_mechanics:fermion_species} summarizes the three physical fermion types \cite{vaz2016,penrose1984}.\index{Weyl fermion}\index{Majorana fermion}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Dirac, Weyl, and Majorana spin-$\frac{1}{2}$ fermions and their Lounesto signatures.}
+  \label{tab:relativistic_quantum_mechanics:fermion_species}
+  \scriptsize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\textwidth}{@{}lcccX@{}}
+    \toprule
+    Property & Dirac & Weyl ($\psi_L$ or $\psi_R$) & Majorana ($\psi = \psi^c$) \\
+    \midrule
+    $\SL(2,\CC)$ rep.\ & $\bigl(\tfrac{1}{2},0\bigr)\oplus\bigl(0,\tfrac{1}{2}\bigr)$ & $\bigl(\tfrac{1}{2},0\bigr)$ or $\bigl(0,\tfrac{1}{2}\bigr)$ & $\bigl(\tfrac{1}{2},0\bigr)\oplus\bigl(0,\tfrac{1}{2}\bigr)$, $\psi_R = -\ii\sigma^2\psi_L^*$ \\
+    Real on-shell d.o.f.\ & $4$ (part.\ $+$ antipart.) & $2$ (single chirality) & $2$ (self-conjugate) \\
+    $\UU(1)$ charge $q$ & Allowed ($q\neq 0$) & Allowed ($q\neq 0$) & Forbidden ($q=0$) \\
+    Mass term & $-m(\psi_L^\adj\psi_R + \mathrm{h.c.})$ & None ($m=0$) & $-\tfrac{m}{2}\bigl(\psi_L^T(\ii\sigma^2)\psi_L + \mathrm{h.c.}\bigr)$ \\
+    c-num.\ bilinears & $S,P$ not both $0$; $V^2<0$ & $S=P=T=0$; $V^2=0$, $A=\mp V$ & $S=P=A=0$; $V^2=0$, $T\neq 0$ \\
+    Grassmann bilinears & All 5 non-zero & $V^\mu,\, A^\mu = \mp V^\mu$ & $V^\mu = T^{\mu\nu} = 0$; $S,P,A^\mu \neq 0$ \\
+    Lounesto class & Regular (1--3) & Dipole (6) & Flagpole (5) \\
+    Examples & $e^-$, $\mu^-$, quarks & Massless chiral fermions & $\nu$ (candidate), neutralinos \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Plane Waves, Projectors, and the Non-Relativistic Limit}
+\label{sec:relativistic_quantum_mechanics:solutions}
+
+Plane waves $\psi_+(x) = u_s(p)\,\ee^{\ii p\cdot x}$ and $\psi_-(x) = v_s(p)\,\ee^{-\ii p\cdot x}$ ($E_p = \sqrt{\vb{p}^2+m^2} > 0$, $s=1,2$) satisfy
+\begin{equation}
+  (\fsl{p} + m)u_s(p) = 0, \qquad (\fsl{p} - m)v_s(p) = 0.
+  \label{eq:relativistic_quantum_mechanics:dirac_mom}
+\end{equation}
+With normalization $u_r^\adj u_s = v_r^\adj v_s = 2E_p\delta_{rs}$, we have $\bar{u}_r u_s = +2m\delta_{rs}$, $\bar{v}_r v_s = -2m\delta_{rs}$, $\bar{u}_r v_s = 0$, and $u_r^\adj(E_p,\vb{p})v_s(E_p,-\vb{p}) = 0$. For orthonormal $\xi_s,\eta_s \in \CC^2$:
+\begin{align}
+  \text{Weyl:}\; u_s(p) &= \begin{pmatrix}\sqrt{E_p - \vb{p}\cdot\vb{\sigma}}\,\xi_s \\ \sqrt{E_p + \vb{p}\cdot\vb{\sigma}}\,\xi_s\end{pmatrix}, & v_s(p) &= \begin{pmatrix}\sqrt{E_p - \vb{p}\cdot\vb{\sigma}}\,\eta_s \\ -\sqrt{E_p + \vb{p}\cdot\vb{\sigma}}\,\eta_s\end{pmatrix}, \label{eq:relativistic_quantum_mechanics:uv_weyl}\\
+  \text{Dirac:}\; u_s(p) &= \sqrt{E_p + m}\begin{pmatrix}\xi_s \\ \dfrac{\vb{\sigma}\cdot\vb{p}}{E_p + m}\,\xi_s\end{pmatrix}, & v_s(p) &= \sqrt{E_p + m}\begin{pmatrix}\dfrac{\vb{\sigma}\cdot\vb{p}}{E_p + m}\,\eta_s \\ \eta_s\end{pmatrix}. \label{eq:relativistic_quantum_mechanics:uv_dirac}
+\end{align}
+Since $[\vb{L},H_{\mathrm{D}}] = -[\vb{S},H_{\mathrm{D}}] = \ii\vb{\alpha}\times\op{\vb{p}}$, only $\vb{J} = \vb{L} + \vb{S}$ and \emph{helicity} $\op{h} = \frac{1}{2}\vb{\Sigma}\cdot\vu{p}$ are conserved. For $m=0$, chirality ($\gamma^5$) equals helicity for particles ($u_{L,R}\leftrightarrow h=\mp\frac{1}{2}$) and opposes it for antiparticles ($v_{L,R}\leftrightarrow h=\pm\frac{1}{2}$).\index{helicity}\index{chirality}
+
+\begin{technique}[Gamma-Matrix Trace Identities and Covariant Projectors]
+\label{rem:relativistic_quantum_mechanics:projectors}
+\textbf{1.\ Traces} ($\acomm{\gamma^\mu}{\gamma^\nu} = -2\eta^{\mu\nu}\1_4$, $\varepsilon^{0123} = -1$):
+\begin{align*}
+  \tr(\gamma^{\mu_1}\!\cdots\gamma^{\mu_{2k+1}}) &= 0, & \tr(\gamma^\mu\gamma^\nu) &= -4\eta^{\mu\nu}, \\
+  \tr(\gamma^\mu\gamma^\nu\gamma^\rho\gamma^\sigma) &= 4(\eta^{\mu\nu}\eta^{\rho\sigma} - \eta^{\mu\rho}\eta^{\nu\sigma} + \eta^{\mu\sigma}\eta^{\nu\rho}), & \tr(\gamma^5\gamma^\mu\gamma^\nu\gamma^\rho\gamma^\sigma) &= 4\ii\varepsilon^{\mu\nu\rho\sigma}.
+\end{align*}
+\textbf{2.\ Completeness and energy projectors:} $\Lambda_\pm(p) = (\mp\fsl{p} + m)/(2m)$ satisfy $\Lambda_\pm^2 = \Lambda_\pm$, $\Lambda_+\Lambda_- = 0$, $\Lambda_+ + \Lambda_- = \1_4$, and $\sum_{s=1}^{2} u_s\bar{u}_s = -\fsl{p} + m = 2m\Lambda_+(p)$, $\sum_{s=1}^{2} v_s\bar{v}_s = -\fsl{p} - m = -2m\Lambda_-(p)$.
+\textbf{3.\ Spin, helicity, and chirality projectors} (spacelike $s^\mu$, $s^2 = +1$, $s\cdot p = 0$):
+\[ P_s(\pm) = \tfrac{1}{2}(\1_4 \pm \gamma^5\fsl{s}), \qquad P_h(\lambda) = \tfrac{1}{2}(\1_4 + 2\lambda\,\vb{\Sigma}\cdot\vu{p}), \qquad P_{L,R} = \tfrac{1}{2}(\1_4 \mp \gamma^5). \]
+\textbf{4.\ Gordon identity} (on-shell spinors, separating convection and spin currents):
+\[ \bar{u}(p')\gamma^\mu u(p) = \tfrac{1}{2m}\,\bar{u}(p')\bigl[(p'+p)^\mu - \ii\sigma^{\mu\nu}(p'-p)_\nu\bigr]u(p). \]
+\end{technique}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      width=10.6cm, height=6.6cm,
+      axis lines=middle,
+      xmin=-3.4, xmax=3.4, ymin=-4.0, ymax=4.0,
+      xlabel={$p / m$}, ylabel={$E / m$},
+      xlabel style={at={(axis cs:3.45,0)}, anchor=west},
+      ylabel style={at={(axis cs:0,4.05)}, anchor=south},
+      xtick={-3,-2,-1,1,2,3}, ytick={-3,-2,2,3},
+      clip=false
+    ]
+      \fill[NavyTint] (axis cs:-3.2,1.0) rectangle (axis cs:3.2,3.6);
+      \fill[LawTint]  (axis cs:-3.2,-3.6) rectangle (axis cs:3.2,-1.0);
+      \addplot[guideline, domain=-3.2:3.2, samples=2] {x};
+      \addplot[guideline, domain=-3.2:3.2, samples=2] {-x};
+      \draw[dotted, AccentSlate, line width=0.55pt] (axis cs:-3.2,1.0) -- (axis cs:3.2,1.0);
+      \draw[dotted, AccentSlate, line width=0.55pt] (axis cs:-3.2,-1.0) -- (axis cs:3.2,-1.0);
+      \node[font=\scriptsize, text=PrimaryNavy, anchor=south west, fill=NavyTint, inner sep=1pt] at (axis cs:-3.15,1.05) {$+m$};
+      \node[font=\scriptsize, text=LawBurgundy, anchor=north west, fill=LawTint, inner sep=1pt] at (axis cs:-3.15,-1.05) {$-m$};
+      \addplot[PrimaryNavy, line width=1.4pt, domain=-3.2:3.2, samples=100] {sqrt(x*x + 1)};
+      \addplot[LawBurgundy, line width=1.4pt, domain=-3.2:3.2, samples=100] {-sqrt(x*x + 1)};
+      \draw[<->, WarmGold, line width=1.0pt] (axis cs:2.35,-0.96) -- (axis cs:2.35,0.96);
+      \node[font=\footnotesize\bfseries, text=WarmGold, fill=white, inner sep=1.2pt] at (axis cs:2.35,0.48) {$2m$};
+      \node[font=\scriptsize\sffamily\bfseries, text=PrimaryNavy, align=right, anchor=east, fill=NavyTint, inner sep=1.2pt] at (axis cs:3.12,1.48) {Positive\\[-1pt]continuum};
+      \node[font=\scriptsize\sffamily\bfseries, text=LawBurgundy, align=right, anchor=east, fill=LawTint, inner sep=1.2pt] at (axis cs:3.12,-1.48) {Filled Dirac sea\\[-1pt]{\normalfont\scriptsize($E \le -m$)}};
+      \coordinate (hole) at (axis cs:-1.6,-1.887); \coordinate (elec) at (axis cs:1.6,1.887);
+      \draw[->, TealDef, line width=1.05pt, densely dashed] (axis cs:-1.46,-1.72) .. controls (axis cs:-0.25,-0.32) and (axis cs:0.45,0.58) .. (axis cs:1.46,1.72);
+      \node[font=\scriptsize, text=TealDef, fill=white, inner sep=1.5pt] at (axis cs:-1.02,0.54) {$\Delta E \ge 2m$};
+      \fill[white, draw=LawBurgundy, line width=1.2pt] (hole) circle (3.2pt);
+      \fill[PrimaryNavy] (elec) circle (3.0pt);
+      \node[font=\scriptsize, text=LawBurgundy, fill=LawTint, inner sep=1.2pt, anchor=north west] at (axis cs:-1.36,-2.16) {hole ($e^+, +\vb{p}, +E$)};
+      \node[font=\scriptsize, text=PrimaryNavy, fill=NavyTint, inner sep=1.2pt, anchor=south east] at (axis cs:1.45,2.28) {$e^-$ ($\vb{p}, +E$)};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Dirac dispersion $E = \pm\sqrt{p^2 + m^2}$ with mass gap $2m$ separating positive-energy states from the filled Dirac sea. Promoting $(-\vb{p},-E)$ to $(+\vb{p},+E)$ requires $\Delta E \ge 2m$ and leaves a positron hole.}
+  \label{fig:relativistic_quantum_mechanics:dispersion}
+\end{figure}
+
+\subsection{Pauli Limit ($g = 2$) and Foldy--Wouthuysen Expansion}
+\label{sec:relativistic_quantum_mechanics:pauli_fw}
+
+In the Dirac basis with $\psi = \ee^{-\ii mt}(\varphi,\chi)^T$ and $\vb{\pi} = \op{\vb{p}} - q\vb{A}$, the coupled equations are $(\ii\partial_t - q\Phi)\varphi = \vb{\sigma}\cdot\vb{\pi}\,\chi$ and $(\ii\partial_t - q\Phi + 2m)\chi = \vb{\sigma}\cdot\vb{\pi}\,\varphi$. Substituting $\chi \approx \frac{\vb{\sigma}\cdot\vb{\pi}}{2m}\varphi$ and $(\vb{\sigma}\cdot\vb{\pi})^2 = \vb{\pi}^2 - q\vb{\sigma}\cdot\vb{B}$ (from $[\pi_i,\pi_j] = \ii q\varepsilon_{ijk}B_k$) gives the \emph{Pauli equation}\index{Pauli equation}\index{gyromagnetic ratio $g=2$}
+\begin{equation}
+  \ii\partial_t\varphi = \left[\frac{(\op{\vb{p}} - q\vb{A})^2}{2m} - \frac{q}{2m}\vb{\sigma}\cdot\vb{B} + q\Phi\right]\varphi,
+  \label{eq:relativistic_quantum_mechanics:pauli_eq}
+\end{equation}
+predicting $g = 2$ (radiatively corrected in QED to $g-2 \approx \alpha/\pi$; \cref{ch:quantum_electrodynamics}).
+
+\begin{technique}[Foldy--Wouthuysen Non-Relativistic Reduction]
+\label{rem:relativistic_quantum_mechanics:fw}
+Write $H_{\mathrm{D}} = \beta m + \mathcal{E} + \mathcal{O}$ ($\mathcal{E} = q\Phi$ even; $\mathcal{O} = \vb{\alpha}\cdot\vb{\pi}$ odd) and decouple order by order in $1/m$ \cite{bjorken1964,greiner2000}:\index{Foldy--Wouthuysen transformation}
+\begin{enumerate}[leftmargin=1.8em, itemsep=1pt]
+  \item Apply $\psi' = \ee^{\ii S}\psi$ with $S = -\frac{\ii}{2m}\beta\mathcal{O}$; BCH cancels $\mathcal{O}$ at $\Order(m^0)$ ($\ii[S,\beta m] = -\mathcal{O}$) and leaves $\mathcal{O}_1 = \frac{\beta}{2m}([\mathcal{O},\mathcal{E}] + \ii\dot{\mathcal{O}}) = \frac{\ii q}{2m}\beta\vb{\alpha}\cdot\vb{E}$ ($\vb{E} = -\grad\Phi - \partial_t\vb{A}$).
+  \item Apply $S' = -\frac{\ii}{2m}\beta\mathcal{O}_1$ to eliminate $\mathcal{O}_1$ and collect even terms through $\Order(m^{-2})$ (plus $-\beta\mathcal{O}^4/(8m^3)$):
+  \begin{equation}
+    H_{\mathrm{FW}} = \beta\!\left(m + \frac{\vb{\pi}^2}{2m} - \frac{\vb{\pi}^4}{8m^3} - \frac{q}{2m}\vb{\Sigma}\cdot\vb{B}\right) + q\Phi - \frac{q}{8m^2}\vb{\Sigma}\cdot(\vb{E}\times\vb{\pi} - \vb{\pi}\times\vb{E}) - \frac{q}{8m^2}(\divg\vb{E}),
+    \label{eq:relativistic_quantum_mechanics:fw_ham}
+  \end{equation}
+  where $\vb{E}\times\vb{\pi} - \vb{\pi}\times\vb{E} = 2\vb{E}\times\vb{\pi} + \ii(\curl\vb{E})$.
+\end{enumerate}
+For a static central $V(r)=q\Phi(r)$ ($\vb{A}=0$, $q\vb{E}=-\frac{1}{r}\dv{V}{r}\vb{r}$, $\vb{S}=\frac{1}{2}\vb{\Sigma}$), the $\beta=+1$ block gives $g=2$ plus (\cref{ch:atomic_optical_quantum}, $\hbar$ restored): kinetic $-\frac{\op{\vb{p}}^4}{8m^3}$, Darwin $-\frac{q\hbar^2}{8m^2}\divg\vb{E} = +\frac{\hbar^2}{8m^2}\lapl V$ ($q=-e$: $+\frac{e\hbar^2}{8m^2}\divg\vb{E}$; Coulomb: $+\frac{\pi Z\alpha}{2m^2}\delta^{(3)}(\vb{r})$), and spin--orbit $+\frac{1}{2m^2 r}\dv{V}{r}\vb{L}\cdot\vb{S}$ (Coulomb: $+\frac{Z\alpha}{2m^2 r^3}\vb{L}\cdot\vb{S}$).
+\end{technique}
+
+\section{Exact Relativistic Benchmarks and the Road to QFT}
+\label{sec:relativistic_quantum_mechanics:benchmarks_qft}
+
+\begin{specialcase}[Exact Bound Spectra: Dirac Hydrogen and Relativistic Landau Levels]
+\label{ex:relativistic_quantum_mechanics:bound_spectra}
+\textbf{1.\ Dirac hydrogen ($q\Phi = -Z\alpha/r$, $\vb{A}=0$, $Z\alpha < 1$):}\index{hydrogen atom!Dirac fine structure}
+Eigenstates of $H_{\mathrm{D}}, \vb{J}^2, J_z$, and $K = \beta(\vb{\Sigma}\cdot\vb{L}+1)$ ($\kappa = \pm(j+\frac{1}{2})$) yield radial equations for $(G/r,\ii F/r)$:
+\[
+  \Bigl(\dv{}{r} + \frac{\kappa}{r}\Bigr)G = \Bigl(E + m + \frac{Z\alpha}{r}\Bigr)F, \qquad
+  \Bigl(\dv{}{r} - \frac{\kappa}{r}\Bigr)F = \Bigl(m - E - \frac{Z\alpha}{r}\Bigr)G.
+\]
+Normalizability gives the exact Sommerfeld--Dirac spectrum \cite{bjorken1964,landau4} ($n \ge 1$, $j = \frac{1}{2},\dots,n-\frac{1}{2}$):
+\begin{equation}
+  \begin{aligned}
+    E_{nj}
+    &= m\left[1 + \frac{(Z\alpha)^2}{\Bigl(n - j - \frac{1}{2} + \sqrt{\bigl(j+\frac{1}{2}\bigr)^2 - (Z\alpha)^2}\Bigr)^2}\right]^{-1/2} \\
+    &= m\left[1 - \frac{(Z\alpha)^2}{2n^2} - \frac{(Z\alpha)^4}{2n^4}\!\left(\frac{n}{j+\frac{1}{2}} - \frac{3}{4}\right) + \Order\bigl((Z\alpha)^6\bigr)\right].
+  \end{aligned}
+  \label{eq:relativistic_quantum_mechanics:dirac_h_exact}
+\end{equation}
+The $\Order((Z\alpha)^4)$ shift matches \cref{eq:relativistic_quantum_mechanics:fw_ham} and leaves $(n,j)$ doublets degenerate (e.g.\ $2S_{1/2}, 2P_{1/2}$; split by the QED Lamb shift $\approx 1057\,\mathrm{MHz}$, \cref{fig:relativistic_quantum_mechanics:hydrogen_n2}); $E_{1,1/2} = m\sqrt{1-(Z\alpha)^2}$ remains real up to $Z \le 137$.\\[3pt]
+\textbf{2.\ Relativistic Landau levels ($\vb{B} = B\vu{z}$, $\vb{A} = (0,Bx,0)$):}\index{Landau levels!Dirac}
+Squaring $H_{\mathrm{D}}$ yields $E^2 = \pi_x^2 + \pi_y^2 + p_z^2 - qB\Sigma_z + m^2$. Using $[\pi_x,\pi_y] = \ii qB$,
+\begin{equation}
+  E_{n,\sigma_z}(p_z) = \pm\sqrt{m^2 + p_z^2 + \abs{qB}\bigl(2n + 1 - \sgn(qB)\,\sigma_z\bigr)}, \qquad n \in \NN_0,\;\sigma_z = \pm 1.
+  \label{eq:relativistic_quantum_mechanics:landau_levels}
+\end{equation}
+Because $g=2$, the lowest Landau level ($n=0$, $\sgn(qB)\sigma_z = +1$) is $E_0(p_z) = \pm\sqrt{m^2 + p_z^2}$, independent of $B$.
+\end{specialcase}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[x=1cm, y=0.78cm]
+    \draw[dotted, MutedGray, line width=0.6pt] (-0.3, 0) -- (11.1, 0);
+    \node[font=\scriptsize, text=MutedGray, anchor=west] at (11.18, 0) {$E_2^{(0)}$};
+    \draw[AccentSlate, line width=1.6pt] (0.1, 0) -- (1.7, 0);
+    \node[font=\scriptsize\sffamily\bfseries, text=AccentSlate] at (0.9, 0.96) {Bohr};
+    \node[font=\scriptsize, text=InkDark, anchor=north] at (0.9, -0.18) {$n=2$ (all $\ell, j$)};
+    \draw[LawBurgundy, line width=1.6pt] (2.9, -0.58) -- (4.5, -0.58);
+    \draw[LawBurgundy, line width=1.6pt] (2.9, -3.25) -- (4.5, -3.25);
+    \node[font=\scriptsize\sffamily\bfseries, text=LawBurgundy] at (3.7, 0.96) {Klein--Gordon};
+    \node[font=\scriptsize, text=LawBurgundy, anchor=north, fill=white, inner sep=1pt] at (3.7, -0.72) {$2P\;(-\tfrac{7}{12}\Delta_0)$};
+    \node[font=\scriptsize, text=LawBurgundy, anchor=north] at (3.7, -3.37) {$2S\;(-\tfrac{13}{4}\Delta_0)$};
+    \draw[<->, LawBurgundy, line width=0.8pt] (4.78, -3.20) -- (4.78, -0.63);
+    \node[font=\scriptsize\bfseries, text=LawBurgundy, anchor=west, fill=white, inner sep=1pt] at (4.88, -1.92) {$\tfrac{8}{3}\Delta_0$};
+    \draw[PrimaryNavy, line width=1.6pt] (6.5, -0.25) -- (8.1, -0.25);
+    \draw[PrimaryNavy, line width=1.6pt] (6.5, -1.25) -- (8.1, -1.25);
+    \node[font=\scriptsize\sffamily\bfseries, text=PrimaryNavy] at (7.3, 0.96) {Dirac ($+$ QED)};
+    \node[font=\scriptsize, text=PrimaryNavy, anchor=south, fill=white, inner sep=1pt] at (7.3, 0.12) {$2P_{3/2}\;(-\tfrac{1}{4}\Delta_0)$};
+    \node[font=\scriptsize, text=PrimaryNavy, align=center, anchor=north] at (7.3, -1.38) {$2S_{1/2},\,2P_{1/2}$\\[-1pt]$(-\tfrac{5}{4}\Delta_0)$};
+    \draw[<->, PrimaryNavy, line width=0.8pt] (6.28, -1.21) -- (6.28, -0.29);
+    \node[font=\scriptsize\bfseries, text=PrimaryNavy, anchor=east] at (6.18, -0.75) {$\Delta_0$};
+    \draw[dotted, PrimaryNavy, line width=0.55pt] (8.1, -1.25) -- (9.5, -1.25);
+    \draw[TealDef, line width=1.2pt, densely dashed] (8.4, -1.00) -- (9.5, -1.00);
+    \draw[->, TealDef, line width=0.8pt] (8.95, -1.25) -- (8.95, -1.00);
+    \node[font=\scriptsize, text=TealDef, align=left, anchor=west, fill=white, inner sep=1pt] at (9.62, -1.18) {Lamb shift\\[-1pt]{\normalfont($2S_{1/2} > 2P_{1/2}$)}\\[-1pt]{\normalfont$\approx 0.10\,\Delta_0$}};
+  \end{tikzpicture}
+  \caption{The $n = 2$ fine-structure shifts in units of $\Delta_0 = m(Z\alpha)^4/32$ ($\approx 10.96\,\mathrm{GHz}$ for $Z=1$). Klein--Gordon overpredicts the splitting by $8/3$; Dirac gives $\Delta_0$ with degenerate $2S_{1/2}, 2P_{1/2}$, split by the QED Lamb shift ($\approx 1057\,\mathrm{MHz}$, exaggerated for visibility).}
+  \label{fig:relativistic_quantum_mechanics:hydrogen_n2}
+\end{figure}
+
+\begin{specialcase}[Supercritical Klein Step and \emph{Zitterbewegung}]
+\label{ex:relativistic_quantum_mechanics:klein_zitter}
+\textbf{1.\ Klein step ($q\Phi(z) = V_0\theta(z)$, $V_0>0$, $E>m$, $p=\sqrt{E^2-m^2}$):}\index{Klein paradox}
+For $z<0$, $\psi_{\mathrm{I}} = \bigl(1,0,\frac{p}{E+m},0\bigr)^T\ee^{\ii pz} + r\bigl(1,0,-\frac{p}{E+m},0\bigr)^T\ee^{-\ii pz}$; for $z>0$, $(E-V_0)^2 = k^2 + m^2$ gives three regimes:
+\begin{itemize}[leftmargin=1.6em, itemsep=1pt]
+  \item \emph{Ordinary ($0 < V_0 < E-m$):} $k = \sqrt{(E-V_0)^2-m^2}$, $\kappa = \frac{k}{p}\frac{E+m}{E-V_0+m} > 0$, $R = \bigl(\frac{1-\kappa}{1+\kappa}\bigr)^2$, $T = \frac{4\kappa}{(1+\kappa)^2}$.
+  \item \emph{Evanescent ($E-m < V_0 < E+m$):} imaginary $k$, total reflection ($R=1$, $T=0$).
+  \item \emph{Supercritical ($V_0 > E+m$, \cref{fig:relativistic_quantum_mechanics:klein}):} $k = \sqrt{(V_0-E)^2-m^2}$ is real inside the shifted Dirac sea. Positive group velocity $v_g = k/(V_0-E) > 0$ selects $\ee^{-\ii kz}$ with
+  \begin{equation}
+    \psi_{\mathrm{II}} = t\begin{pmatrix}1\\0\\\frac{k}{V_0-E-m}\\0\end{pmatrix}\ee^{-\ii kz}, \quad \kappa = \sqrt{\frac{(V_0-E+m)(E+m)}{(V_0-E-m)(E-m)}} > 0, \quad T = \frac{4\kappa}{(1+\kappa)^2},\; R+T=1.
+  \end{equation}
+  As $V_0\to\infty$, $T \to 2p/(E+p)$ ($\to 1$ for $E\gg m$): the barrier becomes transparent. (Choosing $\ee^{+\ii kz}$ flips $\kappa\to-\kappa$, giving superradiant $R>1$, $T<0$ from outgoing antiparticle flux.)
+\end{itemize}
+\textbf{2.\ Free \emph{Zitterbewegung}:}\index{Zitterbewegung}
+Integrating $\dot{\op{\vb{x}}} = \vb{\alpha}(t)$ and $\dot{\vb{\alpha}} = 2\ii(\op{\vb{p}} - \vb{\alpha}H_{\mathrm{D}})$ gives
+\begin{equation}
+  \op{\vb{x}}(t) = \op{\vb{x}}(0) + \op{\vb{p}}H_{\mathrm{D}}^{-1}t + \frac{\ii}{2}\bigl(\vb{\alpha}(0) - \op{\vb{p}}H_{\mathrm{D}}^{-1}\bigr)H_{\mathrm{D}}^{-1}\bigl(\ee^{-2\ii H_{\mathrm{D}}t} - \1_4\bigr),
+  \label{eq:relativistic_quantum_mechanics:zitter}
+\end{equation}
+oscillating at $\omega_{\mathrm{Z}} = 2\abs{E} \ge 2m$ with amplitude $\sim \lambda_{\mathrm{C}}/2$ from positive/negative-energy interference; it vanishes on pure positive-energy packets.
+\end{specialcase}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[x=1cm, y=0.86cm]
+    \fill[NavyTint]  (-5.3, 0.72) rectangle (0, 3.55);
+    \fill[SlateTint] (-5.3,-0.72) rectangle (0, 0.72);
+    \fill[LawTint]   (-5.3,-2.05) rectangle (0,-0.72);
+    \fill[NavyTint]  (0, 3.87) rectangle (5.3, 4.60);
+    \fill[SlateTint] (0, 2.43) rectangle (5.3, 3.87);
+    \fill[LawTint]   (0,-2.05) rectangle (5.3, 2.43);
+    \draw[InkDark, line width=1.4pt] (-5.3, 0) -- (0, 0) -- (0, 3.15) -- (5.3, 3.15);
+    \draw[dotted, PrimaryNavy, line width=0.6pt] (-5.3, 0.72) -- (0, 0.72);
+    \draw[dotted, LawBurgundy, line width=0.6pt] (-5.3,-0.72) -- (0,-0.72);
+    \draw[dotted, PrimaryNavy, line width=0.6pt] (0, 3.87) -- (5.3, 3.87);
+    \draw[dotted, LawBurgundy, line width=0.6pt] (0, 2.43) -- (5.3, 2.43);
+    \draw[dashed, TealDef, line width=0.85pt] (-5.3, 1.62) -- (5.3, 1.62);
+    \node[font=\footnotesize\bfseries, text=TealDef, anchor=east] at (-5.35, 1.62) {$E$};
+    \draw[->, PrimaryNavy, line width=1.2pt] (-4.3, 1.88) -- (-1.0, 1.88)
+      node[midway, above, font=\scriptsize, fill=NavyTint, inner sep=1pt] {incident $e^-$ ($\ee^{\ii pz}$)};
+    \draw[<-, AccentSlate, line width=1.1pt] (-4.3, 1.36) -- (-1.0, 1.36)
+      node[midway, below, font=\scriptsize, fill=NavyTint, inner sep=1pt] {reflected $e^-$ ($\ee^{-\ii pz}$)};
+    \draw[->, LawBurgundy, line width=1.2pt] (0.95, 1.88) -- (4.4, 1.88)
+      node[midway, above, font=\scriptsize, fill=LawTint, inner sep=1pt] {transmitted ($\ee^{-\ii kz}$, $v_g > 0$)};
+    \fill[WarmGold] (0, 1.62) circle (2.6pt);
+    \node[font=\scriptsize\sffamily, text=LawBurgundy, align=center, fill=LawTint, inner sep=1pt] at (2.7, 0.55) {Shifted Dirac sea\\($E < V_0 - m$, $e^+$ states)};
+    \draw[<->, MutedGray, line width=0.7pt] (-4.8,-0.68) -- (-4.8,0.68);
+    \node[font=\scriptsize, text=MutedGray, fill=SlateTint, inner sep=1pt] at (-4.8,0) {$2m$};
+    \draw[<->, MutedGray, line width=0.7pt] (4.8,2.47) -- (4.8,3.83);
+    \node[font=\scriptsize, text=MutedGray, fill=SlateTint, inner sep=1pt] at (4.8,3.15) {$2m$};
+    \draw[<->, InkDark, line width=0.75pt] (0.35, 0.05) -- (0.35, 3.10);
+    \node[font=\scriptsize\bfseries, text=InkDark, fill=LawTint, inner sep=1.2pt] at (0.76, 1.05) {$V_0$};
+    \node[font=\footnotesize\sffamily\bfseries, text=PrimaryNavy] at (-2.65, 3.15) {Region I ($V=0$)};
+    \node[font=\footnotesize\sffamily\bfseries, text=PrimaryNavy] at (2.65, 4.24) {Region II ($V_0 > E+m$)};
+    \node[font=\scriptsize\sffamily, text=MutedGray, fill=SlateTint, inner sep=1pt] at (-2.65, 0.36) {mass gap};
+    \node[font=\scriptsize\sffamily, text=LawBurgundy, fill=LawTint, inner sep=1pt] at (-2.65, -1.42) {Dirac sea ($E \le -m$)};
+    \node[font=\scriptsize, text=InkDark, anchor=north] at (0, -2.12) {$z = 0$};
+    \node[font=\scriptsize, text=PrimaryNavy, anchor=east] at (-5.35, 0.72) {$+m$};
+    \node[font=\scriptsize, text=LawBurgundy, anchor=east] at (-5.35,-0.72) {$-m$};
+    \node[font=\scriptsize, text=LawBurgundy, anchor=west] at (5.35, 2.43) {$V_0 - m$};
+    \node[font=\scriptsize, text=PrimaryNavy, anchor=west] at (5.35, 3.87) {$V_0 + m$};
+  \end{tikzpicture}
+  \caption{Supercritical Klein step ($V_0 > E + m$). Region~I energy $E$ overlaps the shifted Region~II Dirac sea, enabling oscillatory transmission ($\ee^{-\ii kz}$, $v_g > 0$), interpreted in QFT as $e^+e^-$ pair creation at $z = 0$.}
+  \label{fig:relativistic_quantum_mechanics:klein}
+\end{figure}
+
+\subsection{Dirac Sea and the Bridge to Quantum Field Theory}
+\label{sec:relativistic_quantum_mechanics:dirac_sea}
+
+Hole theory stabilizes the vacuum via a filled \emph{Dirac sea}\index{Dirac sea} (\cref{fig:relativistic_quantum_mechanics:dispersion}), interpreting a missing $(-\vb{p},-E,-e)$ state as a positron $(+\vb{p},+E,+e)$, but fails for bosons and yields infinite vacuum charge and energy. Second quantization promotes $\psi(x)$ to a field operator on Fock space (\cref{ch:introductory_field_theory}):
+\begin{equation}
+  \op{\psi}(x) = \int \frac{\dd^3 p}{(2\pi)^3\sqrt{2E_p}} \sum_{s=1}^{2}\Bigl(\op{b}_{p,s}\,u_s(p)\,\ee^{\ii p\cdot x} + \op{d}_{p,s}^\adj\,v_s(p)\,\ee^{-\ii p\cdot x}\Bigr),
+  \label{eq:relativistic_quantum_mechanics:qft_bridge}
+\end{equation}
+delivering strictly positive energy, exact microcausality, spin--statistics, and genuine pair creation \cite{weinberg1995qft1}.
+
+\section{Higher-Spin Fields and Curved Spacetime}
+\label{sec:relativistic_quantum_mechanics:extensions}
+
+\subsection{Higher-Spin Wave Equations}
+\label{sec:relativistic_quantum_mechanics:higher_spin}
+
+Irreducible massive representations of the Poincar\'e group carry spin $s$ with $2s+1$ polarization states \cite{wigner1939,weinberg1995qft1}. Embedding them in Lorentz tensors or vector-spinors introduces redundant components removed by covariant subsidiary conditions:
+
+\begin{itemize}[leftmargin=1.6em, itemsep=2.5pt]
+  \item \textbf{Proca equation (spin $1$):}\index{Proca equation} A real massive vector field $A_\mu$ obeys ($F_{\mu\nu} = \partial_\mu A_\nu - \partial_\nu A_\mu$)\cite{greiner2000}
+  \begin{equation}
+    \Lagr_{\mathrm{P}} = -\tfrac{1}{4}F_{\mu\nu}F^{\mu\nu} - \tfrac{1}{2}m^2 A_\mu A^\mu \;\implies\; \partial_\mu F^{\mu\nu} - m^2 A^\nu = 0.
+    \label{eq:relativistic_quantum_mechanics:proca}
+  \end{equation}
+  For $m \neq 0$, applying $\partial_\nu$ enforces the Lorenz constraint $\partial_\mu A^\mu = 0$ (since $\partial_\nu\partial_\mu F^{\mu\nu} = 0$), reducing \cref{eq:relativistic_quantum_mechanics:proca} to $(-\dalemb + m^2)A^\nu = 0$ with $4 - 1 = 3$ polarizations (two transverse, one longitudinal). At $m=0$, gauge symmetry $A_\mu \to A_\mu + \partial_\mu\chi$ leaves $2$ photon helicities.
+  \item \textbf{Rarita--Schwinger equation (spin $\frac{3}{2}$):}\index{Rarita--Schwinger equation} A vector-spinor $\psi_\mu$ with antisymmetrized products $\gamma^{\mu\nu} \equiv \gamma^{[\mu}\gamma^{\nu]} = \frac{1}{2}[\gamma^\mu,\gamma^\nu]$ and $\gamma^{\mu\nu\rho} \equiv \gamma^{[\mu}\gamma^\nu\gamma^{\rho]}$ follows from
+  \begin{equation}
+    \Lagr_{\mathrm{RS}} = -\bar{\psi}_\mu\bigl(\ii\gamma^{\mu\nu\rho}\partial_\nu + m\gamma^{\mu\rho}\bigr)\psi_\rho \;\implies\; \bigl(\ii\gamma^{\mu\nu\rho}\partial_\nu + m\gamma^{\mu\rho}\bigr)\psi_\rho = 0.
+    \label{eq:relativistic_quantum_mechanics:rarita_schwinger}
+  \end{equation}
+  Taking $\partial_\mu$ gives $\fsl{\partial}(\gamma\cdot\psi) + \partial\cdot\psi = 0$; contracting with $\gamma_\mu$ (using $\gamma_\mu\gamma^{\mu\nu\rho} = -2\gamma^{\nu\rho}$ and $\gamma_\mu\gamma^{\mu\rho} = -3\gamma^\rho$) forces $\gamma^\mu\psi_\mu = 0$ for $m \neq 0$, hence $\partial^\mu\psi_\mu = 0$ and $(\ii\fsl{\partial} - m)\psi^\mu = 0$ ($2s+1 = 4$ spin states). At $m=0$, local symmetry $\delta\psi_\mu = \partial_\mu\epsilon(x)$ yields the massless gravitino of supergravity (\cref{ch:supersymmetry}).
+  \item \textbf{Fierz--Pauli teaser (spin $2$):}\index{Fierz--Pauli equation} A symmetric tensor $h_{\mu\nu} = h_{\nu\mu}$ ($h \equiv \eta^{\mu\nu}h_{\mu\nu}$) propagates a single ghost-free massive spin-$2$ multiplet when the mass term is uniquely tuned to $-\frac{1}{2}m^2(h_{\mu\nu}h^{\mu\nu} - h^2)$, yielding the on-shell system
+  \begin{equation}
+    (-\dalemb + m^2)h_{\mu\nu} = 0, \qquad \partial^\mu h_{\mu\nu} = 0, \qquad h = 0.
+    \label{eq:relativistic_quantum_mechanics:fierz_pauli}
+  \end{equation}
+  These $4+1$ constraints remove five components from $10$, leaving $2s+1 = 5$ polarizations (vs.\ $2$ helicities $\pm 2$ for the massless graviton; \cref{ch:general_relativity,ch:quantum_gravity}).
+\end{itemize}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Covariant free relativistic wave equations in mostly-plus signature ($\eta_{\mu\nu} = \diag(-1,+1,+1,+1)$).}
+  \label{tab:relativistic_quantum_mechanics:higher_spin}
+  \scriptsize
+  \setlength{\tabcolsep}{4.5pt}
+  \begin{tabularx}{\textwidth}{@{}clllcc@{}}
+    \toprule
+    Spin $s$ & Field & On-shell equation & Constraints ($m>0$) & Massive ($2s+1$) & Massless \\
+    \midrule
+    $0$ & $\phi$ (scalar) & $(-\dalemb + m^2)\phi = 0$ & None & $1$ & $1$ \\
+    $\tfrac{1}{2}$ & $\psi$ (Dirac spinor) & $(\ii\fsl{\partial} - m)\psi = 0$ & None (1st-order) & $2$ (per $e^\pm$) & $2$ (Weyl $1$) \\
+    $1$ & $A_\mu$ (Proca) & $(-\dalemb + m^2)A^\nu = 0$ & $\partial_\mu A^\mu = 0$ & $3$ & $2$ \\
+    $\tfrac{3}{2}$ & $\psi_\mu$ (Rarita--Schwinger) & $(\ii\fsl{\partial} - m)\psi^\mu = 0$ & $\gamma^\mu\psi_\mu = 0,\; \partial^\mu\psi_\mu = 0$ & $4$ (per part.) & $2$ \\
+    $2$ & $h_{\mu\nu}$ (Fierz--Pauli) & $(-\dalemb + m^2)h_{\mu\nu} = 0$ & $\partial^\mu h_{\mu\nu} = 0,\; h = 0$ & $5$ & $2$ \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Dirac Equation in Curved Spacetime}
+\label{sec:relativistic_quantum_mechanics:curved_dirac}
+
+Because $\GL(4,\RR)$ admits no finite-dimensional spinor representations, coupling fermions to gravity requires a local orthonormal frame---the \emph{vierbein} (tetrad) $e^a{}_\mu(x)$ and its inverse $e^\mu{}_a(x)$ ($a,b \in \{0,1,2,3\}$ flat Lorentz; $\mu,\nu$ curved coordinate):\index{vierbein}
+\begin{equation}
+  g_{\mu\nu}(x) = \eta_{ab}\,e^a{}_\mu(x)\,e^b{}_\nu(x), \qquad e^a{}_\mu e^\mu{}_b = \delta^a_b, \qquad \gamma^\mu(x) \equiv e^\mu{}_a(x)\,\gamma^a,
+  \label{eq:relativistic_quantum_mechanics:vierbein}
+\end{equation}
+so $\acomm{\gamma^\mu(x)}{\gamma^\nu(x)} = -2g^{\mu\nu}(x)\1_4$. Requiring local Lorentz covariance $\psi \to S[\Lambda(x)]\psi$ alongside $e^a{}_\mu \to \Lambda^a{}_b(x)e^b{}_\mu$ introduces the antisymmetric \emph{spin connection} $\omega_\mu{}^{ab} = -\omega_\mu{}^{ba}$, fixed in torsion-free gravity by the tetrad postulate $\nabla_\mu e^a{}_\nu \equiv \partial_\mu e^a{}_\nu - \Gamma^\rho_{\mu\nu}e^a{}_\rho + \omega_\mu{}^a{}_b e^b{}_\nu = 0$:\index{spin connection}
+\begin{equation}
+  \omega_\mu{}^a{}_b = e^a{}_\rho\bigl(\partial_\mu e^\rho{}_b + \Gamma^\rho_{\mu\sigma}e^\sigma{}_b\bigr), \quad \nabla_\mu\psi = \Bigl(\partial_\mu + \tfrac{\ii}{2}\omega_\mu{}^{ab}S_{ab}\Bigr)\psi = \Bigl(\partial_\mu - \tfrac{1}{8}\omega_\mu{}^{ab}\comm{\gamma_a}{\gamma_b}\Bigr)\psi.
+  \label{eq:relativistic_quantum_mechanics:spin_conn}
+\end{equation}
+With $\comm{S_{ab}}{\gamma^c} = \ii(\delta_a^c\gamma_b - \delta_b^c\gamma_a)$ (\cref{thm:relativistic_quantum_mechanics:spinor_rep}), the curved gamma matrices are covariantly constant: $\nabla_\mu\gamma^\nu \equiv \partial_\mu\gamma^\nu + \Gamma^\nu_{\mu\rho}\gamma^\rho + \comm{\tfrac{\ii}{2}\omega_\mu{}^{ab}S_{ab}}{\gamma^\nu} = 0$. The diffeomorphism- and locally Lorentz-invariant Dirac action ($e = \det e^a{}_\mu = \sqrt{-g}$) and field equation are
+\begin{equation}
+  \Act_{\mathrm{D}} = \int \dd^4 x\,\sqrt{-g}\,\bar{\psi}\bigl(\ii\gamma^\mu(x)\nabla_\mu - m\bigr)\psi \;\implies\; \bigl(\ii\gamma^\mu(x)\nabla_\mu - m\bigr)\psi = 0.
+  \label{eq:relativistic_quantum_mechanics:curved_dirac_eq}
+\end{equation}
+Squaring \cref{eq:relativistic_quantum_mechanics:curved_dirac_eq} using $\comm{\nabla_\mu}{\nabla_\nu}\psi = \frac{\ii}{2}R_{\mu\nu}{}^{ab}S_{ab}\psi = -\frac{1}{4}R_{\mu\nu\rho\sigma}\gamma^\rho\gamma^\sigma\psi$ and the first Bianchi identity ($R_{\mu[\nu\rho\sigma]} = 0$, $R_{\mu\nu} = R^\rho{}_{\mu\rho\nu}$) yields the \emph{Lichnerowicz--Schr\"odinger identity}\index{Lichnerowicz formula}
+\begin{equation}
+  \bigl(-\nabla_\mu\nabla^\mu + m^2 + \tfrac{1}{4}R\bigr)\psi = 0,
+  \label{eq:relativistic_quantum_mechanics:lichnerowicz}
+\end{equation}
+showing that spin-$\frac{1}{2}$ fields experience an effective curvature coupling $+\frac{1}{4}R$ (distinct from the conformal scalar coupling $\xi = \frac{1}{6}$), and ruling out massless harmonic spinors on compact Euclidean spin manifolds with $R > 0$.
+
+% =============================================================================
+\begin{summarybox}[Chapter Summary and Key Equations]
+\footnotesize
+\renewcommand{\arraystretch}{1.32}
+\begin{tabularx}{\textwidth}{@{}l@{\hspace{1.0em}}X@{}}
+  \textbf{Klein--Gordon:} & $(-\dalemb + m^2)\phi = 0, \quad j^\mu_{\mathrm{KG}} = -\tfrac{\ii}{2m}\bigl(\phi^*\partial^\mu\phi - (\partial^\mu\phi^*)\phi\bigr)$ (indefinite $\rho_{\mathrm{KG}}$) \\
+  \textbf{Clifford algebra:} & $\acomm{\gamma^\mu}{\gamma^\nu} = -2\eta^{\mu\nu}\1_4, \quad \gamma^5 = \ii\gamma^0\gamma^1\gamma^2\gamma^3, \quad (\gamma^\mu)^\adj = \gamma^0\gamma^\mu\gamma^0$ \\
+  \textbf{Dirac eq.\ \& current:} & $(\ii\fsl{D} - m)\psi = 0, \quad \Lagr = \bar{\psi}(\ii\fsl{D}-m)\psi, \quad j^\mu = \bar{\psi}\gamma^\mu\psi\;\;(j^0 = \psi^\adj\psi \ge 0)$ \\
+  \textbf{Lorentz generators:} & $S^{\mu\nu} = \tfrac{\ii}{4}\comm{\gamma^\mu}{\gamma^\nu}, \quad S[\Lambda] = \exp\!\bigl(\tfrac{\ii}{2}\omega_{\mu\nu}S^{\mu\nu}\bigr), \quad \bar{\psi}' = \bar{\psi}S[\Lambda]^{-1}$ \\
+  \textbf{Projectors \& traces:} & $\sum_s u_s\bar{u}_s = -\fsl{p}+m, \quad \sum_s v_s\bar{v}_s = -\fsl{p}-m, \quad P_{L,R} = \tfrac{1}{2}(\1_4\mp\gamma^5), \quad \tr(\gamma^\mu\gamma^\nu) = -4\eta^{\mu\nu}$ \\
+  \textbf{Pauli / FW ($g=2$):} & $H_{\mathrm{P}} = \tfrac{\vb{\pi}^2}{2m} - \tfrac{q}{2m}\vb{\sigma}\cdot\vb{B} + q\Phi$; \quad Coulomb: $-\tfrac{\op{\vb{p}}^4}{8m^3} + \tfrac{Z\alpha}{2m^2 r^3}\vb{L}\cdot\vb{S} + \tfrac{\pi Z\alpha}{2m^2}\delta^{(3)}(\vb{r})$ \\
+  \textbf{Exact spectra:} & Dirac H: $E_{nj} = m\bigl[1 + (Z\alpha)^2/\bigl(n-j-\tfrac{1}{2}+\sqrt{(j+\tfrac{1}{2})^2-(Z\alpha)^2}\bigr)^2\bigr]^{-1/2}$ \\
+   & Landau: $E_{n,\sigma_z}(p_z) = \pm\sqrt{m^2+p_z^2+\abs{qB}\bigl(2n+1-\sgn(qB)\sigma_z\bigr)}$ \\
+  \textbf{Higher spin:} & Proca: $\partial_\mu F^{\mu\nu} - m^2 A^\nu = 0$; \quad RS: $(\ii\gamma^{\mu\nu\rho}\partial_\nu + m\gamma^{\mu\rho})\psi_\rho = 0$; \quad FP: $(-\dalemb+m^2)h_{\mu\nu}=0$ \\
+  \textbf{Curved Dirac:} & $\nabla_\mu\psi = (\partial_\mu + \tfrac{\ii}{2}\omega_\mu{}^{ab}S_{ab})\psi, \quad (\ii e^\mu{}_a\gamma^a\nabla_\mu - m)\psi = 0, \quad (-\nabla^2 + m^2 + \tfrac{1}{4}R)\psi = 0$ \\
+  \textbf{Single-particle limits:} & Acausal kernel $\sim \ee^{-ms}$; Klein transparency ($V_0 > E+m$); \emph{Zitterbewegung} $\omega_{\mathrm{Z}} = 2\abs{E} \ge 2m$ $\implies$ QFT
+\end{tabularx}
+\end{summarybox}

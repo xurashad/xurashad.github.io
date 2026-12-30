@@ -1,0 +1,192 @@
+% =============================================================================
+% preamble/headings.tex — Celestial TikZ Part pages, Chapter openers, headers
+% =============================================================================
+
+% -----------------------------------------------------------------------------
+% Running headers and footers (fancyhdr)
+% -----------------------------------------------------------------------------
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\chaptermark}[1]{\markboth{\thechapter.\ #1}{}}
+\renewcommand{\sectionmark}[1]{\markright{\thesection.\ #1}}
+
+\fancyhead[LE]{\sffamily\footnotesize\bfseries\color{PrimaryNavy}\thepage\quad\textcolor{WarmGold}{|}\quad\normalfont\sffamily\footnotesize\color{MutedGray}\leftmark}
+\fancyhead[RO]{\sffamily\footnotesize\color{MutedGray}\rightmark\quad\textcolor{WarmGold}{|}\quad\bfseries\color{PrimaryNavy}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{RuleGray}\leaders\hrule height \headrulewidth\hfill}}
+\renewcommand{\footrulewidth}{0pt}
+
+% Plain style (chapter opening pages)
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyfoot[C]{\sffamily\footnotesize\bfseries\color{PrimaryNavy}\thepage}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \renewcommand{\footrulewidth}{0pt}%
+}
+
+% -----------------------------------------------------------------------------
+% Chapter headings (titlesec)
+% -----------------------------------------------------------------------------
+\titleformat{\chapter}[display]
+  {\normalfont}
+  {%
+    \begin{tikzpicture}[baseline=(num.base)]
+      \node[
+        fill=BoxTitlePrimary,
+        text=PureWhite,
+        font=\sffamily\bfseries\fontsize{10}{12}\selectfont,
+        rounded corners=2.5pt,
+        inner xsep=9pt,
+        inner ysep=4pt
+      ] (lbl) {\MakeUppercase{\chaptertitlename}};
+      \node[
+        right=8pt of lbl,
+        font=\sffamily\bfseries\fontsize{36}{36}\selectfont,
+        text=WarmGold
+      ] (num) {\thechapter};
+      \shade[
+        left color=CelestialCyan,
+        middle color=CelestialIndigo,
+        right color=CelestialViolet
+      ]
+        ([yshift=-6pt]lbl.south west) rectangle
+        ([xshift=\dimexpr\textwidth-\pgflinewidth\relax, yshift=-7.4pt]lbl.south west);
+    \end{tikzpicture}%
+  }
+  {8pt}
+  {\raggedright\sffamily\bfseries\fontsize{22}{26}\selectfont\color{PrimaryNavy}}
+  [\vspace{6pt}\tikz{\shade[left color=CelestialCyan, right color=CelestialOrchid] (0,0) rectangle (0.28\textwidth,1.4pt);}\vspace{4pt}]
+
+\titleformat{name=\chapter,numberless}[display]
+  {\normalfont}
+  {}
+  {0pt}
+  {\raggedright\sffamily\bfseries\fontsize{22}{26}\selectfont\color{PrimaryNavy}}
+  [\vspace{6pt}\tikz{\shade[left color=CelestialCyan, right color=CelestialOrchid] (0,0) rectangle (0.28\textwidth,1.4pt);}\vspace{4pt}]
+
+\titlespacing*{\chapter}{0pt}{-10pt}{22pt}
+
+% Section / Subsection / Subsubsection styling
+\titleformat{\section}
+  {\normalfont\sffamily\bfseries\Large\color{PrimaryNavy}}
+  {\textcolor{WarmGold}{\thesection}}
+  {0.75em}
+  {}
+  [\vspace{2pt}{\color{RuleGray}\hrule height 0.5pt}]
+\titlespacing*{\section}{0pt}{18pt}{8pt}
+
+\titleformat{\subsection}
+  {\normalfont\sffamily\bfseries\large\color{NavyLight}}
+  {\thesubsection}
+  {0.65em}
+  {}
+\titlespacing*{\subsection}{0pt}{13pt}{5pt}
+
+\titleformat{\subsubsection}
+  {\normalfont\sffamily\bfseries\normalsize\color{AccentSlate}}
+  {\thesubsubsection}
+  {0.55em}
+  {}
+\titlespacing*{\subsubsection}{0pt}{9pt}{3pt}
+
+% -----------------------------------------------------------------------------
+% Custom full-page TikZ Part opener: \bookpart{Title}{Subtitle / Roadmap}
+% Preserves standard \part numbering, TOC entry, and PDF bookmark.
+% -----------------------------------------------------------------------------
+\newcommand{\bookpart}[2]{%
+  \cleardoublepage
+  \thispagestyle{empty}%
+  \refstepcounter{part}%
+  \addcontentsline{toc}{part}{\protect\numberline{\thepart}#1}%
+  \phantomsection
+  \begin{tikzpicture}[remember picture, overlay]
+    % Cosmic blue-to-violet shaded upper half
+    \shade[
+      left color=BannerDeep,
+      middle color=BannerMid,
+      right color=BannerViolet
+    ]
+      (current page.north west) rectangle
+      ([yshift=-0.50\paperheight]current page.north east);
+
+    % Subtle geometric grid motif on the upper panel
+    \begin{scope}[opacity=0.07, PureWhite, line width=0.5pt]
+      \foreach \x in {0,1.2,...,23} {
+        \draw ([xshift=\x cm]current page.north west) --
+              ([xshift=\x cm, yshift=-0.50\paperheight]current page.north west);
+      }
+      \foreach \y in {0,-1.2,...,-14.5} {
+        \draw ([yshift=\y cm]current page.north west) --
+              ([yshift=\y cm]current page.north east);
+      }
+    \end{scope}
+
+    % Subtle concentric celestial orbital arcs (right margin decoration)
+    \begin{scope}[opacity=0.22, CelestialSky, line width=0.85pt]
+      \clip (current page.north west) rectangle
+            ([yshift=-0.50\paperheight]current page.north east);
+      \foreach \r in {2.5, 4.0, 5.5, 7.0, 8.5} {
+        \draw ([xshift=-0.5cm, yshift=-0.25\paperheight]current page.north east)
+          circle (\r cm);
+      }
+    \end{scope}
+
+    % Cyan-to-orchid horizon accent bar at panel edge
+    \shade[
+      left color=CelestialCyan,
+      middle color=CelestialIndigo,
+      right color=CelestialOrchid
+    ]
+      ([yshift=-0.50\paperheight]current page.north west) rectangle
+      ([yshift=-0.50\paperheight-4pt]current page.north east);
+
+    % Part label & Roman numeral
+    \node[
+      anchor=south west,
+      text=CelestialCyan,
+      font=\sffamily\bfseries\fontsize{13}{15}\selectfont
+    ] at ([xshift=1.25in, yshift=-0.18\paperheight]current page.north west)
+      {\MakeUppercase{\partname}~\thepart};
+
+    % Main part title
+    \node[
+      anchor=north west,
+      text=PureWhite,
+      text width=0.72\paperwidth,
+      align=left,
+      font=\sffamily\bfseries\fontsize{34}{40}\selectfont
+    ] at ([xshift=1.25in, yshift=-0.22\paperheight]current page.north west)
+      {#1};
+
+    % Subtitle / overview on clean lower half (PageBg)
+    \node[
+      anchor=north west,
+      text=InkDark,
+      text width=0.68\paperwidth,
+      align=left,
+      font=\rmfamily\large
+    ] at ([xshift=1.25in, yshift=-0.57\paperheight]current page.north west)
+      {#2};
+
+    % Bottom emblem rule
+    \draw[RuleGray, line width=0.6pt]
+      ([xshift=1.25in, yshift=1.1in]current page.south west) --
+      ([xshift=-1.0in, yshift=1.1in]current page.south east);
+    \node[
+      anchor=west,
+      text=MutedGray,
+      font=\sffamily\footnotesize
+    ] at ([xshift=1.25in, yshift=0.85in]current page.south west)
+      {Foundations of Theoretical Physics};
+    \node[
+      anchor=east,
+      text=MutedGray,
+      font=\sffamily\footnotesize
+    ] at ([xshift=-1.0in, yshift=0.85in]current page.south east)
+      {Rashad Hamidi};
+  \end{tikzpicture}%
+  \clearpage
+  \thispagestyle{empty}%
+  \null
+  \clearpage
+}

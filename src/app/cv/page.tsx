@@ -29,6 +29,7 @@ const INITIAL_PROJECTS_COUNT = getAllCourseProjects().length;
 const INITIAL_COURSEWORK_AREAS = getAllCoursework().reduce((sum, deg) => sum + deg.categories.length, 0);
 const TOTAL_TALKS_AND_SERIES = cvData.conferences.length + cvData.seminars.length;
 const TOTAL_MODULES_TAUGHT = cvData.work_experience.reduce((sum, w) => sum + (w.courses?.length ?? 0), 0);
+const TOTAL_AI_CERTIFICATIONS = (cvData.certifications ?? []).reduce((sum, grp) => sum + grp.items.length, 0);
 
 /* ─── CV List Navigation Items ────────────────────────────────────────────── */
 const CV_SECTIONS = [
@@ -41,7 +42,7 @@ const CV_SECTIONS = [
   { id: "conferences", label: "Conferences", icon: Mic2, count: `${cvData.conferences.length} Series` },
   { id: "seminars", label: "Seminars", icon: Mic2, count: `${cvData.seminars.length} Series` },
   { id: "schools-workshops", label: "Schools & Workshops", icon: School, count: `${cvData.schools_and_workshops.length} Events` },
-  { id: "competitions", label: "Competitions & Programs", icon: Trophy, count: `${cvData.competitions.length + cvData.certification_programs.length} Items` },
+  { id: "competitions", label: "Competitions & Certifications", icon: Trophy, count: `${cvData.competitions.length + cvData.certification_programs.length + TOTAL_AI_CERTIFICATIONS} Items` },
   { id: "skills", label: "Technical Skills", icon: Cpu, count: `${cvData.skills.length} Categories` },
   { id: "apps-datasets", label: "Apps & Datasets", icon: Database, count: `${cvData.developed_applications.applications.length} App Suites` },
   { id: "projects", label: "Course & Tech Projects", icon: Code2, count: `${INITIAL_PROJECTS_COUNT} Projects` },
@@ -130,6 +131,24 @@ export default function CVPage() {
     [q]
   );
 
+  const filteredAICertifications = useMemo(() => {
+    const groups = cvData.certifications ?? [];
+    if (!q) return groups;
+    return groups
+      .map((grp) => {
+        const groupMatches = matchesQuery(q, grp.issuer, grp.platform, grp.category);
+        if (groupMatches) return grp;
+        const matchingItems = grp.items.filter((item) => {
+          const dateLabel = item.year
+            ? `${item.month ? `${getMonthName(item.month)} ` : ""}${item.year}`
+            : "";
+          return matchesQuery(q, item.title, item.credential_url, item.year, dateLabel);
+        });
+        return matchingItems.length > 0 ? { ...grp, items: matchingItems } : null;
+      })
+      .filter((grp): grp is NonNullable<typeof grp> => grp !== null);
+  }, [q]);
+
   const filteredCertifications = useMemo(
     () => cvData.certification_programs.filter((cp) => matchesQuery(q, cp.title) || cp.editions.some((e) => matchesQuery(q, e.location, e.duration, e.sponsors))),
     [q]
@@ -178,6 +197,7 @@ export default function CVPage() {
     filteredSeminars.length > 0 ||
     filteredSchools.length > 0 ||
     filteredCompetitions.length > 0 ||
+    filteredAICertifications.length > 0 ||
     filteredCertifications.length > 0 ||
     filteredSkills.length > 0 ||
     filteredAppCategories.length > 0 ||
@@ -992,14 +1012,91 @@ export default function CVPage() {
             )}
 
             {/* ── 10. COMPETITIONS & CERTIFICATION PROGRAMS ──────────────── */}
-            {(filteredCompetitions.length > 0 || filteredCertifications.length > 0) && (
+            {(filteredCompetitions.length > 0 || filteredAICertifications.length > 0 || filteredCertifications.length > 0) && (
             <section id="competitions" className="scroll-mt-36">
               <SectionTitle
-                badge="10 // Hackathons & Programs"
+                badge="10 // Hackathons & Certifications"
                 title="Competitions & Certifications"
                 icon={Trophy}
                 accent="olive"
               />
+
+              {/* AI Certifications */}
+              {filteredAICertifications.length > 0 && (
+                <div className="space-y-4 mb-8">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <h3 className="text-xs font-mono text-quantum uppercase tracking-widest font-semibold flex items-center gap-1.5">
+                      <Sparkles size={13} /> AI Certifications
+                    </h3>
+                    <span className="text-[11px] font-mono text-foreground/45">
+                      {filteredAICertifications.reduce((sum, g) => sum + g.items.length, 0)} Verified Credentials & Courses
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {filteredAICertifications.map((group) => (
+                      <div
+                        key={group.issuer}
+                        className="glass-card p-5 border border-quantum/25 hover:border-quantum/45 transition-all space-y-3"
+                      >
+                        <div className="flex items-start justify-between gap-3 pb-2.5 border-b border-foreground/10 dark:border-white/8">
+                          <div className="space-y-0.5 min-w-0">
+                            <div className="font-bold text-sm sm:text-base text-foreground dark:text-white flex items-center gap-2">
+                              <Award size={15} className="text-quantum flex-shrink-0" />
+                              <span>{group.issuer}</span>
+                            </div>
+                            {group.platform && (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono bg-quantum/10 text-quantum border border-quantum/25">
+                                {group.platform}
+                              </span>
+                            )}
+                          </div>
+                          <span className="text-[10px] font-mono text-foreground/50 bg-foreground/[0.04] dark:bg-white/5 px-2 py-0.5 rounded border border-foreground/10 dark:border-white/8 whitespace-nowrap flex-shrink-0">
+                            {group.items.length} {group.items.length === 1 ? "cert" : "certs"}
+                          </span>
+                        </div>
+
+                        <ul className="space-y-2.5 text-xs">
+                          {group.items.map((item) => {
+                            const dateLabel = item.year
+                              ? `${item.month ? `${getMonthName(item.month)} ` : ""}${item.year}`
+                              : null;
+                            return (
+                            <li
+                              key={`${group.issuer}-${item.title}`}
+                              className="flex items-center justify-between gap-3 border-b border-foreground/8 dark:border-white/5 pb-2.5 last:border-0 last:pb-0"
+                            >
+                              <span className="font-medium text-foreground/85 dark:text-white/90 leading-snug">
+                                {item.title}
+                                {dateLabel && (
+                                  <span className="ml-1.5 font-mono text-[11px] font-normal text-foreground/50 dark:text-foreground/45 whitespace-nowrap">
+                                    ({dateLabel})
+                                  </span>
+                                )}
+                              </span>
+                              {item.credential_url ? (
+                                <a
+                                  href={item.credential_url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center justify-center gap-1.5 min-h-[34px] sm:min-h-0 px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-lg bg-quantum/12 text-quantum border border-quantum/30 hover:bg-quantum/22 text-[11px] font-mono font-medium whitespace-nowrap flex-shrink-0 transition-colors"
+                                >
+                                  Verify <ExternalLink size={11} />
+                                </a>
+                              ) : (
+                                <span className="text-[10px] font-mono text-foreground/40 whitespace-nowrap flex-shrink-0 px-2 py-1">
+                                  No link
+                                </span>
+                              )}
+                            </li>
+                            );
+                          })}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 
                 {/* Competitions */}

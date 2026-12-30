@@ -1,0 +1,577 @@
+\chapter{Classical Electromagnetism}
+\label{ch:classical_electromagnetism}
+
+Maxwell's unification of electricity, magnetism, and optics is the archetype of classical gauge field theory. Working in SI units ($\varepsilon_0$, $\mu_0$, $c=(\varepsilon_0\mu_0)^{-1/2}$) with the vector calculus of \cref{ch:vector_calculus}, Green's functions of \cref{ch:differential_equations}, and orthogonal expansions of \cref{ch:special_functions}, this chapter covers Maxwell's equations, electrostatics, magnetostatics, gauge potentials, conservation laws, waves, waveguides, geometric optics, metamaterials, and radiation, preparing \cref{ch:relativistic_electromagnetism,ch:classical_field_theory,ch:quantum_electrodynamics}.
+
+\section{Maxwell's Equations, Lorentz Force, and Boundary Conditions}
+\label{sec:classical_electromagnetism:maxwell}
+
+Sources $(\rho,\vb{J})$ couple to $(\vb{E},\vb{B})$ via the laws below \cite{jackson1999,zangwill2013,griffiths2013em}.
+
+\begin{physlaw}[Maxwell's Equations and the Lorentz Force (SI Units)]
+In vacuum (microscopically), the electromagnetic field obeys\index{Maxwell's equations}
+\begin{align}
+  \divg\vb{E} &= \frac{\rho}{\varepsilon_0}, &
+  \curl\vb{E} &= -\pdv{\vb{B}}{t}, \label{eq:classical_electromagnetism:gauss_e} \\
+  \divg\vb{B} &= 0, &
+  \curl\vb{B} &= \mu_0\vb{J} + \mu_0\varepsilon_0\pdv{\vb{E}}{t}, \label{eq:classical_electromagnetism:ampere_maxwell}
+\end{align}
+(Gauss, Faraday, no magnetic monopoles, and Amp\`ere--Maxwell laws). A charge $q$ moving at $\vb{v}$ experiences the \emph{Lorentz force}\index{Lorentz force}
+\begin{equation}
+  \vb{F} = q\bigl(\vb{E} + \vb{v}\times\vb{B}\bigr), \qquad\text{continuum:}\qquad \vb{f} = \rho\vb{E} + \vb{J}\times\vb{B}, \label{eq:classical_electromagnetism:lorentz_force}
+\end{equation}
+with vacuum light speed $c = (\varepsilon_0\mu_0)^{-1/2}$ and impedance $Z_0 = \sqrt{\mu_0/\varepsilon_0} = \mu_0 c$.
+\end{physlaw}
+
+By the divergence and Stokes theorems (\cref{ch:vector_calculus}), for fixed volume $V$ and open surface $\Sigma$ ($Q_{\mathrm{enc}}=\int_V\rho\,\dd^3 r$, $I_{\mathrm{enc}}=\int_\Sigma\vb{J}\cdot\dd\vb{a}$),
+\begin{equation}
+  \begin{aligned}
+    \oint_{\partial V} \vb{E}\cdot\dd\vb{a} &= \frac{Q_{\mathrm{enc}}}{\varepsilon_0}, &
+    \oint_{\partial\Sigma} \vb{E}\cdot\dd\vb{l} &= -\dv{}{t}\int_\Sigma \vb{B}\cdot\dd\vb{a}, \\
+    \oint_{\partial V} \vb{B}\cdot\dd\vb{a} &= 0, &
+    \oint_{\partial\Sigma} \vb{B}\cdot\dd\vb{l} &= \mu_0 I_{\mathrm{enc}} + \frac{1}{c^2}\dv{}{t}\int_\Sigma \vb{E}\cdot\dd\vb{a}.
+  \end{aligned}
+  \label{eq:classical_electromagnetism:int_maxwell}
+\end{equation}
+
+\begin{proposition}[Local Charge Conservation]
+Maxwell's equations imply $\pdv{\rho}{t} + \divg\vb{J} = 0$.
+\end{proposition}
+\begin{proof}
+Take the divergence of \cref{eq:classical_electromagnetism:ampere_maxwell}, use $\divg(\curl\vb{B})=0$, and substitute $\divg\vb{E}=\rho/\varepsilon_0$.
+\end{proof}
+
+Applying \cref{eq:classical_electromagnetism:int_maxwell} (and its macroscopic counterpart with $\vb{D},\vb{H},\rho_f,\vb{J}_f$ from \cref{sec:classical_electromagnetism:electrostatics,sec:classical_electromagnetism:magnetostatics}) to an infinitesimal pillbox and Amperian loop across a stationary interface ($\vu{n}$ from medium~$1$ into~$2$, height $h\to 0$) gives \cref{tab:classical_electromagnetism:bc}.
+
+\begin{table}[htbp]
+\centering
+\caption{Boundary conditions across a stationary interface ($\vu{n}$ from medium~$1$ into~$2$; $\Delta\vb{V}\equiv\vb{V}_2-\vb{V}_1$). For a perfect electric conductor (PEC) in medium~$1$, $\vb{E}_1=\vb{B}_1=\vb{0}$.}
+\label{tab:classical_electromagnetism:bc}
+\renewcommand{\arraystretch}{1.24}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Field} & \textbf{Normal Component} & \textbf{Tangential Component} & \textbf{PEC Wall ($\vb{V}_1=\vb{0}$)} \\
+\midrule
+$\vb{E}$ & $\vu{n}\cdot\Delta\vb{E} = \sigma/\varepsilon_0$ & $\vu{n}\times\Delta\vb{E} = \vb{0}$ & $\vb{E}_{2\parallel} = \vb{0}$ \\
+$\vb{D}$ & $\vu{n}\cdot\Delta\vb{D} = \sigma_f$ & $\vu{n}\times\Delta\vb{D} = \vu{n}\times\Delta\vb{P}$ & $D_{2n} = \sigma_f$ \\
+$\vb{B}$ & $\vu{n}\cdot\Delta\vb{B} = 0$ & $\vu{n}\times\Delta\vb{B} = \mu_0\vb{K}$ & $B_{2n} = 0$ \\
+$\vb{H}$ & $\vu{n}\cdot\Delta\vb{H} = -\vu{n}\cdot\Delta\vb{M}$ & $\vu{n}\times\Delta\vb{H} = \vb{K}_f$ & $\vu{n}\times\vb{H}_2 = \vb{K}_f$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{remark}[Units and Covariant Form]
+Part~II uses SI units; \cref{ch:relativistic_electromagnetism} switches to Heaviside--Lorentz natural units ($\varepsilon_0=\mu_0=c=1$) and $\eta_{\mu\nu}=\diag(-1,+1,+1,+1)$, collapsing \cref{eq:classical_electromagnetism:gauss_e,eq:classical_electromagnetism:ampere_maxwell} into $\partial_\mu F^{\mu\nu}=-J^\nu$ and $\partial_\mu\tilde{F}^{\mu\nu}=0$ \cite{landau2,flanders1989}.
+\end{remark}
+
+\section{Electrostatics and Dielectric Media}
+\label{sec:classical_electromagnetism:electrostatics}
+
+For static fields, $\curl\vb{E}=\vb{0}$ on a simply connected domain implies $\vb{E}=-\grad\Phi$, yielding \emph{Poisson's equation} (and \emph{Laplace's equation} where $\rho=0$):\index{Poisson's equation}
+\begin{equation}
+  \lapl\Phi = -\frac{\rho}{\varepsilon_0}, \qquad \Phi(\vb{r}) = \frac{1}{4\pi\varepsilon_0}\int_{\RR^3}\frac{\rho(\vb{r}')}{\abs{\vb{r}-\vb{r}'}}\,\dd^3 r', \label{eq:classical_electromagnetism:poisson}
+\end{equation}
+via $\lapl\bigl(\abs{\vb{r}-\vb{r}'}^{-1}\bigr) = -4\pi\delta^{(3)}(\vb{r}-\vb{r}')$, giving $\vb{E}(\vb{r}) = \frac{1}{4\pi\varepsilon_0}\int\rho(\vb{r}')\frac{\vb{r}-\vb{r}'}{\abs{\vb{r}-\vb{r}'}^3}\,\dd^3 r'$.
+
+\subsection{Uniqueness, Green's Functions, and Method of Images}
+
+\begin{theorem}[Electrostatic Uniqueness]
+\label{thm:classical_electromagnetism:uniqueness}
+On a bounded volume $V\subset\RR^3$ (or exterior with $\Phi=\Order(r^{-1})$ as $r\to\infty$) and given $\rho$, $\Phi$ is unique up to a constant under: (i) Dirichlet ($\Phi|_{\partial V}$); (ii) Neumann ($\pdv{\Phi}{n}|_{\partial V}$); or (iii) conductor data ($\Phi$ fixed on some surfaces $\Sigma_i$, total charge $Q_i=-\varepsilon_0\oint_{\Sigma_i}\pdv{\Phi}{n}\,\dd a$ on the rest).\index{Uniqueness theorem!electrostatics}
+\end{theorem}
+\begin{proof}
+For $\psi=\Phi_1-\Phi_2$, $\lapl\psi=0$ in $V$, so $\int_V\abs{\grad\psi}^2\,\dd^3 r = \oint_{\partial V}\psi\pdv{\psi}{n}\,\dd a$. The surface term vanishes in (i) and (ii), and on each $\Sigma_i$ in (iii) since $\psi=c_i$ is constant and $\oint_{\Sigma_i}\pdv{\psi}{n}\,\dd a = -(Q_{i,1}-Q_{i,2})/\varepsilon_0=0$. Hence $\grad\psi=\vb{0}$.
+\end{proof}
+
+With $G(\vb{r},\vb{r}')=(4\pi\abs{\vb{r}-\vb{r}'})^{-1}+F(\vb{r},\vb{r}')$ ($\nabla'^2 F=0$ in $V$), Green's second identity gives\index{Green's function!electrostatic}
+\begin{equation}
+  \Phi(\vb{r}) = \frac{1}{\varepsilon_0}\int_V \rho(\vb{r}')G(\vb{r},\vb{r}')\,\dd^3 r' + \oint_{\partial V}\!\left[G(\vb{r},\vb{r}')\pdv{\Phi}{n'}-\Phi(\vb{r}')\pdv{G}{n'}\right]\dd a', \label{eq:classical_electromagnetism:greens_rep}
+\end{equation}
+where setting $G_D|_{\partial V}=0$ solves Dirichlet problems and guarantees $G_D(\vb{r},\vb{r}')=G_D(\vb{r}',\vb{r})$.
+
+\begin{technique}[Method of Images]
+\index{Method of images}For symmetric Dirichlet or planar dielectric problems in domain $V$:
+\begin{enumerate}[label=\textbf{\arabic*.}, leftmargin=1.6em, topsep=2pt, itemsep=1pt]
+  \item Place fictitious images strictly in $\RR^3\setminus\overline{V}$ so $\lapl\Phi=-\rho/\varepsilon_0$ is unchanged inside $V$.
+  \item Choose positions/charges matching $\Phi=\mathrm{const}$ on conductors (or continuous $\Phi, D_n$ across dielectrics); see \cref{tab:classical_electromagnetism:images}.
+  \item Invoke \cref{thm:classical_electromagnetism:uniqueness}: $\Phi$ is exact inside $V$ only. Extract $\sigma=-\varepsilon_0\pdv{\Phi}{n}$ and forces from the image field.
+\end{enumerate}
+\end{technique}
+
+\begin{table}[htbp]
+\centering
+\caption{Canonical electrostatic image solutions (force acts on the real source outside the boundary).}
+\label{tab:classical_electromagnetism:images}
+\renewcommand{\arraystretch}{1.24}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}p{0.23\textwidth} p{0.20\textwidth} >{\raggedright\arraybackslash}X p{0.20\textwidth}@{}}
+\toprule
+\textbf{Geometry} & \textbf{Real Source} & \textbf{Image Charge(s) \& Location} & \textbf{Force on Source} \\
+\midrule
+Grounded plane ($z=0$) & $q$ at $(0,0,d)$ & $q'=-q$ at $(0,0,-d)$ & $F_z = -\dfrac{q^2}{16\pi\varepsilon_0 d^2}$ \\[5pt]
+Grounded $90^\circ$ wedge & $q$ at $(a,b,0)$ & $-q$ at $(-a,b,0)$, $(a,-b,0)$; $+q$ at $(-a,-b,0)$ & Sum of 3 pairs \\[4pt]
+Grounded sphere ($r=a$) & $q$ at $d\vu{z}$ ($d>a$) & $q'=-qa/d$ at $(a^2/d)\vu{z}$ & $F_z = -\dfrac{q^2 a d}{4\pi\varepsilon_0(d^2-a^2)^2}$ \\[5pt]
+Isolated sphere ($r=a$, $Q$) & $q$ at $d\vu{z}$ ($d>a$) & $q_1'=-qa/d$ at $(a^2/d)\vu{z}$; $q_2'=Q+qa/d$ at $0$ & From $q_1', q_2'$ \\[4pt]
+Grounded cylinder ($\rho=a$) & $\lambda$ at $d\vu{x}$ ($d>a$) & $\lambda'=-\lambda$ at $(a^2/d)\vu{x}$ & $f_x = -\dfrac{\lambda^2 d}{2\pi\varepsilon_0(d^2-a^2)}$ \\[5pt]
+Dielectric plane ($z=0$, $\varepsilon_1/\varepsilon_2$) & $q$ at $d\vu{z}$ ($z>0$) & $z>0$: $q'=q\frac{\varepsilon_1-\varepsilon_2}{\varepsilon_1+\varepsilon_2}$ at $-d\vu{z}$; $z<0$: $q''=q\frac{2\varepsilon_2}{\varepsilon_1+\varepsilon_2}$ at $+d\vu{z}$ & $F_z = \dfrac{q^2(\varepsilon_1-\varepsilon_2)}{16\pi\varepsilon_1 d^2(\varepsilon_1+\varepsilon_2)}$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Multipole Expansion}
+
+For $\rho(\vb{r}')$ supported in $r'\le R$, expanding $\abs{\vb{r}-\vb{r}'}^{-1}=\sum_{\ell=0}^\infty\frac{(r')^\ell}{r^{\ell+1}}P_\ell(\cos\gamma)$ ($\vu{r}\cdot\vu{r}'=r'\cos\gamma$) for $r>R$ yields Cartesian and spherical-harmonic series \cite{zangwill2013,jackson1999}:
+
+\begin{technique}[Multipole Expansion: Cartesian vs.\ Spherical Harmonics]
+\index{Multipole expansion!electric}\index{Spherical harmonics!multipole expansion}
+\begin{itemize}[leftmargin=1.4em, topsep=1.5pt, itemsep=2pt]
+  \item \textbf{Cartesian ($r\gg R$, $\ell\le 2$):}
+  \begin{equation}
+    \Phi(\vb{r}) = \frac{1}{4\pi\varepsilon_0}\left(\frac{Q}{r} + \frac{\vb{p}\cdot\vu{r}}{r^2} + \frac{1}{2}\sum_{i,j} Q_{ij}\frac{x_i x_j}{r^5} + \Order(r^{-4})\right),
+    \label{eq:classical_electromagnetism:multipole_e}
+  \end{equation}
+  with $Q=\int\rho\,\dd^3 r'$, $\vb{p}=\int\vb{r}'\rho\,\dd^3 r'$, and $Q_{ij}=\int\bigl(3x'_ix'_j-(r')^2\delta_{ij}\bigr)\rho\,\dd^3 r'$.
+  \item \textbf{Spherical harmonics ($r>R$):} Using $P_\ell(\cos\gamma)=\frac{4\pi}{2\ell+1}\sum_m Y_{\ell m}^*(\theta',\phi')Y_{\ell m}(\theta,\phi)$,
+  \begin{equation}
+    \Phi(\vb{r}) = \frac{1}{4\pi\varepsilon_0}\sum_{\ell=0}^{\infty}\sum_{m=-\ell}^{\ell}\frac{4\pi}{2\ell+1}\,q_{\ell m}\,\frac{Y_{\ell m}(\theta,\phi)}{r^{\ell+1}},
+    \qquad
+    q_{\ell m} = \int (r')^\ell Y_{\ell m}^*(\theta',\phi')\rho(\vb{r}')\,\dd^3 r',
+    \label{eq:classical_electromagnetism:multipole_sph}
+  \end{equation}
+  with $q_{\ell,-m}=(-1)^m q_{\ell m}^*$, $q_{00}=Q/\sqrt{4\pi}$, $q_{10}=\sqrt{\frac{3}{4\pi}}\,p_z$, $q_{1,\pm 1}=\mp\sqrt{\frac{3}{8\pi}}(p_x\mp\ii p_y)$. (Swap $r\leftrightarrow r'$ for an interior cavity $r<R$.)
+  \item \textbf{Origin shift:} $\vb{r}'\to\vb{r}'-\vb{a}$ sends $\vb{p}\to\vb{p}-Q\vb{a}$; the lowest nonvanishing moment is invariant.
+\end{itemize}
+\end{technique}
+
+Including the distributional contact term ($\int_{B_R}\vb{E}_{\mathrm{dip}}\,\dd^3 r = -\vb{p}/(3\varepsilon_0)$), the pure electric dipole field is
+\begin{equation}
+  \vb{E}_{\mathrm{dip}}(\vb{r}) = \frac{1}{4\pi\varepsilon_0}\left[\frac{3(\vb{p}\cdot\vu{r})\vu{r}-\vb{p}}{r^3} - \frac{4\pi}{3}\vb{p}\,\delta^{(3)}(\vb{r})\right].
+  \label{eq:classical_electromagnetism:e_dipole}
+\end{equation}
+
+\subsection{Dielectric Media and Electric Displacement}
+
+Polarization $\vb{P}(\vb{r})$ generates bound charges $\rho_b = -\divg\vb{P}$ and $\sigma_b = \vb{P}\cdot\vu{n}$ (by integrating $\Phi_b=(4\pi\varepsilon_0)^{-1}\int_V \vb{P}'\cdot\grad'\abs{\vb{r}-\vb{r}'}^{-1}\,\dd^3 r'$ by parts).
+
+\begin{definition}[Electric Displacement and Linear Dielectrics]
+The \emph{electric displacement}\index{Electric displacement} $\vb{D}\equiv\varepsilon_0\vb{E}+\vb{P}$ obeys $\divg\vb{D}=\rho_f$ ($\rho=\rho_f+\rho_b$). In a linear isotropic homogeneous dielectric with susceptibility $\chi_e$,
+\begin{equation}
+  \vb{P} = \varepsilon_0\chi_e\vb{E}, \qquad \vb{D} = \varepsilon\vb{E}, \qquad \varepsilon \equiv \varepsilon_0(1+\chi_e) = \varepsilon_0\varepsilon_r.
+  \label{eq:classical_electromagnetism:linear_dielectric}
+\end{equation}
+\end{definition}
+
+Stored energy in a linear dielectric is $U_e = \frac{1}{2}\int_V \rho_f\Phi\,\dd^3 r = \frac{1}{2}\int_V \vb{E}\cdot\vb{D}\,\dd^3 r$.
+
+\begin{specialcase}[Dielectric, Conducting, and Magnetic Spheres in a Uniform Field]
+Matching $\Phi$ and $D_r=-\varepsilon\pdv{\Phi}{r}$ at $r=a$ for an $\varepsilon_r$-sphere in $\vb{E}_0=E_0\vu{z}$ gives ($\ell=1$ mode) \cite{griffiths2013em}
+\begin{equation}
+  \Phi(r,\theta) = \begin{cases}
+    -\dfrac{3}{\varepsilon_r+2}\,E_0 r\cos\theta, & r \le a, \\[6pt]
+    -E_0 r\cos\theta + \dfrac{\varepsilon_r-1}{\varepsilon_r+2}\,\dfrac{E_0 a^3\cos\theta}{r^2}, & r \ge a.
+  \end{cases}
+  \label{eq:classical_electromagnetism:diel_sphere}
+\end{equation}
+\begin{itemize}[leftmargin=1.4em, topsep=1.5pt, itemsep=1pt]
+  \item \textbf{Dielectric:} Uniform $\vb{E}_{\mathrm{in}}=\frac{3}{\varepsilon_r+2}\vb{E}_0$, $\vb{P}=3\varepsilon_0\frac{\varepsilon_r-1}{\varepsilon_r+2}\vb{E}_0$, induced dipole $\vb{p}=4\pi\varepsilon_0\frac{\varepsilon_r-1}{\varepsilon_r+2}a^3\vb{E}_0$.
+  \item \textbf{Conductor ($\varepsilon_r\to\infty$):} $\vb{E}_{\mathrm{in}}=\vb{0}$, $\vb{p}=4\pi\varepsilon_0 a^3\vb{E}_0$, surface charge $\sigma(\theta)=3\varepsilon_0 E_0\cos\theta$.
+  \item \textbf{Magnetic dual ($\varepsilon_r\to\mu_r$):} $\vb{H}_{\mathrm{in}}=\frac{3}{\mu_r+2}\vb{H}_0$, $\vb{B}_{\mathrm{in}}=\frac{3\mu_r}{\mu_r+2}\vb{B}_0$, $\vb{m}=4\pi\frac{\mu_r-1}{\mu_r+2}a^3\vb{H}_0$.
+\end{itemize}
+\end{specialcase}
+
+\section{Magnetostatics and Magnetic Media}
+\label{sec:classical_electromagnetism:magnetostatics}
+
+For steady currents ($\divg\vb{J}=0$), $\vb{B}=\curl\vb{A}$ in Coulomb gauge ($\divg\vb{A}=0$) obeys $\lapl\vb{A}=-\mu_0\vb{J}$, yielding the \emph{Biot--Savart law}:\index{Biot--Savart law}
+\begin{equation}
+  \vb{A}(\vb{r}) = \frac{\mu_0}{4\pi}\int_{\RR^3}\frac{\vb{J}(\vb{r}')}{\abs{\vb{r}-\vb{r}'}}\,\dd^3 r', \qquad \vb{B}(\vb{r}) = \frac{\mu_0}{4\pi}\int_{\RR^3}\vb{J}(\vb{r}')\times\frac{\vb{r}-\vb{r}'}{\abs{\vb{r}-\vb{r}'}^3}\,\dd^3 r'. \label{eq:classical_electromagnetism:biot_savart}
+\end{equation}
+
+For localized steady currents, $\int\vb{J}\,\dd^3 r'=\vb{0}$ and $\int x'_i J_j\,\dd^3 r'=-\int x'_j J_i\,\dd^3 r'$. The leading $\Order(r^{-2})$ term defines the \emph{magnetic dipole moment}\index{Magnetic dipole moment} $\vb{m}$:
+\begin{equation}
+  \vb{A}_{\mathrm{dip}}(\vb{r}) = \frac{\mu_0}{4\pi}\frac{\vb{m}\times\vb{r}}{r^3}, \qquad \vb{m} \equiv \frac{1}{2}\int_{\RR^3}\vb{r}'\times\vb{J}(\vb{r}')\,\dd^3 r', \label{eq:classical_electromagnetism:m_dipole}
+\end{equation}
+with field (opposite Fermi contact sign to \cref{eq:classical_electromagnetism:e_dipole}, fixing $\int_{B_R}\vb{B}_{\mathrm{dip}}\,\dd^3 r=\frac{2}{3}\mu_0\vb{m}$):
+\begin{equation}
+  \vb{B}_{\mathrm{dip}}(\vb{r}) = \frac{\mu_0}{4\pi}\left[\frac{3(\vb{m}\cdot\vu{r})\vu{r}-\vb{m}}{r^3} + \frac{8\pi}{3}\vb{m}\,\delta^{(3)}(\vb{r})\right].
+  \label{eq:classical_electromagnetism:b_dipole}
+\end{equation}
+
+Magnetization $\vb{M}$ produces bound currents $\vb{J}_b=\curl\vb{M}$ and $\vb{K}_b=\vb{M}\times\vu{n}$. Defining $\vb{H}\equiv\mu_0^{-1}\vb{B}-\vb{M}$ yields $\curl\vb{H}=\vb{J}_f+\pdv{\vb{D}}{t}$ ($\divg\vb{B}=0$; BCs in \cref{tab:classical_electromagnetism:bc}). Linear isotropic media satisfy $\vb{M}=\chi_m\vb{H}$ and $\vb{B}=\mu\vb{H}$ with $\mu=\mu_0(1+\chi_m)=\mu_0\mu_r$: \emph{diamagnets} ($\chi_m<0$), \emph{paramagnets} ($\chi_m>0$), and hysteretic \emph{ferromagnets}.
+
+\begin{example}[Uniformly Magnetized Sphere]
+\label{ex:classical_electromagnetism:mag_sphere}
+A sphere of radius $a$ with $\vb{M}=M_0\vu{z}$ and $\vb{J}_f=\vb{0}$ has $\vb{H}=-\grad\Phi_m$, $\lapl\Phi_m=0$ ($r\neq a$), and $\partial_r\Phi_m^{\mathrm{out}}-\partial_r\Phi_m^{\mathrm{in}}=-M_0\cos\theta$ at $r=a$. Thus $\Phi_m=\frac{M_0}{3}r\cos\theta$ ($r<a$) and $\frac{M_0 a^3}{3r^2}\cos\theta$ ($r>a$), giving $\vb{H}_{\mathrm{in}}=-\frac{1}{3}\vb{M}$ (demagnetizing factor $N=\frac{1}{3}$), $\vb{B}_{\mathrm{in}}=\frac{2}{3}\mu_0\vb{M}$, and a pure exterior dipole $\vb{m}=\frac{4\pi}{3}a^3\vb{M}$.
+\end{example}
+
+\section{Electrodynamics, Potentials, and Gauge Symmetry}
+\label{sec:classical_electromagnetism:electrodynamics}
+
+Faraday's law induces $\mathcal{E}=-\dv{\Phi_B}{t}$ (Lenz's law); the quasistatic lumped-element reduction---resistance, capacitance, self- and mutual inductance, Kirchhoff's laws, AC phasors, transformers, and transmission lines---is developed in \cref{ch:electromagnetic_circuits}. From $\divg\vb{B}=0$ and $\curl\vb{E}+\partial_t\vb{B}=\vb{0}$ follow
+\begin{equation}
+  \vb{B} = \curl\vb{A}, \qquad \vb{E} = -\grad\Phi - \pdv{\vb{A}}{t}.
+  \label{eq:classical_electromagnetism:potentials}
+\end{equation}
+
+\begin{definition}[Electromagnetic Gauge Transformation]
+For any smooth scalar $\chi(\vb{r},t)$, the gauge transformation\index{Gauge transformation!electromagnetic}
+\begin{equation}
+  \Phi \to \Phi' = \Phi - \pdv{\chi}{t}, \qquad \vb{A} \to \vb{A}' = \vb{A} + \grad\chi
+  \label{eq:classical_electromagnetism:gauge_tf}
+\end{equation}
+preserves $\vb{E},\vb{B}$; with $A_\mu=(-\Phi/c,\vb{A})$ and $\partial_\mu=(c^{-1}\partial_t,\grad)$, this is $A_\mu\to A_\mu+\partial_\mu\chi$ (\cref{ch:relativistic_electromagnetism}).
+\end{definition}
+
+With $\dalemb\equiv -c^{-2}\partial_t^2+\lapl$, two standard gauges decouple Maxwell's equations:
+\begin{itemize}[leftmargin=1.5em, itemsep=1.5pt, topsep=2pt]
+  \item \textbf{Lorenz gauge}\index{Lorenz gauge} ($\divg\vb{A}+c^{-2}\pdv{\Phi}{t}=0$, i.e.\ $\partial_\mu A^\mu=0$): $\dalemb\Phi=-\rho/\varepsilon_0$, $\dalemb\vb{A}=-\mu_0\vb{J}$, residual freedom $\dalemb\chi=0$.
+  \item \textbf{Coulomb gauge}\index{Coulomb gauge} ($\divg\vb{A}=0$): instantaneous $\lapl\Phi=-\rho/\varepsilon_0$ and $\dalemb\vb{A}=-\mu_0\vb{J}_\perp$ (physical $\vb{E}$ remains causal).
+\end{itemize}
+
+Convolving the Lorenz-gauge sources with the retarded Green's function $G_{\mathrm{ret}}=\delta(t'-t+R/c)/(4\pi R)$ ($\dalemb G_{\mathrm{ret}}=-\delta^{(3)}(\vb{R})\delta(t-t')$, $\vb{R}=\vb{r}-\vb{r}'$, $t_r=t-R/c$, brackets $[\,\cdot\,]$ evaluated at $t_r$) yields
+\begin{equation}
+  \Phi(\vb{r},t) = \frac{1}{4\pi\varepsilon_0}\int\frac{[\rho]}{R}\,\dd^3 r', \qquad \vb{A}(\vb{r},t) = \frac{\mu_0}{4\pi}\int\frac{[\vb{J}]}{R}\,\dd^3 r'. \label{eq:classical_electromagnetism:ret_pot}
+\end{equation}
+
+\begin{theorem}[Jefimenko's Equations]
+Differentiating \cref{eq:classical_electromagnetism:ret_pot} via \cref{eq:classical_electromagnetism:potentials} gives the exact causal fields (dots denote $\partial_{t_r}$):\index{Jefimenko's equations}
+\begin{align}
+  \vb{E}(\vb{r},t) &= \frac{1}{4\pi\varepsilon_0}\int\!\left(\frac{[\rho]}{R^2}\vu{R} + \frac{[\dot{\rho}]}{cR}\vu{R} - \frac{[\dot{\vb{J}}]}{c^2 R}\right)\dd^3 r', \label{eq:classical_electromagnetism:jefimenko_e} \\
+  \vb{B}(\vb{r},t) &= \frac{\mu_0}{4\pi}\int\!\left(\frac{[\vb{J}]}{R^2} + \frac{[\dot{\vb{J}}]}{cR}\right)\!\times\vu{R}\,\dd^3 r'. \label{eq:classical_electromagnetism:jefimenko_b}
+\end{align}
+\end{theorem}
+\begin{proof}
+Use $\grad R=\vu{R}$, $\grad t_r=-\vu{R}/c$, so $\grad[\rho]=-c^{-1}[\dot{\rho}]\vu{R}$ and $\curl[\vb{J}]=-c^{-1}\vu{R}\times[\dot{\vb{J}}]$, in \cref{eq:classical_electromagnetism:potentials}.
+\end{proof}
+Static sources recover Coulomb and Biot--Savart; the $R^{-1}$ terms governed by $[\dot{\rho}],[\dot{\vb{J}}]$ yield radiation.
+
+\section{Energy, Momentum, and Angular Momentum Conservation}
+\label{sec:classical_electromagnetism:conservation}
+
+\begin{theorem}[Poynting's Theorem]
+Power transfer $\vb{J}\cdot\vb{E}$ from field to matter satisfies\index{Poynting's theorem}
+\begin{equation}
+  \pdv{u}{t} + \divg\vb{S} = -\vb{J}\cdot\vb{E},
+  \qquad
+  u = \frac{1}{2}\!\left(\varepsilon_0\abs{\vb{E}}^2 + \frac{1}{\mu_0}\abs{\vb{B}}^2\right),
+  \qquad
+  \vb{S} = \frac{1}{\mu_0}\vb{E}\times\vb{B}.
+  \label{eq:classical_electromagnetism:poynting}
+\end{equation}
+\end{theorem}
+\begin{proof}
+Insert $\vb{J}=\mu_0^{-1}\curl\vb{B}-\varepsilon_0\partial_t\vb{E}$ into $\vb{J}\cdot\vb{E}$, use $\divg(\vb{E}\times\vb{B})=\vb{B}\cdot(\curl\vb{E})-\vb{E}\cdot(\curl\vb{B})$, and apply Faraday's law.
+\end{proof}
+In linear nondispersive media, $u=\frac{1}{2}(\vb{E}\cdot\vb{D}+\vb{B}\cdot\vb{H})$ and $\vb{S}=\vb{E}\times\vb{H}$ with source $-\vb{J}_f\cdot\vb{E}$.
+
+Eliminating $\rho,\vb{J}$ from $\vb{f}=\rho\vb{E}+\vb{J}\times\vb{B}$ via $\bigl[(\divg\vb{V})\vb{V}-\vb{V}\times(\curl\vb{V})\bigr]_i = \partial_j(V_i V_j - \frac{1}{2}\delta_{ij}V^2)$ yields local momentum conservation:
+\begin{equation}
+  f_i + \pdv{g_i}{t} = \sum_{j=1}^{3}\partial_j T_{ij}, \qquad \vb{g} = \varepsilon_0(\vb{E}\times\vb{B}) = \frac{\vb{S}}{c^2}, \label{eq:classical_electromagnetism:momentum_cons}
+\end{equation}
+with symmetric \emph{Maxwell stress tensor}\index{Maxwell stress tensor}
+\begin{equation}
+  T_{ij} = \varepsilon_0\!\left(E_i E_j - \frac{1}{2}\delta_{ij}E^2\right) + \frac{1}{\mu_0}\!\left(B_i B_j - \frac{1}{2}\delta_{ij}B^2\right). \label{eq:classical_electromagnetism:maxwell_stress}
+\end{equation}
+Normal radiation pressure for intensity $I$ is $I/c$ (absorber) or $2I/c$ (mirror). Crossing \cref{eq:classical_electromagnetism:momentum_cons} with $\vb{r}$ (symmetry $T_{ij}=T_{ji}$ cancels $\varepsilon_{ijk}T_{jk}$) gives angular momentum conservation:
+\begin{equation}
+  (\vb{r}\times\vb{f})_i + \pdv{\ell_i}{t} + \sum_{j=1}^{3}\partial_j M_{ij} = 0, \qquad \vb{\ell} = \vb{r}\times\vb{g}, \qquad M_{ij} = -\varepsilon_{ikl}x_k T_{lj}. \label{eq:classical_electromagnetism:ang_mom_cons}
+\end{equation}
+A circularly polarized beam of power $P$ and frequency $\omega$ carries axial angular momentum flux $\pm P/\omega$.
+
+\section{Electromagnetic Waves, Dispersion, and Optics}
+\label{sec:classical_electromagnetism:waves}
+
+In source-free vacuum, curling Faraday's and Amp\`ere--Maxwell's laws yields $\dalemb\vb{E}=\vb{0}$ and $\dalemb\vb{B}=\vb{0}$.
+
+\subsection{Plane Waves, Polarization, and Fresnel Optics}
+
+A plane wave $\vb{E}(\vb{r},t)=\RePart\bigl[\vb{E}_0\,\ee^{\ii(\vb{k}\cdot\vb{r}-\omega t)}\bigr]$ satisfies Maxwell's equations iff
+\begin{equation}
+  \omega = ck, \qquad \vb{k}\cdot\vb{E}_0 = 0, \qquad \vb{B}_0 = \frac{1}{\omega}\vb{k}\times\vb{E}_0 = \frac{1}{c}\vu{k}\times\vb{E}_0,
+  \label{eq:classical_electromagnetism:plane_wave_rel}
+\end{equation}
+forming a right-handed triad $(\vb{E},\vb{B},\vu{k})$ (\cref{fig:classical_electromagnetism:em_wave}) with intensity $I=\frac{1}{2}c\varepsilon_0\abs{\vb{E}_0}^2=\abs{\vb{E}_0}^2/(2Z_0)$.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.95]
+  \def\bx{-0.46}\def\by{-0.30}
+  \draw[axisline] (-0.3,0) -- (9.3,0) node[right, color=InkDark] {$z$ ($\vu{k}$)};
+  \draw[axisline] (0,-1.9) -- (0,2.1) node[above, color=InkDark] {$x$ ($\vb{E}$)};
+  \draw[axisline] (0.55,0.36) -- ({3.0*\bx},{3.0*\by}) node[below left, color=InkDark] {$y$ ($\vb{B}$)};
+  \draw[LawBurgundy, line width=1.1pt, smooth, domain=0:8.3, samples=120] plot (\x, {1.4*sin(deg(\x*1.513))});
+  \foreach \z in {0.4,0.8,1.2,1.6,2.0,2.5,2.9,3.3,3.7,4.55,4.95,5.35,5.75,6.15,6.65,7.05,7.45,7.85} {
+    \pgfmathsetmacro{\amp}{1.4*sin(deg(\z*1.513))}
+    \draw[->, >=Stealth, LawBurgundy!80!PageBg, line width=0.65pt] (\z,0) -- (\z,\amp);
+    \draw[->, >=Stealth, PrimaryNavy!80!PageBg, line width=0.65pt] (\z,0) -- ({\z+\amp*\bx},{\amp*\by});
+  }
+  \draw[PrimaryNavy, line width=1.1pt, smooth, domain=0:8.3, samples=120] plot ({\x+1.4*sin(deg(\x*1.513))*\bx}, {1.4*sin(deg(\x*1.513))*\by});
+  \draw[<->, >=Stealth, AccentSlate, line width=0.7pt] (0,1.76) -- (4.15,1.76) node[midway, fill=white, inner sep=1.8pt, font=\footnotesize, text=InkDark] {$\lambda=2\pi/k$};
+  \draw[guideline] (4.15,0) -- (4.15,1.86);
+  \draw[->, >=Stealth, WarmGold, line width=1.5pt] (7.2,1.48) -- (8.8,1.48) node[above, midway, font=\footnotesize\bfseries, color=WarmGold!85!black] {$\vb{k},\;\vb{S}$};
+  \node[LawBurgundy, font=\small\bfseries, anchor=south, fill=white, inner sep=1pt] at (5.19,1.48) {$\vb{E}(z,t)$};
+  \node[PrimaryNavy, font=\small\bfseries, anchor=north, fill=white, inner sep=1pt] at (4.52,-0.60) {$\vb{B}(z,t)$};
+\end{tikzpicture}
+\caption{Linearly polarized plane wave along $+z$: $(\vb{E},\vb{B},\vb{k})$ form a right-handed orthogonal triad with Poynting flux $\vb{S}=\mu_0^{-1}\vb{E}\times\vb{B}$ along $+\vu{z}$.}
+\label{fig:classical_electromagnetism:em_wave}
+\end{figure}
+
+In an orthonormal transverse basis $(\vu{e}_1,\vu{e}_2)$ ($\vu{e}_1\times\vu{e}_2=\vu{k}$) with $\vb{E}_0=E_1\vu{e}_1+E_2\vu{e}_2$, polarization is characterized by the four \emph{Stokes parameters} ($\mathcal{P}=\sqrt{S_1^2+S_2^2+S_3^2}/S_0\le 1$, equality on the Poincar\'e sphere):
+\begin{equation}
+  S_0 = \expval{\abs{E_1}^2+\abs{E_2}^2}, \quad
+  S_1 = \expval{\abs{E_1}^2-\abs{E_2}^2}, \quad
+  S_2 = 2\RePart\expval{E_1^* E_2}, \quad
+  S_3 = 2\ImPart\expval{E_1^* E_2}.
+  \label{eq:classical_electromagnetism:stokes}
+\end{equation}
+
+At a planar interface ($z=0$) between nonmagnetic media ($\mu=\mu_0$, $n_{1,2}=\sqrt{\varepsilon_{r,1,2}}$; \cref{fig:classical_electromagnetism:dipole_snell}b), phase matching gives $\theta_r=\theta_i$ and \emph{Snell's law} $n_1\sin\theta_i = n_2\sin\theta_t$. Tangential $(\vb{E},\vb{H})$ continuity yields the \emph{Fresnel equations} for $s$ (TE, $\vb{E}\perp$ incidence plane) and $p$ (TM, $\vb{E}\parallel$ plane):\index{Fresnel equations}
+\begin{equation}
+  \begin{aligned}
+    r_s &= \frac{n_1\cos\theta_i - n_2\cos\theta_t}{n_1\cos\theta_i + n_2\cos\theta_t}, &
+    t_s &= \frac{2n_1\cos\theta_i}{n_1\cos\theta_i + n_2\cos\theta_t}, \\
+    r_p &= \frac{n_2\cos\theta_i - n_1\cos\theta_t}{n_2\cos\theta_i + n_1\cos\theta_t}, &
+    t_p &= \frac{2n_1\cos\theta_i}{n_2\cos\theta_i + n_1\cos\theta_t},
+  \end{aligned}
+  \label{eq:classical_electromagnetism:fresnel}
+\end{equation}
+reducing at normal incidence to $R=(n_1-n_2)^2/(n_1+n_2)^2$ and $T=4n_1 n_2/(n_1+n_2)^2$ ($R+T=1$).
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}[b]{0.47\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.88]
+    \draw[axisline] (0,0) -- (4.85,0) node[right, font=\scriptsize, color=InkDark] {$\theta_i\,(^\circ)$};
+    \draw[axisline] (0,0) -- (0,3.2) node[above, font=\scriptsize, color=InkDark] {$R=\abs{r}^2$};
+    \foreach \deg/\xl in {30/1.5, 60/3.0, 90/4.5} { \draw[AccentSlate] (\xl,0) -- (\xl,-0.08) node[below, font=\tiny, color=InkDark] {$\deg$}; }
+    \foreach \y/\yl in {0.5/1.4, 1.0/2.8} { \draw[AccentSlate] (0,\yl) -- (-0.08,\yl) node[left, font=\tiny, color=InkDark] {$\y$}; }
+    \draw[guideline] (0,2.8) -- (4.5,2.8);
+    \draw[guideline, WarmGold!90!black] (2.815,0) -- (2.815,0.44);
+    \fill[WarmGold!90!black] (2.815,0) circle (2.1pt);
+    \node[font=\tiny\bfseries, color=WarmGold!80!black, above, fill=white, inner sep=1pt] at (2.78,0.47) {$\theta_B$};
+    \draw[PrimaryNavy, line width=1.15pt, smooth, domain=0:89.5, samples=90] plot ({\x/20}, {2.8*pow((cos(\x)-1.5*sqrt(1-pow(sin(\x)/1.5,2)))/(cos(\x)+1.5*sqrt(1-pow(sin(\x)/1.5,2))),2)});
+    \draw[LawBurgundy, line width=1.15pt, smooth, domain=0:89.5, samples=90] plot ({\x/20}, {2.8*pow((1.5*cos(\x)-sqrt(1-pow(sin(\x)/1.5,2)))/(1.5*cos(\x)+sqrt(1-pow(sin(\x)/1.5,2))),2)});
+    \node[font=\scriptsize\bfseries, color=PrimaryNavy, fill=white, inner sep=1pt] at (2.95,1.45) {$R_s$};
+    \draw[<-, >=Stealth, LawBurgundy!80!PageBg, line width=0.5pt] (3.98,0.56) -- (4.26,0.48);
+    \node[font=\scriptsize\bfseries, color=LawBurgundy, anchor=west, fill=white, inner sep=1pt] at (4.24,0.46) {$R_p$};
+    \node[font=\tiny, color=MutedGray] at (1.5,2.50) {$n_1=1\to n_2=1.5$};
+  \end{tikzpicture}
+  \caption{Fresnel reflectance and Brewster's angle.}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.47\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.88]
+    \fill[GoldTint!75!PageBg] (0.01,0.01) rectangle (4.05,0.84);
+    \node[font=\tiny, color=AccentSlate] at (2.15,0.42) {evanescent ($\omega<\omega_c$)};
+    \draw[axisline] (0,0) -- (4.45,0) node[right, font=\scriptsize, color=InkDark] {$ck_z/\omega_c$};
+    \draw[axisline] (0,0) -- (0,3.2) node[above, font=\scriptsize, color=InkDark] {$\omega/\omega_c$};
+    \draw[guideline] (0,0) -- (3.55,3.02);
+    \node[font=\tiny, color=MutedGray, anchor=west, fill=white, inner sep=0.8pt] at (3.58,2.80) {$\omega=ck_z$};
+    \draw[LawBurgundy, line width=1.15pt, smooth, domain=0:3.45, samples=80] plot (\x, {0.85*sqrt(1+\x*\x)});
+    \draw[PrimaryNavy, line width=1.0pt, dashed, smooth, domain=0:2.85, samples=60] plot (\x, {0.85*sqrt(4+\x*\x)});
+    \fill[LawBurgundy] (0,0.85) circle (1.8pt); \node[left, font=\tiny, color=LawBurgundy] at (0,0.85) {$\omega_c\,(\omega_p)$};
+    \fill[PrimaryNavy] (0,1.70) circle (1.8pt); \node[left, font=\tiny, color=PrimaryNavy] at (0,1.70) {$2\omega_c$};
+    \draw[<-, >=Stealth, LawBurgundy!80!PageBg, line width=0.5pt] (1.66,1.62) -- (2.22,1.28);
+    \node[font=\tiny\bfseries, color=LawBurgundy, anchor=west, fill=white, inner sep=1.2pt] at (2.18,1.22) {$\mathrm{TE}_{10}$ / plasma};
+    \node[font=\tiny\bfseries, color=PrimaryNavy, anchor=east, fill=white, inner sep=1pt] at (1.72,2.54) {$\mathrm{TE}_{20}$};
+  \end{tikzpicture}
+  \caption{Waveguide and plasma dispersion.}
+\end{subfigure}
+\caption{(a) Air-to-glass ($n_1=1, n_2=1.5$) Fresnel reflectance from \cref{eq:classical_electromagnetism:fresnel}: $R_p$ vanishes at Brewster's angle $\theta_B=\arctan(1.5)\approx 56.3^\circ$. (b) Gapped dispersion $\omega=\sqrt{\omega_c^2+c^2 k_z^2}$ for rectangular waveguides ($\omega_c=\omega_{mn}$) and collisionless plasmas ($\omega_c=\omega_p$), with $v_p>c$, $v_g<c$, and $v_p v_g=c^2$.}
+\label{fig:classical_electromagnetism:fresnel_disp}
+\end{figure}
+
+\subsection{Dispersion, Causality, and Metallic Waveguides}
+
+Bound electrons (density $N$, mass $m_e$, charge $-e$, resonance $\omega_0$, damping $\gamma$, plasma frequency $\omega_p^2\equiv Ne^2/(\varepsilon_0 m_e)$) driven by $\vb{E}_0\ee^{-\ii\omega t}$ obey the \emph{Lorentz oscillator} model:
+\begin{equation}
+  \varepsilon_r(\omega) = 1 + \frac{\omega_p^2}{\omega_0^2 - \omega^2 - \ii\gamma\omega} \quad\xrightarrow{\omega_0=0\text{ (Drude)}}\quad 1 - \frac{\omega_p^2}{\omega^2 + \ii\gamma\omega}. \label{eq:classical_electromagnetism:lorentz_model}
+\end{equation}
+Real $\omega(k)$ gives phase velocity $v_p=\omega/k$ and group velocity $v_g=\dv{\omega}{k}$. Causality of $\vb{D}(t)=\varepsilon_0[\vb{E}(t)+\int_0^\infty G(\tau)\vb{E}(t-\tau)\,\dd\tau]$ makes $\chi_e(\omega)=\varepsilon_r(\omega)-1$ analytic in the upper half-plane, yielding the \emph{Kramers--Kronig relations}:\index{Kramers--Kronig relations}
+\begin{equation}
+  \RePart\chi_e(\omega) = \frac{2}{\pi}\,\mathcal{P}\!\int_0^\infty\frac{\omega'\ImPart\chi_e(\omega')}{(\omega')^2-\omega^2}\,\dd\omega', \qquad \ImPart\chi_e(\omega) = -\frac{2\omega}{\pi}\,\mathcal{P}\!\int_0^\infty\frac{\RePart\chi_e(\omega')}{(\omega')^2-\omega^2}\,\dd\omega'. \label{eq:classical_electromagnetism:kk}
+\end{equation}
+
+In a uniform PEC waveguide\index{Waveguide} along $z$ ($\propto\ee^{\ii(k_z z-\omega t)}$, $\gamma^2\equiv\omega^2/c^2-k_z^2\neq 0$), longitudinal fields solve $(\lapl_\perp+\gamma^2)\psi=0$ and determine the transverse components (\cref{tab:classical_electromagnetism:waveguides}):
+\begin{equation}
+  \vb{E}_\perp = \frac{\ii}{\gamma^2}\bigl(k_z\grad_\perp E_z - \omega\,\vu{z}\times\grad_\perp B_z\bigr), \qquad \vb{B}_\perp = \frac{\ii}{\gamma^2}\!\left(k_z\grad_\perp B_z + \frac{\omega}{c^2}\,\vu{z}\times\grad_\perp E_z\right). \label{eq:classical_electromagnetism:waveguide_perp}
+\end{equation}
+
+\begin{table}[htbp]
+\centering
+\caption{PEC waveguide modes, wall BCs, rectangular ($a\times b$, $a>b$) spectrum, and wave impedance ($\beta_z\equiv\sqrt{1-\omega_{mn}^2/\omega^2}$).}
+\label{tab:classical_electromagnetism:waveguides}
+\renewcommand{\arraystretch}{1.24}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}l p{0.17\textwidth} p{0.21\textwidth} >{\raggedright\arraybackslash}X p{0.14\textwidth}@{}}
+\toprule
+\textbf{Mode} & \textbf{Condition} & \textbf{Wall BC} & \textbf{Rectangular ($a\times b$) Spectrum} & \textbf{Impedance} \\
+\midrule
+TEM & $E_z=B_z=0$ & $\lapl_\perp\Phi=0$, $\Phi|_{\partial S}=\mathrm{const}$ & Coax / multi-conductor; $\omega_{00}=0$ & $Z_0$ \\
+TM$_{mn}$ & $B_z=0$ & $E_z|_{\partial S}=0$ & $E_z\propto\sin\frac{m\pi x}{a}\sin\frac{n\pi y}{b}$; $m,n\ge 1$ & $Z_0\beta_z < Z_0$ \\
+TE$_{mn}$ & $E_z=0$ & $\pdv{B_z}{n}|_{\partial S}=0$ & $B_z\propto\cos\frac{m\pi x}{a}\cos\frac{n\pi y}{b}$; $(m,n)\neq(0,0)$ & $Z_0/\beta_z > Z_0$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{specialcase}[Optical, Waveguide, and Drude Plasma Benchmarks]
+\begin{itemize}[leftmargin=1.4em, topsep=1.5pt, itemsep=1.5pt]
+  \item \textbf{Brewster's angle:} $r_p=0$ at $\theta_i+\theta_t=\pi/2$, i.e.\ $\tan\theta_B=n_2/n_1$; reflection is purely $s$-polarized.
+  \item \textbf{Total internal reflection:} For $n_1>n_2$ and $\theta_i>\theta_c=\arcsin(n_2/n_1)$, $n_2\cos\theta_t=\ii\sqrt{n_1^2\sin^2\theta_i-n_2^2}$, giving $R=1$, evanescent decay $\ee^{-z/\delta_{\mathrm{ev}}}$ ($\delta_{\mathrm{ev}}=[k_0\sqrt{n_1^2\sin^2\theta_i-n_2^2}]^{-1}$), and phase shift ($r_{s,p}=\ee^{-\ii\delta_{s,p}}$) $\tan\frac{\delta_p-\delta_s}{2}=\frac{\cos\theta_i\sqrt{\sin^2\theta_i-(n_2/n_1)^2}}{\sin^2\theta_i}$.
+  \item \textbf{Rectangular waveguide:} $\gamma_{mn}^2=(m\pi/a)^2+(n\pi/b)^2$, $\omega_{mn}=c\gamma_{mn}$, $\omega^2=c^2 k_z^2+\omega_{mn}^2$, $v_p v_g=c^2$ (\cref{fig:classical_electromagnetism:fresnel_disp}b). Dominant mode ($a>b$): $\mathrm{TE}_{10}$ ($\omega_{10}=\pi c/a$).
+  \item \textbf{Drude plasma \& skin depth:}\index{Skin depth} With $\sigma=\varepsilon_0\omega_p^2/\gamma$: (i) collisionless ($\omega\gg\gamma$), $\varepsilon_r=1-\omega_p^2/\omega^2$, evanescent for $\omega<\omega_p$; (ii) good conductor ($\omega\ll\gamma$), $\varepsilon_r\approx 1+\ii\sigma/(\varepsilon_0\omega)$, $\tilde{k}\approx(1+\ii)/\delta$, skin depth $\delta=\sqrt{2/(\mu_0\sigma\omega)}$.
+\end{itemize}
+\end{specialcase}
+
+\subsection{Geometric Optics and the Eikonal Approximation}
+
+When the wavelength $\lambda=2\pi/k_0$ is much smaller than the variation scale $L$ of a slowly varying dielectric $n(\vb{r})=\sqrt{\varepsilon_r(\vb{r})}$ ($\lambda\ll L$), substitute the WKB-like ansatz $\vb{E}(\vb{r},t)=\vb{E}_0(\vb{r})\,\ee^{\ii k_0\mathcal{S}(\vb{r})-\ii\omega t}$ into $(\lapl+k_0^2 n^2)\vb{E}\approx\vb{0}$ (dropping $\Order(\grad\ln\varepsilon_r)$ polarization-gradient terms). At $\Order(k_0^2)$ one obtains the \emph{eikonal equation}\index{Eikonal equation}, and at $\Order(k_0)$ intensity transport along ray tubes:
+\begin{equation}
+  \abs{\grad\mathcal{S}(\vb{r})}^2 = n^2(\vb{r}), \qquad \divg\!\bigl(n\abs{\vb{E}_0}^2\vu{s}\bigr) = 0, \qquad \vu{s} \equiv \dv{\vb{r}}{s} = \frac{\grad\mathcal{S}}{n},
+  \label{eq:classical_electromagnetism:eikonal}
+\end{equation}
+where $\mathcal{S}(\vb{r})$ is the optical path length and $\vu{s}$ is the unit tangent parallel to $\expval{\vb{S}}=\frac{n}{2Z_0}\abs{\vb{E}_0}^2\vu{s}$. Differentiating $n\vu{s}=\grad\mathcal{S}$ with respect to arc length $s$ yields the \emph{ray equation}
+\begin{equation}
+  \dv{}{s}\!\left(n\dv{\vb{r}}{s}\right) = \frac{1}{2n}\grad\bigl(\abs{\grad\mathcal{S}}^2\bigr) = \grad n,
+  \label{eq:classical_electromagnetism:ray_eq}
+\end{equation}
+which bends rays toward higher refractive index. Equivalently, \cref{eq:classical_electromagnetism:ray_eq} is the Euler--Lagrange equation of \emph{Fermat's principle} of stationary optical path length,
+\begin{equation}
+  \delta\int_{\vb{r}_1}^{\vb{r}_2} n(\vb{r})\,\dd s = 0,
+  \label{eq:classical_electromagnetism:fermat}
+\end{equation}
+mirroring Maupertuis's principle and Hamilton--Jacobi mechanics in \cref{ch:classical_mechanics} ($\mathcal{S}\leftrightarrow W$, $n\leftrightarrow p$) \cite{goldstein2002,landau2}.
+
+\subsection{Metamaterials and Negative-Index Media}
+
+Artificial \emph{metamaterials}\index{Metamaterials} engineered from subwavelength resonant structures---e.g.\ thin wire arrays (effective $\varepsilon_r<0$ below $\omega_p$) combined with split-ring resonators (effective $\mu_r<0$ near a magnetic resonance)---can exhibit $\varepsilon_r(\omega)<0$ and $\mu_r(\omega)<0$ simultaneously within a finite frequency band (Veselago left-handed media). Dispersion is mandatory so that the Brillouin energy density $\frac{1}{4}\bigl[\partial_\omega(\omega\varepsilon)\abs{\vb{E}}^2+\partial_\omega(\omega\mu)\abs{\vb{H}}^2\bigr]$ stays positive. Including infinitesimal causal loss ($\ImPart\varepsilon_r,\ImPart\mu_r>0$) selects the physical branch of the refractive index:
+\begin{equation}
+  n = \sqrt{\varepsilon_r\mu_r} = \sqrt{\abs{\varepsilon_r\mu_r}}\,\ee^{\ii(\pi - (\delta_e+\delta_m)/2)} \;\xrightarrow{\delta_{e,m}\to 0^+}\; -\sqrt{\abs{\varepsilon_r\mu_r}} < 0,
+  \label{eq:classical_electromagnetism:nim_n}
+\end{equation}
+preserving passive attenuation ($\ImPart n>0$). From Maxwell's equations $\vb{k}\times\vb{E}=\omega\mu\vb{H}$ and $\vb{k}\times\vb{H}=-\omega\varepsilon\vb{E}$, simultaneous negativity makes $(\vb{E},\vb{H},\vb{k})$ a \emph{left-handed} triad, whereas $\expval{\vb{S}}=\frac{1}{2}\RePart(\vb{E}\times\vb{H}^*)$ always forms a right-handed triad $(\vb{E},\vb{H},\expval{\vb{S}})$. Consequently:
+\begin{itemize}[leftmargin=1.4em, topsep=1.5pt, itemsep=1.5pt]
+  \item \textbf{Antiparallel $\vb{k}$ and $\vb{S}$:} Phase velocity $v_p=\omega/k=c/n<0$ points backward (toward the source), while energy/group velocity $v_g>0$ carries power outward.
+  \item \textbf{Reversed Snell refraction:} For $n_1>0$ and $n_2<0$, $n_1\sin\theta_i=n_2\sin\theta_t$ forces $\theta_t<0$ (refracted ray bends to the \emph{same} side of $\vu{n}$). A flat $n=-1$ slab focuses a point source internally and externally (Veselago lens; in the ideal lossless limit, it also restores evanescent waves).
+  \item \textbf{Reversed Doppler and Cherenkov effects:} For $n<0$, a receding source is blueshifted, and a charge at $v>c/\abs{n}$ emits Cherenkov energy ($\expval{\vb{S}}$) into a \emph{backward} cone satisfying $\cos\theta_{\mathrm{C}}=c/(nv)<0$ (while phase matching keeps $k_z=\omega/v>0$, opposite to $S_z<0$).
+\end{itemize}
+
+\section{Electromagnetic Radiation and Scattering}
+\label{sec:classical_electromagnetism:radiation}
+
+For localized sources (size $d$, frequency $\omega=ck$) in the \emph{far zone} $r\gg\lambda\gg d$, setting $R\approx r-\vu{r}\cdot\vb{r}'$ in the phase and $R\approx r$ in the denominator of \cref{eq:classical_electromagnetism:ret_pot} gives $\vb{A}\approx\frac{\mu_0}{4\pi r}\int\vb{J}(\vb{r}',t_r+\vu{r}\cdot\vb{r}'/c)\,\dd^3 r'$ ($t_r=t-r/c$).
+
+\subsection{Electric and Magnetic Dipole Radiation}
+
+At zeroth order ($\int\vb{J}\,\dd^3 r'=\dot{\vb{p}}$), the \emph{electric dipole (E1)} $\Order(r^{-1})$ radiation fields are
+\begin{equation}
+  \vb{A} \approx \frac{\mu_0}{4\pi r}\dot{\vb{p}}(t_r), \qquad
+  \vb{B}_{\mathrm{E1}} = \frac{\mu_0}{4\pi c r}\,\ddot{\vb{p}}(t_r)\times\vu{r}, \qquad
+  \vb{E}_{\mathrm{E1}} = c\vb{B}_{\mathrm{E1}}\times\vu{r} = \frac{\mu_0}{4\pi r}\bigl[(\ddot{\vb{p}}\times\vu{r})\times\vu{r}\bigr],
+  \label{eq:classical_electromagnetism:e1_rad}
+\end{equation}
+with angular distribution and total radiated power ($\theta=\angle(\ddot{\vb{p}},\vu{r})$; \cref{fig:classical_electromagnetism:dipole_snell}a)
+\begin{equation}
+  \dv{P_{\mathrm{E1}}}{\Omega} = \frac{\mu_0\abs{\ddot{\vb{p}}(t_r)}^2}{16\pi^2 c}\sin^2\theta, \qquad P_{\mathrm{E1}} = \frac{\mu_0\abs{\ddot{\vb{p}}(t_r)}^2}{6\pi c} \xrightarrow{\text{harmonic}} \expval{P_{\mathrm{E1}}} = \frac{\mu_0\omega^4 p_0^2}{12\pi c}. \label{eq:classical_electromagnetism:e1_power}
+\end{equation}
+At next order ($\dot{\vb{p}}=\vb{0}$), \emph{magnetic dipole (M1)} radiation follows by duality ($\vb{p}\to\vb{m}/c$, $\vb{E}\to c\vb{B}$, $\vb{B}\to-\vb{E}/c$): $P_{\mathrm{M1}}=\frac{\mu_0\abs{\ddot{\vb{m}}(t_r)}^2}{6\pi c^3}$, suppressed relative to E1 by $\Order(v^2/c^2)\sim\Order(d^2/\lambda^2)$.
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}[b]{0.43\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.95]
+    \draw[axisline] (-2.4,0) -- (2.4,0) node[right, font=\footnotesize, color=InkDark] {$x,y$};
+    \draw[axisline] (0,-1.75) -- (0,1.9) node[above, font=\footnotesize, color=InkDark] {$z$};
+    \fill[LawTint] plot[domain=0:180, samples=90] ({1.9*pow(sin(\x),2)*sin(\x)}, {1.9*pow(sin(\x),2)*cos(\x)});
+    \draw[LawBurgundy, line width=1.15pt] plot[domain=0:180, samples=90] ({1.9*pow(sin(\x),2)*sin(\x)}, {1.9*pow(sin(\x),2)*cos(\x)});
+    \fill[LawTint] plot[domain=180:360, samples=90] ({1.9*pow(sin(\x),2)*sin(\x)}, {1.9*pow(sin(\x),2)*cos(\x)});
+    \draw[LawBurgundy, line width=1.15pt] plot[domain=180:360, samples=90] ({1.9*pow(sin(\x),2)*sin(\x)}, {1.9*pow(sin(\x),2)*cos(\x)});
+    \draw[->, >=Stealth, PrimaryNavy, line width=1.8pt] (0,-0.45) -- (0,0.45) node[left=3pt, pos=0.65, font=\footnotesize\bfseries, color=PrimaryNavy] {$\vb{p}$};
+    \pgfmathsetmacro{\th}{55}\pgfmathsetmacro{\rr}{1.9*pow(sin(\th),2)}
+    \draw[->, >=Stealth, TealDef, line width=0.95pt] (0,0) -- ({\rr*sin(\th)},{\rr*cos(\th)}) node[above right, font=\footnotesize, color=TealDef] {$\vu{r}$};
+    \draw[AccentSlate, line width=0.65pt] (0,0.65) arc (90:35:0.65); \node[font=\footnotesize, color=InkDark, fill=white, inner sep=0.8pt] at (0.33,0.75) {$\theta$};
+    \node[font=\scriptsize, color=LawBurgundy] at (1.3,-1.22) {$\dv{P}{\Omega}\propto\sin^2\theta$};
+  \end{tikzpicture}
+  \caption{Electric dipole radiation lobe.}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.53\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.94]
+    \fill[NavyTint!65!PageBg] (-2.9,-1.78) rectangle (2.9,0);
+    \draw[PrimaryNavy, line width=1.1pt] (-2.9,0) -- (2.9,0);
+    \draw[guideline] (0,-1.72) -- (0,1.96) node[above, font=\footnotesize, color=InkDark] {$\vu{n}$};
+    \node[font=\scriptsize\bfseries, color=AccentSlate, anchor=west] at (-2.82,1.66) {Medium $n_1$};
+    \node[font=\scriptsize\bfseries, color=PrimaryNavy, anchor=west] at (-2.82,-1.44) {Medium $n_2>n_1$};
+    \coordinate (O) at (0,0);
+    \coordinate (I) at ({-2.08*sin(50)},{2.08*cos(50)});
+    \coordinate (R) at ({2.08*sin(50)},{2.08*cos(50)});
+    \coordinate (T) at ({1.95*sin(30.7)},{-1.95*cos(30.7)});
+    \draw[accentarrow, midarrow] (I) -- (O);
+    \node[font=\footnotesize\bfseries, color=LawBurgundy, anchor=center, fill=white, inner sep=1pt] at (-0.98,1.24) {$\vb{k}_i$};
+    \draw[accentarrow, midarrow] (O) -- (R);
+    \node[font=\footnotesize\bfseries, color=LawBurgundy, anchor=center, fill=white, inner sep=1pt] at (0.98,1.24) {$\vb{k}_r$};
+    \draw[vecarrow, midarrow] (O) -- (T);
+    \node[font=\footnotesize\bfseries, color=PrimaryNavy, anchor=west, fill=NavyTint!65!PageBg, inner sep=0.8pt] at (0.76,-1.24) {$\vb{k}_t$};
+    \draw[AccentSlate, line width=0.65pt] (0,0.88) arc (90:140:0.88);
+    \node[font=\footnotesize, color=InkDark, fill=white, inner sep=1pt] at (-0.48,1.02) {$\theta_i$};
+    \draw[AccentSlate, line width=0.65pt] (0,0.70) arc (90:40:0.70);
+    \node[font=\footnotesize, color=InkDark, fill=white, inner sep=1pt] at (0.41,0.86) {$\theta_r$};
+    \draw[PrimaryNavy, line width=0.65pt] (0,-0.80) arc (270:300.7:0.80);
+    \node[font=\footnotesize, color=PrimaryNavy, fill=NavyTint!65!PageBg, inner sep=1pt] at (0.28,-1.04) {$\theta_t$};
+    \fill[TealDef] (-1.58,0.48) circle (2.2pt);
+    \draw[TealDef, line width=0.65pt] (-1.58,0.48) circle (4.3pt);
+    \node[font=\scriptsize, color=TealDef, below, fill=white, inner sep=0.8pt] at (-1.58,0.34) {$s\,(\odot)$};
+  \end{tikzpicture}
+  \caption{Snell refraction and Fresnel geometry.}
+\end{subfigure}
+\caption{(a) Toroidal E1 pattern (\cref{eq:classical_electromagnetism:e1_power}), peaking at $\theta=\pi/2$. (b) Reflection ($\theta_r=\theta_i$) and refraction ($n_1\sin\theta_i=n_2\sin\theta_t$) for $n_2>n_1$; $s$-polarization points out of the page ($\odot$), $p$ lies in the plane.}
+\label{fig:classical_electromagnetism:dipole_snell}
+\end{figure}
+
+\subsection{Larmor Formula, Li\'enard--Wiechert Preview, and Scattering}
+
+With $\ddot{\vb{p}}=q\vb{a}$, \cref{eq:classical_electromagnetism:e1_power} gives the \emph{Larmor formula}\index{Larmor formula} $P=\frac{q^2\abs{\vb{a}}^2}{6\pi\varepsilon_0 c^3}$. A relativistic point charge ($\vb{\beta}=\vb{v}/c$, $\gamma=(1-\beta^2)^{-1/2}$, $\kappa=1-\vu{R}\cdot\vb{\beta}$) yields Li\'enard--Wiechert potentials $\Phi=\frac{q}{4\pi\varepsilon_0[\kappa R]}$, $\vb{A}=\frac{\mu_0 q}{4\pi[\kappa R]}\vb{v}$ \cite{landau2,jackson1999} (covariant derivation in \cref{ch:relativistic_electromagnetism}) and fields
+\begin{equation}
+  \vb{E}(\vb{r},t) = \frac{q}{4\pi\varepsilon_0}\left[\frac{(\vu{R}-\vb{\beta})(1-\beta^2)}{\kappa^3 R^2} + \frac{\vu{R}\times\bigl((\vu{R}-\vb{\beta})\times\dot{\vb{\beta}}\bigr)}{c\kappa^3 R}\right]_{\!t_r},
+  \qquad \vb{B} = \frac{\vu{R}(t_r)\times\vb{E}}{c},
+  \label{eq:classical_electromagnetism:lw_fields}
+\end{equation}
+with Li\'enard power $P = \frac{q^2\gamma^6}{6\pi\varepsilon_0 c^3}\bigl(a^2 - \abs{\vb{\beta}\times\vb{a}}^2\bigr)$.
+
+A bound electron driven by $\vb{E}_0\ee^{-\ii\omega t}$ has $\vb{p}=\frac{e^2/m_e}{\omega_0^2-\omega^2-\ii\gamma\omega}\vb{E}_0$ and scattering cross-section $\sigma(\omega)=\expval{P_{\mathrm{E1}}}/I_{\mathrm{inc}}$:
+\begin{equation}
+  \sigma(\omega) = \sigma_{\mathrm{T}}\,\frac{\omega^4}{(\omega_0^2-\omega^2)^2 + \gamma^2\omega^2}, \qquad \sigma_{\mathrm{T}} \equiv \frac{8\pi}{3}r_e^2, \qquad r_e \equiv \frac{e^2}{4\pi\varepsilon_0 m_e c^2}. \label{eq:classical_electromagnetism:scattering}
+\end{equation}
+Here $r_e\approx\SI{2.82e-15}{\meter}$ and $\sigma_{\mathrm{T}}\approx\SI{6.65e-29}{\meter\squared}$ is the \emph{Thomson cross-section}.\index{Thomson scattering} For $\omega\gg\omega_0$ (below Compton recoil $\hbar\omega\sim m_e c^2$), $\sigma\to\sigma_{\mathrm{T}}$; for $\omega\ll\omega_0$ (\emph{Rayleigh limit})\index{Rayleigh scattering}, $\sigma\approx\sigma_{\mathrm{T}}(\omega/\omega_0)^4\propto\lambda^{-4}$, giving the blue sky and $90^\circ$ sunlight polarization.
+
+\begin{summarybox}[Chapter Summary and Key Equations]
+\renewcommand{\arraystretch}{1.24}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}>{\bfseries}p{0.25\textwidth} X@{}}
+  \toprule
+  Topic & Core Result (SI Units, $c=(\varepsilon_0\mu_0)^{-1/2}$, $Z_0=\sqrt{\mu_0/\varepsilon_0}$) \\
+  \midrule
+  Maxwell \& Lorentz &
+    $\divg\vb{E}=\rho/\varepsilon_0$, $\divg\vb{B}=0$, $\curl\vb{E}=-\partial_t\vb{B}$, $\curl\vb{B}=\mu_0\vb{J}+c^{-2}\partial_t\vb{E}$; $\vb{F}=q(\vb{E}+\vb{v}\times\vb{B})$, $\partial_t\rho+\divg\vb{J}=0$ \\
+  Statics \& Media &
+    $\lapl\Phi=-\rho/\varepsilon_0$; $\vb{D}=\varepsilon_0\vb{E}+\vb{P}$ ($\divg\vb{D}=\rho_f$); $\vb{H}=\mu_0^{-1}\vb{B}-\vb{M}$ ($\curl\vb{H}=\vb{J}_f+\partial_t\vb{D}$); sphere $\vb{E}_{\mathrm{in}}=\frac{3}{\varepsilon_r+2}\vb{E}_0$ \\
+  Multipoles &
+    $\Phi=\frac{1}{4\pi\varepsilon_0}\bigl(\frac{Q}{r}+\frac{\vb{p}\cdot\vu{r}}{r^2}+\frac{1}{2}Q_{ij}\frac{x_ix_j}{r^5}+\cdots\bigr) = \frac{1}{4\pi\varepsilon_0}\sum_{\ell,m}\frac{4\pi}{2\ell+1}q_{\ell m}\frac{Y_{\ell m}}{r^{\ell+1}}$ \\
+  Potentials \& Gauge &
+    $\vb{B}=\curl\vb{A}$, $\vb{E}=-\grad\Phi-\partial_t\vb{A}$; $A_\mu\to A_\mu+\partial_\mu\chi$; Lorenz: $\dalemb\Phi=-\rho/\varepsilon_0$, $\dalemb\vb{A}=-\mu_0\vb{J}$ ($\dalemb=-c^{-2}\partial_t^2+\lapl$) \\
+  Conservation Laws &
+    $u=\frac{1}{2}(\varepsilon_0 E^2+\mu_0^{-1}B^2)$, $\vb{S}=\mu_0^{-1}\vb{E}\times\vb{B}$, $\vb{g}=\vb{S}/c^2$, $\partial_t u+\divg\vb{S}=-\vb{J}\cdot\vb{E}$, $f_i+\partial_t g_i=\partial_j T_{ij}$ \\
+  Optics \& Waveguides &
+    $n_1\sin\theta_i=n_2\sin\theta_t$, $\tan\theta_B=n_2/n_1$, $\varepsilon_r=1+\frac{\omega_p^2}{\omega_0^2-\omega^2-\ii\gamma\omega}$, $\delta=\sqrt{2/(\mu_0\sigma\omega)}$; $\omega^2=c^2 k_z^2+\omega_{mn}^2$, $\mathrm{TE}_{10}$ ($\omega_{10}=\pi c/a$) \\
+  Eikonal \& NIM &
+    $\abs{\grad\mathcal{S}}^2=n^2$, $\dv{}{s}(n\dv{\vb{r}}{s})=\grad n$, $\delta\int n\,\dd s=0$; $\varepsilon_r,\mu_r<0\Rightarrow n=-\sqrt{\abs{\varepsilon_r\mu_r}}$, $\vb{k}\parallel -\vb{S}$, $\cos\theta_{\mathrm{C}}=c/(nv)<0$ \\
+  Radiation \& Scattering &
+    $P_{\mathrm{E1}}=\frac{\mu_0\abs{\ddot{\vb{p}}}^2}{6\pi c}$, $P_{\mathrm{M1}}=\frac{\mu_0\abs{\ddot{\vb{m}}}^2}{6\pi c^3}$, $P=\frac{q^2 a^2}{6\pi\varepsilon_0 c^3}$, $\sigma(\omega)=\sigma_{\mathrm{T}}\frac{\omega^4}{(\omega_0^2-\omega^2)^2+\gamma^2\omega^2}$ \\
+  \bottomrule
+\end{tabularx}
+\end{summarybox}

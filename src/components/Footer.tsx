@@ -27,6 +27,15 @@ const FOOTER_LINKS: FooterNavItem[] = [
     children: [
       { href: "/datasets", label: "Datasets" },
       { href: "/documents", label: "Documents" },
+      { href: "/books", label: "Books" },
+    ],
+  },
+  {
+    href: "/projects",
+    label: "Projects",
+    children: [
+      { href: "/projects/science", label: "Science" },
+      { href: "/projects/palestine", label: "Palestine" },
     ],
   },
   {

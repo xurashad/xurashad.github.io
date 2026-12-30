@@ -1,0 +1,570 @@
+\chapter{Vector Calculus and Differential Forms}
+\label{ch:vector_calculus}
+
+Vector and exterior calculus form the geometric backbone of continuum, relativistic, and quantum field theory. Starting from orthogonal curvilinear coordinates, the Levi-Civita tensor, the Helmholtz decomposition, and the classical integral theorems on $\RR^3$, we pass to smooth $n$-manifolds via differential $k$-forms, Cartan's magic formula, Frobenius integrability, symplectic/contact geometry, and Hodge theory. The chapter closes with generalized Stokes' theorem and Maxwell's equations in differential forms, bridging \cref{ch:linear_algebra} to \cref{ch:lie_groups,ch:lie_algebras,ch:symmetric_spaces,ch:classical_electromagnetism,ch:classical_field_theory,ch:special_relativity,ch:relativistic_electromagnetism,ch:general_relativity}.
+
+% --- Curvilinear Orthogonal Coordinates ---
+\section{Curvilinear Orthogonal Coordinates}
+\label{sec:vector_calculus:curvilinear}
+
+Generalized coordinates $(q^1,q^2,q^3)$ on an open set $U\subset\RR^3$ specify $\vb{r}(q^1,q^2,q^3)$ with $\det(\partial\vb{r}/\partial q^i)\neq 0$ away from coordinate singularities \cite{arfken2013,boas2006,riley2006}.
+
+\begin{definition}[Orthogonal Coordinates and Scale Factors]
+\label{def:vector_calculus:scale_factors}
+\index{curvilinear coordinates}
+Coordinates $(q^1,q^2,q^3)$ are \emph{orthogonal} if $\partial_i\vb{r}\cdot\partial_j\vb{r} = h_i^2\,\delta_{ij}$ (no sum on $i$), where $\partial_i \equiv \partial/\partial q^i$ and $h_i(q) = \norm{\partial_i\vb{r}} > 0$ are the \emph{scale factors} (Lam\'e coefficients). The right-handed orthonormal triad $\vu{e}_i = h_i^{-1}\partial_i\vb{r}$ obeys $\vu{e}_i\cdot\vu{e}_j = \delta_{ij}$ and $\vu{e}_1\times\vu{e}_2 = \vu{e}_3$.
+\end{definition}
+
+The displacement, metric, oriented face areas, and volume element are
+\begin{align}
+  \dd\vb{r} &= \sum_{i=1}^{3} h_i\,\dd q^i\,\vu{e}_i, &
+  \dd s^2 &= \sum_{i=1}^{3} h_i^2\,(\dd q^i)^2, \label{eq:vector_calculus:ds2} \\
+  \dd\vb{S}_1 &= h_2 h_3\,\dd q^2\,\dd q^3\,\vu{e}_1 \;\;(\text{cyc.}), &
+  \dd V &= h_1 h_2 h_3\,\dd q^1\,\dd q^2\,\dd q^3. \label{eq:vector_calculus:dV}
+\end{align}
+
+Expanding $\vb{V}(q) = \sum_i V_i(q)\,\vu{e}_i$ in \emph{physical} (orthonormal) components---distinct from the coordinate components of \cref{sec:vector_calculus:forms}---the identities $\dd f = \grad f\cdot\dd\vb{r}$, box flux, face circulation ($\grad q^i = h_i^{-1}\vu{e}_i$), and $\lapl f = \divg(\grad f)$ give \cite{hassani2013,riley2006}:
+\begin{align}
+  \grad f &= \sum_{i=1}^{3}\frac{1}{h_i}\pdv{f}{q^i}\,\vu{e}_i, \qquad
+  \divg\vb{V} = \frac{1}{h_1 h_2 h_3}\sum_{\text{cyc}}\pdv{}{q^1}(h_2 h_3 V_1), \label{eq:vector_calculus:grad_curv} \\
+  \curl\vb{V} &= \frac{1}{h_1 h_2 h_3}
+  \begin{vmatrix} h_1\vu{e}_1 & h_2\vu{e}_2 & h_3\vu{e}_3 \\ \partial_1 & \partial_2 & \partial_3 \\ h_1 V_1 & h_2 V_2 & h_3 V_3 \end{vmatrix}, \label{eq:vector_calculus:curl_curv} \\
+  \lapl f &= \frac{1}{h_1 h_2 h_3}\sum_{\text{cyc}}\pdv{}{q^1}\!\left(\frac{h_2 h_3}{h_1}\pdv{f}{q^1}\right), \label{eq:vector_calculus:lapl_curv}
+\end{align}
+expanding \cref{eq:vector_calculus:curl_curv} along row 1 so derivatives act only on row 3 (\cref{tab:vector_calculus:coords}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Curvilinear orthogonal coordinate operators master table on $\RR^3$: scale factors, line/volume elements, and differential operators.}
+  \label{tab:vector_calculus:coords}
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \renewcommand{\arraystretch}{1.38}
+  \begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}p{0.21\textwidth} >{\raggedright\arraybackslash}p{0.28\textwidth} >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Op.} & \textbf{Cartesian} $(x,y,z)$ & \textbf{Cylindrical} $(\rho,\phi,z)$ & \textbf{Spherical} $(r,\theta,\phi)$ \\
+    \midrule
+    $(h_i)$ & $(1,\,1,\,1)$ & $(1,\,\rho,\,1)$ & $(1,\,r,\,r\sin\theta)$ \\
+    $\dd s^2$ & $\dd x^2+\dd y^2+\dd z^2$ & $\dd\rho^2+\rho^2\dd\phi^2+\dd z^2$ & $\dd r^2+r^2\dd\theta^2+r^2\sin^2\theta\,\dd\phi^2$ \\
+    $\dd V$ & $\dd x\,\dd y\,\dd z$ & $\rho\,\dd\rho\,\dd\phi\,\dd z$ & $r^2\sin\theta\,\dd r\,\dd\theta\,\dd\phi$ \\
+    $\grad f$ & $\partial_x f\,\vu{x}+\partial_y f\,\vu{y}+\partial_z f\,\vu{z}$ & $\partial_\rho f\,\vu{\rho}+\frac{1}{\rho}\partial_\phi f\,\vu{\phi}+\partial_z f\,\vu{z}$ & $\partial_r f\,\vu{r}+\frac{1}{r}\partial_\theta f\,\vu{\theta}+\frac{1}{r\sin\theta}\partial_\phi f\,\vu{\phi}$ \\
+    $\divg\vb{V}$ & $\partial_x V_x+\partial_y V_y+\partial_z V_z$ & $\frac{1}{\rho}\partial_\rho(\rho V_\rho)+\frac{1}{\rho}\partial_\phi V_\phi+\partial_z V_z$ & $\frac{1}{r^2}\partial_r(r^2 V_r)+\frac{1}{r\sin\theta}\partial_\theta(\sin\theta\,V_\theta)$\newline $+\frac{1}{r\sin\theta}\partial_\phi V_\phi$ \\
+    $\curl\vb{V}$ & $(\partial_y V_z-\partial_z V_y)\vu{x}$\newline $+(\partial_z V_x-\partial_x V_z)\vu{y}$\newline $+(\partial_x V_y-\partial_y V_x)\vu{z}$ & $(\frac{1}{\rho}\partial_\phi V_z-\partial_z V_\phi)\vu{\rho}$\newline $+(\partial_z V_\rho-\partial_\rho V_z)\vu{\phi}$\newline $+\frac{1}{\rho}[\partial_\rho(\rho V_\phi)-\partial_\phi V_\rho]\vu{z}$ & $\frac{1}{r\sin\theta}[\partial_\theta(\sin\theta\,V_\phi)-\partial_\phi V_\theta]\vu{r}$\newline $+\frac{1}{r}[\frac{1}{\sin\theta}\partial_\phi V_r-\partial_r(r V_\phi)]\vu{\theta}$\newline $+\frac{1}{r}[\partial_r(r V_\theta)-\partial_\theta V_r]\vu{\phi}$ \\
+    $\lapl f$ & $\partial_x^2 f+\partial_y^2 f+\partial_z^2 f$ & $\frac{1}{\rho}\partial_\rho(\rho\partial_\rho f)+\frac{1}{\rho^2}\partial_\phi^2 f+\partial_z^2 f$ & $\frac{1}{r^2}\partial_r(r^2\partial_r f)+\frac{1}{r^2\sin\theta}\partial_\theta(\sin\theta\,\partial_\theta f)$\newline $+\frac{1}{r^2\sin^2\theta}\partial_\phi^2 f$ \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{remark}[Vector Laplacian in Curvilinear Frames]
+Because $\{\vu{e}_i\}$ rotates with position, $\lapl\vb{V} \equiv \grad(\divg\vb{V}) - \curl(\curl\vb{V}) \neq \sum_i (\lapl V_i)\,\vu{e}_i$. In cylindrical coordinates, $(\lapl\vb{V})_\rho = \lapl V_\rho - \frac{V_\rho}{\rho^2} - \frac{2}{\rho^2}\partial_\phi V_\phi$, $(\lapl\vb{V})_\phi = \lapl V_\phi - \frac{V_\phi}{\rho^2} + \frac{2}{\rho^2}\partial_\phi V_\rho$, $(\lapl\vb{V})_z = \lapl V_z$; in spherical coordinates, $(\lapl\vb{V})_r = \lapl V_r - \frac{2}{r^2}V_r - \frac{2}{r^2\sin\theta}\partial_\theta(\sin\theta\,V_\theta) - \frac{2}{r^2\sin\theta}\partial_\phi V_\phi$.
+\end{remark}
+
+\begin{example}[Radial Power-Law Field]
+\label{ex:vector_calculus:radial_field}
+For $\vb{F}=r^n\vu{r}$ on $\RR^3\setminus\{0\}$ ($n\in\RR$), \cref{tab:vector_calculus:coords} gives $\divg(r^n\vu{r})=(n+2)r^{n-1}$ and $\curl(r^n\vu{r})=\vb{0}$. At $n=-2$, $\divg(\vu{r}/r^2)=0$ and $\lapl(1/r)=0$ for $r>0$; the $r=0$ singularity is treated in \cref{ex:vector_calculus:coulomb_flux}.
+\end{example}
+
+% --- Levi-Civita Tensor, Vector Identities, and Helmholtz Decomposition ---
+\section{Levi-Civita Tensor, Vector Identities, and Helmholtz Decomposition}
+\label{sec:vector_calculus:identities}
+
+With Einstein summation over $i,j,k\in\{1,2,3\}$, $\delta_{ij}$ and the Levi-Civita symbol $\varepsilon_{ijk}$ ($\varepsilon_{123}=+1$)\index{Levi-Civita tensor} give $(\vb{a}\times\vb{b})_i = \varepsilon_{ijk}a_jb_k$ and $(\curl\vb{V})_i = \varepsilon_{ijk}\partial_jV_k$ \cite{arfken2013,boas2006}.
+
+\begin{proposition}[Levi-Civita Contractions]
+\label{prop:vector_calculus:eps_contract}
+For $i,j,k,l,m,n\in\{1,2,3\}$,
+\begin{align}
+  \varepsilon_{ijk}\varepsilon_{lmn} &= \det\!\begin{pmatrix}\delta_{il}&\delta_{im}&\delta_{in}\\\delta_{jl}&\delta_{jm}&\delta_{jn}\\\delta_{kl}&\delta_{km}&\delta_{kn}\end{pmatrix}, &
+  \varepsilon_{ijk}\varepsilon_{imn} &= \delta_{jm}\delta_{kn} - \delta_{jn}\delta_{km}, \label{eq:vector_calculus:eps1} \\
+  \varepsilon_{ijk}\varepsilon_{ijn} &= 2\,\delta_{kn}, &
+  \varepsilon_{ijk}\varepsilon_{ijk} &= 6. \label{eq:vector_calculus:eps2}
+\end{align}
+\end{proposition}
+\begin{proof}
+Both sides of the first equality in \cref{eq:vector_calculus:eps1} are totally antisymmetric in $(i,j,k)$ and $(l,m,n)$ and equal $+1$ for $(1,2,3)$, hence agree on the 1D space of antisymmetric $3$-tensors on $\RR^3$. Contracting $i=l$, then $j=m$ ($\delta_{jj}=3$), then $k=n$ yields the remaining identities.
+\end{proof}
+
+Under $x'_i=R_{ij}x_j$ ($R\in\OO(3)$), $\varepsilon_{lmn}R_{li}R_{mj}R_{nk}=(\det R)\,\varepsilon_{ijk}$ identifies $\varepsilon_{ijk}$ as a \emph{pseudotensor}: invariant under $\SO(3)$, sign-flipping under parity. Thus $\vb{L}=\vb{r}\times\vb{p}$ and $\vb{B}=\curl\vb{A}$ are \emph{axial vectors} (pseudovectors), and $\vb{a}\cdot(\vb{b}\times\vb{c})$ is a \emph{pseudoscalar}.
+
+From \cref{prop:vector_calculus:eps_contract} and $\partial_i\partial_j=\partial_j\partial_i$ on $C^2$ fields follow:
+\begin{align}
+  \vb{a}\times(\vb{b}\times\vb{c}) &= \vb{b}(\vb{a}\cdot\vb{c}) - \vb{c}(\vb{a}\cdot\vb{b}), \label{eq:vector_calculus:baccab} \\
+  \curl(\grad f) &= \vb{0}, \qquad \divg(\curl\vb{A}) = 0, \label{eq:vector_calculus:nilpot3d} \\
+  \curl(\curl\vb{A}) &= \grad(\divg\vb{A}) - \lapl\vb{A}, \label{eq:vector_calculus:curlcurl} \\
+  \divg(\vb{A}\times\vb{B}) &= \vb{B}\cdot(\curl\vb{A}) - \vb{A}\cdot(\curl\vb{B}), \label{eq:vector_calculus:divcross} \\
+  \curl(\vb{A}\times\vb{B}) &= \vb{A}(\divg\vb{B}) - \vb{B}(\divg\vb{A}) + (\vb{B}\cdot\grad)\vb{A} - (\vb{A}\cdot\grad)\vb{B}, \label{eq:vector_calculus:curlcross} \\
+  \grad(\vb{A}\cdot\vb{B}) &= (\vb{A}\cdot\grad)\vb{B} + (\vb{B}\cdot\grad)\vb{A} + \vb{A}\times(\curl\vb{B}) + \vb{B}\times(\curl\vb{A}). \label{eq:vector_calculus:graddot}
+\end{align}
+
+\begin{technique}[Levi-Civita Index Reduction]
+\begin{enumerate}[leftmargin=1.6em, itemsep=1.5pt]
+  \item Replace every $\times,\curl$ by $\varepsilon_{ijk}$; apply the product rule before reordering factors.
+  \item Cyclically permute indices (no sign cost) to put the shared dummy index first, then apply $\varepsilon_{ijk}\varepsilon_{imn}=\delta_{jm}\delta_{kn}-\delta_{jn}\delta_{km}$.
+  \item Contract $\delta$'s and translate back. \emph{Example:} $[\curl(\curl\vb{A})]_i = \varepsilon_{kij}\varepsilon_{klm}\partial_j\partial_l A_m = (\delta_{il}\delta_{jm}-\delta_{im}\delta_{jl})\partial_j\partial_l A_m = \partial_i(\partial_j A_j)-\partial_j\partial_j A_i$, proving \cref{eq:vector_calculus:curlcurl}.
+\end{enumerate}
+\end{technique}
+
+\begin{theorem}[Helmholtz Decomposition]
+\label{thm:vector_calculus:helmholtz}
+\index{Helmholtz decomposition}
+Let $\vb{F}\in C^2(\RR^3;\RR^3)$ decay faster than $r^{-1}$ at infinity, with $\divg\vb{F},\curl\vb{F}=\Order(r^{-2-\epsilon})$ ($\epsilon>0$). Then $\vb{F}$ splits uniquely into irrotational and solenoidal parts,
+\begin{equation}
+  \vb{F} = \vb{F}_\parallel + \vb{F}_\perp = -\grad\Phi + \curl\vb{A}, \qquad \curl\vb{F}_\parallel = \vb{0}, \quad \divg\vb{F}_\perp = 0, \label{eq:vector_calculus:helmholtz_split}
+\end{equation}
+with potentials vanishing at infinity:
+\begin{equation}
+  \Phi(\vb{r}) = \frac{1}{4\pi}\int_{\RR^3}\frac{\nabla'\cdot\vb{F}(\vb{r}')}{\abs{\vb{r}-\vb{r}'}}\,\dd^3 r', \qquad
+  \vb{A}(\vb{r}) = \frac{1}{4\pi}\int_{\RR^3}\frac{\nabla'\times\vb{F}(\vb{r}')}{\abs{\vb{r}-\vb{r}'}}\,\dd^3 r'. \label{eq:vector_calculus:helmholtz_pots}
+\end{equation}
+\end{theorem}
+\begin{proof}
+Define $\vb{W}(\vb{r}) = \frac{1}{4\pi}\int_{\RR^3}\frac{\vb{F}(\vb{r}')}{\abs{\vb{r}-\vb{r}'}}\,\dd^3 r'$. From $\lapl\bigl(\frac{1}{4\pi\abs{\vb{r}-\vb{r}'}}\bigr) = -\delta^{(3)}(\vb{r}-\vb{r}')$ and \cref{eq:vector_calculus:curlcurl}, $\vb{F} = -\lapl\vb{W} = -\grad\Phi + \curl\vb{A}$ with $\Phi=\divg\vb{W}$ and $\vb{A}=\curl\vb{W}$ (so $\divg\vb{A}=0$). Using $\grad\abs{\vb{r}-\vb{r}'}^{-1} = -\grad'\abs{\vb{r}-\vb{r}'}^{-1}$ and integrating by parts yields \cref{eq:vector_calculus:helmholtz_pots}. For uniqueness, $\vb{D}=\vb{F}_\parallel-\vb{F}'_\parallel=\vb{F}'_\perp-\vb{F}_\perp$ obeys $\curl\vb{D}=\vb{0}$ and $\divg\vb{D}=0$ on $\RR^3$, so $\vb{D}=\grad\chi$ with $\lapl\chi=0$ and $\grad\chi\to\vb{0}$; Liouville's theorem forces $\vb{D}\equiv\vb{0}$.
+\end{proof}
+
+\begin{remark}[Gauge Choice and Fourier Space]
+Potentials admit $\vb{A}\to\vb{A}+\grad\lambda$; \cref{eq:vector_calculus:helmholtz_pots} fixes Coulomb gauge $\divg\vb{A}=0$. In Fourier space ($\grad\to\ii\vb{k}$), $\tilde{\vb{F}}_\parallel=\vu{k}(\vu{k}\cdot\tilde{\vb{F}})$ and $\tilde{\vb{F}}_\perp=(\1-\vu{k}\vu{k}^{\mathsf{T}})\tilde{\vb{F}}$. Its manifold lift is \cref{thm:vector_calculus:hodge_decomp}.
+\end{remark}
+
+% --- Classical Integral Theorems ---
+\section{Classical Integral Theorems}
+\label{sec:vector_calculus:classical_stokes}
+
+Three integral theorems relate bulk derivatives to boundary data on $\RR^3$ \cite{courant1989,arfken2013}; all unify under generalized Stokes' theorem (\cref{eq:vector_calculus:gen_stokes}).
+
+\begin{theorem}[Classical Integral Theorems on $\RR^3$]
+\label{thm:vector_calculus:classical_three}
+For $C^1$ fields $f,\vb{F}$ on neighborhoods of the compact domains below:
+\begin{enumerate}[label=(\roman*), leftmargin=2.0em, itemsep=2pt]
+  \item \textbf{Gradient:} For a piecewise smooth curve $\gamma$ from $\vb{a}$ to $\vb{b}$,\vspace{-3pt}
+  \begin{equation} \int_\gamma \grad f\cdot\dd\vb{r} = f(\vb{b}) - f(\vb{a}). \label{eq:vector_calculus:grad_thm} \end{equation}\vspace{-6pt}
+  \item \textbf{Gauss divergence:}\index{divergence theorem} For $\Omega\subset\RR^3$ with outward unit normal $\vu{n}$ on $\partial\Omega$,\vspace{-3pt}
+  \begin{equation} \iiint_\Omega (\divg\vb{F})\,\dd V = \oiint_{\partial\Omega} \vb{F}\cdot\vu{n}\,\dd S. \label{eq:vector_calculus:gauss_thm} \end{equation}\vspace{-6pt}
+  \item \textbf{Kelvin--Stokes:}\index{Kelvin--Stokes theorem} For oriented $S\subset\RR^3$ with normal $\vu{n}$ and right-hand-rule boundary $\partial S$,\vspace{-3pt}
+  \begin{equation} \iint_S (\curl\vb{F})\cdot\vu{n}\,\dd S = \oint_{\partial S} \vb{F}\cdot\dd\vb{r}. \label{eq:vector_calculus:kelvin_stokes} \end{equation}
+\end{enumerate}
+\end{theorem}
+
+The underlying mechanism is telescopic cancellation across shared interior edges (\cref{fig:vector_calculus:stokes_grid}): adjacent patch circulations traverse each interior edge oppositely, leaving only $\partial S$.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.90, every node/.style={transform shape}]
+    \fill[NavyTint] (0,0) rectangle (6,3.6); \draw[LawBurgundy, line width=1.4pt] (0,0) rectangle (6,3.6);
+    \foreach \x in {0.75,2.25,3.75,5.25} { \draw[-{Stealth[scale=0.85]}, LawBurgundy, line width=1.2pt] (\x-0.12,0)--(\x+0.18,0); \draw[-{Stealth[scale=0.85]}, LawBurgundy, line width=1.2pt] (\x+0.12,3.6)--(\x-0.18,3.6); }
+    \foreach \y in {0.6,1.8,3.0} { \draw[-{Stealth[scale=0.85]}, LawBurgundy, line width=1.2pt] (6,\y-0.12)--(6,\y+0.18); \draw[-{Stealth[scale=0.85]}, LawBurgundy, line width=1.2pt] (0,\y+0.12)--(0,\y-0.18); }
+    \foreach \x in {1.5,3.0,4.5} { \draw[MutedGray, dashed, line width=0.55pt] (\x,0)--(\x,3.6); }
+    \foreach \y in {1.2,2.4} { \draw[MutedGray, dashed, line width=0.55pt] (0,\y)--(6,\y); }
+    \foreach \cx in {0.75,2.25,3.75,5.25} { \foreach \cy in {0.6,1.8,3.0} { \draw[->, PrimaryNavy, line width=0.7pt] (\cx+0.30,\cy) arc[start angle=0, end angle=310, radius=0.30]; } }
+    \draw[TealDef, line width=1.1pt] (3.0,1.2)--(3.0,2.4);
+    \draw[-{Stealth[scale=0.8]}, TealDef, line width=1.0pt] (2.86,1.56)--(2.86,2.04); \draw[-{Stealth[scale=0.8]}, WarmGold, line width=1.0pt] (3.14,2.04)--(3.14,1.56);
+    \node[circle, draw=PrimaryNavy, fill=white, inner sep=2.0pt] (nnode) at (0.35,4.20) {}; \fill[PrimaryNavy] (nnode) circle (1.1pt);
+    \node[right=4pt of nnode, font=\footnotesize, color=PrimaryNavy] {$\vu{n}$ (out of page)};
+    \node[below, font=\small\bfseries, color=LawBurgundy] at (3.0,-0.22) {surviving boundary $\partial S$};
+    \begin{scope}[xshift=7.3cm, yshift=0.45cm]
+      \draw[AccentSlate, fill=SlateTint, rounded corners=2pt, line width=0.6pt] (-0.25,-0.55) rectangle (4.55,3.15);
+      \node[font=\sffamily\footnotesize\bfseries, color=PrimaryNavy] at (2.15,2.78) {Interior Edge Cancellation};
+      \fill[NavyTint] (0.15,0.58) rectangle (1.92,2.10); \fill[TealTint] (2.38,0.58) rectangle (4.15,2.10);
+      \draw[PrimaryNavy, line width=0.85pt] (0.15,0.58) rectangle (1.92,2.10); \draw[TealDef, line width=0.85pt] (2.38,0.58) rectangle (4.15,2.10);
+      \draw[-{Stealth[scale=0.85]}, PrimaryNavy, line width=1.1pt] (1.92,1.02)--(1.92,1.68); \draw[-{Stealth[scale=0.85]}, TealDef, line width=1.1pt] (2.38,1.68)--(2.38,1.02);
+      \node[font=\scriptsize, color=InkDark, fill=SlateTint, inner sep=1pt] at (2.15,2.28) {$e_{ab}$};
+      \node[font=\footnotesize, color=PrimaryNavy] at (1.035,1.34) {$S_a$}; \node[font=\footnotesize, color=TealDef] at (3.265,1.34) {$S_b$};
+      \node[font=\scriptsize, color=InkDark] at (2.15,0.06) {$\int_{e_{ab}}\!\vb{F}\cdot\dd\vb{r} + \int_{-e_{ab}}\!\vb{F}\cdot\dd\vb{r} = 0$};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{Telescopic cancellation in Kelvin--Stokes' theorem: summing patch circulations cancels every shared interior edge $e_{ab}$ and leaves only the right-hand-rule outer boundary $\partial S$.}
+  \label{fig:vector_calculus:stokes_grid}
+\end{figure}
+
+Setting $\vb{F}=u\,\grad v$ ($u,v\in C^2(\overline{\Omega})$) in \cref{eq:vector_calculus:gauss_thm} gives \textbf{Green's identities}\index{Green's identities} ($\partial/\partial n \equiv \vu{n}\cdot\grad$):
+\begin{align}
+  \iiint_\Omega (u\lapl v + \grad u\cdot\grad v)\,\dd V &= \oiint_{\partial\Omega} u\,\pdv{v}{n}\,\dd S, \label{eq:vector_calculus:green1} \\
+  \iiint_\Omega (u\lapl v - v\lapl u)\,\dd V &= \oiint_{\partial\Omega}\!\left(u\,\pdv{v}{n} - v\,\pdv{u}{n}\right)\dd S. \label{eq:vector_calculus:green2}
+\end{align}
+With $v(\vb{r}')=\frac{1}{4\pi\abs{\vb{r}-\vb{r}'}}$ ($\nabla'^2 v=-\delta^{(3)}(\vb{r}-\vb{r}')$), \cref{eq:vector_calculus:green2} yields \textbf{Green's third identity} for $\vb{r}\in\Omega$ (\cref{ch:differential_equations}):
+\begin{equation}
+  u(\vb{r}) = -\frac{1}{4\pi}\iiint_\Omega\frac{\nabla'^2 u(\vb{r}')}{\abs{\vb{r}-\vb{r}'}}\,\dd V' + \frac{1}{4\pi}\oiint_{\partial\Omega}\left[\frac{1}{\abs{\vb{r}-\vb{r}'}}\pdv{u}{n'} - u(\vb{r}')\,\pdv{}{n'}\!\left(\frac{1}{\abs{\vb{r}-\vb{r}'}}\right)\right]\dd S'. \label{eq:vector_calculus:green3}
+\end{equation}
+
+\begin{example}[Coulomb Flux and $\lapl(1/r)$]
+\label{ex:vector_calculus:coulomb_flux}
+For $\vb{E}=\vu{r}/r^2=-\grad(1/r)$ and compact $\Omega\ni 0$, excising $B_\epsilon(0)\subset\Omega$ and using $\divg\vb{E}=0$ on $\Omega\setminus B_\epsilon$ gives $\oiint_{\partial\Omega}\vb{E}\cdot\vu{n}\,\dd S = \oiint_{\partial B_\epsilon}\epsilon^{-2}(\epsilon^2\sin\theta\,\dd\theta\,\dd\phi)=4\pi$ ($0$ if $0\notin\overline{\Omega}$). Distributionally,
+\begin{equation}
+  \divg\!\left(\frac{\vu{r}}{r^2}\right) = 4\pi\,\delta^{(3)}(\vb{r}) \quad\Longleftrightarrow\quad \lapl\!\left(\frac{1}{r}\right) = -4\pi\,\delta^{(3)}(\vb{r}). \label{eq:vector_calculus:lapl_invr}
+\end{equation}
+\end{example}
+
+% --- Smooth Manifolds and Exterior Calculus ---
+\section{Smooth Manifolds and Exterior Calculus}
+\label{sec:vector_calculus:forms}
+
+Configuration spaces, phase spaces, Lie groups, and curved spacetimes demand coordinate-free calculus on smooth manifolds \cite{lee2013,nakahara2003,flanders1989,frankel2011}.
+
+\begin{definition}[Smooth Manifold, Tangent, and Cotangent Spaces]
+\label{def:vector_calculus:manifold}
+\index{smooth manifold}
+A \emph{smooth $n$-manifold} $M$ is a Hausdorff, second-countable space with charts $\varphi_\alpha:U_\alpha\to\varphi_\alpha(U_\alpha)\subset\RR^n$ (coordinates $x^\mu$) and $C^\infty$ transitions $\varphi_\beta\circ\varphi_\alpha^{-1}$. A \emph{tangent vector} $X_p\in T_pM$ is a derivation $X_p:C^\infty(M)\to\RR$ obeying $X_p(fg)=f(p)X_p(g)+g(p)X_p(f)$; its dual $T_p^*M=(T_pM)^*$ consists of \emph{covectors} ($1$-forms). Their disjoint unions $TM=\bigsqcup_p T_pM$ and $T^*M=\bigsqcup_p T_p^*M$ are smooth $2n$-manifolds.
+\end{definition}
+
+Coordinate bases $\partial_\mu|_p$ and dual $1$-forms $\extd x^\mu|_p$ satisfy
+\begin{equation}
+  \extd x^\mu(\partial_\nu) = \delta^\mu{}_\nu, \qquad \partial'_\mu = \pdv{x^\nu}{x'^\mu}\,\partial_\nu, \qquad \extd x'^\mu = \pdv{x'^\mu}{x^\nu}\,\extd x^\nu, \label{eq:vector_calculus:coord_trans}
+\end{equation}
+so $X=X^\mu\partial_\mu$ and $\alpha=\alpha_\mu\,\extd x^\mu$ transform as $X'^\mu=\pdv{x'^\mu}{x^\nu}X^\nu$ and $\alpha'_\mu=\pdv{x^\nu}{x'^\mu}\alpha_\nu$. A vector field $X\in\mathfrak{X}(M)$ generates a local flow $\phi_t$ ($\dv{}{t}\phi_t(p)=X_{\phi_t(p)}$). The \emph{Lie bracket}\index{Lie bracket}
+\begin{equation}
+  [X,Y](f) \equiv X(Y(f)) - Y(X(f)) = (X^\mu\partial_\mu Y^\nu - Y^\mu\partial_\mu X^\nu)\,\partial_\nu f \label{eq:vector_calculus:lie_bracket}
+\end{equation}
+is antisymmetric, satisfies the Jacobi identity, vanishes on coordinate bases ($[\partial_\mu,\partial_\nu]=0$), and satisfies $[X,Y]=\LieD_X Y$. A smooth map $f:M\to N$ induces the pushforward $f_*:T_pM\to T_{f(p)}N$, $(f_*X_p)(g)=X_p(g\circ f)$, and the \emph{pullback}\index{pullback} $f^*:T^*_{f(p)}N\to T^*_pM$, $(f^*\alpha)(X_p)=\alpha(f_*X_p)$, obeying $(g\circ f)_*=g_*\circ f_*$ and $(g\circ f)^*=f^*\circ g^*$. Only $f^*$ acts globally on every covariant $(0,s)$-tensor (and $k$-form) for arbitrary smooth $f$.
+
+\subsection{Wedge Product, Exterior Derivative, and de Rham Cohomology}
+\label{sec:vector_calculus:extd}
+
+\begin{definition}[Differential $k$-Forms and Wedge Product]
+\label{def:vector_calculus:kforms}
+\index{differential forms}\index{wedge product}
+A \emph{$k$-form} $\omega\in\Omega^k(M)$ is a smooth section of $\Lambda^k T^*M$ ($\Omega^0(M)=C^\infty(M)$, $\dim\Lambda^k T_p^*M=\binom{n}{k}$, zero for $k>n$). The associative bilinear \emph{wedge product} $\wedge:\Omega^k\times\Omega^l\to\Omega^{k+l}$ is
+\begin{equation}
+  (\alpha\wedge\beta)(X_1,\dots,X_{k+l}) = \frac{1}{k!\,l!}\sum_{\sigma\in S_{k+l}}\sgn(\sigma)\,\alpha(X_{\sigma(1)},\dots,X_{\sigma(k)})\,\beta(X_{\sigma(k+1)},\dots,X_{\sigma(k+l)}), \label{eq:vector_calculus:wedge_def}
+\end{equation}
+obeying $\alpha\wedge\beta=(-1)^{kl}\beta\wedge\alpha$ ($\alpha\wedge\alpha=0$ for odd $k$) and $f^*(\alpha\wedge\beta)=f^*\alpha\wedge f^*\beta$. Locally, $\omega=\frac{1}{k!}\omega_{\mu_1\dots\mu_k}\,\extd x^{\mu_1}\wedge\dots\wedge\extd x^{\mu_k}$ with totally antisymmetric components.
+\end{definition}
+
+\begin{theorem}[Exterior Derivative]
+\label{thm:vector_calculus:extd}
+\index{exterior derivative}
+A unique $\RR$-linear map $\extd:\Omega^k(M)\to\Omega^{k+1}(M)$ obeys: (i) $\extd f(X)=X(f)$; (ii) $\extd(\alpha\wedge\beta)=\extd\alpha\wedge\beta+(-1)^k\alpha\wedge\extd\beta$ for $\alpha\in\Omega^k$; (iii) $\extd^2=0$. Locally,
+\begin{equation}
+  \extd\omega = \frac{1}{k!}(\partial_\nu\omega_{\mu_1\dots\mu_k})\,\extd x^\nu\wedge\extd x^{\mu_1}\wedge\dots\wedge\extd x^{\mu_k}, \label{eq:vector_calculus:extd_coord}
+\end{equation}
+and $\extd$ is natural under pullback: $f^*(\extd\omega)=\extd(f^*\omega)$.
+\end{theorem}
+\begin{proof}[Proof sketch]
+Axioms (i)--(iii) force $\extd(\extd x^I)=0$ and hence \cref{eq:vector_calculus:extd_coord}. Conversely, \cref{eq:vector_calculus:extd_coord} obeys (i)--(ii), satisfies $\extd^2=0$ by symmetry of $\partial_\rho\partial_\nu$ against $\extd x^\rho\wedge\extd x^\nu$, and commutes with $f^*$ because both sides agree as derivations on generators $f,\extd x^\mu$.
+\end{proof}
+
+A form is \emph{closed} if $\extd\omega=0$ and \emph{exact} if $\omega=\extd\eta$. The quotient measuring global obstructions to exactness is the $k$-th \emph{de Rham cohomology} \cite{nakahara2003,lee2013}:\index{de Rham cohomology}
+\begin{equation}
+  H^k_{\mathrm{dR}}(M) \equiv \frac{\ker(\extd:\Omega^k\to\Omega^{k+1})}{\operatorname{im}(\extd:\Omega^{k-1}\to\Omega^k)}. \label{eq:vector_calculus:derham_coh}
+\end{equation}
+
+\begin{lemma}[Poincar\'e Lemma]
+\label{lem:vector_calculus:poincare}
+\index{Poincar\'e lemma}
+On any contractible (e.g.\ star-shaped) open set $U\subset\RR^n$, $H^k_{\mathrm{dR}}(U)=0$ for all $k\ge 1$ and $H^0_{\mathrm{dR}}(U)\cong\RR$.
+\end{lemma}
+
+On $\RR^3$, the de Rham complex reproduces $\grad,\curl,\divg$; in $4$D spacetime, it encodes Maxwell's hierarchy (\cref{fig:vector_calculus:derham}).
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.84, every node/.style={transform shape, font=\small}]
+    \node[font=\sffamily\footnotesize\bfseries, color=PrimaryNavy, anchor=east] at (-0.45,2.15) {de Rham ($\RR^3$):};
+    \node[flowbox, minimum width=1.60cm] (O0) at (1.00,2.15) {$\Omega^0(\RR^3)$}; \node[flowbox, minimum width=1.60cm] (O1) at (4.10,2.15) {$\Omega^1(\RR^3)$};
+    \node[flowbox, minimum width=1.60cm] (O2) at (7.20,2.15) {$\Omega^2(\RR^3)$}; \node[flowbox, minimum width=1.60cm] (O3) at (10.30,2.15) {$\Omega^3(\RR^3)$};
+    \node[color=MutedGray] (endR) at (11.95,2.15) {$0$};
+    \draw[vecarrow] (O0)--node[above=1pt, font=\footnotesize]{$\extd$} (O1); \draw[vecarrow] (O1)--node[above=1pt, font=\footnotesize]{$\extd$} (O2);
+    \draw[vecarrow] (O2)--node[above=1pt, font=\footnotesize]{$\extd$} (O3); \draw[vecarrow] (O3)--(endR);
+    \node[font=\sffamily\footnotesize\bfseries, color=TealDef, anchor=east] at (-0.45,0.72) {Vector calculus:};
+    \node[flowboxalt, minimum width=1.60cm] (V0) at (1.00,0.72) {scalars $f$}; \node[flowboxalt, minimum width=1.60cm] (V1) at (4.10,0.72) {vectors $\vb{V}$};
+    \node[flowboxalt, minimum width=1.60cm] (V2) at (7.20,0.72) {axial $\vb{B}$}; \node[flowboxalt, minimum width=1.60cm] (V3) at (10.30,0.72) {densities $\rho$};
+    \draw[defline, ->] (V0)--node[above=1pt, font=\footnotesize]{$\grad$} (V1); \draw[defline, ->] (V1)--node[above=1pt, font=\footnotesize]{$\curl$} (V2); \draw[defline, ->] (V2)--node[above=1pt, font=\footnotesize]{$\divg$} (V3);
+    \draw[<->, dashed, MutedGray, line width=0.6pt] (O0)--node[right=1pt, font=\scriptsize]{$\Id$} (V0); \draw[<->, dashed, MutedGray, line width=0.6pt] (O1)--node[right=1pt, font=\scriptsize]{$\sharp/\flat$} (V1);
+    \draw[<->, dashed, MutedGray, line width=0.6pt] (O2)--node[right=1pt, font=\scriptsize]{$\sharp\hodge$} (V2); \draw[<->, dashed, MutedGray, line width=0.6pt] (O3)--node[right=1pt, font=\scriptsize]{$\hodge$} (V3);
+    \draw[WarmGold, line width=0.8pt, decorate, decoration={brace, amplitude=4pt, mirror}] (1.30,0.14)--(6.90,0.14) node[midway, below=3.5pt, font=\scriptsize, color=InkDark]{$\curl\grad = 0$};
+    \draw[WarmGold, line width=0.8pt, decorate, decoration={brace, amplitude=4pt, mirror}] (4.40,-0.44)--(10.00,-0.44) node[midway, below=3.5pt, font=\scriptsize, color=InkDark]{$\divg\curl = 0$ \quad ($\extd^2 = 0$)};
+    \draw[RuleGray, line width=0.5pt] (-3.05,-1.12)--(12.25,-1.12);
+    \node[font=\sffamily\footnotesize\bfseries, color=LawBurgundy, anchor=east] at (-0.45,-1.96) {4D Maxwell:};
+    \node[flowboxlaw, minimum width=1.60cm] (E0) at (1.00,-1.96) {$\chi\in\Omega^0$}; \node[flowboxlaw, minimum width=1.60cm] (E1) at (4.10,-1.96) {$A\in\Omega^1$};
+    \node[flowboxlaw, minimum width=1.60cm] (E2) at (7.20,-1.96) {$F\in\Omega^2$}; \node[flowboxlaw, minimum width=1.60cm] (E3) at (10.30,-1.96) {$\hodge J\in\Omega^3$};
+    \draw[accentarrow] (E0)--node[above=1.5pt, font=\scriptsize]{$\extd\chi$} (E1); \draw[accentarrow] (E1)--node[above=1.5pt, font=\scriptsize]{$F=\extd A$} (E2);
+    \draw[accentarrow] (E2)--node[above=1.5pt, font=\scriptsize]{$\extd\hodge F$} (E3); \draw[accentarrow] (E3)--node[above=1.5pt, font=\scriptsize]{$\extd$} (11.80,-1.96) node[right, color=MutedGray]{$0$};
+    \node[below=4pt, font=\scriptsize, color=MutedGray] at (1.00,-2.32) {gauge parameter};
+    \node[below=4pt, font=\scriptsize, color=MutedGray] at (4.10,-2.32) {$\extd(A+\extd\chi)=F$};
+    \node[below=4pt, font=\scriptsize, color=MutedGray] at (7.20,-2.32) {Bianchi: $\extd F=0$};
+    \node[below=4pt, font=\scriptsize, color=MutedGray] at (10.30,-2.32) {$\extd\hodge J=\extd^2\hodge F=0$};
+  \end{tikzpicture}
+  \caption{The exact de Rham complex on $\RR^3$ (\emph{top}), its Euclidean vector-calculus dictionary (\emph{middle}), and the $4$D Maxwell hierarchy (\emph{bottom}). The single identity $\extd^2=0$ encodes $\curl\grad=0$, $\divg\curl=0$, gauge invariance, Bianchi identity, and charge conservation.}
+  \label{fig:vector_calculus:derham}
+\end{figure}
+
+\subsection{Interior Product and Cartan's Magic Formula}
+\label{sec:vector_calculus:cartan}
+
+For $X\in\mathfrak{X}(M)$, the \emph{interior product} $\iota_X:\Omega^k\to\Omega^{k-1}$ sets $\iota_X f=0$ and $(\iota_X\omega)(X_1,\dots,X_{k-1})=\omega(X,X_1,\dots,X_{k-1})$, acting as a degree-$-1$ antiderivation ($\iota_X\iota_Y=-\iota_Y\iota_X$). The \emph{Lie derivative} $\LieD_X\omega\equiv\dv{}{t}(\phi_t^*\omega)\big|_{t=0}$ is a degree-$0$ derivation commuting with $\extd$.
+
+\begin{theorem}[Cartan's Magic Formula]
+\label{thm:vector_calculus:cartan}
+\index{Cartan's magic formula}
+For every $X\in\mathfrak{X}(M)$ and $\omega\in\Omega^k(M)$,
+\begin{equation}
+  \LieD_X\omega = \iota_X(\extd\omega) + \extd(\iota_X\omega) = (\iota_X\extd + \extd\iota_X)\omega. \label{eq:vector_calculus:cartan}
+\end{equation}
+\end{theorem}
+\begin{proof}
+$D_X\equiv\iota_X\extd+\extd\iota_X$ is the graded commutator of degree-$-1$ and $+1$ antiderivations, hence a local degree-$0$ derivation; moreover $\extd D_X=\extd\iota_X\extd=D_X\extd$. Since $\LieD_X$ and $D_X$ agree on $0$-forms ($D_X f=X(f)=\LieD_X f$) and commute with $\extd$, they agree on all generators $f,\extd x^\mu$, so $\LieD_X=D_X$.
+\end{proof}
+
+Hence $\LieD_X\omega=\extd(\iota_X\omega)$ for closed $\omega$, and $[\LieD_X,\iota_Y]=\iota_{[X,Y]}$, $[\LieD_X,\LieD_Y]=\LieD_{[X,Y]}$.
+
+\begin{technique}[Computing $\extd$, $\hodge$, and Cartan Flows]
+\begin{enumerate}[leftmargin=1.6em, itemsep=1.5pt]
+  \item \textbf{Exterior derivative:} Write $\omega=\sum_I f_I\,\extd x^I$, wedge $\extd f_I$ on the \emph{left} of $\extd x^I$, drop duplicates, and sort ascending. Coordinate-free formula from \cref{thm:vector_calculus:cartan}: $(\extd\alpha)(X,Y)=X(\alpha(Y))-Y(\alpha(X))-\alpha([X,Y])$.
+  \item \textbf{Hodge dual (orthonormal $\{e^a\}$):} Pick complementary $e^J$ with $e^I\wedge e^J=+\mathrm{vol}_g$; then $\hodge e^I=\bigl(\prod_{a\in I}\eta_{aa}\bigr)e^J$. In mostly-plus $4$D Minkowski: $\hodge\extd t=-\extd^3 x$, $\hodge\extd x^1=-\extd t\wedge\extd x^2\wedge\extd x^3$, $\hodge(\extd t\wedge\extd x^1)=-\extd x^2\wedge\extd x^3$, $\hodge(\extd x^2\wedge\extd x^3)=+\extd t\wedge\extd x^1$, $\hodge\mathrm{vol}_\eta=-1$.
+  \item \textbf{Cartan flow:} Insert $X$ into slot 1 of $\omega$ to form $\iota_X\omega$ (picking up $(-1)$ per jump left past a $1$-form), then evaluate $\iota_X\extd\omega+\extd\iota_X\omega$ (just $\extd\iota_X\omega$ when $\extd\omega=0$).
+\end{enumerate}
+\end{technique}
+
+\begin{specialcase}[Closed Non-Exact Forms: Aharonov--Bohm, Dirac Monopole, and Fluids]
+\label{ex:vector_calculus:theta_form}
+\begin{itemize}[leftmargin=1.4em, itemsep=2.2pt]
+  \item \textbf{Aharonov--Bohm solenoid:} On $\RR^2\setminus\{0\}$, $\omega=\frac{x\,\extd y-y\,\extd x}{x^2+y^2}$ obeys $\extd\omega=0$ yet $\oint_{S^1}\omega=2\pi\neq 0$, so $H^1_{\mathrm{dR}}(\RR^2\setminus\{0\})\cong\RR$. Outside flux $\Phi_B$, $A=\frac{\Phi_B}{2\pi}\omega$ has $F=\extd A=0$ locally yet gives quantum phase $\ee^{\ii q\oint_{S^1}A}=\ee^{\ii q\Phi_B}$ (\cref{ch:quantum_mechanics}).
+  \item \textbf{Dirac / Wu--Yang monopole:} On $\RR^3\setminus\{0\}$, $\Omega=r^{-3}(x\,\extd y\wedge\extd z+\text{cyc.})$ is closed with $\int_{S^2}\iota^*\Omega=\int_{S^2}\sin\theta\,\extd\theta\wedge\extd\phi=4\pi$, so $H^2_{\mathrm{dR}}(\RR^3\setminus\{0\})\cong\RR$. On $S^2$ patches $U_\pm=S^2\setminus\{\theta=\pi/0\}$, $A_\pm=g(\pm 1-\cos\theta)\,\extd\phi$ satisfy $\extd A_\pm=F_{S^2}=g\,\iota^*\Omega$; on $U_+\cap U_-\simeq S^1$, $A_+-A_-=2g\,\extd\phi=\extd\chi$. Single-valuedness of $\psi_+=\ee^{\ii q\chi}\psi_-$ enforces $2qg=n\in\ZZ$ ($q\Phi_B=2\pi n$).
+  \item \textbf{Kelvin's circulation theorem:} For a barotropic inviscid fluid ($\partial_t\vb{u}+(\vb{u}\cdot\grad)\vb{u}=-\grad h$, $\dd h=\dd p/\rho$), $\LieD_u u^\flat=(\vb{u}\cdot\grad\vb{u})^\flat+\frac{1}{2}\extd\norm{u}^2$ yields $(\partial_t+\LieD_u)u^\flat=\extd(\frac{1}{2}\norm{u}^2-h)$, so $\dv{}{t}\oint_{\gamma(t)}u^\flat=0$ and $(\partial_t+\LieD_u)(\extd u^\flat)=0$.
+\end{itemize}
+\end{specialcase}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.92, every node/.style={transform shape}]
+    \begin{scope}[xshift=0cm]
+      \draw[AccentSlate, fill=SlateTint, rounded corners=2pt, line width=0.55pt] (-2.2,-2.05) rectangle (2.2,2.15);
+      \node[font=\sffamily\footnotesize\bfseries, color=PrimaryNavy] at (0,1.82) {(a) Aharonov--Bohm ($\RR^2\setminus\{0\}$)};
+      \draw[axisline] (-1.68,0)--(1.68,0) node[right, font=\tiny]{$x$}; \draw[axisline] (0,-1.24)--(0,1.24) node[above=1pt, font=\tiny]{$y$};
+      \draw[LawBurgundy, line width=1.15pt, postaction={decorate, decoration={markings, mark=at position 0.14 with {\arrow{Stealth[scale=0.85]}}, mark=at position 0.64 with {\arrow{Stealth[scale=0.85]}}}}] (0,0) circle (0.92);
+      \fill[LawTint, draw=LawBurgundy, line width=0.9pt] (0,0) circle (0.21); \fill[LawBurgundy] (0,0) circle (0.055);
+      \node[font=\tiny, color=LawBurgundy, anchor=south west, fill=SlateTint, inner sep=0.8pt] at (0.22,0.18) {$\Phi_B$}; \node[font=\scriptsize, color=LawBurgundy] at (1.16,-0.75) {$S^1$};
+      \node[font=\scriptsize, color=InkDark] at (0,-1.68) {$\extd A=0$,\; $\oint_{S^1}\!A = \Phi_B$};
+    \end{scope}
+    \begin{scope}[xshift=6.0cm]
+      \draw[AccentSlate, fill=SlateTint, rounded corners=2pt, line width=0.55pt] (-2.4,-2.05) rectangle (2.4,2.15);
+      \node[font=\sffamily\footnotesize\bfseries, color=PrimaryNavy] at (0,1.82) {(b) Wu--Yang Cover of $S^2$};
+      \begin{scope} \clip (0,0) circle (1.06); \fill[NavyTint] (-1.2,0) rectangle (1.2,1.2); \fill[TealTint] (-1.2,-1.2) rectangle (1.2,0); \fill[GoldTint, opacity=0.95] (-1.2,-0.24) rectangle (1.2,0.24); \end{scope}
+      \draw[WarmGold, dashed, line width=0.75pt] (1.06,0) arc[start angle=0, end angle=180, x radius=1.06, y radius=0.24];
+      \draw[WarmGold, line width=1.1pt, postaction={decorate, decoration={markings, mark=at position 0.50 with {\arrow{Stealth[scale=0.85]}}}}] (-1.06,0) arc[start angle=180, end angle=360, x radius=1.06, y radius=0.24];
+      \draw[PrimaryNavy, line width=0.95pt] (0,0) circle (1.06); \fill[LawBurgundy] (0,0) circle (0.06);
+      \node[font=\tiny, color=LawBurgundy, anchor=west, fill=GoldTint, inner sep=0.8pt] at (0.13,0.0) {$g$};
+      \node[font=\scriptsize\bfseries, color=PrimaryNavy] at (0,0.66) {$U_+,\; A_+$}; \node[font=\scriptsize\bfseries, color=TealDef] at (0,-0.66) {$U_-,\; A_-$};
+      \node[font=\tiny, color=InkDark, anchor=west] at (1.13,0.0) {$S^1$};
+      \node[font=\scriptsize, color=InkDark] at (0,-1.68) {$A_+ - A_- = 2g\,\extd\phi,\;\; 2qg\in\ZZ$};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{Topological obstructions to global exactness: (a) outside an Aharonov--Bohm solenoid, $A=\frac{\Phi_B}{2\pi}\omega$ is locally flat ($\extd A=0$) with nonzero period; (b) a Dirac monopole requires two contractible patches $U_\pm$ on $S^2$ linked by a gauge transformation on the equator $S^1$, forcing quantization $2qg\in\ZZ$.}
+  \label{fig:vector_calculus:topology}
+\end{figure}
+
+\subsection{Frobenius Integrability, Symplectic, and Contact Forms}
+\label{sec:vector_calculus:frobenius_symplectic}
+
+Exterior calculus cleanly distinguishes subbundles $D\subset TM$ that mesh into submanifolds (\emph{integrable}) from those that are maximally twisted (\emph{symplectic} and \emph{contact} structures) \cite{lee2013,frankel2011,flanders1989}.
+
+\begin{theorem}[Frobenius Integrability Theorem]
+\label{thm:vector_calculus:frobenius}
+\index{Frobenius integrability theorem}
+Let $D\subset TM$ be a smooth rank-$k$ distribution on an $n$-manifold $M$, and let $\mathcal{I}(D)\subset\Omega^\bullet(M)$ be the algebraic ideal generated by its annihilating $1$-forms $\alpha^a$ ($a=1,\dots,n-k$; $D=\bigcap_a\ker\alpha^a$, $\alpha^1\wedge\dots\wedge\alpha^{n-k}\neq 0$). The following are equivalent:
+\begin{enumerate}[label=(\roman*), leftmargin=2.0em, itemsep=1.5pt]
+  \item \textbf{Complete integrability:} Through every $p\in M$ passes a $k$-dimensional integral submanifold $N$ with $T_qN=D_q$ for all $q\in N$ (locally $D=\Span\{\partial_{y^1},\dots,\partial_{y^k}\}$).
+  \item \textbf{Involutivity:} $X,Y\in\Gamma(D)\implies [X,Y]\in\Gamma(D)$.
+  \item \textbf{Pfaffian closure:} $\extd\mathcal{I}(D)\subset\mathcal{I}(D)$, i.e.\ there exist $1$-forms $\theta^a{}_b$ with $\extd\alpha^a = \theta^a{}_b\wedge\alpha^b$, equivalently
+  \begin{equation}
+    \extd\alpha^a \wedge \alpha^1 \wedge \dots \wedge \alpha^{n-k} = 0 \qquad (a=1,\dots,n-k). \label{eq:vector_calculus:pfaffian}
+  \end{equation}
+\end{enumerate}
+For a codimension-$1$ Pfaffian equation $\alpha=0$, \cref{eq:vector_calculus:pfaffian} reduces to $\alpha\wedge\extd\alpha=0$, which locally guarantees an integrating factor: $\alpha = f\,\extd g$ ($f\neq 0$).
+\end{theorem}
+\begin{proof}[Proof sketch]
+The equivalence (ii)$\Leftrightarrow$(iii) follows directly from Cartan's identity: for any $X,Y\in\Gamma(D)$, $\alpha^a(X)=\alpha^a(Y)=0$ gives $(\extd\alpha^a)(X,Y) = -\alpha^a([X,Y])$. Thus $\alpha^a([X,Y])=0$ for all $X,Y\in\Gamma(D)$ iff $\extd\alpha^a$ vanishes on $D\times D$, which is equivalent to $\extd\alpha^a\in\mathcal{I}(D)$ and to \cref{eq:vector_calculus:pfaffian}. Clearly (i)$\Rightarrow$(ii); the converse (ii)$\Rightarrow$(i) follows by induction on $k$ via the straightening theorem for commuting vector fields.
+\end{proof}
+
+In mechanics, integrable Pfaffian constraints are \emph{holonomic} (reducing configuration dimension), whereas non-integrable ones are \emph{nonholonomic} (\cref{ch:classical_mechanics}); in thermodynamics, Carath\'eodory's principle gives $\;\dbar Q\wedge\extd(\,\dbar Q)=0$, yielding entropy via $\;\dbar Q=T\,\extd S$ (\cref{ch:classical_thermodynamics}).
+
+\begin{definition}[Symplectic and Contact Forms]
+\label{def:vector_calculus:symplectic_contact}
+\index{symplectic form}\index{contact form}
+Two nondegenerate classes complement integrable distributions:
+\begin{itemize}[leftmargin=1.4em, itemsep=2pt]
+  \item A \emph{symplectic manifold} $(M^{2n},\omega)$ carries a $2$-form $\omega\in\Omega^2(M)$ that is \emph{closed} ($\extd\omega=0$) and \emph{nondegenerate} ($\omega^n\neq 0$ everywhere). Each $f\in C^\infty(M)$ induces a Hamiltonian vector field $X_f$ via $\iota_{X_f}\omega=\extd f$ and Poisson bracket $\pb{f}{g}\equiv\omega(X_f,X_g)=X_g(f)$. By Cartan's formula, $\LieD_{X_H}\omega=\extd(\iota_{X_H}\omega)+\iota_{X_H}\extd\omega=\extd^2 H=0$, preserving both $\omega$ and Liouville volume $\omega^n/n!$.
+  \item A \emph{contact manifold} $(M^{2n+1},\alpha)$ carries a $1$-form $\alpha\in\Omega^1(M)$ that is \emph{maximally non-integrable}: $\alpha\wedge(\extd\alpha)^n\neq 0$ everywhere (the extreme opposite of Frobenius's $\alpha\wedge\extd\alpha=0$ for $n=1$). The unique \emph{Reeb vector field} $R$ obeys $\iota_R\extd\alpha=0$ and $\alpha(R)=1$, whence $\LieD_R\alpha=0$.
+\end{itemize}
+\end{definition}
+
+\begin{theorem}[Darboux's Theorem --- Local Normal Forms]
+\label{thm:vector_calculus:darboux}
+\index{Darboux theorem}
+Unlike Riemannian metrics (which carry local curvature), symplectic and contact structures have \emph{no local invariants}: around any point there exist local coordinates such that
+\begin{align}
+  \text{Symplectic } (M^{2n},\omega): &\quad \omega = \sum_{i=1}^{n}\extd q^i\wedge\extd p_i, &
+  \text{Contact } (M^{2n+1},\alpha): &\quad \alpha = \extd z - \sum_{i=1}^{n} p_i\,\extd q^i, \label{eq:vector_calculus:hamilton_form}
+\end{align}
+where $\omega=-\extd\theta$ ($\theta=p_i\,\extd q^i$) yields Hamilton's equations $\dot q^i=\pdv{H}{p_i}$, $\dot p_i=-\pdv{H}{q^i}$, and the Reeb field is $R=\partial_z$.
+\end{theorem}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Integrability dichotomy: Frobenius distributions vs.\ symplectic and contact structures (\cref{ch:classical_mechanics,ch:classical_thermodynamics}).}
+  \label{tab:vector_calculus:geom_forms}
+  \scriptsize
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1.34}
+  \begin{tabularx}{\textwidth}{@{}l l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Structure} & \textbf{Defining condition} & \textbf{Local normal form} & \textbf{Physics archetype} \\
+    \midrule
+    Frobenius ($\ker\alpha$) & $\alpha\wedge\extd\alpha = 0$ & $\alpha = f\,\extd g$ (leaves $g=\text{const}$) & Holonomic constraints; entropy $\,\dbar Q = T\,\extd S$ \\
+    Symplectic ($M^{2n},\omega$) & $\extd\omega=0$,\; $\omega^n\neq 0$ & $\omega = \sum_i \extd q^i\wedge\extd p_i$ & Phase space $T^*Q$; $\iota_{X_H}\omega=\extd H$ \\
+    Contact ($M^{2n+1},\alpha$) & $\alpha\wedge(\extd\alpha)^n\neq 0$ & $\alpha = \extd z - \sum_i p_i\,\extd q^i$ & $\alpha=\extd U - T\,\extd S + P\,\extd V$ (thermo.) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% --- Hodge Theory, Generalized Stokes' Theorem, and Maxwell's Equations ---
+\section{Hodge Theory, Generalized Stokes' Theorem, and Maxwell's Equations}
+\label{sec:vector_calculus:maxwell}
+
+\subsection{Hodge Star, Codifferential, and Hodge Decomposition}
+\label{sec:vector_calculus:hodge_decomp}
+
+On an oriented pseudo-Riemannian $n$-manifold $(M,g)$ of signature $(s,n-s)$ ($s$ negative eigenvalues; $s=0$ Riemannian, $s=1,n=4$ mostly-plus Minkowski $\eta_{\mu\nu}=\diag(-1,+1,+1,+1)$) \cite{nakahara2003,flanders1989}, define the musical maps $X_\mu=g_{\mu\nu}X^\nu$ ($\flat$) and $\alpha^\mu=g^{\mu\nu}\alpha_\nu$ ($\sharp$), inner product $\langle\alpha,\beta\rangle=\frac{1}{k!}\alpha_{\mu_1\dots\mu_k}\beta^{\mu_1\dots\mu_k}$, and volume form
+\begin{equation}
+  \mathrm{vol}_g = \sqrt{\abs{g}}\,\extd x^1\wedge\dots\wedge\extd x^n = \frac{1}{n!}\varepsilon_{\mu_1\dots\mu_n}\,\extd x^{\mu_1}\wedge\dots\wedge\extd x^{\mu_n}, \qquad \varepsilon_{\mu_1\dots\mu_n} \equiv \sqrt{\abs{g}}\,[\mu_1\dots\mu_n], \label{eq:vector_calculus:volg}
+\end{equation}
+with $\varepsilon^{\mu_1\dots\mu_n}=(-1)^s\abs{g}^{-1/2}[\mu_1\dots\mu_n]$ (4D Minkowski: $\varepsilon_{0123}=+1$, $\varepsilon^{0123}=-1$).
+
+\begin{definition}[Hodge Star, Codifferential, and Hodge--de Rham Laplacian]
+\label{def:vector_calculus:hodge}
+\index{Hodge star operator}\index{codifferential}
+The \emph{Hodge star} $\hodge:\Omega^k(M)\to\Omega^{n-k}(M)$ satisfies $\alpha\wedge\hodge\beta=\langle\alpha,\beta\rangle\,\mathrm{vol}_g$, or
+\begin{equation}
+  (\hodge\omega)_{\mu_{k+1}\dots\mu_n} = \frac{1}{k!}\,\omega^{\nu_1\dots\nu_k}\,\varepsilon_{\nu_1\dots\nu_k\mu_{k+1}\dots\mu_n}, \label{eq:vector_calculus:hodge_coord}
+\end{equation}
+with $\hodge^2=(-1)^{k(n-k)+s}\Id$ on $\Omega^k$. The $L^2$-adjoint \emph{codifferential} $\delta:\Omega^k\to\Omega^{k-1}$ ($(\extd\alpha,\beta)=(\alpha,\delta\beta)$ for $(\alpha,\beta)=\int_M\alpha\wedge\hodge\beta$) and \emph{Hodge--de Rham Laplacian} $\Delta:\Omega^k\to\Omega^k$ are
+\begin{equation}
+  \delta \equiv (-1)^{n(k+1)+1+s}\,\hodge\extd\hodge, \qquad \Delta \equiv \extd\delta + \delta\extd = (\extd+\delta)^2, \label{eq:vector_calculus:codiff_lapl}
+\end{equation}
+with $\delta^2=0$. A form is \emph{co-closed} if $\delta\omega=0$, \emph{co-exact} if $\omega=\delta\eta$, and \emph{harmonic} if $\Delta\omega=0$.
+\end{definition}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Hodge-calculus dictionary in $3$D Euclidean space and $4$D mostly-plus Minkowski spacetime ($\dalemb = -\partial_t^2 + \lapl$).}
+  \label{tab:vector_calculus:hodge_dict}
+  \scriptsize
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1.34}
+  \begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Structure} & \textbf{3D Euclidean} ($n=3,\,s=0$) & \textbf{4D Minkowski} ($n=4,\,s=1,\,\varepsilon_{0123}=+1$) \\
+    \midrule
+    $\hodge^2$ on $\Omega^k$ & $+\Id$ for all $k=0,1,2,3$ & $(-1)^{k+1}\Id$ ($-\Id$ on $k=2$; $+\Id$ on $k=1,3$) \\
+    Codifferential $\delta$ & $(-1)^k\hodge\extd\hodge$ ($\delta\alpha=-\divg\vb{V}$, $\delta\beta=+\curl\vb{W}$) & $+\hodge\extd\hodge$ ($\delta A=-\partial_\mu A^\mu$, $\delta F=-(\partial_\mu F^{\mu\nu})\extd x_\nu$) \\
+    Laplacian $\Delta$ & $\Delta f = -\lapl f$,\; $\Delta\alpha = -\lapl\vb{V}$ (pos.\ semi-def.) & $\Delta f = -\dalemb f$,\; $\Delta A = -\dalemb A$ \\
+    Dictionary & $\extd f\leftrightarrow\grad f$,\; $\hodge\extd\alpha\leftrightarrow\curl\vb{V}$,\; $\hodge\extd\hodge\alpha\leftrightarrow\divg\vb{V}$,\; $\hodge(\alpha\wedge\beta)\leftrightarrow\vb{V}\times\vb{W}$ & $F=\extd A$,\; $\extd F=0$,\; $\delta F=J\Leftrightarrow\extd\hodge F=\hodge J$,\; $\Delta A = J$ (Lorenz) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{theorem}[Hodge Decomposition]
+\label{thm:vector_calculus:hodge_decomp}
+\index{Hodge decomposition}
+On a compact, oriented Riemannian manifold $(M,g)$ ($s=0$) without boundary, let $\mathcal{H}^k(M)=\ker(\Delta|_{\Omega^k})$. Then: (i) $\Delta\omega=0\iff\extd\omega=0$ and $\delta\omega=0$; (ii) $\Omega^k(M)$ decomposes $L^2$-orthogonally as
+\begin{equation}
+  \Omega^k(M) = \extd\Omega^{k-1}(M) \oplus \delta\Omega^{k+1}(M) \oplus \mathcal{H}^k(M); \label{eq:vector_calculus:hodge_decomp}
+\end{equation}
+and (iii) $\mathcal{H}^k(M)\cong H^k_{\mathrm{dR}}(M)$ is finite-dimensional.
+\end{theorem}
+\begin{proof}[Proof sketch]
+Part (i) follows from $(\Delta\omega,\omega)=\norm{\extd\omega}^2+\norm{\delta\omega}^2$; orthogonality from $(\extd\alpha,\delta\beta)=(\extd^2\alpha,\beta)=0$ and $(\extd\alpha,h)=(\alpha,\delta h)=0$. Completeness uses elliptic regularity of $\Delta$; on $\RR^3$ with decay, $\mathcal{H}^1=0$ recovers \cref{thm:vector_calculus:helmholtz}.
+\end{proof}
+
+\subsection{Generalized Stokes' Theorem}
+\label{sec:vector_calculus:gen_stokes_sub}
+
+On an oriented $n$-manifold $M$, a compactly supported $n$-form $\omega=f(x)\,\extd x^1\wedge\dots\wedge\extd x^n$ is integrated on a positive chart by $\int_U\omega\equiv\int_{\varphi(U)}f(x)\,\dd^n x$ and glued globally with a partition of unity $\{\rho_\alpha\}$. For $M$ with boundary $\partial M$ (modeled on $\HH^n=\{x^n\le 0\}$), the \emph{outward-normal-first} rule orients $\partial M$ via $(N,e_1,\dots,e_{n-1})$ positive ($N=\partial_{x^n}$ gives $(-1)^{n-1}\extd x^1\wedge\dots\wedge\extd x^{n-1}$).
+
+\begin{physlaw}[Generalized Stokes' Theorem]
+\label{thm:vector_calculus:gen_stokes}
+\index{generalized Stokes' theorem}
+For a smooth oriented $n$-manifold $M$ with boundary $\partial M$ (induced orientation) and any compactly supported $\omega\in\Omega^{n-1}(M)$,
+\begin{equation}
+  \int_M \extd\omega = \int_{\partial M} \omega \label{eq:vector_calculus:gen_stokes}
+\end{equation}
+(the right-hand side vanishing when $\partial M=\emptyset$).
+\end{physlaw}
+\begin{proof}[Proof sketch]
+Via a partition of unity, take $\omega=\sum_{i=1}^n(-1)^{i-1}f_i\,\extd x^1\wedge\dots\wedge\widehat{\extd x^i}\wedge\dots\wedge\extd x^n$ compactly supported in $\HH^n$. Then $\extd\omega=(\sum_i\partial_i f_i)\,\extd x^1\wedge\dots\wedge\extd x^n$; all $i<n$ terms vanish upon integration, while $\int_{-\infty}^0\partial_n f_n\,\dd x^n=f_n(x^1,\dots,x^{n-1},0)$ matches $\int_{\partial\HH^n}\omega$ in sign.
+\end{proof}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Classical integral theorems as instances of $\int_M\extd\omega=\int_{\partial M}\omega$ (pullback to $\partial M$ implicit).}
+  \label{tab:vector_calculus:stokes_unify}
+  \footnotesize
+  \begin{tabular}{@{}lclc@{}}
+    \toprule
+    \textbf{Theorem} & $\dim M$ & \textbf{Form $\omega$} & \textbf{Identity} \\
+    \midrule
+    Fundamental theorem & $1$ & $f\in\Omega^0$ & $\int_a^b f'\,\dd x = f(b)-f(a)$ \\
+    Gradient (\cref{eq:vector_calculus:grad_thm}) & $1$ & $f\in\Omega^0$ & $\int_\gamma\grad f\cdot\dd\vb{r}=f(\vb{b})-f(\vb{a})$ \\
+    Green (plane) & $2$ & $P\,\extd x+Q\,\extd y$ & $\iint_D(\partial_x Q-\partial_y P)\,\dd x\,\dd y=\oint_{\partial D}\omega$ \\
+    Kelvin--Stokes (\cref{eq:vector_calculus:kelvin_stokes}) & $2$ & $\vb{F}^\flat\in\Omega^1$ & $\iint_S(\curl\vb{F})\cdot\dd\vb{S}=\oint_{\partial S}\vb{F}\cdot\dd\vb{r}$ \\
+    Gauss (\cref{eq:vector_calculus:gauss_thm}) & $3$ & $\hodge\vb{F}^\flat\in\Omega^2$ & $\iiint_\Omega(\divg\vb{F})\,\dd V=\oiint_{\partial\Omega}\vb{F}\cdot\dd\vb{S}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Maxwell's Equations in Differential Forms}
+\label{sec:vector_calculus:maxwell_forms}
+
+In $4$D Minkowski space ($\eta_{\mu\nu}=\diag(-1,+1,+1,+1)$, $x^\mu=(t,\vb{x})$, $\varepsilon_{0123}=+1$, $\varepsilon^{0123}=-1$, Heaviside--Lorentz units $\hbar=c=\varepsilon_0=\mu_0=1$), set $A^\mu=(\Phi,\vb{A})$ and $J^\mu=(\rho,\vb{J})$:
+\begin{equation}
+  A = A_\mu\,\extd x^\mu = -\Phi\,\extd t + \vb{A}\cdot\extd\vb{x}, \qquad J = J_\mu\,\extd x^\mu = -\rho\,\extd t + \vb{J}\cdot\extd\vb{x}. \label{eq:vector_calculus:AJ_forms}
+\end{equation}
+Then $F\equiv\extd A=\frac{1}{2}F_{\mu\nu}\,\extd x^\mu\wedge\extd x^\nu$ ($F_{\mu\nu}=\partial_\mu A_\nu-\partial_\nu A_\mu$) has $F_{0i}=-E_i$, $F^{0i}=+E_i$, and $F_{ij}=F^{ij}=\varepsilon_{ijk}B_k$ ($\vb{E}=-\grad\Phi-\partial_t\vb{A}$, $\vb{B}=\curl\vb{A}$). From \cref{eq:vector_calculus:hodge_coord} ($\extd^3x=\extd x^1\wedge\extd x^2\wedge\extd x^3$):
+\begin{align}
+  F &= -E_i\,\extd t\wedge\extd x^i + B_1\,\extd x^2\wedge\extd x^3 + B_2\,\extd x^3\wedge\extd x^1 + B_3\,\extd x^1\wedge\extd x^2, \label{eq:vector_calculus:F_explicit} \\
+  \hodge F &= B_i\,\extd t\wedge\extd x^i + E_1\,\extd x^2\wedge\extd x^3 + E_2\,\extd x^3\wedge\extd x^1 + E_3\,\extd x^1\wedge\extd x^2, \label{eq:vector_calculus:hodgeF_explicit} \\
+  \hodge J &= \rho\,\extd^3 x - J_1\,\extd t\wedge\extd x^2\wedge\extd x^3 - J_2\,\extd t\wedge\extd x^3\wedge\extd x^1 - J_3\,\extd t\wedge\extd x^1\wedge\extd x^2, \label{eq:vector_calculus:hodgeJ_explicit}
+\end{align}
+with $\hodge F$ obtained via $(\vb{E},\vb{B})\mapsto(-\vb{B},\vb{E})$.
+
+\begin{physlaw}[Maxwell's Equations in Differential Forms]
+\label{thm:vector_calculus:maxwell_forms}
+\index{Maxwell equations!differential forms}
+On any oriented $4$D (pseudo-)Riemannian spacetime, Maxwell's equations read
+\begin{equation}
+  \extd F = 0 \quad (\text{Bianchi}), \qquad \extd\hodge F = \hodge J \quad (\text{equiv.\ } \delta F = J \text{ or } \partial_\mu F^{\mu\nu} = -J^\nu), \label{eq:vector_calculus:maxwell_two}
+\end{equation}
+arising in Minkowski space from varying
+\begin{equation}
+  \Act[A] = -\frac{1}{2}\int F\wedge\hodge F + \int A\wedge\hodge J = \int\!\left(-\frac{1}{4}F_{\mu\nu}F^{\mu\nu} + J^\mu A_\mu\right)\dd^4 x, \label{eq:vector_calculus:maxwell_act}
+\end{equation}
+which yields $\delta\Act=\int\delta A\wedge(-\extd\hodge F+\hodge J)=0$ via $\extd(\delta A\wedge\hodge F)=\extd\delta A\wedge\hodge F-\delta A\wedge\extd\hodge F$.
+\end{physlaw}
+
+Expanding \cref{eq:vector_calculus:maxwell_two} reproduces $\divg\vb{B}=0$, $\curl\vb{E}+\partial_t\vb{B}=\vb{0}$, $\divg\vb{E}=\rho$, and $\curl\vb{B}-\partial_t\vb{E}=\vb{J}$; locally $F=\extd A$ with $A\to A+\extd\chi$, and charge conservation is automatic:
+\begin{equation}
+  0 = \extd^2\hodge F = \extd\hodge J = (\partial_\mu J^\mu)\,\mathrm{vol}_\eta \quad\Longleftrightarrow\quad \partial_t\rho + \divg\vb{J} = 0. \label{eq:vector_calculus:charge_cons}
+\end{equation}
+
+\begin{remark}[Metric-Free Structure in SI]
+Separating $F$ ($\vb{E},c\vb{B}$) from the excitation $2$-form $G$ ($\vb{D},\vb{H}/c$; vacuum $G=\hodge F/\mu_0$) shows $\extd F=0$, $\extd G=\mathcal{J}$, and $\extd\mathcal{J}=0$ are metric-free; only the constitutive relation $G(F)$ invokes the metric.
+\end{remark}
+
+\begin{specialcase}[Exact Maxwell Limits: Integral Laws, Lorenz Gauge, and Duality]
+\label{ex:vector_calculus:maxwell_int}
+\begin{itemize}[leftmargin=1.4em, itemsep=2.2pt]
+  \item \textbf{Integral laws:} Integrating $\extd\hodge F=\hodge J$ over constant-$t$ $\Omega$ gives $\oiint_{\partial\Omega}\vb{E}\cdot\dd\vb{S}=Q_{\mathrm{enc}}$; integrating $\extd F=0$ over closed $2$-surfaces gives $\oiint\vb{B}\cdot\dd\vb{S}=0$, and over $S\times[t_1,t_2]$ gives $\Phi_B(t_2)-\Phi_B(t_1)=-\int_{t_1}^{t_2}\bigl(\oint_{\partial S}\vb{E}\cdot\dd\vb{r}\bigr)\,\dd t$.
+  \item \textbf{Lorenz gauge:} Imposing $\delta A=-\partial_\mu A^\mu=0$ turns $\delta F=J$ into $\Delta A=J$, i.e.\ $\dalemb A^\mu=-J^\mu$ ($\lapl\Phi=-\rho$ in statics).
+  \item \textbf{Duality and invariants:} Since $\hodge^2=-\Id$ on $\Omega^2$, vacuum equations enjoy $F\mapsto\hodge F$, i.e.\ $(\vb{E},\vb{B})\mapsto(-\vb{B},\vb{E})$. Lorentz invariants are $F\wedge\hodge F=\frac{1}{2}F_{\mu\nu}F^{\mu\nu}\,\mathrm{vol}_\eta=(\vb{B}^2-\vb{E}^2)\,\mathrm{vol}_\eta$ and $F\wedge F=-2(\vb{E}\cdot\vb{B})\,\mathrm{vol}_\eta=\extd(A\wedge F)$.
+\end{itemize}
+\end{specialcase}
+
+% --- Summary Box ---
+\begin{summarybox}[Chapter Summary and Key Equations]
+\begin{itemize}[leftmargin=1.4em, itemsep=2.2pt]
+  \item \textbf{Orthogonal coordinates:} $\dd s^2=\sum_i h_i^2(\dd q^i)^2$, $\dd V=h_1h_2h_3\,\dd q^1\dd q^2\dd q^3$, $\grad f=\sum_i h_i^{-1}(\partial_i f)\,\vu{e}_i$, $\divg\vb{V}=(h_1h_2h_3)^{-1}\sum_{\text{cyc}}\partial_1(h_2h_3V_1)$ (\cref{tab:vector_calculus:coords}).
+  \item \textbf{Levi-Civita \& Helmholtz:} $\varepsilon_{ijk}\varepsilon_{imn}=\delta_{jm}\delta_{kn}-\delta_{jn}\delta_{km}$, $\curl(\curl\vb{A})=\grad(\divg\vb{A})-\lapl\vb{A}$; on $\RR^3$ with decay, $\vb{F}=-\grad\Phi+\curl\vb{A}$.
+  \item \textbf{Exterior calculus \& Cartan:} $\alpha\wedge\beta=(-1)^{kl}\beta\wedge\alpha$, $\extd(\alpha\wedge\beta)=\extd\alpha\wedge\beta+(-1)^k\alpha\wedge\extd\beta$, $\extd^2=0$, $f^*\extd=\extd f^*$, $\LieD_X=\iota_X\extd+\extd\iota_X$.
+  \item \textbf{Frobenius, symplectic, contact:} $D=\bigcap\ker\alpha^a$ is integrable iff $\extd\alpha^a\wedge\alpha^1\wedge\dots\wedge\alpha^{n-k}=0$; Darboux forms $\omega=\sum_i\extd q^i\wedge\extd p_i$ ($\extd\omega=0$, $\omega^n\neq 0$, $\iota_{X_H}\omega=\extd H$) and $\alpha=\extd z-\sum_i p_i\,\extd q^i$ ($\alpha\wedge(\extd\alpha)^n\neq 0$, $R=\partial_z$).
+  \item \textbf{Hodge \& Stokes:} $\hodge^2=(-1)^{k(n-k)+s}\Id$, $\delta=(-1)^{n(k+1)+1+s}\hodge\extd\hodge$, $\Delta=\extd\delta+\delta\extd$, $\Omega^k=\extd\Omega^{k-1}\oplus\delta\Omega^{k+1}\oplus\mathcal{H}^k$ ($\mathcal{H}^k\cong H^k_{\mathrm{dR}}$); $\int_M\extd\omega=\int_{\partial M}\omega$.
+  \item \textbf{Maxwell (mostly-plus, $\varepsilon_{0123}=+1$):} $F=\extd A$, $\extd F=0$, $\extd\hodge F=\hodge J$ ($\delta F=J$, $\partial_\mu F^{\mu\nu}=-J^\nu$), $\Act=-\frac{1}{2}\int F\wedge\hodge F+\int A\wedge\hodge J$, $\extd\hodge J=0$.
+\end{itemize}
+\end{summarybox}

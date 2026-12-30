@@ -1,0 +1,600 @@
+﻿\chapter{Fractional Calculus}
+\label{ch:fractional_calculus}
+
+Ordinary derivatives probe only an infinitesimal neighborhood, while ordinary integrals weight past history uniformly. Entangled polymers, crowded cells, turbulent plasmas, and heavy-tailed random walks violate both assumptions via power-law memory and non-local transport. Fractional calculus continues integration and differentiation to arbitrary order $\alpha \in \CC$, building on \cref{ch:special_functions,ch:differential_equations,ch:probability_theory} and underpinning fractional variational mechanics, distributed-/variable-order transport, anomalous diffusion (\cref{ch:classical_statistical_mechanics}), viscoelasticity (\cref{ch:classical_mechanics}), and Laskin's quantum mechanics (\cref{ch:quantum_mechanics}).
+
+\section{Non-Local Memory and Fractional Integration}
+\label{sec:fractional_calculus:integration}
+
+A causal linear response mapping a stimulus $f(t)$ to a state $y(t)$ initialized at $t = a$ takes the convolution form
+\begin{equation}
+  y(t) = \int_a^t K(t - \tau)\, f(\tau)\,\dd\tau. \label{eq:fractional_calculus:memory_kernel}
+\end{equation}
+A delta kernel $K(u) = \delta(u)$ is Markovian; an exponential $K(u) = \tau_0^{-1}\ee^{-u/\tau_0}$ fixes one relaxation scale $\tau_0$. Scale-free memory across a hierarchy of trapping times instead demands a power-law kernel $K(u) \propto u^{\alpha-1}$, arising directly from continuing repeated integration \cite{podlubny1999,kilbas2006}.
+
+\begin{lemma}[Cauchy's Formula for Repeated Integration]
+\label{lem:fractional_calculus:cauchy}
+For $f \in L^1([a,b])$ and $n \in \NN$, the $n$-fold iterated integral starting at $a$ collapses to a single convolution:
+\begin{equation}
+  \bigl(I_a^n f\bigr)(t) \coloneqq \int_a^t \dd\tau_1 \cdots \int_a^{\tau_{n-1}} \dd\tau_n\, f(\tau_n) = \frac{1}{(n-1)!} \int_a^t (t - \tau)^{n-1} f(\tau)\,\dd\tau, \qquad t \in [a,b]. \label{eq:fractional_calculus:cauchy}
+\end{equation}
+\end{lemma}
+\begin{proof}
+The base case $n = 1$ is immediate. Integrating \cref{eq:fractional_calculus:cauchy} over $[a,t]$ and applying Fubini's theorem yields $\frac{1}{(n-1)!}\int_a^t f(\tau)\bigl[\int_\tau^t (u-\tau)^{n-1}\,\dd u\bigr]\dd\tau = \frac{1}{n!}\int_a^t (t-\tau)^n f(\tau)\,\dd\tau$.
+\end{proof}\index{Cauchy's repeated integration formula}
+
+Replacing $(n-1)!$ with Euler's gamma function $\Gamma(\alpha)$ (\cref{ch:special_functions}; \cite{arfken2013}) defines fractional integration for $\RePart\alpha > 0$.
+
+\begin{definition}[Riemann--Liouville Fractional Integral]
+\label{def:fractional_calculus:rl_int}
+For $f \in L^1([a,b])$ and $\RePart\alpha > 0$, the \emph{left-sided} and \emph{right-sided Riemann--Liouville (RL) fractional integrals} of order $\alpha$ are
+\begin{equation}
+  \bigl(\RLint{I}{a}^{\alpha} f\bigr)(t) \coloneqq \frac{1}{\Gamma(\alpha)} \int_a^t (t - \tau)^{\alpha-1} f(\tau)\,\dd\tau, \qquad
+  \bigl(\RLint{I}{b-}^{\alpha} f\bigr)(t) \coloneqq \frac{1}{\Gamma(\alpha)} \int_t^b (\tau - t)^{\alpha-1} f(\tau)\,\dd\tau, \label{eq:fractional_calculus:rl_int}
+\end{equation}
+with $\RLint{I}{a}^{0} = \RLint{I}{b-}^{0} \coloneqq \Id$.
+\end{definition}\index{Riemann--Liouville operator!fractional integral}
+
+For $a = 0$ (initial-value problems) or $a = -\infty$ (steady-state Weyl--Liouville history), $\RLint{I}{a}^{\alpha} f$ is the causal convolution $g_\alpha * f$ with $g_\alpha(t) = t^{\alpha-1}\Theta(t)/\Gamma(\alpha)$; dimensionally, $[\RLint{I}{a}^{\alpha}] = T^\alpha$.
+
+\begin{theorem}[Semigroup Property and Power-Law Action]
+\label{thm:fractional_calculus:semigroup}
+Let $f \in L^1([a,b])$ and $\RePart\alpha, \RePart\beta > 0$. Then:
+\begin{enumerate}[label=(\roman*), leftmargin=2.2em, itemsep=1.5pt]
+  \item \textbf{Semigroup law:} $\RLint{I}{a}^{\alpha} : L^1([a,b]) \to L^1([a,b])$, and a.e.\ on $[a,b]$ (everywhere if $f \in C([a,b])$),
+  \begin{equation}
+    \RLint{I}{a}^{\alpha}\bigl(\RLint{I}{a}^{\beta} f\bigr)(t) = \RLint{I}{a}^{\alpha+\beta} f(t) = \RLint{I}{a}^{\beta}\bigl(\RLint{I}{a}^{\alpha} f\bigr)(t). \label{eq:fractional_calculus:semigroup}
+  \end{equation}
+  \item \textbf{Power laws:} For $\RePart\gamma > -1$ and $t > a$,
+  \begin{equation}
+    \RLint{I}{a}^{\alpha}(t - a)^\gamma = \frac{\Gamma(\gamma + 1)}{\Gamma(\gamma + \alpha + 1)}\,(t - a)^{\gamma + \alpha}. \label{eq:fractional_calculus:int_power}
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For (i), Fubini's theorem produces $\int_\tau^t (t-u)^{\alpha-1}(u-\tau)^{\beta-1}\,\dd u$; setting $u = \tau + (t-\tau)v$ yields $(t-\tau)^{\alpha+\beta-1} B(\alpha,\beta)$, and $B(\alpha,\beta) = \Gamma(\alpha)\Gamma(\beta)/\Gamma(\alpha+\beta)$ cancels the prefactors. For (ii), $\tau = a + (t-a)v$ in \cref{eq:fractional_calculus:rl_int} gives $\Gamma(\alpha)^{-1}(t-a)^{\gamma+\alpha} B(\gamma+1,\alpha)$.
+\end{proof}
+
+\section{Fractional Derivatives and Operator Algebras}
+\label{sec:fractional_calculus:derivatives}
+
+For non-integer $\alpha > 0$, set $n = \lceil\alpha\rceil \in \NN$ ($n - 1 < \alpha \le n$). Unlike integration, fractional differentiation depends on the ordering of $\dv[n]{}{t}$ and $\RLint{I}{a}^{n-\alpha}$.
+
+\begin{definition}[Gr\"unwald--Letnikov, Riemann--Liouville, and Caputo Derivatives]
+\label{def:fractional_calculus:derivs}
+For $\alpha > 0$ ($n - 1 < \alpha \le n$) and $t > a$:
+\begin{enumerate}[label=(\roman*), leftmargin=2.2em, itemsep=1.5pt]
+  \item \emph{Gr\"unwald--Letnikov (GL):}
+  \begin{equation}
+    \bigl(\prescript{\mathrm{GL}}{}{D}_a^\alpha f\bigr)(t) \coloneqq \lim_{\substack{h \to 0^+ \\ Nh = t - a}} h^{-\alpha} \sum_{k=0}^{N} (-1)^k \binom{\alpha}{k} f(t - kh), \qquad \binom{\alpha}{k} = \frac{\Gamma(\alpha+1)}{\Gamma(k+1)\Gamma(\alpha-k+1)}. \label{eq:fractional_calculus:gl_def}
+  \end{equation}
+  \item \emph{Riemann--Liouville (RL)} (integrate first, differentiate last):
+  \begin{equation}
+    \bigl(\RLderiv{D}{a}^{\alpha} f\bigr)(t) \coloneqq \dv[n]{}{t}\bigl(\RLint{I}{a}^{n-\alpha} f\bigr)(t) = \frac{1}{\Gamma(n-\alpha)}\dv[n]{}{t}\int_a^t (t - \tau)^{n-\alpha-1} f(\tau)\,\dd\tau. \label{eq:fractional_calculus:rl_def}
+  \end{equation}
+  \item \emph{Caputo} (differentiate first, integrate last):
+  \begin{equation}
+    \bigl(\Cderiv{D}{a}^{\alpha} f\bigr)(t) \coloneqq \bigl(\RLint{I}{a}^{n-\alpha} f^{(n)}\bigr)(t) = \frac{1}{\Gamma(n-\alpha)}\int_a^t (t - \tau)^{n-\alpha-1} f^{(n)}(\tau)\,\dd\tau. \label{eq:fractional_calculus:caputo_def}
+  \end{equation}
+\end{enumerate}
+At integer $\alpha = n$, all three reduce to $\dv[n]{f}{t}$.
+\end{definition}\index{Gr\"unwald--Letnikov derivative}\index{Riemann--Liouville operator!fractional derivative}\index{Caputo derivative}
+
+The GL sum unifies differentiation and integration---for $\alpha = -\beta < 0$, $(-1)^k\binom{-\beta}{k} = \Gamma(\beta+k)/(\Gamma(\beta)k!)$ reproduces $\RLint{I}{a}^{\beta} f$---and equals $\RLderiv{D}{a}^{\alpha} f$ for all $f \in C^n([a,t])$ \cite{podlubny1999}.
+
+\begin{example}[Constants and Power Laws]
+\label{ex:fractional_calculus:powers}
+Differentiating \cref{eq:fractional_calculus:int_power} $n$ times ($n - 1 < \alpha < n$, $\gamma > -1$) yields
+\begin{equation}
+  \RLderiv{D}{a}^{\alpha}(t - a)^\gamma = \frac{\Gamma(\gamma + 1)}{\Gamma(\gamma - \alpha + 1)}\,(t - a)^{\gamma-\alpha}. \label{eq:fractional_calculus:rl_power}
+\end{equation}
+Thus a constant $c$ has $\RLderiv{D}{a}^{\alpha} c = c(t-a)^{-\alpha}/\Gamma(1-\alpha) \neq 0$, whereas the singular modes $(t-a)^{\alpha-k}$ ($k=1,\dots,n$) span $\ker\RLderiv{D}{a}^{\alpha}$. By contrast, $\Cderiv{D}{a}^{\alpha}$ annihilates every polynomial of degree $< n$ and agrees with \cref{eq:fractional_calculus:rl_power} for $\gamma > n - 1$.
+\end{example}
+
+\begin{theorem}[Caputo vs.\ Riemann--Liouville Relation]
+\label{thm:fractional_calculus:rl_vs_caputo}
+For $n - 1 < \alpha < n$ and $f \in AC^n([a,b])$,
+\begin{equation}
+  \bigl(\Cderiv{D}{a}^{\alpha} f\bigr)(t) = \RLderiv{D}{a}^{\alpha}\!\left[f(t) - \sum_{k=0}^{n-1}\frac{f^{(k)}(a)}{k!}(t-a)^k\right] = \bigl(\RLderiv{D}{a}^{\alpha} f\bigr)(t) - \sum_{k=0}^{n-1}\frac{f^{(k)}(a)}{\Gamma(k-\alpha+1)}(t-a)^{k-\alpha}. \label{eq:fractional_calculus:rl_caputo_rel}
+\end{equation}
+Hence $\Cderiv{D}{a}^{\alpha} f = \RLderiv{D}{a}^{\alpha} f$ iff $f^{(k)}(a) = 0$ for $k = 0,\dots,n-1$.
+\end{theorem}
+\begin{proof}
+Taylor's formula identifies the bracket as $I_a^n f^{(n)}$. By \cref{eq:fractional_calculus:semigroup} and $\dv[n]{}{t} I_a^n = \Id$, $\RLderiv{D}{a}^{\alpha}(I_a^n f^{(n)}) = \dv[n]{}{t} I_a^n(\RLint{I}{a}^{n-\alpha} f^{(n)}) = \Cderiv{D}{a}^{\alpha} f$; applying \cref{eq:fractional_calculus:rl_power} to the polynomial gives the second equality.
+\end{proof}
+
+\paragraph{Composition laws and non-commutativity.}
+Non-locality modifies standard operator algebra \cite{kilbas2006,podlubny1999}:\index{Leibniz rule!generalized}
+\begin{itemize}[leftmargin=1.8em, itemsep=1.5pt]
+  \item \emph{Left inverse:} $\RLderiv{D}{a}^{\alpha}\RLint{I}{a}^{\alpha} f = f$ (always) and $\Cderiv{D}{a}^{\alpha}\RLint{I}{a}^{\alpha} f = f$ ($f \in C([a,b])$).
+  \item \emph{Right-inverse boundary terms} (setting $\RLderiv{D}{a}^{\alpha-k} \equiv \RLint{I}{a}^{k-\alpha}$ for $\alpha < k$):
+  \begin{equation}
+    \RLint{I}{a}^{\alpha}\Cderiv{D}{a}^{\alpha} f = f(t) - \sum_{k=0}^{n-1}\frac{f^{(k)}(a)}{k!}(t-a)^k, \qquad
+    \RLint{I}{a}^{\alpha}\RLderiv{D}{a}^{\alpha} f = f(t) - \sum_{k=1}^{n}\frac{(\RLderiv{D}{a}^{\alpha-k} f)(a^+)}{\Gamma(\alpha-k+1)}(t-a)^{\alpha-k}. \label{eq:fractional_calculus:int_rl_caputo}
+  \end{equation}
+  \item \emph{Semigroup and Leibniz failure:} In general $\RLderiv{D}{a}^{\alpha}\RLderiv{D}{a}^{\beta} \neq \RLderiv{D}{a}^{\alpha+\beta}$ unless lower derivatives vanish at $a$. For $0 < \alpha < 1$, $\dv{}{t}\RLderiv{D}{a}^{\alpha} f = \RLderiv{D}{a}^{1+\alpha} f$, whereas $\RLderiv{D}{a}^{\alpha} f' = \RLderiv{D}{a}^{1+\alpha} f - \frac{f(a)}{\Gamma(-\alpha)}(t-a)^{-\alpha-1}$. The product rule is an infinite series:
+  \begin{equation}
+    \RLderiv{D}{a}^{\alpha}(fg)(t) = \sum_{k=0}^{\infty}\binom{\alpha}{k}\bigl(\RLderiv{D}{a}^{\alpha-k} f\bigr)(t)\,g^{(k)}(t). \label{eq:fractional_calculus:leibniz}
+  \end{equation}
+\end{itemize}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Comparison of the principal fractional derivatives for $n - 1 < \alpha < n$ ($n \in \NN$).}
+  \label{tab:fractional_calculus:compare}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.18}
+  \begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Property} & \textbf{Riemann--Liouville ($\RLderiv{D}{a}^{\alpha}$)} & \textbf{Caputo ($\Cderiv{D}{a}^{\alpha}$)} & \textbf{Gr\"unwald--Letnikov ($\prescript{\mathrm{GL}}{}{D}_a^\alpha$)} \\
+    \midrule
+    Operator form & $\dv[n]{}{t}\,\RLint{I}{a}^{n-\alpha} f$ & $\RLint{I}{a}^{n-\alpha}\,f^{(n)}$ & Binomial backward-difference limit \\
+    Constant $c$ & $c(t-a)^{-\alpha}/\Gamma(1-\alpha) \neq 0$ & $0$ & $c(t-a)^{-\alpha}/\Gamma(1-\alpha) \neq 0$ \\
+    Min.\ regularity & $f \in L^1$, $\RLint{I}{a}^{n-\alpha} f \in AC^n$ & $f \in AC^n$ (stronger) & $f \in C^n$ (equals RL) \\
+    IVP data & Fractional: $(\RLderiv{D}{a}^{\alpha-k} f)(a^+)$ & Integer: $f^{(k)}(a)$, $k < n$ & Fractional (equals RL) \\
+    Kernel & $\Span\{(t-a)^{\alpha-k}\}_{k=1}^n$ & Polynomials of degree $< n$ & $\Span\{(t-a)^{\alpha-k}\}_{k=1}^n$ \\
+    Primary role & PDEs ($\partial_t P = \RLderiv{D}{0}^{1-\alpha}\mathcal{L}_{\mathrm{FP}} P$) & Physical IVPs, viscoelasticity & Numerical time-stepping \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{remark}[Physical Initial Data]
+\label{rem:fractional_calculus:ic}
+By \cref{eq:fractional_calculus:int_rl_caputo} and \cref{tab:fractional_calculus:compare}, Caputo IVPs accept observable data $f^{(k)}(a)$ and preserve constant equilibria, making them standard in physical modeling.
+\end{remark}
+
+\section{Mittag-Leffler, Wright, and Fox \texorpdfstring{$H$}{H}-Functions}
+\label{sec:fractional_calculus:mittag_leffler}
+
+The exponential eigenfunction of $\dv{}{t}$ generalizes to the \emph{Mittag-Leffler functions} \cite{podlubny1999,mathai2008,olver2010}.\index{Mittag-Leffler function!definition}
+
+\begin{definition}[Mittag-Leffler Functions]
+\label{def:fractional_calculus:ml}
+For $\alpha, \beta \in \CC$ with $\RePart\alpha > 0$, the \emph{two-parameter Mittag-Leffler function} is the entire function (order $1/\RePart\alpha$, type $1$)
+\begin{equation}
+  \ML{\alpha,\beta}{z} \coloneqq \sum_{k=0}^{\infty}\frac{z^k}{\Gamma(\alpha k + \beta)}, \qquad z \in \CC, \label{eq:fractional_calculus:ml_def}
+\end{equation}
+with $\ML{\alpha}{z} \coloneqq \ML{\alpha,1}{z}$.
+\end{definition}
+
+Key reductions include $\ML{1}{z} = \ee^z$, $\ML{1,2}{z} = (\ee^z - 1)/z$, $\ML{2}{-z^2} = \cos z$, $\ML{2,2}{-z^2} = (\sin z)/z$, $\ML{2}{z^2} = \cosh z$, and $\ML{1/2}{z} = \ee^{z^2}\operatorname{erfc}(-z)$. Term-by-term use of \cref{ex:fractional_calculus:powers} gives ($0 < \alpha \le 1$)
+\begin{equation}
+  \Cderiv{D}{0}^{\alpha}\,\ML{\alpha}{\lambda t^\alpha} = \lambda\,\ML{\alpha}{\lambda t^\alpha}, \qquad
+  \RLderiv{D}{0}^{\alpha}\!\left[t^{\alpha-1}\ML{\alpha,\alpha}{\lambda t^\alpha}\right] = \lambda\,t^{\alpha-1}\ML{\alpha,\alpha}{\lambda t^\alpha}. \label{eq:fractional_calculus:ml_eigen}
+\end{equation}
+Inserting Hankel's reciprocal gamma integral $1/\Gamma(w) = (2\pi\ii)^{-1}\int_{\mathrm{Ha}}\ee^\zeta\zeta^{-w}\,\dd\zeta$ (\cref{ch:special_functions}) into \cref{eq:fractional_calculus:ml_def} with $\abs{\zeta} > \abs{z}^{1/\alpha}$ yields
+\begin{equation}
+  \ML{\alpha,\beta}{z} = \frac{1}{2\pi\ii}\int_{\mathrm{Ha}}\frac{\zeta^{\alpha-\beta}\,\ee^\zeta}{\zeta^\alpha - z}\,\dd\zeta. \label{eq:fractional_calculus:ml_hankel}
+\end{equation}
+
+\begin{theorem}[Laplace Transform and Asymptotics of $\ML{\alpha,\beta}{z}$]
+\label{thm:fractional_calculus:ml_props}
+Let $0 < \alpha < 2$, $\beta \in \CC$, and $\frac{\pi\alpha}{2} < \mu < \min(\pi, \pi\alpha)$.
+\begin{enumerate}[label=(\roman*), leftmargin=2.2em, itemsep=1.5pt]
+  \item \textbf{Laplace transform:} For $\RePart\beta > 0$ and $\RePart s > \abs{\lambda}^{1/\alpha}$,
+  \begin{equation}
+    \mathcal{L}\bigl\{t^{\beta-1}\,\ML{\alpha,\beta}{\lambda t^\alpha}\bigr\}(s) = \int_0^\infty \ee^{-st}\,t^{\beta-1}\,\ML{\alpha,\beta}{\lambda t^\alpha}\,\dd t = \frac{s^{\alpha-\beta}}{s^\alpha - \lambda}. \label{eq:fractional_calculus:ml_laplace}
+  \end{equation}
+  \item \textbf{Poincar\'e asymptotics:} For any integer $N \ge 1$ as $\abs{z} \to \infty$,
+  \begin{equation}
+    \ML{\alpha,\beta}{z} =
+    \begin{cases}
+      \dfrac{1}{\alpha}\,z^{(1-\beta)/\alpha}\exp\!\bigl(z^{1/\alpha}\bigr) - \displaystyle\sum_{k=1}^{N}\frac{z^{-k}}{\Gamma(\beta - \alpha k)} + \Order\!\left(\abs{z}^{-N-1}\right), & \abs{\arg z} \le \mu, \\[8pt]
+      -\displaystyle\sum_{k=1}^{N}\frac{z^{-k}}{\Gamma(\beta - \alpha k)} + \Order\!\left(\abs{z}^{-N-1}\right), & \mu \le \abs{\arg z} \le \pi.
+    \end{cases}
+    \label{eq:fractional_calculus:ml_asymp}
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For (i), term-by-term integration sums $s^{-\beta}\sum_{k=0}^\infty (\lambda s^{-\alpha})^k = s^{\alpha-\beta}/(s^\alpha - \lambda)$. For (ii), deforming $\mathrm{Ha}$ in \cref{eq:fractional_calculus:ml_hankel} and expanding $(\zeta^\alpha - z)^{-1} = -z^{-1}\sum_{k=0}^{N-1}(\zeta^\alpha/z)^k + \Order(z^{-N-1})$ \cite{olver2010,bender1999} yields the algebraic series; when $\abs{\arg z} \le \mu$, crossing the simple pole $\zeta = z^{1/\alpha}$ adds the residue $\alpha^{-1}z^{(1-\beta)/\alpha}\ee^{z^{1/\alpha}}$.
+\end{proof}
+
+For $0 < \alpha < 1$ and $t \ge 0$, $\ML{\alpha}{-t^\alpha}$ smoothly interpolates between stretched-exponential decay and an algebraic tail:
+\begin{equation}
+  \ML{\alpha}{-t^\alpha} \sim
+  \begin{cases}
+    1 - \dfrac{t^\alpha}{\Gamma(1+\alpha)} + \Order(t^{2\alpha}) \simeq \exp\!\left(-\dfrac{t^\alpha}{\Gamma(1+\alpha)}\right), & t \ll 1, \\[7pt]
+    \dfrac{t^{-\alpha}}{\Gamma(1-\alpha)} - \dfrac{t^{-2\alpha}}{\Gamma(1-2\alpha)} + \cdots, & t \gg 1.
+  \end{cases}
+  \label{eq:fractional_calculus:ml_crossover}
+\end{equation}
+Collapsing $\mathrm{Ha}$ onto $\RR_-$ gives the Bernstein representation ($0 < \alpha < 1$, $t \ge 0$)
+\begin{equation}
+  \ML{\alpha}{-t^\alpha} = \int_0^\infty K_\alpha(r)\,\ee^{-rt}\,\dd r, \qquad K_\alpha(r) = \frac{1}{\pi}\,\frac{r^{\alpha-1}\sin(\pi\alpha)}{r^{2\alpha} + 2r^\alpha\cos(\pi\alpha) + 1} > 0, \label{eq:fractional_calculus:ml_spectral}
+\end{equation}
+with $\int_0^\infty K_\alpha(r)\,\dd r = 1$. Positivity ensures complete monotonicity, $(-1)^m\dv[m]{}{t}\ML{\alpha}{-t^\alpha} \ge 0$, realizing Mittag-Leffler decay as a positive superposition of Debye modes (\cref{fig:fractional_calculus:mittag_leffler}).
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[name=axlin, width=0.415\textwidth, height=5.2cm, xlabel={$t$}, ylabel={$\ML{\alpha}{-t^\alpha}$},
+      xmin=0, xmax=6, ymin=0, ymax=1.05, grid=both,
+      title={\sffamily\footnotesize\color{PrimaryNavy}(a) Linear scale: short-time steepening},
+      legend pos=north east, legend cell align=left, legend style={font=\scriptsize, inner sep=2pt}]
+      \addplot[color=LawBurgundy, line width=1.15pt, smooth] coordinates {
+        (0.00,1.0000) (0.05,0.6803) (0.10,0.6321) (0.20,0.5809) (0.35,0.5381) (0.50,0.5104) (0.75,0.4789) (1.00,0.4566) (1.30,0.4364) (1.60,0.4205) (2.00,0.4037) (2.50,0.3870) (3.00,0.3736) (3.50,0.3625) (4.00,0.3529) (4.50,0.3446) (5.00,0.3372) (5.50,0.3306) (6.00,0.3246)};
+      \addlegendentry{$\alpha = 0.3$}
+      \addplot[color=WarmGold, line width=1.15pt, smooth] coordinates {
+        (0.00,1.0000) (0.05,0.7904) (0.10,0.7236) (0.20,0.6438) (0.35,0.5716) (0.50,0.5232) (0.75,0.4672) (1.00,0.4276) (1.30,0.3921) (1.60,0.3647) (2.00,0.3362) (2.50,0.3088) (3.00,0.2873) (3.50,0.2699) (4.00,0.2554) (4.50,0.2430) (5.00,0.2323) (5.50,0.2229) (6.00,0.2146)};
+      \addlegendentry{$\alpha = 0.5$}
+      \addplot[color=TealDef, line width=1.15pt, smooth] coordinates {
+        (0.00,1.0000) (0.05,0.9078) (0.10,0.8461) (0.20,0.7506) (0.35,0.6437) (0.50,0.5623) (0.75,0.4609) (1.00,0.3869) (1.30,0.3211) (1.60,0.2720) (2.00,0.2235) (2.50,0.1808) (3.00,0.1505) (3.50,0.1282) (4.00,0.1114) (4.50,0.0983) (5.00,0.0878) (5.50,0.0794) (6.00,0.0724)};
+      \addlegendentry{$\alpha = 0.8$}
+      \addplot[color=PrimaryNavy, line width=1.15pt, dashed, smooth] coordinates {
+        (0.00,1.0000) (0.05,0.9512) (0.10,0.9048) (0.20,0.8187) (0.35,0.7047) (0.50,0.6065) (0.75,0.4724) (1.00,0.3679) (1.30,0.2725) (1.60,0.2019) (2.00,0.1353) (2.50,0.0821) (3.00,0.0498) (3.50,0.0302) (4.00,0.0183) (4.50,0.0111) (5.00,0.0067) (5.50,0.0041) (6.00,0.0025)};
+      \addlegendentry{$\alpha = 1.0$ ($\ee^{-t}$)}
+    \end{axis}
+    \begin{axis}[at={($(axlin.east)+(1.95cm,0)$)}, anchor=west, width=0.415\textwidth, height=5.2cm,
+      xmode=log, ymode=log, xlabel={$t$}, ylabel={$\ML{\alpha}{-t^\alpha}$}, ylabel style={yshift=-2pt},
+      xmin=0.05, xmax=100, ymin=3e-3, ymax=1.25, grid=both,
+      title={\sffamily\footnotesize\color{PrimaryNavy}(b) Log--log scale: algebraic $t^{-\alpha}$ tail},
+      legend pos=south west, legend cell align=left, legend style={font=\scriptsize, inner sep=2pt}]
+      \addplot[color=LawBurgundy, line width=1.15pt] coordinates {
+        (0.05,0.68031) (0.08,0.64797) (0.12,0.61887) (0.20,0.5809) (0.30,0.54998) (0.50,0.51044) (0.80,0.47389) (1.20,0.44253) (2.00,0.40368) (3.00,0.37365) (5.00,0.33719) (8.00,0.30527) (12.00,0.27918) (20.00,0.24836) (35.00,0.21738) (60.00,0.19032) (100.00,0.16718)};
+      \addlegendentry{$\alpha = 0.3$}
+      \addplot[color=WarmGold, line width=1.15pt] coordinates {
+        (0.05,0.79038) (0.08,0.74655) (0.12,0.70379) (0.20,0.64379) (0.30,0.59202) (0.50,0.52316) (0.80,0.45825) (1.20,0.40285) (2.00,0.3362) (3.00,0.28734) (5.00,0.23233) (8.00,0.18882) (12.00,0.15679) (20.00,0.12321) (35.00,0.094058) (60.00,0.072244) (100.00,0.056141)};
+      \addlegendentry{$\alpha = 0.5$}
+      \addplot[color=TealDef, line width=1.15pt] coordinates {
+        (0.05,0.90782) (0.08,0.86921) (0.12,0.8247) (0.20,0.75063) (0.30,0.67588) (0.50,0.56232) (0.80,0.44434) (1.20,0.34087) (2.00,0.22355) (3.00,0.15049) (5.00,0.087827) (8.00,0.053747) (12.00,0.035992) (20.00,0.022381) (35.00,0.013667) (60.00,0.0086412) (100.00,0.0056483)};
+      \addlegendentry{$\alpha = 0.8$}
+      \addplot[color=PrimaryNavy, line width=1.15pt, dashed] coordinates {
+        (0.05,0.95123) (0.08,0.92312) (0.12,0.88692) (0.20,0.81873) (0.30,0.74082) (0.50,0.60653) (0.80,0.44933) (1.20,0.30119) (2.00,0.13534) (3.00,0.049787) (5.00,0.0067379) (6.00,0.0024788)};
+      \addlegendentry{$\alpha = 1.0$}
+      \addplot[color=MutedGray, line width=0.9pt, densely dotted] coordinates {
+        (1.00,0.56419) (2.00,0.39894) (5.00,0.25231) (10.00,0.17841) (20.00,0.12616) (50.00,0.079788) (100.00,0.056419)};
+      \addlegendentry{$(\pi t)^{-1/2}$}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Mittag-Leffler relaxation $\ML{\alpha}{-t^\alpha}$ from \cref{eq:fractional_calculus:ml_spectral}. (a) Smaller $\alpha$ yields an infinite initial slope $\sim -t^{\alpha-1}/\Gamma(\alpha)$. (b) For $t \gg 1$, all $\alpha < 1$ curves follow $t^{-\alpha}/\Gamma(1-\alpha)$; the dotted line marks $(\pi t)^{-1/2}$ for $\alpha = 0.5$ ($\ee^t\operatorname{erfc}\sqrt{t}$).}
+  \label{fig:fractional_calculus:mittag_leffler}
+\end{figure}
+
+\begin{remark}[Prabhakar, Wright, and Fox $H$-Functions]
+\label{rem:fractional_calculus:fox_wright}
+Three higher functions unify fractional Green's functions \cite{mathai2008,kilbas2006}:\index{Wright function}\index{Fox $H$-function}
+\begin{enumerate}[label=(\roman*), leftmargin=2em, itemsep=1.5pt]
+  \item \emph{Prabhakar:} $E_{\alpha,\beta}^{\delta}(z) \coloneqq \sum_{k=0}^{\infty}\frac{(\delta)_k}{\Gamma(\alpha k+\beta)}\frac{z^k}{k!}$ ($\RePart\alpha > 0$, $(\delta)_k = \Gamma(\delta+k)/\Gamma(\delta)$), giving $\ML{\alpha,\beta}{z}$ at $\delta = 1$ and $\Gamma(\beta)^{-1}\,{}_1F_1(\delta;\beta;z)$ at $\alpha = 1$.
+  \item \emph{Wright and Mainardi:} $\phi(\nu,\beta;z) \coloneqq \sum_{k=0}^{\infty}\frac{z^k}{k!\,\Gamma(\nu k+\beta)}$ ($\nu > -1$), with Mainardi's function $M_\nu(z) \coloneqq \phi(-\nu, 1-\nu; -z)$ ($0 < \nu < 1$) giving exact subdiffusion propagators (\cref{sec:fractional_calculus:ctrw}).
+  \item \emph{Fox $H$-function:} Defined via the Mellin--Barnes integral $H_{p,q}^{m,n}(z) = (2\pi\ii)^{-1}\int_L \varphi(s) z^{-s}\,\dd s$, where $\varphi(s)$ is a ratio of gamma products $\Gamma(b_j + \beta_j s)$ and $\Gamma(1-a_j - \alpha_j s)$ \cite{mathai2008}. For $0 < \alpha < 2$, $\abs{\arg(-z)} < \pi(1 - \alpha/2)$, and $0 < c < 1$,
+  \begin{equation}
+    \ML{\alpha,\beta}{z} = H_{1,2}^{1,1}\!\left[-z \;\middle|\; \begin{matrix}(0,1)\\(0,1),(1-\beta,\alpha)\end{matrix}\right] = \frac{1}{2\pi\ii}\int_{c-\ii\infty}^{c+\ii\infty}\frac{\Gamma(s)\Gamma(1-s)}{\Gamma(\beta-\alpha s)}(-z)^{-s}\,\dd s, \label{eq:fractional_calculus:ml_fox}
+  \end{equation}
+  whose residues at $s = -k$ ($k \ge 0$) reproduce \cref{eq:fractional_calculus:ml_def}.
+\end{enumerate}
+\end{remark}
+
+\section{Integral Transforms and Spatial Fractional Operators}
+\label{sec:fractional_calculus:transforms}
+
+With $\tilde{f}(s) = \mathcal{L}\{f\}(s) = \int_0^\infty \ee^{-st} f(t)\,\dd t$ and $n - 1 < \alpha \le n$, convolution yields $\mathcal{L}\{\RLint{I}{0}^{\alpha} f\} = s^{-\alpha}\tilde{f}(s)$ and hence \cite{podlubny1999,mathai2008}\index{Laplace transform!fractional operators}
+\begin{align}
+  \mathcal{L}\bigl\{\RLderiv{D}{0}^{\alpha} f\bigr\}(s) &= s^\alpha \tilde{f}(s) - \sum_{k=0}^{n-1} s^k \bigl(\RLderiv{D}{0}^{\alpha-k-1} f\bigr)(0^+), \label{eq:fractional_calculus:lap_rl} \\
+  \mathcal{L}\bigl\{\Cderiv{D}{0}^{\alpha} f\bigr\}(s) &= s^\alpha \tilde{f}(s) - \sum_{k=0}^{n-1} s^{\alpha-k-1} f^{(k)}(0^+). \label{eq:fractional_calculus:lap_caputo}
+\end{align}
+Under $\hat{f}(\omega) = \int_{-\infty}^{\infty}\ee^{-\ii\omega t} f(t)\,\dd t$ on $\mathcal{S}(\RR)$, the Weyl--Liouville operators satisfy $\mathcal{F}\{{}_{-\infty}D_t^\alpha f\} = (\ii\omega)^\alpha\hat{f}$ and $\mathcal{F}\{{}_t D_\infty^\alpha f\} = (-\ii\omega)^\alpha\hat{f}$ with principal branch $\arg(\ii\omega) = \frac{\pi}{2}\sgn(\omega)$ \cite{kilbas2006}.\index{Weyl--Liouville derivative} For $\alpha \in (0,2]\setminus\{1\}$, the symmetric Riesz--Feller derivative $D_x^\alpha \coloneqq -\frac{1}{2\cos(\pi\alpha/2)}({}_{-\infty}D_x^\alpha + {}_x D_\infty^\alpha)$ yields the real multiplier $-\abs{k}^\alpha$, motivating the $d$-dimensional Riesz Laplacian (\cref{tab:fractional_calculus:transforms}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Laplace ($\mathcal{L}$, $t \ge 0$, $n - 1 < \alpha \le n$) and Fourier ($\mathcal{F}$) transforms of fractional operators and kernels.}
+  \label{tab:fractional_calculus:transforms}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Operator / Function} & \textbf{Transform} & \textbf{Domain / Condition} \\
+    \midrule
+    RL integral $\RLint{I}{0}^{\alpha} f(t)$ & $\mathcal{L}: s^{-\alpha}\tilde{f}(s)$ & $\RePart\alpha > 0$, $\RePart s > 0$ \\
+    RL derivative $\RLderiv{D}{0}^{\alpha} f(t)$ & $\mathcal{L}: s^\alpha\tilde{f}(s) - \sum_{k=0}^{n-1} s^k(\RLderiv{D}{0}^{\alpha-k-1} f)(0^+)$ & $\RLderiv{D}{0}^{\alpha-k-1} \equiv \RLint{I}{0}^{k+1-\alpha}$ \\
+    Caputo derivative $\Cderiv{D}{0}^{\alpha} f(t)$ & $\mathcal{L}: s^\alpha\tilde{f}(s) - \sum_{k=0}^{n-1} s^{\alpha-k-1} f^{(k)}(0^+)$ & $f \in AC^n([0,\infty))$ \\
+    Power law $t^\gamma / \Gamma(\gamma+1)$ & $\mathcal{L}: s^{-\gamma-1}$ & $\RePart\gamma > -1$, $\RePart s > 0$ \\
+    Mittag-Leffler $\ML{\alpha}{\lambda t^\alpha}$ & $\mathcal{L}: s^{\alpha-1}/(s^\alpha - \lambda)$ & $\RePart s > \abs{\lambda}^{1/\alpha}$ \\
+    RL kernel $t^{\alpha-1}\ML{\alpha,\alpha}{\lambda t^\alpha}$ & $\mathcal{L}: (s^\alpha - \lambda)^{-1}$ & $\RePart s > \abs{\lambda}^{1/\alpha}$ \\
+    Two-param.\ $t^{\beta-1}\ML{\alpha,\beta}{\lambda t^\alpha}$ & $\mathcal{L}: s^{\alpha-\beta}/(s^\alpha - \lambda)$ & $\RePart\beta > 0$, $\RePart s > \abs{\lambda}^{1/\alpha}$ \\
+    Mainardi $t^{-\nu} M_\nu(a t^{-\nu})$ & $\mathcal{L}: s^{\nu-1}\ee^{-a s^\nu}$ & $0 < \nu < 1$, $a > 0$, $\RePart s > 0$ \\
+    Weyl ${}_{-\infty}D_t^\alpha f$, ${}_t D_\infty^\alpha f$ & $\mathcal{F}: (\pm\ii\omega)^\alpha\hat{f}(\omega)$ & $f \in \mathcal{S}(\RR)$, $\alpha > 0$ \\
+    Riesz--Feller 1D $D_x^\alpha f$ & $\mathcal{F}: -\abs{k}^\alpha\hat{f}(k)$ & $\alpha \in (0,2]\setminus\{1\}$ \\
+    Riesz Laplacian $(-\lapl)^{\alpha/2} f$ & $\mathcal{F}: \abs{\vb{k}}^\alpha\hat{f}(\vb{k})$ & $f \in \mathcal{S}(\RR^d)$, $0 < \alpha < 2$ \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{definition}[Riesz Fractional Laplacian]
+\label{def:fractional_calculus:riesz}
+For $0 < \alpha < 2$ and $f \in \mathcal{S}(\RR^d)$, the \emph{Riesz fractional Laplacian} $(-\lapl)^{\alpha/2}$ is defined spectrally by $\mathcal{F}\{(-\lapl)^{\alpha/2} f\}(\vb{k}) \coloneqq \abs{\vb{k}}^\alpha \hat{f}(\vb{k})$ ($\hat{f}(\vb{k}) = \int_{\RR^d}\ee^{-\ii\vb{k}\cdot\vb{x}} f(\vb{x})\,\dd^d x$), or as the hypersingular integral\index{Riesz fractional Laplacian}
+\begin{equation}
+  \bigl((-\lapl)^{\alpha/2} f\bigr)(\vb{x}) = C_{d,\alpha}\,\mathrm{P.V.}\int_{\RR^d}\frac{f(\vb{x}) - f(\vb{y})}{\abs{\vb{x}-\vb{y}}^{d+\alpha}}\,\dd^d y = \frac{C_{d,\alpha}}{2}\int_{\RR^d}\frac{2f(\vb{x}) - f(\vb{x}+\vb{y}) - f(\vb{x}-\vb{y})}{\abs{\vb{y}}^{d+\alpha}}\,\dd^d y, \label{eq:fractional_calculus:riesz_int}
+\end{equation}
+with normalization
+\begin{equation}
+  C_{d,\alpha} = \frac{2^\alpha\Gamma\!\left(\frac{d+\alpha}{2}\right)}{\pi^{d/2}\abs{\Gamma(-\alpha/2)}} = \frac{\alpha\,2^{\alpha-1}\Gamma\!\left(\frac{d+\alpha}{2}\right)}{\pi^{d/2}\Gamma(1-\alpha/2)}. \label{eq:fractional_calculus:riesz_const}
+\end{equation}
+\end{definition}
+
+The symmetrized integral converges absolutely since its numerator is $\Order(\abs{\vb{y}}^2)$ as $\vb{y} \to \vb{0}$, and rescaling $\vb{u} = \abs{\vb{k}}\vb{y}$ recovers $\abs{\vb{k}}^\alpha$ ($[(-\lapl)^{\alpha/2}] = L^{-\alpha}$). As $\alpha \to 2^-$, $C_{d,\alpha} \sim 2d(2-\alpha)/\mathrm{Area}(S^{d-1})$ restores $-\lapl$; at $d = \alpha = 1$, $C_{1,1} = 1/\pi$ and $(-\partial_x^2)^{1/2} = \partial_x\mathcal{H}$ (Hilbert transform). Equivalently, $(-\lapl)^{\alpha/2}$ is the Bochner-subordinated heat generator $\Gamma(-\alpha/2)^{-1}\int_0^\infty(\ee^{t\lapl}-1)t^{-1-\alpha/2}\,\dd t$ and the Dirichlet-to-Neumann map of Caffarelli--Silvestre's extension on $\RR^d\times(0,\infty)$.
+
+\section{Linear Fractional ODEs, PDEs, and Canonical Limits}
+\label{sec:fractional_calculus:odes}
+
+\begin{technique}[Laplace-Transform Solution of Linear Fractional ODEs and PDEs]
+\label{tech:fractional_calculus:laplace_alg}
+For a constant-coefficient linear fractional IVP or space--time PDE on $\RR^d \times [0,\infty)$:
+\begin{enumerate}[label=\textbf{\arabic*.}, leftmargin=1.8em, itemsep=1.5pt]
+  \item \textbf{Transform:} Apply $\mathcal{L}$ in $t$ (and $\mathcal{F}$ in $\vb{x}$ for PDEs) via \cref{tab:fractional_calculus:transforms}; $(-\lapl)^{\mu/2} \mapsto \abs{\vb{k}}^\mu$.
+  \item \textbf{Solve algebraically:} Isolate $\tilde{y}(s)$ (or $\widetilde{\hat{P}}(\vb{k},s)$) over the characteristic polynomial $p(s^\alpha)$.
+  \item \textbf{Invert term by term:} Partial-fraction $p(s^\alpha) = \prod_j (s^\alpha - \lambda_j)$ and apply
+  \[
+    \frac{s^{\alpha-\beta}}{s^\alpha - \lambda} \longmapsto t^{\beta-1}\ML{\alpha,\beta}{\lambda t^\alpha}, \qquad
+    \frac{\tilde{f}(s)}{s^\alpha - \lambda} \longmapsto \int_0^t (t-\tau)^{\alpha-1}\ML{\alpha,\alpha}{\lambda(t-\tau)^\alpha} f(\tau)\,\dd\tau.
+  \]
+  \item \textbf{PDE inversion:} For time-fractional diffusion ($\widetilde{\hat{P}} = s^{\alpha-1}/(s^\alpha + K_\alpha\abs{\vb{k}}^2)$), invert $\mathcal{F}$ first in 1D to $\frac{s^{\alpha/2-1}}{2\sqrt{K_\alpha}}\ee^{-\abs{x}s^{\alpha/2}/\sqrt{K_\alpha}}$, then apply the Mainardi pair; for L\'evy equations, invert $\mathcal{L}$ first to $\ee^{-K_\mu\abs{\vb{k}}^\mu t}$.
+\end{enumerate}
+\end{technique}
+
+\begin{physlaw}[Fractional Relaxation Equation]
+For $0 < \alpha \le 1$ and timescale $\tau > 0$, the Caputo IVP
+\begin{equation}
+  \Cderiv{D}{0}^{\alpha} y(t) = -\tau^{-\alpha} y(t), \qquad y(0) = y_0, \label{eq:fractional_calculus:relax}
+\end{equation}
+has the unique continuous solution $y(t) = y_0\,\ML{\alpha}{-(t/\tau)^\alpha}$ on $[0,\infty)$, recovering Debye decay $y_0\,\ee^{-t/\tau}$ at $\alpha = 1$ and crossing over from $y_0[1 - (t/\tau)^\alpha/\Gamma(1+\alpha)]$ to $y_0(t/\tau)^{-\alpha}/\Gamma(1-\alpha)$ for $0 < \alpha < 1$.
+\end{physlaw}
+
+By contrast, the RL IVP $\RLderiv{D}{0}^{\alpha} y = -\tau^{-\alpha} y$ with $(\RLint{I}{0}^{1-\alpha} y)(0^+) = c_0$ gives $y(t) = c_0\,t^{\alpha-1}\ML{\alpha,\alpha}{-(t/\tau)^\alpha}$, diverging as $t^{\alpha-1}$ at $t \to 0^+$.
+
+\begin{example}[Fractional Harmonic Oscillator]
+\label{ex:fractional_calculus:oscillator}
+For $1 < \alpha \le 2$ and $\omega_0 > 0$, the forced oscillator $\Cderiv{D}{0}^{\alpha} x + \omega_0^\alpha x = f(t)$ with $x(0) = x_0$, $\dot{x}(0) = v_0$ yields $\tilde{x}(s) = [x_0 s^{\alpha-1} + v_0 s^{\alpha-2} + \tilde{f}(s)]/(s^\alpha + \omega_0^\alpha)$, inverting to
+\begin{equation}
+  \begin{aligned}
+    x(t) &= x_0\,\ML{\alpha}{-\omega_0^\alpha t^\alpha} + v_0 t\,\ML{\alpha,2}{-\omega_0^\alpha t^\alpha} + \int_0^t G_\alpha(t - \tau)\,f(\tau)\,\dd\tau, \\
+    G_\alpha(t) &= t^{\alpha-1}\ML{\alpha,\alpha}{-\omega_0^\alpha t^\alpha}\,\Theta(t).
+  \end{aligned}
+  \label{eq:fractional_calculus:green}
+\end{equation}
+For $1 < \alpha < 2$, the poles $s_\pm = \omega_0\ee^{\pm\ii\pi/\alpha}$ satisfy $\RePart s_\pm < 0$, causing \emph{intrinsic damping} without a $\dot{x}$ term; oscillations eventually give way to the monotonic tail $\sim x_0(\omega_0 t)^{-\alpha}/\Gamma(1-\alpha) < 0$.
+\end{example}
+
+\begin{specialcase}[Canonical Limits ($\alpha \to 0, \frac{1}{2}, 1, 2$), Abel's Tautochrone, and Subdiffusive MSD]
+\label{sc:fractional_calculus:benchmarks}
+\begin{enumerate}[label=\textbf{\arabic*.}, leftmargin=1.8em, itemsep=2pt]
+  \item \textbf{Limits (\cref{tab:fractional_calculus:limits}):} As $\alpha \to 0^+$, $\RLderiv{D}{0}^{\alpha} f \to f$ and $\Cderiv{D}{0}^{\alpha} f \to f - f(0)$; at $\alpha = \frac{1}{2}$, $\ML{1/2}{-\sqrt{t/\tau}} = \ee^{t/\tau}\operatorname{erfc}\sqrt{t/\tau} \sim (\pi t/\tau)^{-1/2}$; at $\alpha = 1$, Debye decay and Fickian diffusion emerge; at $\alpha = 2$, $G_2(t) = \omega_0^{-1}\sin(\omega_0 t)\Theta(t)$ and $(-\lapl)^{\alpha/2} \to -\lapl$.
+  \item \textbf{Abel's tautochrone (1823):} Descent from rest at height $y_0$ along arc length $s(y)$ takes time\index{Abel's tautochrone problem}
+  \begin{equation}
+    T(y_0) = \frac{1}{\sqrt{2g}}\int_0^{y_0}\frac{s'(y)}{\sqrt{y_0 - y}}\,\dd y = \sqrt{\frac{\pi}{2g}}\,\bigl(\RLint{I}{0}^{1/2} s'\bigr)(y_0).
+  \end{equation}
+  Setting $T(y_0) = T_0$ and applying $\RLderiv{D}{0}^{1/2}$ gives $s'(y) = T_0\sqrt{2g/\pi}\,\RLderiv{D}{0}^{1/2}(1) = \frac{T_0\sqrt{2g}}{\pi}y^{-1/2}$, integrating to the inverted cycloid $s^2 = \frac{8gT_0^2}{\pi^2}y = 8Ry$ ($R = gT_0^2/\pi^2$, full period $4\pi\sqrt{R/g}$).
+  \item \textbf{Subdiffusive MSD:} For $\Cderiv{D}{0}^{\alpha} P = K_\alpha\lapl P$ ($0 < \alpha \le 1$, $P(\vb{x},0) = \delta(\vb{x})$), $\hat{P}(\vb{k},t) = \ML{\alpha}{-K_\alpha\abs{\vb{k}}^2 t^\alpha} = 1 - \frac{K_\alpha t^\alpha}{\Gamma(1+\alpha)}\abs{\vb{k}}^2 + \Order(\abs{\vb{k}}^4)$, giving
+  \begin{equation}
+    \expval{\abs{\vb{x}(t)}^2} = -\lapl_{\vb{k}}\hat{P}\Big|_{\vb{k}=\vb{0}} = \frac{2d K_\alpha}{\Gamma(1+\alpha)}\,t^\alpha, \label{eq:fractional_calculus:subdiff_msd}
+  \end{equation}
+  which reduces to $2dK_1 t$ ($\alpha = 1$) and $\frac{4d K_{1/2}}{\sqrt{\pi}}\sqrt{t}$ ($\alpha = \frac{1}{2}$).
+\end{enumerate}
+\end{specialcase}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Benchmark limits of fractional operators, Mittag-Leffler solutions, and transport laws.}
+  \label{tab:fractional_calculus:limits}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.18}
+  \begin{tabularx}{\textwidth}{@{}c >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Order $\alpha$} & \textbf{$\RLderiv{D}{0}^{\alpha} f$ / $\Cderiv{D}{0}^{\alpha} f$} & \textbf{Relaxation / Osc.\ $\ML{\alpha}{-t^\alpha}$} & \textbf{Riesz $(-\lapl)^{\alpha/2}$} & \textbf{MSD $\expval{\abs{\vb{x}}^2}$} \\
+    \midrule
+    $\alpha \to 0^+$ & $f(t)$ / $f(t) - f(0)$ & $(1 + t^0)^{-1} \to \tfrac{1}{2}$ ($t>0$) & $\Id$ (local) & Frozen ($\propto t^0$) \\
+    $\alpha = \tfrac{1}{2}$ & Half-derivative ($\Gamma(\frac{1}{2})=\sqrt{\pi}$) & $\ee^{t}\operatorname{erfc}\sqrt{t}$ & $(-\lapl)^{1/4}$ & $\frac{4dK_{1/2}}{\sqrt{\pi}}\,t^{1/2}$ \\
+    $\alpha = 1$ & $f'(t)$ / $f'(t)$ & $\ee^{-t}$ (Debye) & $\partial_x\mathcal{H}$ ($d=1$) & $2dK_1 t$ (Fickian) \\
+    $1 < \alpha < 2$ & Memory-damped accel. & Damped osc.\ + $t^{-\alpha}$ tail & L\'evy generator & $\infty$ (walk: $t^\alpha$) \\
+    $\alpha = 2$ & $f''(t)$ / $f''(t)$ & $\cos t$ (undamped) & $-\lapl$ (local) & $\propto t^2$ (ballistic) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Fractional Calculus of Variations}
+\label{sec:fractional_calculus:variations}
+
+Deriving Euler--Lagrange equations for non-local action functionals requires right-sided fractional derivatives and generalized integration by parts \cite{kilbas2006,podlubny1999}.\index{Fractional calculus of variations} For $n - 1 < \alpha \le n$ and $t \in [a,b]$, define the right-sided RL and Caputo derivatives by
+\begin{equation}
+  \RLderiv{D}{b-}^{\alpha} g \coloneqq \Bigl(-\dv{}{t}\Bigr)^n\bigl(\RLint{I}{b-}^{n-\alpha} g\bigr), \qquad
+  \Cderiv{D}{b-}^{\alpha} g \coloneqq \RLint{I}{b-}^{n-\alpha}\!\Bigl[\Bigl(-\dv{}{t}\Bigr)^n g\Bigr], \label{eq:fractional_calculus:right_derivs}
+\end{equation}
+which reduce to $(-1)^n g^{(n)}$ at integer $\alpha = n$. On $[a,b]$, the symmetric Riesz--RL and Riesz--Caputo operators for $\alpha \in (0,2]\setminus\{1\}$ are $\prescript{\mathrm{R}}{}{\RLderiv{D}{}}^\alpha \coloneqq -\frac{1}{2\cos(\pi\alpha/2)}(\RLderiv{D}{a}^{\alpha} + \RLderiv{D}{b-}^{\alpha})$ and $\prescript{\mathrm{R}}{}{\Cderiv{D}{}}^\alpha \coloneqq -\frac{1}{2\cos(\pi\alpha/2)}(\Cderiv{D}{a}^{\alpha} + \Cderiv{D}{b-}^{\alpha})$, extending the 1D Riesz--Feller derivative to finite intervals.
+
+\begin{proposition}[Fractional Integration by Parts]
+\label{prop:fractional_calculus:ibp}
+For $0 < \alpha < 1$ and sufficiently smooth $f, g$ on $[a,b]$:
+\begin{align}
+  \int_a^b g(t)\bigl(\RLint{I}{a}^{\alpha} f\bigr)(t)\,\dd t &= \int_a^b f(t)\bigl(\RLint{I}{b-}^{\alpha} g\bigr)(t)\,\dd t, \label{eq:fractional_calculus:ibp_int} \\
+  \int_a^b g(t)\bigl(\Cderiv{D}{a}^{\alpha} f\bigr)(t)\,\dd t &= \Bigl[f(t)\bigl(\RLint{I}{b-}^{1-\alpha} g\bigr)(t)\Bigr]_a^b + \int_a^b f(t)\bigl(\RLderiv{D}{b-}^{\alpha} g\bigr)(t)\,\dd t, \label{eq:fractional_calculus:ibp_caputo} \\
+  \int_a^b g(t)\bigl(\RLderiv{D}{a}^{\alpha} f\bigr)(t)\,\dd t &= \Bigl[g(t)\bigl(\RLint{I}{a}^{1-\alpha} f\bigr)(t)\Bigr]_a^b + \int_a^b f(t)\bigl(\Cderiv{D}{b-}^{\alpha} g\bigr)(t)\,\dd t. \label{eq:fractional_calculus:ibp_rl}
+\end{align}
+For the symmetric Riesz operator ($\alpha \in (0,1)$), combining left- and right-sided identities yields
+\begin{equation}
+  \int_a^b g\bigl(\prescript{\mathrm{R}}{}{\Cderiv{D}{}}^\alpha f\bigr)\,\dd t = \int_a^b f\bigl(\prescript{\mathrm{R}}{}{\RLderiv{D}{}}^\alpha g\bigr)\,\dd t - \frac{1}{2\cos(\pi\alpha/2)}\Bigl[f\bigl(\RLint{I}{b-}^{1-\alpha} g - \RLint{I}{a}^{1-\alpha} g\bigr)\Bigr]_a^b. \label{eq:fractional_calculus:ibp_riesz}
+\end{equation}
+\end{proposition}
+\begin{proof}
+Dirichlet's formula (Fubini on the triangle $a \le \tau \le t \le b$) gives \cref{eq:fractional_calculus:ibp_int}. Applying \cref{eq:fractional_calculus:ibp_int} to $\int_a^b g\,\RLint{I}{a}^{1-\alpha} f'\,\dd t = \int_a^b f'\,\RLint{I}{b-}^{1-\alpha} g\,\dd t$ and integrating by parts once produces \cref{eq:fractional_calculus:ibp_caputo}; exchanging the roles of $f$ and $g$ yields \cref{eq:fractional_calculus:ibp_rl} and \cref{eq:fractional_calculus:ibp_riesz}.
+\end{proof}
+
+Note the adjoint duality: $\Cderiv{D}{a}^{\alpha}$ maps into $\RLderiv{D}{b-}^{\alpha}$ (and vice versa), swapping both chirality and operator type. For $n - 1 < \alpha < n$, iterating \cref{eq:fractional_calculus:ibp_caputo} produces boundary terms $\sum_{k=0}^{n-1}\bigl[f^{(k)}(\RLderiv{D}{b-}^{\alpha-k-1} g)\bigr]_a^b$.
+
+\begin{theorem}[Fractional Euler--Lagrange Equations]
+\label{thm:fractional_calculus:el}
+Let $0 < \alpha < 1$, and let $q \in C^1([a,b])$ extremize $S[q] = \int_a^b L\bigl(t, q, \Cderiv{D}{a}^{\alpha} q\bigr)\,\dd t$ subject to fixed endpoints $q(a) = q_a$, $q(b) = q_b$. Then $q$ satisfies\index{Euler--Lagrange equation!fractional}
+\begin{equation}
+  \pdv{L}{q} + \RLderiv{D}{b-}^{\alpha}\!\left(\pdv{L}{(\Cderiv{D}{a}^{\alpha} q)}\right) = 0, \qquad t \in (a,b). \label{eq:fractional_calculus:el_caputo}
+\end{equation}
+Replacing $\Cderiv{D}{a}^{\alpha} q$ with $\prescript{\mathrm{R}}{}{\Cderiv{D}{}}^\alpha q$ yields $\pdv{L}{q} + \prescript{\mathrm{R}}{}{\RLderiv{D}{}}^\alpha\!\bigl(\pdv{L}{(\prescript{\mathrm{R}}{}{\Cderiv{D}{}}^\alpha q)}\bigr) = 0$.
+\end{theorem}
+\begin{proof}
+Vary $q \to q + \epsilon\,\delta q$ with $\delta q(a) = \delta q(b) = 0$. Expanding $\left.\dv{}{\epsilon} S[q+\epsilon\,\delta q]\right|_{\epsilon=0} = 0$ and applying \cref{eq:fractional_calculus:ibp_caputo} kills the boundary term $[\delta q\,\RLint{I}{b-}^{1-\alpha}(\partial L/\partial(\Cderiv{D}{a}^{\alpha} q))]_a^b$ (assuming the fractional momentum integral is finite at $a,b$), leaving $\int_a^b \delta q\bigl[\pdv{L}{q} + \RLderiv{D}{b-}^{\alpha}(\pdv{L}{(\Cderiv{D}{a}^{\alpha} q)})\bigr]\dd t = 0$; the fundamental lemma yields \cref{eq:fractional_calculus:el_caputo}. The Riesz case follows identically from \cref{eq:fractional_calculus:ibp_riesz}.
+\end{proof}
+
+As $\alpha \to 1^-$, $\RLderiv{D}{b-}^{1} = -\dv{}{t}$ restores the classical Euler--Lagrange equation $\pdv{L}{q} - \dv{}{t}\pdv{L}{\dot{q}} = 0$. For $0 < \alpha < 1$, however, \cref{eq:fractional_calculus:el_caputo} couples the causal derivative $\Cderiv{D}{a}^{\alpha}$ to the anti-causal adjoint $\RLderiv{D}{b-}^{\alpha}$: e.g., $L = \frac{1}{2}m\dot{q}^2 - V(q) + \frac{\gamma}{2}(\Cderiv{D}{a}^{1/2} q)^2$ produces the time-symmetric term $\gamma\,\RLderiv{D}{b-}^{1/2}\Cderiv{D}{a}^{1/2} q$ rather than purely retarded friction $\gamma\dot{q}$ (Fourier symbol $\abs{\omega}$ rather than $\ii\omega$ as $a \to -\infty$, $b \to +\infty$). By contrast, a \emph{spatially} fractional field theory on $\RR^{1,d}$ with self-adjoint $(-\lapl)^{\alpha/4}$ ($\Lagr = \frac{1}{2}(\partial_t\phi)^2 - \frac{c_\alpha^2}{2}\bigl((-\lapl)^{\alpha/4}\phi\bigr)^2 - \frac{1}{2}m^2\phi^2$) yields the causal non-local Klein--Gordon equation $\partial_t^2\phi + c_\alpha^2(-\lapl)^{\alpha/2}\phi + m^2\phi = 0$, matching $(\dalemb - m^2)\phi = 0$ (mostly-plus metric $\eta = \diag(-1,+1,\dots,+1)$) at $\alpha = 2$, $c_2 = 1$.
+
+\section{Applications in Statistical, Continuum, and Quantum Physics}
+\label{sec:fractional_calculus:applications}
+
+\subsection{CTRWs, Anomalous Diffusion, and Fractional Fokker--Planck}
+\label{sec:fractional_calculus:ctrw}
+
+In a $d$-dimensional \emph{continuous-time random walk} (CTRW) with i.i.d.\ waiting-time density $\psi(t)$ and symmetric jump density $\lambda(\vb{x})$, the propagator from $\vb{x} = \vb{0}$ satisfies the Montroll--Weiss equation \cite{metzler2000}:\index{Continuous-time random walk}\index{Anomalous diffusion!subdiffusion}
+\begin{equation}
+  \widetilde{\hat{P}}(\vb{k}, s) = \frac{1 - \tilde{\psi}(s)}{s}\,\frac{1}{1 - \tilde{\psi}(s)\hat{\lambda}(\vb{k})}. \label{eq:fractional_calculus:montroll_weiss}
+\end{equation}
+The hydrodynamic limit $(\vb{k}, s) \to (\vb{0}, 0)$ yields two anomalous universality classes (\cref{fig:fractional_calculus:msd}):
+\begin{itemize}[leftmargin=1.6em, itemsep=1.5pt]
+  \item \textbf{Subdiffusion ($0 < \alpha < 1$):} Finite jump variance ($\hat{\lambda}(\vb{k}) \simeq 1 - \frac{\sigma^2}{2d}\abs{\vb{k}}^2$) and heavy-tailed waits ($\psi(t) \sim \tau^\alpha/t^{1+\alpha}$, $\tilde{\psi}(s) \simeq 1 - (s\tau)^\alpha$) give $\widetilde{\hat{P}} \simeq s^{\alpha-1}/(s^\alpha + K_\alpha\abs{\vb{k}}^2)$ with $K_\alpha = \sigma^2/(2d\tau^\alpha)$:
+  \begin{equation}
+    \Cderiv{D}{0}^{\alpha} P = K_\alpha\lapl P \;\Longleftrightarrow\; \pdv{P}{t} = \RLderiv{D}{0}^{1-\alpha} K_\alpha\lapl P, \qquad
+    P_{\mathrm{1D}}(x,t) = \frac{1}{2\sqrt{K_\alpha t^\alpha}}\,M_{\alpha/2}\!\left(\frac{\abs{x}}{\sqrt{K_\alpha t^\alpha}}\right), \label{eq:fractional_calculus:subdiff_pde}
+  \end{equation}
+  whose propagator is cusped at $x = 0$ with stretched-exponential tails and MSD \cref{eq:fractional_calculus:subdiff_msd}.
+  \item \textbf{L\'evy flights ($0 < \mu < 2$):} Finite mean wait ($\tilde{\psi}(s) \simeq 1 - s\tau$) and heavy-tailed jumps ($\lambda(\vb{x}) \sim \abs{\vb{x}}^{-d-\mu}$, $\hat{\lambda}(\vb{k}) \simeq 1 - \sigma^\mu\abs{\vb{k}}^\mu$) yield $\widetilde{\hat{P}} \simeq (s + K_\mu\abs{\vb{k}}^\mu)^{-1}$ with $K_\mu = \sigma^\mu/\tau$:\index{L\'evy flight}
+  \begin{equation}
+    \pdv{P}{t} = -K_\mu(-\lapl)^{\mu/2} P \;\Longrightarrow\; \hat{P}(\vb{k},t) = \exp\!\bigl(-K_\mu\abs{\vb{k}}^\mu t\bigr). \label{eq:fractional_calculus:levy_pde}
+  \end{equation}
+  The $\mu$-stable density scales as $(K_\mu t)^{-d/\mu} L_\mu(\vb{x}/(K_\mu t)^{1/\mu})$ with tails $\sim K_\mu t/\abs{\vb{x}}^{d+\mu}$, so $\expval{\abs{\vb{x}}^2} = \infty$ while $\expval{\abs{\vb{x}}^q}^{2/q} \propto t^{2/\mu}$ ($0 < q < \mu$). Finite-speed \emph{L\'evy walks} truncate the tails to restore $\expval{\abs{\vb{x}}^2} \propto t^\alpha$ ($1 < \alpha \le 2$).
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=0.72\textwidth, height=5.5cm, xmode=log, ymode=log,
+      xlabel={Dimensionless time $t / \tau$}, ylabel={MSD $\expval{\abs{\vb{x}(t)}^2} / \sigma^2$},
+      xmin=1, xmax=1000, ymin=0.7, ymax=1.2e6, grid=both,
+      legend pos=north west, legend cell align=left, legend style={font=\footnotesize}]
+      \addplot[color=LawBurgundy, line width=1.1pt, dash dot, domain=1:1000, samples=2] {x^2}
+        node[pos=0.78, sloped, above=1.5pt, font=\scriptsize\sffamily, color=LawBurgundy, fill=white, inner sep=1pt] {free streaming};
+      \addlegendentry{Ballistic ($\alpha = 2$)}
+      \addplot[color=WarmGold, line width=1.35pt, domain=1:1000, samples=2] {x^1.5};
+      \addlegendentry{Superdiffusion ($\alpha = 1.5$, L\'evy walks)}
+      \addplot[color=PrimaryNavy, line width=1.2pt, dashed, domain=1:1000, samples=2] {x}
+        node[pos=0.83, sloped, above=1.5pt, font=\scriptsize\sffamily, color=PrimaryNavy, fill=white, inner sep=1pt] {Fickian / Gaussian};
+      \addlegendentry{Normal diffusion ($\alpha = 1$, Brownian)}
+      \addplot[color=TealDef, line width=1.35pt, domain=1:1000, samples=2] {x^0.5}
+        node[pos=0.82, sloped, below=1.5pt, font=\scriptsize\sffamily, color=TealDef, fill=white, inner sep=1pt] {crowded media / pinning};
+      \addlegendentry{Subdiffusion ($\alpha = 0.5$, CTRW traps)}
+      \draw[WarmGold!85!black, line width=0.8pt] (axis cs:12, 41.57) -- (axis cs:36, 41.57) -- (axis cs:36, 216.0);
+      \node[font=\scriptsize, color=WarmGold!75!black, anchor=west, fill=white, inner sep=1.2pt] at (axis cs:40, 110) {slope $1.5$};
+      \draw[TealDef, line width=0.8pt] (axis cs:5, 2.236) -- (axis cs:20, 2.236) -- (axis cs:20, 4.472);
+      \node[font=\scriptsize, color=TealDef, anchor=west, fill=white, inner sep=1.2pt] at (axis cs:23, 3.16) {slope $0.5$};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Log--log scaling of $\expval{\abs{\vb{x}(t)}^2} \propto t^\alpha$, contrasting subdiffusion ($\alpha < 1$), Brownian diffusion ($\alpha = 1$), superdiffusion ($1 < \alpha < 2$), and the ballistic limit ($\alpha = 2$).}
+  \label{fig:fractional_calculus:msd}
+\end{figure}
+
+In a potential $U(\vb{x})$, the CTRW yields the \emph{fractional Fokker--Planck equation} \cite{metzler2000}:\index{Fractional Fokker--Planck equation}
+\begin{equation}
+  \pdv{P}{t} = \RLderiv{D}{0}^{1-\alpha}\!\left[\frac{1}{\eta_\alpha}\divg\!\bigl(P\grad U\bigr) + K_\alpha\lapl P\right] \qquad (0 < \alpha < 1), \label{eq:fractional_calculus:ffpe}
+\end{equation}
+with stationary Gibbs--Boltzmann law $P_{\mathrm{eq}} \propto \ee^{-U/(\kB T)}$ under $K_\alpha = \kB T/\eta_\alpha$ and eigenmode relaxation $\ML{\alpha}{-\lambda_n t^\alpha}$.
+
+\subsection{Distributed-Order, Variable-Order Operators, and Tempered L\'evy Flights}
+\label{sec:fractional_calculus:distributed}
+
+Systems without a single scaling exponent---aging glasses, porous media, and heterogeneous tissues---require generalizing the constant order $\alpha$ to a distribution or a space--time field \cite{kilbas2006,metzler2000}.
+
+\begin{itemize}[leftmargin=1.6em, itemsep=2.5pt]
+  \item \textbf{Distributed-order diffusion (ultraslow transport):} Weighting the Caputo operator by a nonnegative density $w(\alpha)$ on $[0,1]$ gives $\int_0^1 w(\alpha)\,\Cderiv{D}{0}^{\alpha} P\,\dd\alpha = K\lapl P$, with Laplace symbol $\Phi(s) = \int_0^1 w(\alpha) s^\alpha\,\dd\alpha$ and exact MSD transform $\widetilde{\expval{\abs{\vb{x}}^2}}(s) = 2dK/[s\,\Phi(s)]$.\index{Distributed-order operator}\index{Ultraslow diffusion}
+  \begin{equation}
+    w(\alpha)=c\alpha^\nu\;(\nu>-1) \;\Rightarrow\; \Phi(s)\sim\frac{c\Gamma(\nu+1)}{[\ln(1/s)]^{\nu+1}} \;\Rightarrow\; \expval{\abs{\vb{x}}^2}\sim\frac{2dK}{c\Gamma(\nu+1)}(\ln t)^{\nu+1}. \label{eq:fractional_calculus:ultraslow}
+  \end{equation}
+  Uniform weighting ($\nu = 0$) gives logarithmic growth $\propto \ln t$, while $\nu = 3$ reproduces Sinai-like scaling $\propto (\ln t)^4$. A two-delta weight $w(\alpha) = c_1\delta(\alpha-\alpha_1) + c_2\delta(\alpha-\alpha_2)$ ($0 < \alpha_1 < \alpha_2 < 1$) yields decelerating subdiffusion crossing over from $t^{\alpha_2}$ to $t^{\alpha_1}$.
+  \item \textbf{Variable-order operators:} Letting $\alpha = \alpha(\vb{x}, t) \in (0,1)$ adapt to local structure yields, e.g., the Caputo variable-order derivative\index{Variable-order operator}
+  \begin{equation}
+    \bigl(\Cderiv{D}{0}^{\alpha(t)} f\bigr)(t) \coloneqq \frac{1}{\Gamma\bigl(1-\alpha(t)\bigr)}\int_0^t (t - \tau)^{-\alpha(t)} f'(\tau)\,\dd\tau. \label{eq:fractional_calculus:var_order}
+  \end{equation}
+  Because the kernel is no longer translation-invariant in $t$, the Laplace convolution theorem and semigroup property break down, requiring direct time-stepping or spectral approximations.
+  \item \textbf{Tempered L\'evy flights:} Exponentially cutting off L\'evy jumps at scale $\ell > 0$ replaces $-\abs{\vb{k}}^\mu$ in \cref{eq:fractional_calculus:levy_pde} by the isotropic relativistic symbol $\psi_\ell(\vb{k}) = -K_\mu\bigl[(\abs{\vb{k}}^2 + \ell^{-2})^{\mu/2} - \ell^{-\mu}\bigr]$ ($0 < \mu < 2$). For $\abs{\vb{k}} \gg \ell^{-1}$, this recovers pure L\'evy scaling $\hat{P} \simeq \ee^{-K_\mu\abs{\vb{k}}^\mu t}$; for $\abs{\vb{k}} \ll \ell^{-1}$, expanding gives $\psi_\ell(\vb{k}) \simeq -\frac{\mu}{2}K_\mu\ell^{2-\mu}\abs{\vb{k}}^2$, restoring finite-variance Gaussian diffusion $\expval{\abs{\vb{x}(t)}^2} = d\mu K_\mu\ell^{2-\mu}\,t$ at late times.
+\end{itemize}
+
+\subsection{Viscoelastic Springpots and Fractional Quantum Mechanics}
+\label{sec:fractional_calculus:visco_laskin}
+
+\paragraph{Scott-Blair viscoelasticity.}
+The \emph{springpot} interpolates between a Hookean spring ($\alpha = 0$) and a Newtonian dashpot ($\alpha = 1$, $\eta = G_0\tau$) via $\sigma(t) = G_0\tau^\alpha\,\Cderiv{D}{0}^{\alpha}\varepsilon(t)$ ($0 \le \alpha \le 1$; \cref{fig:fractional_calculus:springpot}).\index{Scott-Blair element} Harmonic shear $\varepsilon = \varepsilon_0\ee^{\ii\omega t}$ ($a = -\infty$) yields $G^*(\omega) = G_0(\ii\omega\tau)^\alpha = G_0(\omega\tau)^\alpha[\cos(\pi\alpha/2) + \ii\sin(\pi\alpha/2)]$ and a constant loss factor $\tan\delta = G''/G' = \tan(\pi\alpha/2)$. Step responses give power-law relaxation $G(t) = \frac{G_0}{\Gamma(1-\alpha)}(t/\tau)^{-\alpha}$ (via RL/Weyl differentiation of the jump) and creep compliance $J(t) = \frac{1}{G_0\Gamma(1+\alpha)}(t/\tau)^\alpha$; placing a springpot in series with a spring gives the fractional Maxwell modulus $G_0\,\ML{\alpha}{-(t/\tau)^\alpha}$.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.95]
+    \node[font=\sffamily\footnotesize\bfseries, color=PrimaryNavy] at (0, 1.08) {Hookean Spring ($\alpha = 0$)};
+    \draw[line width=0.9pt, color=PrimaryNavy] (-1.5, 0) -- (-1.0, 0);
+    \draw[line width=0.9pt, color=PrimaryNavy, decorate, decoration={zigzag, amplitude=4pt, segment length=6.2pt}] (-1.0, 0) -- (1.0, 0);
+    \draw[line width=0.9pt, color=PrimaryNavy] (1.0, 0) -- (1.5, 0);
+    \node[font=\footnotesize, color=InkDark] at (0, -0.84) {$\sigma = G_0 \varepsilon$};
+    \node[font=\scriptsize, color=MutedGray] at (0, -1.26) {$\delta = 0$ (pure storage)};
+    \draw[->, line width=0.95pt, color=WarmGold] (1.9, 0) -- (2.9, 0);
+    \node[font=\sffamily\footnotesize\bfseries, color=TealDef] at (4.85, 1.08) {Scott-Blair Springpot ($0 < \alpha < 1$)};
+    \draw[line width=0.9pt, color=TealDef] (3.3, 0) -- (4.2, 0);
+    \draw[line width=1.1pt, color=TealDef, fill=TealTint] (4.2, 0) -- (4.85, 0.4) -- (5.5, 0) -- (4.85, -0.4) -- cycle;
+    \node[font=\sffamily\scriptsize\bfseries, color=TealDef] at (4.85, 0) {$\alpha$};
+    \draw[line width=0.9pt, color=TealDef] (5.5, 0) -- (6.4, 0);
+    \node[font=\footnotesize, color=InkDark] at (4.85, -0.84) {$\sigma = G_0 \tau^\alpha\,\Cderiv{D}{0}^{\alpha}\varepsilon$};
+    \node[font=\scriptsize, color=MutedGray] at (4.85, -1.26) {$\delta = \pi\alpha/2$ (power-law memory)};
+    \draw[->, line width=0.95pt, color=WarmGold] (6.8, 0) -- (7.8, 0);
+    \node[font=\sffamily\footnotesize\bfseries, color=LawBurgundy] at (9.75, 1.08) {Newtonian Dashpot ($\alpha = 1$)};
+    \draw[line width=0.9pt, color=LawBurgundy] (8.2, 0) -- (9.15, 0);
+    \draw[line width=0.9pt, color=LawBurgundy] (9.15, 0.34) -- (10.35, 0.34) -- (10.35, -0.34) -- (9.15, -0.34);
+    \draw[line width=1.15pt, color=LawBurgundy] (9.15, 0) -- (9.75, 0);
+    \draw[line width=1.45pt, color=LawBurgundy] (9.75, 0.25) -- (9.75, -0.25);
+    \draw[line width=0.9pt, color=LawBurgundy] (10.35, 0) -- (11.3, 0);
+    \node[font=\footnotesize, color=InkDark] at (9.75, -0.84) {$\sigma = \eta\,\dot{\varepsilon}$ ($\eta = G_0\tau$)};
+    \node[font=\scriptsize, color=MutedGray] at (9.75, -1.26) {$\delta = \pi/2$ (pure dissipation)};
+  \end{tikzpicture}
+  \caption{The Scott-Blair springpot interpolates continuously between elastic storage ($\alpha = 0$) and viscous dissipation ($\alpha = 1$), producing a constant phase lag $\delta = \pi\alpha/2$.}
+  \label{fig:fractional_calculus:springpot}
+\end{figure}
+
+\paragraph{Laskin's fractional quantum mechanics.}
+Replacing Brownian paths in Feynman's path integral (\cref{ch:quantum_mechanics}) by $\mu$-stable L\'evy paths ($1 < \mu \le 2$, ensuring $\expval{\abs{\vb{p}}} < \infty$) yields the \emph{fractional Schr\"odinger equation} \cite{kilbas2006}:\index{Fractional quantum mechanics}
+\begin{equation}
+  \ii\hbar\pdv{\psi}{t} = \op{H}_\mu\psi = D_\mu\bigl(-\hbar^2\lapl\bigr)^{\mu/2}\psi + V(\vb{x})\psi, \label{eq:fractional_calculus:laskin}
+\end{equation}
+with $[D_\mu] = [\text{energy}]\cdot[\text{momentum}]^{-\mu}$ ($D_2 = 1/(2m)$). For real $V$, $\op{H}_\mu$ is Hermitian with dispersion $E(\vb{p}) = D_\mu\abs{\vb{p}}^\mu$ and group velocity $\vb{v}_g = \mu D_\mu\abs{\vb{p}}^{\mu-2}\vb{p}$; a 1D infinite well of width $L$ scales semiclassically as $E_n \propto D_\mu(\pi\hbar n/L)^\mu$. \Cref{tab:fractional_calculus:apps} collects all physical models.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Summary of physical models governed by fractional differential equations.}
+  \label{tab:fractional_calculus:apps}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.18}
+  \begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X c >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{System} & \textbf{Governing Equation} & \textbf{Order} & \textbf{Exact Solution / Signature} \\
+    \midrule
+    Relaxation / dielectric & $\Cderiv{D}{0}^{\alpha} y = -\tau^{-\alpha} y$ & $0 < \alpha \le 1$ & $y_0\ML{\alpha}{-(t/\tau)^\alpha}$; tail $t^{-\alpha}$ \\
+    Fractional oscillator & $\Cderiv{D}{0}^{\alpha} x + \omega_0^\alpha x = f$ & $1 < \alpha \le 2$ & Intrinsic damping; $G_\alpha = t^{\alpha-1}\ML{\alpha,\alpha}{-\omega_0^\alpha t^\alpha}$ \\
+    Subdiffusion (CTRW) & $\Cderiv{D}{0}^{\alpha} P = K_\alpha\lapl P$ & $0 < \alpha < 1$ & Mainardi $M_{\alpha/2}$; $\expval{\abs{\vb{x}}^2} \propto t^\alpha$ \\
+    Ultraslow (dist.\ order) & $\int_0^1 w(\alpha)\,\Cderiv{D}{0}^{\alpha} P\,\dd\alpha = K\lapl P$ & $w \sim \alpha^\nu$ & $\expval{\abs{\vb{x}}^2} \propto (\ln t)^{\nu+1}$ \\
+    L\'evy / tempered flights & $\partial_t P = -K_\mu(-\lapl)^{\mu/2} P$ & $0 < \mu < 2$ & Tail $\abs{\vb{x}}^{-d-\mu}$; tempered MSD $\propto t$ \\
+    Springpot / f-Maxwell & $\sigma = G_0\tau^\alpha\,\Cderiv{D}{0}^{\alpha}\varepsilon$ & $0 \le \alpha \le 1$ & $\tan\delta = \tan(\pi\alpha/2)$; $G_0\ML{\alpha}{-(t/\tau)^\alpha}$ \\
+    Laskin quantum mech. & $\ii\hbar\partial_t\psi = D_\mu(-\hbar^2\lapl)^{\mu/2}\psi + V\psi$ & $1 < \mu \le 2$ & $E(\vb{p}) = D_\mu\abs{\vb{p}}^\mu$; $D_2 = (2m)^{-1}$ \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{summarybox}[Chapter Summary and Key Equations]
+\footnotesize
+\begin{align*}
+  \text{RL integrals ($\RePart\alpha > 0$):}\quad
+  &\bigl(\RLint{I}{a}^{\alpha} f\bigr)(t) = \frac{1}{\Gamma(\alpha)}\int_a^t (t-\tau)^{\alpha-1} f(\tau)\,\dd\tau, \qquad \RLint{I}{a}^{\alpha}\RLint{I}{a}^{\beta} = \RLint{I}{a}^{\alpha+\beta} \\[2pt]
+  \text{RL \& Caputo:}\quad
+  &\RLderiv{D}{a}^{\alpha} f = \dv[n]{}{t}\RLint{I}{a}^{n-\alpha} f, \quad \Cderiv{D}{a}^{\alpha} f = \RLint{I}{a}^{n-\alpha} f^{(n)} = \RLderiv{D}{a}^{\alpha} f - \sum_{k=0}^{n-1}\frac{f^{(k)}(a)}{\Gamma(k-\alpha+1)}(t-a)^{k-\alpha} \\[2pt]
+  \text{Mittag-Leffler:}\quad
+  &\ML{\alpha,\beta}{z} = \sum_{k=0}^{\infty}\frac{z^k}{\Gamma(\alpha k+\beta)} = H_{1,2}^{1,1}\!\left[-z \;\middle|\; \begin{smallmatrix}(0,1)\\(0,1),(1-\beta,\alpha)\end{smallmatrix}\right], \quad \mathcal{L}\bigl\{t^{\beta-1}\ML{\alpha,\beta}{\lambda t^\alpha}\bigr\} = \frac{s^{\alpha-\beta}}{s^\alpha - \lambda} \\[2pt]
+  \text{Laplace rules:}\quad
+  &\mathcal{L}\bigl\{\RLint{I}{0}^{\alpha} f\bigr\} = s^{-\alpha}\tilde{f}, \qquad \mathcal{L}\bigl\{\Cderiv{D}{0}^{\alpha} f\bigr\} = s^\alpha\tilde{f} - \sum_{k=0}^{n-1} s^{\alpha-k-1} f^{(k)}(0^+) \\[2pt]
+  \text{Riesz Laplacian:}\quad
+  &\mathcal{F}\bigl\{(-\lapl)^{\alpha/2} f\bigr\}(\vb{k}) = \abs{\vb{k}}^\alpha\hat{f}(\vb{k}), \qquad C_{d,\alpha} = \frac{2^\alpha\Gamma\bigl((d+\alpha)/2\bigr)}{\pi^{d/2}\abs{\Gamma(-\alpha/2)}} \quad (0<\alpha<2) \\[2pt]
+  \text{Euler--Lagrange:}\quad
+  &\int_a^b g\,\Cderiv{D}{a}^{\alpha} f\,\dd t = \bigl[f\,\RLint{I}{b-}^{1-\alpha} g\bigr]_a^b + \int_a^b f\,\RLderiv{D}{b-}^{\alpha} g\,\dd t, \qquad \pdv{L}{q} + \RLderiv{D}{b-}^{\alpha}\!\left(\pdv{L}{(\Cderiv{D}{a}^{\alpha} q)}\right) = 0 \\[2pt]
+  \text{Transport \& limits:}\quad
+  &\expval{\abs{\vb{x}}^2}_{\text{sub}} = \frac{2dK_\alpha}{\Gamma(1+\alpha)}\,t^\alpha, \qquad \expval{\abs{\vb{x}}^2}_{\text{dist}} \sim \frac{2dK}{c\,\Gamma(\nu+1)}(\ln t)^{\nu+1}, \qquad s^2 = \frac{8gT_0^2}{\pi^2}y \\[2pt]
+  \text{Springpot \& Laskin:}\quad
+  &\sigma = G_0\tau^\alpha\,\Cderiv{D}{0}^{\alpha}\varepsilon, \qquad \ii\hbar\pdv{\psi}{t} = D_\mu(-\hbar^2\lapl)^{\mu/2}\psi + V\psi.
+\end{align*}
+\end{summarybox}

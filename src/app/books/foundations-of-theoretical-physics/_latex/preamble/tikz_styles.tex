@@ -1,0 +1,121 @@
+% =============================================================================
+% preamble/tikz_styles.tex — Shared pure-TikZ styles (pdflatex-native)
+% =============================================================================
+
+\pgfplotsset{
+  compat=1.18,
+  every axis/.append style={
+    axis line style={AccentSlate, line width=0.65pt},
+    tick style={AccentSlate, line width=0.5pt},
+    label style={font=\small, color=InkDark},
+    tick label style={font=\footnotesize, color=MutedGray},
+    grid style={RuleGray, densely dotted, line width=0.45pt},
+    legend style={font=\footnotesize, draw=RuleGray, fill=SurfaceCard, text=InkDark, fill opacity=0.94}
+  }
+}
+
+\tikzset{
+  % General vector/axis arrows
+  >=Stealth,
+  axisline/.style={->, line width=0.75pt, color=AccentSlate},
+  vecarrow/.style={->, line width=1.15pt, color=PrimaryNavy},
+  accentarrow/.style={->, line width=1.15pt, color=LawBurgundy},
+  defline/.style={line width=1.0pt, color=TealDef},
+  goldline/.style={line width=1.0pt, color=WarmGold},
+  guideline/.style={dashed, line width=0.55pt, color=MutedGray},
+  %
+  % Feynman diagram propagator styles (pure TikZ — zero LuaTeX dependency)
+  midarrow/.style={
+    postaction={decorate},
+    decoration={
+      markings,
+      mark=at position 0.55 with {\arrow{Stealth[scale=0.9]}}
+    }
+  },
+  revmidarrow/.style={
+    postaction={decorate},
+    decoration={
+      markings,
+      mark=at position 0.45 with {\arrow{Stealth[scale=0.9, reversed]}}
+    }
+  },
+  fermion/.style={line width=0.85pt, color=PrimaryNavy, midarrow},
+  antifermion/.style={line width=0.85pt, color=PrimaryNavy, revmidarrow},
+  photon/.style={
+    line width=0.75pt, color=LawBurgundy,
+    decorate, decoration={snake, amplitude=2.0pt, segment length=5.2pt}
+  },
+  gluon/.style={
+    line width=0.75pt, color=ForestProp,
+    decorate, decoration={coil, amplitude=2.6pt, segment length=4.2pt, aspect=0.75}
+  },
+  scalar/.style={dashed, line width=0.85pt, color=TealDef},
+  ghost/.style={dotted, line width=0.95pt, color=MutedGray, midarrow},
+  graviton/.style={
+    double, double distance=1.3pt, line width=0.55pt, color=WarmGold,
+    decorate, decoration={snake, amplitude=1.8pt, segment length=5.8pt}
+  },
+  vertex/.style={circle, fill=InkDark, inner sep=1.4pt},
+  loopblob/.style={circle, draw=PrimaryNavy, fill=NavyTint, pattern=north east lines, pattern color=PrimaryNavy!35!PageBg, line width=0.8pt},
+  %
+  % Quantum circuit styles
+  qwire/.style={line width=0.7pt, color=InkDark},
+  qgate/.style={
+    draw=PrimaryNavy, fill=NavyTint, line width=0.75pt,
+    rounded corners=1.5pt, minimum width=18pt, minimum height=16pt,
+    font=\sffamily\footnotesize\bfseries, text=PrimaryNavy, inner sep=2pt
+  },
+  qgatetall/.style={
+    draw=TealDef, fill=TealTint, line width=0.75pt,
+    rounded corners=1.5pt, minimum width=22pt,
+    font=\sffamily\footnotesize\bfseries, text=TealDef, inner sep=2pt
+  },
+  qctrl/.style={circle, fill=PrimaryNavy, inner sep=1.8pt},
+  qtarg/.style={
+    circle, draw=PrimaryNavy, line width=0.85pt, minimum size=10pt, inner sep=0pt,
+    path picture={
+      \draw[PrimaryNavy, line width=0.85pt]
+        (path picture bounding box.west) -- (path picture bounding box.east)
+        (path picture bounding box.south) -- (path picture bounding box.north);
+    }
+  },
+  %
+  % Spacetime & Penrose diagram styles
+  lightcone/.style={dashed, line width=0.7pt, color=WarmGold},
+  horizon/.style={dash pattern=on 4pt off 2pt, line width=1.0pt, color=LawBurgundy},
+  singularity/.style={
+    line width=1.0pt, color=LawBurgundy,
+    decorate, decoration={zigzag, amplitude=1.6pt, segment length=4.5pt}
+  },
+  worldline/.style={line width=1.05pt, color=TealDef},
+  conformalbound/.style={line width=0.95pt, color=PrimaryNavy},
+  %
+  % Schematic diagram box node
+  flowbox/.style={
+    draw=PrimaryNavy, fill=NavyTint, rounded corners=2pt, line width=0.75pt,
+    font=\sffamily\footnotesize\bfseries, text=PrimaryNavy,
+    align=center, inner xsep=7pt, inner ysep=5pt
+  },
+  flowboxalt/.style={
+    draw=TealDef, fill=TealTint, rounded corners=2pt, line width=0.75pt,
+    font=\sffamily\footnotesize\bfseries, text=TealDef,
+    align=center, inner xsep=7pt, inner ysep=5pt
+  },
+  flowboxlaw/.style={
+    draw=LawBurgundy, fill=LawTint, rounded corners=2pt, line width=0.75pt,
+    font=\sffamily\footnotesize\bfseries, text=LawBurgundy,
+    align=center, inner xsep=7pt, inner ysep=5pt
+  }
+}
+
+% Dark-mode spherical ball shading (replaces PGF's hardcoded white/black stops)
+\ifdarkmode
+  \makeatletter
+  \pgfdeclareradialshading[tikz@ball]{ball}{\pgfqpoint{-10bp}{10bp}}{%
+    color(0bp)=(tikz@ball!55!CelestialSky);
+    color(9bp)=(tikz@ball!85!CelestialIndigo);
+    color(18bp)=(tikz@ball!90!PageBg);
+    color(25bp)=(tikz@ball!55!PageBg);
+    color(50bp)=(PageBg)}%
+  \makeatother
+\fi

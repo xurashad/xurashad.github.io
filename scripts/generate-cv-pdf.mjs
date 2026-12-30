@@ -637,6 +637,62 @@ async function generatePDF() {
   // ── 10. COMPETITIONS & CERTIFICATION PROGRAMS ────────────────────────
   drawSectionHeading("Competitions & Certification Programs");
 
+  if (cvData.certifications && cvData.certifications.length > 0) {
+    cvData.certifications.forEach((group) => {
+      checkPageBreak(28);
+      const platformSuffix = group.platform ? ` (${group.platform})` : "";
+      drawText(`AI Certifications - ${group.issuer}${platformSuffix}`, marginX, y, fontBold, 8.5, colorPrimary);
+      y -= 10;
+
+      (group.items || []).forEach((item) => {
+        checkPageBreak(15);
+        drawBullet(marginX + 4, y);
+        const startX = marginX + 12;
+        const maxLineW = contentWidth - 12;
+        const dateLabel = item.year
+          ? `(${item.month ? `${getMonthName(item.month)} ` : ""}${item.year})`
+          : "";
+        const displayTitle = dateLabel ? `${item.title} ${dateLabel}` : item.title;
+        const dateGap = 3;
+        const rawTitleClean = cleanWinAnsi(item.title);
+        const rawTitleW = fontRegular.widthOfTextAtSize(rawTitleClean, 7.8);
+        const dateW = dateLabel ? fontRegular.widthOfTextAtSize(cleanWinAnsi(dateLabel), 7.5) : 0;
+        const titleW = dateLabel ? rawTitleW + dateGap + dateW : rawTitleW;
+
+        if (item.credential_url) {
+          const linkText = "[Verify Credential]";
+          const linkGap = 5.5;
+          const linkW = fontRegular.widthOfTextAtSize(linkText, 7.5);
+
+          if (titleW + linkGap + linkW <= maxLineW) {
+            const tw = drawText(item.title, startX, y, fontRegular, 7.8, colorText);
+            const afterDateX = dateLabel
+              ? startX + tw + dateGap + drawText(dateLabel, startX + tw + dateGap, y, fontRegular, 7.5, colorMuted)
+              : startX + tw;
+            drawLink(linkText, afterDateX + linkGap, y, fontRegular, 7.5, colorLink, item.credential_url);
+            y -= 9.8;
+          } else {
+            y = drawWrappedText(displayTitle, startX, y, maxLineW, fontRegular, 7.8, colorText, 9.5);
+            checkPageBreak(12);
+            drawLink(linkText, startX, y, fontRegular, 7.5, colorLink, item.credential_url);
+            y -= 9.8;
+          }
+        } else if (dateLabel) {
+          if (titleW <= maxLineW) {
+            const tw = drawText(item.title, startX, y, fontRegular, 7.8, colorText);
+            drawText(dateLabel, startX + tw + dateGap, y, fontRegular, 7.5, colorMuted);
+            y -= 9.8;
+          } else {
+            y = drawWrappedText(displayTitle, startX, y, maxLineW, fontRegular, 7.8, colorText, 9.5);
+          }
+        } else {
+          y = drawWrappedText(item.title, startX, y, maxLineW, fontRegular, 7.8, colorText, 9.5);
+        }
+      });
+      y -= 3;
+    });
+  }
+
   cvData.competitions.forEach((comp) => {
     checkPageBreak(20);
     drawText(`Competition: ${comp.title}`, marginX, y, fontBold, 8.5, colorText);

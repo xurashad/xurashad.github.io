@@ -17,20 +17,24 @@ import {
   AURORA_CROWN_VERT,
   CLOUD_LAYER_FRAG,
   CLOUD_LAYER_VERT,
+  MOON_PALESTINE_FRAG,
   MOON_SURF_FRAG,
   PLANET_APPS_FRAG,
   PLANET_CONTACT_FRAG,
   PLANET_CV_FRAG,
   PLANET_PERSONAL_FRAG,
+  PLANET_PROJECTS_FRAG,
   PLANET_RESOURCES_FRAG,
   PLANET_SURF_VERT,
   PORTAL_REALMS,
+  PROJECTS_RING_FRAG,
   SATURN_RING_FRAG,
   SATURN_RING_VERT,
   STAR_CORE_FRAG,
   STAR_CORE_VERT,
   type PortalRealm,
 } from "./observatoryShaders";
+import type { CelestialQuality } from "@/lib/celestialPerformance";
 
 type ColorShaderUniforms = {
   uColor: THREE.IUniform<THREE.Color>;
@@ -102,6 +106,7 @@ const BELT_COUNT = 28;
 const APPS_CRYSTAL_SAT_COUNT = 6;
 
 interface ObservatorySceneProps {
+  quality: CelestialQuality;
   isDark: boolean;
   selectedId: string | null;
   hoveredId: string | null;
@@ -116,6 +121,7 @@ interface ObservatorySceneProps {
 }
 
 function ObservatoryScene({
+  quality,
   isDark,
   selectedId,
   hoveredId,
@@ -141,6 +147,7 @@ function ObservatoryScene({
   const appsCloudRef = useRef<THREE.Mesh>(null);
   const appsCrystalGroupRef = useRef<THREE.Group>(null);
   const saturnRingMeshRef = useRef<THREE.Mesh>(null);
+  const projectsRingMeshRef = useRef<THREE.Mesh>(null);
   const personalCloudRef = useRef<THREE.Mesh>(null);
   const auroraNorthRef = useRef<THREE.Mesh>(null);
   const auroraSouthRef = useRef<THREE.Mesh>(null);
@@ -180,6 +187,8 @@ function ObservatoryScene({
     auroraMat,
     saturnRingGeo,
     saturnRingMat,
+    projectsRingGeo,
+    projectsRingMat,
     astrolabeRingGeos,
     astrolabeRingMat,
     appsCrystalGeo,
@@ -189,6 +198,10 @@ function ObservatoryScene({
     moonOrbitGeos,
     moonOrbitMat,
     artMiniRingGeo,
+    scienceMiniRingGeo,
+    palestineMiniRingGeo,
+    palestineMiniRingMat,
+    scienceMiniRingMat,
     twinGeo,
     twinMat,
     tetherGeo,
@@ -252,9 +265,13 @@ function ObservatoryScene({
       });
     }
 
+    const sphereW = quality === "high" ? 44 : 28;
+    const sphereH = quality === "high" ? 32 : 20;
+
     const pFrags: Record<string, string> = {
       apps: PLANET_APPS_FRAG,
       resources: PLANET_RESOURCES_FRAG,
+      projects: PLANET_PROJECTS_FRAG,
       personal: PLANET_PERSONAL_FRAG,
       cv: PLANET_CV_FRAG,
       contact: PLANET_CONTACT_FRAG,
@@ -266,13 +283,13 @@ function ObservatoryScene({
     const aMats: Record<string, THREE.ShaderMaterial> = {};
 
     for (const r of PORTAL_REALMS) {
-      pGeos[r.id] = new THREE.SphereGeometry(r.radius, 56, 40);
+      pGeos[r.id] = new THREE.SphereGeometry(r.radius, sphereW, sphereH);
       pMats[r.id] = new THREE.ShaderMaterial({
         vertexShader: PLANET_SURF_VERT,
         fragmentShader: pFrags[r.id],
         uniforms: { uTime: { value: 0 } },
       });
-      aGeos[r.id] = new THREE.SphereGeometry(r.radius * 1.18, 32, 24);
+      aGeos[r.id] = new THREE.SphereGeometry(r.radius * 1.18, 28, 20);
       aMats[r.id] = new THREE.ShaderMaterial({
         vertexShader: ATMO_HALO_VERT,
         fragmentShader: ATMO_HALO_FRAG,
@@ -335,7 +352,22 @@ function ObservatoryScene({
       uniforms: {
         uTime: { value: 0 },
         uPlanetPos: { value: new THREE.Vector3() },
-        uPlanetRadius: { value: 0.54 },
+        uPlanetRadius: { value: 0.52 },
+      },
+    });
+
+    const pRingG = new THREE.RingGeometry(0.68, 1.14, 64);
+    const pRingM = new THREE.ShaderMaterial({
+      vertexShader: SATURN_RING_VERT,
+      fragmentShader: PROJECTS_RING_FRAG,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uTime: { value: 0 },
+        uPlanetPos: { value: new THREE.Vector3() },
+        uPlanetRadius: { value: 0.50 },
       },
     });
 
@@ -372,7 +404,7 @@ function ObservatoryScene({
         const base = accent.clone().multiplyScalar(0.55);
         mMats[m.id] = new THREE.ShaderMaterial({
           vertexShader: PLANET_SURF_VERT,
-          fragmentShader: MOON_SURF_FRAG,
+          fragmentShader: m.id === "palestine" ? MOON_PALESTINE_FRAG : MOON_SURF_FRAG,
           uniforms: {
             uTime: { value: 0 },
             uBaseColor: { value: base },
@@ -392,6 +424,23 @@ function ObservatoryScene({
     });
 
     const artMiniRG = new THREE.RingGeometry(1.35, 1.85, 28);
+    const sciMiniRG = new THREE.TorusGeometry(1.48, 0.06, 6, 36);
+    const palMiniRG = new THREE.RingGeometry(1.32, 1.66, 28);
+    const palMiniRM = new THREE.MeshBasicMaterial({
+      color: "#e0b45a",
+      transparent: true,
+      opacity: 0.62,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const sciMiniRM = new THREE.MeshBasicMaterial({
+      color: "#38bdf8",
+      transparent: true,
+      opacity: 0.58,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
 
     const twGeo = new THREE.OctahedronGeometry(0.13, 0);
     const twMat = new THREE.MeshStandardMaterial({
@@ -456,6 +505,8 @@ function ObservatoryScene({
       auroraMat: aurM,
       saturnRingGeo: sRingG,
       saturnRingMat: sRingM,
+      projectsRingGeo: pRingG,
+      projectsRingMat: pRingM,
       astrolabeRingGeos: astGeos,
       astrolabeRingMat: astMat,
       appsCrystalGeo: aCryGeo,
@@ -465,6 +516,10 @@ function ObservatoryScene({
       moonOrbitGeos: mOrbGeos,
       moonOrbitMat: mOrbMat,
       artMiniRingGeo: artMiniRG,
+      scienceMiniRingGeo: sciMiniRG,
+      palestineMiniRingGeo: palMiniRG,
+      palestineMiniRingMat: palMiniRM,
+      scienceMiniRingMat: sciMiniRM,
       twinGeo: twGeo,
       twinMat: twMat,
       tetherGeo: tetGeo,
@@ -474,7 +529,7 @@ function ObservatoryScene({
       beltGeo: bGeo,
       beltMat: bMat,
     };
-  }, []);
+  }, [quality]);
 
   useEffect(() => {
     const blend = isDark ? THREE.AdditiveBlending : THREE.NormalBlending;
@@ -482,6 +537,7 @@ function ObservatoryScene({
     const lightOrbitColors: Record<string, string> = {
       apps: "#0284c7",
       resources: "#7c3aed",
+      projects: "#b91c1c",
       personal: "#4f46e5",
       cv: "#d97706",
       contact: "#c026d3",
@@ -517,9 +573,12 @@ function ObservatoryScene({
     applyBlendMode(personalCloudMat, blend);
     applyBlendMode(auroraMat, blend);
     applyBlendMode(saturnRingMat, blend);
+    applyBlendMode(projectsRingMat, blend);
     applyBlendMode(astrolabeRingMat, blend);
 
     applyBasicMatTheme(moonOrbitMat, blend, isDark ? "#a5b4fc" : "#4f46e5", isDark ? 0.32 : 0.45);
+    applyBasicMatTheme(palestineMiniRingMat, blend, isDark ? "#e0b45a" : "#b88424", isDark ? 0.62 : 0.72);
+    applyBasicMatTheme(scienceMiniRingMat, blend, isDark ? "#38bdf8" : "#0284c7", isDark ? 0.58 : 0.68);
     applyBasicMatTheme(tetherMat, blend, isDark ? "#e879f9" : "#c026d3", isDark ? 0.52 : 0.58);
     applyBasicMatTheme(reticleMat, blend, isDark ? "#00e5ff" : "#0284c7", isDark ? 0.7 : 0.78);
   }, [
@@ -533,8 +592,11 @@ function ObservatoryScene({
     personalCloudMat,
     auroraMat,
     saturnRingMat,
+    projectsRingMat,
     astrolabeRingMat,
     moonOrbitMat,
+    palestineMiniRingMat,
+    scienceMiniRingMat,
     tetherMat,
     reticleMat,
   ]);
@@ -563,6 +625,8 @@ function ObservatoryScene({
       auroraMat.dispose();
       saturnRingGeo.dispose();
       saturnRingMat.dispose();
+      projectsRingGeo.dispose();
+      projectsRingMat.dispose();
       astrolabeRingGeos.forEach((g) => g.dispose());
       astrolabeRingMat.dispose();
       appsCrystalGeo.dispose();
@@ -572,6 +636,10 @@ function ObservatoryScene({
       Object.values(moonOrbitGeos).forEach((g) => g.dispose());
       moonOrbitMat.dispose();
       artMiniRingGeo.dispose();
+      scienceMiniRingGeo.dispose();
+      palestineMiniRingGeo.dispose();
+      palestineMiniRingMat.dispose();
+      scienceMiniRingMat.dispose();
       twinGeo.dispose();
       twinMat.dispose();
       tetherGeo.dispose();
@@ -587,8 +655,10 @@ function ObservatoryScene({
     planetGeos, planetMats, atmoGeos, atmoMats,
     appsCloudGeo, appsCloudMat, personalCloudGeo, personalCloudMat,
     auroraGeo, auroraMat, saturnRingGeo, saturnRingMat,
+    projectsRingGeo, projectsRingMat,
     astrolabeRingGeos, astrolabeRingMat, appsCrystalGeo, appsCrystalMat,
     moonGeo, moonMats, moonOrbitGeos, moonOrbitMat, artMiniRingGeo,
+    scienceMiniRingGeo, palestineMiniRingGeo, palestineMiniRingMat, scienceMiniRingMat,
     twinGeo, twinMat, tetherGeo, tetherMat, reticleGeo, reticleMat,
     beltGeo, beltMat,
   ]);
@@ -633,6 +703,14 @@ function ObservatoryScene({
         if (sRingM) {
           sRingM.uniforms.uTime.value = clockT;
           sRingM.uniforms.uPlanetPos.value.copy(scratchPosRef.current);
+        }
+      }
+
+      if (realm.id === "projects") {
+        const pRingM = projectsRingMeshRef.current?.material as THREE.ShaderMaterial | undefined;
+        if (pRingM) {
+          pRingM.uniforms.uTime.value = clockT;
+          pRingM.uniforms.uPlanetPos.value.copy(scratchPosRef.current);
         }
       }
 
@@ -717,7 +795,7 @@ function ObservatoryScene({
       const dummy = dummyRef.current;
       for (let i = 0; i < BELT_COUNT; i++) {
         const ang = (i / BELT_COUNT) * Math.PI * 2 + simT * 0.05;
-        const rad = 23.5 + ((i * 23) % 10) * 0.30;
+        const rad = 24.8 + ((i * 23) % 10) * 0.30;
         const y = Math.sin(i * 1.7 + clockT * 0.6) * 0.75;
         dummy.position.set(Math.cos(ang) * rad, y, Math.sin(ang) * rad);
         dummy.rotation.set(clockT * 0.4 + i, clockT * 0.65 + i, i);
@@ -886,6 +964,15 @@ function ObservatoryScene({
             />
           )}
 
+          {realm.id === "projects" && (
+            <mesh
+              ref={projectsRingMeshRef}
+              geometry={projectsRingGeo}
+              material={projectsRingMat}
+              rotation={[1.28, -0.32, 0.14]}
+            />
+          )}
+
           {realm.id === "personal" && (
             <>
               <mesh ref={personalCloudRef} geometry={personalCloudGeo} material={personalCloudMat} />
@@ -958,6 +1045,12 @@ function ObservatoryScene({
                 {m.id === "art" && (
                   <mesh geometry={artMiniRingGeo} material={moonOrbitMat} rotation={[1.2, 0.3, 0]} />
                 )}
+                {m.id === "science" && (
+                  <mesh geometry={scienceMiniRingGeo} material={scienceMiniRingMat} rotation={[0.9, 0.4, 0.2]} />
+                )}
+                {m.id === "palestine" && (
+                  <mesh geometry={palestineMiniRingGeo} material={palestineMiniRingMat} rotation={[1.18, -0.25, 0]} />
+                )}
               </mesh>
             </group>
           ))}
@@ -971,27 +1064,29 @@ function ObservatoryScene({
 }
 
 function getOverviewDist(): number {
-  return typeof window !== "undefined" && window.innerWidth < 640 ? 48 : 37;
+  return typeof window !== "undefined" && window.innerWidth < 640 ? 52 : 40;
 }
 
 function getFocusDist(id: string): number {
   const narrow = typeof window !== "undefined" && window.innerWidth < 640;
   if (narrow) {
-    if (id === "resources") return 6.2;
+    if (id === "resources" || id === "projects") return 6.2;
     if (id === "personal") return 6.4;
     return 5.2;
   }
-  if (id === "resources") return 4.8;
+  if (id === "resources" || id === "projects") return 4.9;
   if (id === "personal") return 5.0;
   return 4.0;
 }
 
 export function HomepageObservatory3D({
+  quality = "high",
   introCollapsed = false,
   paused,
   onTogglePause,
   onFocusChange,
 }: {
+  quality?: CelestialQuality;
   introCollapsed?: boolean;
   paused?: boolean;
   onTogglePause?: () => void;
@@ -1068,7 +1163,7 @@ export function HomepageObservatory3D({
       const factor = Math.exp(dy * 0.0014);
       cameraControlRef.current.dist = Math.max(
         2.0,
-        Math.min(58, cameraControlRef.current.dist * factor)
+        Math.min(64, cameraControlRef.current.dist * factor)
       );
     };
     window.addEventListener("wheel", onWheel, { passive: false });
@@ -1077,9 +1172,17 @@ export function HomepageObservatory3D({
 
   const focusPlanet = useCallback((id: string | null) => {
     setSelectedId(id);
-    if (!id) setHoveredId(null);
+    if (!id) {
+      setHoveredId(null);
+    } else {
+      const target = PORTAL_REALMS.find((r) => r.id === id);
+      if (target) {
+        router.prefetch(target.href);
+        target.moons?.forEach((m) => router.prefetch(m.href));
+      }
+    }
     cameraControlRef.current.dist = id ? getFocusDist(id) : getOverviewDist();
-  }, []);
+  }, [router]);
 
   const handleEnterHref = useCallback(
     (href: string) => {
@@ -1190,11 +1293,12 @@ export function HomepageObservatory3D({
         <ObsErrorBoundary>
           <Canvas
             frameloop={pageVisible ? "always" : "never"}
-            dpr={[1, 1.5]}
-            camera={{ position: [0, 16.0, 33.8], fov: 44 }}
+            dpr={quality === "high" ? [1, 1.75] : [1, 1.3]}
+            camera={{ position: [0, 17.5, 36.8], fov: 44 }}
             gl={{ alpha: true, antialias: true, powerPreference: "high-performance" }}
           >
             <ObservatoryScene
+              quality={quality}
               isDark={isDark}
               selectedId={selectedId}
               hoveredId={hoveredId}

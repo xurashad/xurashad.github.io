@@ -1,0 +1,331 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Al-Diwan · الديوان — Palestine in Literature
+   Scoped stylesheet under .diwan-app-root (Obsidian Dark default + Warm Linen Light)
+   Harmonized with Tiraz (Tatreez) & Al-Kharita (Historical Maps) heritage tokens.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.diwan-app-root {
+  --diwan-bg: #0f0b0a;
+  --diwan-surface: #1a1412;
+  --diwan-surface-alt: #241c19;
+  --diwan-surface-elevated: #2c221e;
+  --diwan-ink: #f5efe6;
+  --diwan-ink-soft: #dfd3c3;
+  --diwan-ink-muted: #b8a691;
+  --diwan-crimson: #f05662;
+  --diwan-crimson-solid: #a8202a;
+  --diwan-crimson-soft: rgba(240, 86, 98, 0.14);
+  --diwan-gold: #e8be68;
+  --diwan-gold-soft: rgba(232, 190, 104, 0.14);
+  --diwan-olive: #8ab070;
+  --diwan-olive-soft: rgba(138, 176, 112, 0.14);
+  --diwan-border: rgba(232, 190, 104, 0.18);
+  --diwan-border-strong: rgba(232, 190, 104, 0.34);
+  --diwan-glass: rgba(18, 13, 12, 0.86);
+  --diwan-shadow: 0 20px 50px -24px rgba(0, 0, 0, 0.72);
+  --diwan-parchment-bg: linear-gradient(160deg, rgba(36, 28, 25, 0.96), rgba(24, 18, 16, 0.98));
+
+  min-height: 100dvh;
+  color-scheme: dark;
+  background-color: var(--diwan-bg);
+  color: var(--diwan-ink);
+  font-family: var(--font-jakarta), "Plus Jakarta Sans", system-ui, sans-serif;
+  background-image:
+    radial-gradient(ellipse 80% 45% at 15% 0%, rgba(168, 32, 42, 0.14), transparent 62%),
+    radial-gradient(ellipse 65% 40% at 88% 8%, rgba(232, 190, 104, 0.09), transparent 60%),
+    radial-gradient(ellipse 60% 40% at 50% 100%, rgba(74, 93, 63, 0.09), transparent 65%);
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+.diwan-app-root[data-theme="light"] {
+  color-scheme: light;
+  --diwan-bg: #f7f3ec;
+  --diwan-surface: #fffdf9;
+  --diwan-surface-alt: #f0e8db;
+  --diwan-surface-elevated: #e7dcc9;
+  --diwan-ink: #1b1815;
+  --diwan-ink-soft: #3a322b;
+  --diwan-ink-muted: #6e6052;
+  --diwan-crimson: #a8202a;
+  --diwan-crimson-solid: #8f1922;
+  --diwan-crimson-soft: rgba(168, 32, 42, 0.09);
+  --diwan-gold: #9a6b1e;
+  --diwan-gold-soft: rgba(196, 146, 56, 0.14);
+  --diwan-olive: #4a5d3f;
+  --diwan-olive-soft: rgba(74, 93, 63, 0.1);
+  --diwan-border: rgba(154, 107, 30, 0.22);
+  --diwan-border-strong: rgba(154, 107, 30, 0.42);
+  --diwan-glass: rgba(247, 243, 236, 0.9);
+  --diwan-shadow: 0 18px 40px -24px rgba(56, 38, 22, 0.22);
+  --diwan-parchment-bg: linear-gradient(160deg, #fffdf9 0%, #f5ede0 100%);
+
+  background-image:
+    radial-gradient(ellipse 80% 45% at 15% 0%, rgba(168, 32, 42, 0.06), transparent 62%),
+    radial-gradient(ellipse 65% 40% at 88% 8%, rgba(196, 146, 56, 0.09), transparent 60%),
+    radial-gradient(ellipse 60% 40% at 50% 100%, rgba(74, 93, 63, 0.07), transparent 65%);
+}
+
+/* Typography helpers */
+.diwan-serif {
+  font-family: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+}
+
+.diwan-arabic {
+  font-family: var(--font-amiri), "Amiri", "Traditional Arabic", Georgia, serif;
+}
+
+.diwan-ar-verse {
+  font-family: var(--font-amiri), "Amiri", "Traditional Arabic", Georgia, serif;
+  line-height: 2.08;
+  letter-spacing: 0;
+}
+
+.diwan-mono {
+  font-family: var(--font-jetbrains), "JetBrains Mono", ui-monospace, monospace;
+}
+
+.diwan-app-root[dir="rtl"] {
+  font-family: var(--font-arabic-ui), var(--font-jakarta), "Plus Jakarta Sans", system-ui, sans-serif;
+}
+
+.diwan-app-root[dir="rtl"] h1,
+.diwan-app-root[dir="rtl"] h2,
+.diwan-app-root[dir="rtl"] h3,
+.diwan-app-root[dir="rtl"] .diwan-serif,
+.diwan-app-root[dir="rtl"] .diwan-mono {
+  letter-spacing: 0 !important;
+}
+
+.diwan-app-root[dir="rtl"] h1,
+.diwan-app-root[dir="rtl"] h2,
+.diwan-app-root[dir="rtl"] h3 {
+  line-height: 1.4;
+}
+
+/* Light-mode readable override for pastel data accent colors */
+.diwan-app-root[data-theme="light"] .diwan-accent-text {
+  color: var(--diwan-crimson) !important;
+}
+
+.diwan-app-root[data-theme="light"] .diwan-olive-text {
+  color: var(--diwan-olive) !important;
+}
+
+.diwan-app-root[data-theme="light"] .diwan-gold-text {
+  color: var(--diwan-gold) !important;
+}
+
+/* Surfaces & cards */
+.diwan-card {
+  background: var(--diwan-surface);
+  border: 1px solid var(--diwan-border);
+  box-shadow: var(--diwan-shadow);
+}
+
+.diwan-card-hover {
+  transition: border-color 0.22s ease, transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+.diwan-card-hover:hover {
+  border-color: var(--diwan-border-strong);
+  transform: translateY(-2px);
+}
+
+.diwan-verse-card {
+  background: var(--diwan-parchment-bg);
+  border: 1px solid var(--diwan-border);
+  box-shadow: var(--diwan-shadow);
+  position: relative;
+}
+
+.diwan-verse-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(232, 190, 104, 0.05) 50%,
+    transparent 100%
+  );
+  opacity: 0.6;
+}
+
+.diwan-quote-frame {
+  background: var(--diwan-parchment-bg);
+  border: 1px solid var(--diwan-border);
+  border-inline-start: 3px solid var(--diwan-crimson);
+  box-shadow: var(--diwan-shadow);
+}
+
+.diwan-scroll-card {
+  background: var(--diwan-surface);
+  border: 1px solid var(--diwan-border);
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.diwan-scroll-card:hover {
+  border-color: var(--diwan-border-strong);
+}
+
+/* Subtle Tatreez diamond rule */
+.diwan-tatreez-rule {
+  height: 10px;
+  background-image:
+    linear-gradient(135deg, transparent 43%, rgba(240, 86, 98, 0.45) 43%, rgba(240, 86, 98, 0.45) 57%, transparent 57%),
+    linear-gradient(45deg, transparent 43%, rgba(232, 190, 104, 0.38) 43%, rgba(232, 190, 104, 0.38) 57%, transparent 57%);
+  background-size: 16px 10px;
+  background-repeat: repeat-x;
+  background-position: center;
+  opacity: 0.65;
+}
+
+.diwan-app-root[data-theme="light"] .diwan-tatreez-rule {
+  opacity: 0.55;
+}
+
+/* Glass top bar */
+.diwan-navbar {
+  background: var(--diwan-glass);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--diwan-border);
+}
+
+/* Horizontal scrollbar suppression for chip strips */
+.diwan-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.diwan-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Timeline rail line */
+.diwan-timeline-rail {
+  position: relative;
+}
+
+.diwan-timeline-rail::before {
+  content: "";
+  position: absolute;
+  top: 24px;
+  bottom: 24px;
+  inset-inline-start: 34px;
+  width: 2px;
+  background: linear-gradient(
+    180deg,
+    rgba(232, 190, 104, 0.25) 0%,
+    rgba(240, 86, 98, 0.55) 50%,
+    rgba(138, 176, 112, 0.45) 100%
+  );
+  pointer-events: none;
+}
+
+/* Buttons */
+.diwan-btn-primary {
+  background: linear-gradient(135deg, #a8202a 0%, #861820 100%);
+  color: #fffdf9;
+  border: 1px solid rgba(232, 190, 104, 0.42);
+  box-shadow: 0 10px 26px -12px rgba(168, 32, 42, 0.7);
+  transition: transform 0.16s ease, filter 0.16s ease, box-shadow 0.16s ease;
+}
+
+.diwan-btn-primary:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+  box-shadow: 0 14px 30px -12px rgba(168, 32, 42, 0.8);
+}
+
+.diwan-btn-secondary {
+  background: var(--diwan-surface-alt);
+  color: var(--diwan-ink);
+  border: 1px solid var(--diwan-border-strong);
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.diwan-btn-secondary:hover {
+  background: var(--diwan-surface-elevated);
+  border-color: var(--diwan-gold);
+}
+
+/* Bottom mobile safe-area inset */
+.diwan-bottom-nav {
+  background: var(--diwan-glass);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-top: 1px solid var(--diwan-border);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Modal scrollbar polish */
+.diwan-app-root ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.diwan-app-root ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.diwan-app-root ::-webkit-scrollbar-thumb {
+  background: rgba(232, 190, 104, 0.25);
+  border-radius: 9999px;
+}
+
+.diwan-app-root ::-webkit-scrollbar-thumb:hover {
+  background: rgba(232, 190, 104, 0.45);
+}
+
+/* Literary Salon: Three Pillars author cards & illuminated folio reader */
+.diwan-author-pillar {
+  background: var(--diwan-surface);
+  border: 1px solid var(--diwan-border);
+  box-shadow: var(--diwan-shadow);
+  transition:
+    border-color 0.24s ease,
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.24s ease;
+}
+
+.diwan-author-pillar:hover {
+  border-color: var(--diwan-border-strong);
+  transform: translateY(-2px);
+}
+
+.diwan-folio-sheet {
+  background: var(--diwan-parchment-bg);
+  border: 1px solid var(--diwan-border-strong);
+  box-shadow:
+    var(--diwan-shadow),
+    inset 0 1px 0 rgba(232, 190, 104, 0.16);
+}
+
+.diwan-app-root[data-theme="light"] .diwan-folio-sheet {
+  box-shadow:
+    var(--diwan-shadow),
+    inset 0 1px 0 rgba(255, 253, 249, 0.85);
+}
+
+/* Aphorisms & Sayings Salon */
+.diwan-saying-card {
+  background: var(--diwan-parchment-bg);
+  border: 1px solid var(--diwan-border);
+  box-shadow: var(--diwan-shadow);
+  transition:
+    border-color 0.22s ease,
+    box-shadow 0.24s ease,
+    transform 0.22s ease;
+}
+
+.diwan-saying-card:hover {
+  border-color: var(--diwan-border-strong);
+  box-shadow: 0 22px 48px -24px rgba(0, 0, 0, 0.74);
+}
+
+.diwan-app-root[data-theme="light"] .diwan-saying-card:hover {
+  box-shadow: 0 20px 42px -24px rgba(56, 38, 22, 0.26);
+}

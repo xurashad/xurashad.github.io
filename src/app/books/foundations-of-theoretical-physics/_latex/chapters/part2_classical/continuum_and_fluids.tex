@@ -1,0 +1,589 @@
+﻿\chapter{Continuum Mechanics, Fluids, and Nonlinear Dynamics}
+\label{ch:continuum_and_fluids}
+
+Continuous media replace discrete particle coordinates with macroscopic fields governed by local conservation laws and constitutive relations in SI units \cite{landau6,landau7}. Building on analytical mechanics (\cref{ch:classical_mechanics}) and vector calculus (\cref{ch:vector_calculus}), we develop elasticity, ideal and viscous fluid mechanics, turbulence, shocks, magnetohydrodynamics (MHD), and nonlinear dynamics with bifurcations and chaos \cite{strogatz2015}---establishing continuum tools used in \cref{ch:classical_electromagnetism,ch:classical_thermodynamics,ch:condensed_matter,ch:cosmology,ch:classical_field_theory}.
+
+% =============================================================================
+\section{Continuum Kinematics and Elasticity}
+\label{sec:continuum_and_fluids:elasticity}
+% =============================================================================
+In the continuum limit, microscopic discreteness is coarse-grained at scales much larger than the interparticle spacing yet much smaller than macroscopic gradients. Two descriptions track the same medium \cite{landau6,landau7}:
+\begin{itemize}[leftmargin=1.5em, itemsep=1pt, topsep=2pt]
+  \item \textbf{Lagrangian (material) frame:} Labels each material element by its reference position $\vb{X} \in \RR^3$ at $t = 0$. The deformed position is $\vb{x}(\vb{X},t) = \vb{X} + \vb{u}(\vb{X},t)$, where $\vb{u}$ is the displacement field.
+  \item \textbf{Eulerian (spatial) frame:} Tracks fields such as density $\rho(\vb{x},t)$, pressure $p(\vb{x},t)$, and velocity $\vb{v}(\vb{x},t)$ at fixed spatial points $\vb{x}$. The rate of change following a fluid or solid element is the \emph{material derivative}\index{Material derivative}
+  \begin{equation}\label{eq:continuum_and_fluids:mat_deriv}
+    \frac{\DD}{\DD t} \equiv \left(\pdv{}{t}\right)_{\vb{X}} = \pdv{}{t} + (\vb{v}\cdot\grad),
+  \end{equation}
+  where $(\vb{v}\cdot\grad)\vb{v}$ supplies convective acceleration in Eulerian variables.
+\end{itemize}
+
+\subsection{Strain, Stress, and Conservation of Momentum}
+Consider two nearby reference points separated by $\dd\vb{X}$. After deformation, $\dd x_i = (\delta_{ij} + \partial_j u_i)\,\dd X_j$ (summing repeated Cartesian indices $i,j,k \in \{1,2,3\}$). The change in squared length defines the Green--Lagrange \emph{strain tensor}\index{Strain tensor} $u_{ij}$ via $\dd\vb{x}^2 - \dd\vb{X}^2 = 2 u_{ij}\,\dd X_i\,\dd X_j$:
+\begin{equation}\label{eq:continuum_and_fluids:strain}
+  u_{ij} = \frac{1}{2}\!\left(\pdv{u_i}{X_j} + \pdv{u_j}{X_i} + \pdv{u_k}{X_i}\pdv{u_k}{X_j}\right) \;\xrightarrow{\;\abs{\grad\vb{u}}\ll 1\;}\; \frac{1}{2}\!\left(\pdv{u_i}{x_j} + \pdv{u_j}{x_i}\right).
+\end{equation}
+In the infinitesimal limit, $u_{ij} = u_{ji}$ decomposes uniquely into isotropic compression and volume-preserving shear,
+\begin{equation}\label{eq:continuum_and_fluids:strain_decomp}
+  u_{ij} = \frac{1}{3}u_{kk}\delta_{ij} + \tilde{u}_{ij}, \qquad \tilde{u}_{ij} \equiv u_{ij} - \frac{1}{3}u_{kk}\delta_{ij}, \quad \tilde{u}_{kk} = 0,
+\end{equation}
+where the trace $u_{kk} = \divg\vb{u} = \delta V / V$ measures the fractional volume change (dilatation).
+
+Internal short-range forces across any interior surface element $\dd\vb{S} = \vu{n}\,\dd S$ (outward unit normal $\vu{n}$) are represented by the traction vector $t_i = \sigma_{ij} n_j$, defining the \emph{Cauchy stress tensor}\index{Cauchy stress tensor} $\sigma_{ij}$ ($\mathrm{N\,m^{-2}} = \mathrm{Pa}$; positive $\sigma_{ii}$ denotes tension, so a fluid at rest has $\sigma_{ij} = -p\delta_{ij}$).
+
+\begin{physlaw}[Cauchy Equations of Motion]
+For a continuum of density $\rho$ subjected to body force density $\vb{f}$ ($\mathrm{N\,m^{-3}}$), local linear and angular momentum balances on any comoving volume $V(t)$ (using the divergence theorem) yield
+\begin{equation}\label{eq:continuum_and_fluids:cauchy_eom}
+  \rho\,\frac{\DD v_i}{\DD t} = \partial_j \sigma_{ij} + f_i, \qquad \sigma_{ij} = \sigma_{ji}.
+\end{equation}
+\end{physlaw}
+Symmetry $\sigma_{ij} = \sigma_{ji}$ follows because the surface torque $\oint \varepsilon_{ijk} x_j \sigma_{kl} n_l\,\dd S = \int \varepsilon_{ijk} (x_j \partial_l \sigma_{kl} + \sigma_{kj})\,\dd V$ must cancel $\int \varepsilon_{ijk} x_j (\rho\DD_t v_k - f_k)\,\dd V$ in the absence of intrinsic body couples, forcing $\varepsilon_{ijk}\sigma_{kj} = 0$.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.95]
+  % ---- Panel (a): 3D Cauchy Stress Cube ----
+  \begin{scope}[shift={(0,0)}]
+    \node[font=\sffamily\small\bfseries, text=PrimaryNavy] at (1.35,3.75) {(a) Cauchy stress tensor $\sigma_{ij}$};
+    % Coordinates for oblique cube
+    \coordinate (O) at (0,0);
+    \coordinate (X) at (2.15,0);
+    \coordinate (XY) at (2.15,2.05);
+    \coordinate (Y) at (0,2.05);
+    \coordinate (Z) at (0.85,0.75);
+    \coordinate (XZ) at (3.00,0.75);
+    \coordinate (XYZ) at (3.00,2.80);
+    \coordinate (YZ) at (0.85,2.80);
+    % Back hidden edges
+    \draw[guideline] (O) -- (Z);
+    \draw[guideline] (Z) -- (XZ);
+    \draw[guideline] (Z) -- (YZ);
+    % Visible faces
+    \fill[NavyTint!70!PageBg] (O) -- (X) -- (XY) -- (Y) -- cycle;
+    \fill[TealTint!65!PageBg] (X) -- (XZ) -- (XYZ) -- (XY) -- cycle;
+    \fill[GoldTint!75!PageBg] (Y) -- (XY) -- (XYZ) -- (YZ) -- cycle;
+    \draw[PrimaryNavy, line width=0.75pt] (O) -- (X) -- (XY) -- (Y) -- cycle;
+    \draw[PrimaryNavy, line width=0.75pt] (X) -- (XZ) -- (XYZ) -- (XY);
+    \draw[PrimaryNavy, line width=0.75pt] (Y) -- (YZ) -- (XYZ);
+    % Coordinate triad (bottom left, clear of cube)
+    \draw[axisline] (-1.45,0.10) -- (-1.45,0.92) node[above, font=\scriptsize] {$z$};
+    \draw[axisline] (-1.45,0.10) -- (-0.67,0.10) node[right, font=\scriptsize] {$y$};
+    \draw[axisline] (-1.45,0.10) -- (-1.95,-0.32) node[below left=-1pt, font=\scriptsize] {$x$};
+    % Right face (+y): center (2.575, 1.40)
+    \coordinate (Cpy) at (2.575,1.40);
+    \fill[PrimaryNavy] (Cpy) circle (1.2pt);
+    \draw[accentarrow] (Cpy) -- (3.55,1.40) node[right, font=\scriptsize, fill=white, inner sep=1pt] {$\sigma_{yy}$};
+    \draw[vecarrow] (Cpy) -- (2.575,2.22) node[above right=-1pt, font=\scriptsize, fill=white, inner sep=0.8pt] {$\sigma_{zy}$};
+    \draw[vecarrow] (Cpy) -- (2.22,0.95);
+    \node[below right=0pt, font=\scriptsize, fill=white, inner sep=0.7pt] at (2.35,0.88) {$\sigma_{xy}$};
+    % Top face (+z): center (1.50, 2.425)
+    \coordinate (Cpz) at (1.50,2.425);
+    \fill[PrimaryNavy] (Cpz) circle (1.2pt);
+    \draw[accentarrow] (Cpz) -- (1.50,3.26) node[above, font=\scriptsize, fill=white, inner sep=1pt] {$\sigma_{zz}$};
+    \draw[vecarrow] (Cpz) -- (2.22,2.425);
+    \node[above=2pt, font=\scriptsize, fill=white, inner sep=0.7pt] at (2.25,2.47) {$\sigma_{yz}$};
+    \draw[vecarrow] (Cpz) -- (0.95,2.10);
+    \node[above left=0pt, font=\scriptsize, fill=white, inner sep=0.7pt] at (0.88,2.12) {$\sigma_{xz}$};
+    % Front face (+x): center (1.075, 1.025)
+    \coordinate (Cpx) at (1.075,1.025);
+    \fill[PrimaryNavy] (Cpx) circle (1.2pt);
+    \draw[accentarrow] (Cpx) -- (0.42,0.40) node[below left=-1pt, font=\scriptsize, fill=white, inner sep=0.8pt] {$\sigma_{xx}$};
+    \draw[vecarrow] (Cpx) -- (1.075,1.76);
+    \node[left=2pt, font=\scriptsize, fill=white, inner sep=0.7pt] at (1.02,1.62) {$\sigma_{zx}$};
+    \draw[vecarrow] (Cpx) -- (1.82,1.025);
+    \node[below=2pt, font=\scriptsize, fill=white, inner sep=0.7pt] at (1.62,0.95) {$\sigma_{yx}$};
+  \end{scope}
+
+  % ---- Panel (b): Plane Poiseuille Parabolic Profile ----
+  \begin{scope}[shift={(6.15,0.20)}]
+    \node[font=\sffamily\small\bfseries, text=PrimaryNavy] at (2.40,3.55) {(b) Plane Poiseuille profile ($y \in [-h,h]$)};
+    % Walls
+    \fill[pattern=north east lines, pattern color=AccentSlate!45!PageBg] (0,2.40) rectangle (4.8,2.63);
+    \fill[pattern=north east lines, pattern color=AccentSlate!45!PageBg] (0,-0.23) rectangle (4.8,0.0);
+    \draw[InkDark, line width=1.1pt] (0,2.40) -- (4.8,2.40);
+    \draw[InkDark, line width=1.1pt] (0,0.0) -- (4.8,0.0);
+    % Axes
+    \draw[guideline] (0.55,1.20) -- (4.65,1.20) node[right, font=\scriptsize, color=MutedGray] {$x$};
+    \draw[axisline] (0.75,-0.10) -- (0.75,2.80) node[left=1pt, font=\scriptsize] {$y$};
+    % Wall labels
+    \node[left, font=\scriptsize, fill=white, inner sep=0.8pt] at (-0.02,2.40) {$+h$};
+    \node[left, font=\scriptsize, fill=white, inner sep=0.8pt] at (-0.02,1.20) {$0$};
+    \node[left, font=\scriptsize, fill=white, inner sep=0.8pt] at (-0.02,0.0) {$-h$};
+    % Shaded velocity profile
+    \fill[TealTint!55!PageBg] (0.75,0.0) -- plot[domain=0:2.40, samples=40] ({0.75 + 2.80*(1 - ((\x - 1.20)/1.20)^2)}, \x) -- (0.75,2.40) -- cycle;
+    \draw[defline, line width=1.25pt] plot[domain=0:2.40, samples=45] ({0.75 + 2.80*(1 - ((\x - 1.20)/1.20)^2)}, \x);
+    % Velocity arrows
+    \foreach \yy in {0.30, 0.60, 0.90, 1.20, 1.50, 1.80, 2.10} {
+      \pgfmathsetmacro{\ux}{0.75 + 2.80*(1 - ((\yy - 1.20)/1.20)^2)}
+      \draw[vecarrow, line width=0.85pt] (0.75,\yy) -- (\ux,\yy);
+    }
+    % Peak velocity annotation (clear of centerline x label)
+    \draw[PrimaryNavy, line width=0.5pt] (3.55,1.20) -- (3.62,1.58);
+    \node[right, font=\scriptsize, color=PrimaryNavy, fill=white, inner sep=1pt] at (3.48,1.76) {$v_{\max} = \dfrac{\Delta p\,h^2}{2\eta L}$};
+    % Pressure drop arrow cleanly between wall and title
+    \draw[accentarrow, line width=0.95pt] (1.90,2.85) -- (3.60,2.85)
+      node[midway, above=1pt, font=\scriptsize, fill=white, inner sep=0.8pt] {$-\dd p/\dd x = \Delta p/L$};
+    % Wall shear cleanly below bottom wall
+    \draw[accentarrow, line width=0.9pt] (2.05,-0.11) -- (1.05,-0.11);
+    \node[right, font=\scriptsize, color=LawBurgundy, fill=white, inner sep=0.8pt] at (2.15,-0.12) {$\tau_w = \dfrac{\Delta p\,h}{L}$};
+  \end{scope}
+\end{tikzpicture}
+\caption{(a) Components of the symmetric Cauchy stress tensor $\sigma_{ij}$ on the positive faces of an infinitesimal cube (normal stresses in burgundy, shear stresses in navy). (b) Exact laminar parabolic velocity profile of plane Poiseuille flow between stationary no-slip plates at $y = \pm h$.}
+\label{fig:continuum_and_fluids:stress_poiseuille}
+\end{figure}
+
+\subsection{Isotropic Hooke's Law, Moduli, and Elastic Waves}
+For small deformations of a homogeneous, isotropic elastic solid, rotational invariance restricts the quadratic elastic free-energy density to the two invariants $u_{kk}^2$ and $u_{ij}u_{ij}$ \cite{landau7}:
+\begin{equation}\label{eq:continuum_and_fluids:hooke_free_energy}
+  \mathcal{F}(u_{ij}) = \frac{1}{2}\lambda u_{kk}^2 + \mu u_{ij}u_{ij} = \frac{1}{2}K u_{kk}^2 + \mu \tilde{u}_{ij}\tilde{u}_{ij},
+\end{equation}
+where $\lambda,\mu$ are the \emph{Lam\'e parameters}\index{Lam\'e parameters}, $\mu$ is the \emph{shear modulus}, and $K = \lambda + \frac{2}{3}\mu$ is the \emph{bulk modulus}. Thermodynamic stability ($\mathcal{F} > 0$ for all nonzero $u_{ij}$) requires $K > 0$ and $\mu > 0$. Differentiating $\sigma_{ij} = \pdv{\mathcal{F}}{u_{ij}}$ yields isotropic \emph{Hooke's law}\index{Hooke's law}:
+\begin{equation}\label{eq:continuum_and_fluids:hooke}
+  \sigma_{ij} = \lambda u_{kk}\delta_{ij} + 2\mu u_{ij} = K u_{kk}\delta_{ij} + 2\mu \tilde{u}_{ij}, \qquad u_{ij} = \frac{1+\nu_{\mathrm{P}}}{E}\sigma_{ij} - \frac{\nu_{\mathrm{P}}}{E}\sigma_{kk}\delta_{ij},
+\end{equation}
+where $E$ is \emph{Young's modulus}\index{Young's modulus} (uniaxial tension $\sigma_{zz} = E u_{zz}$) and $\nu_{\mathrm{P}} = -u_{xx}/u_{zz}$ is \emph{Poisson's ratio}\index{Poisson's ratio} (stability restricts $-1 < \nu_{\mathrm{P}} < \frac{1}{2}$; auxetic materials have $\nu_{\mathrm{P}} < 0$, while incompressible rubber approaches $\nu_{\mathrm{P}} \to \frac{1}{2}$). \Cref{tab:continuum_and_fluids:moduli} summarizes conversions between common parameter pairs.
+
+\begin{table}[htbp]
+\centering
+\caption{Conversion formulas among isotropic 3D elastic moduli: Young's $E$, Poisson's $\nu_{\mathrm{P}}$, Lam\'e's $(\lambda,\mu)$, and bulk $K$.}
+\label{tab:continuum_and_fluids:moduli}
+\footnotesize
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\textwidth}{@{}l >{\centering\arraybackslash}X >{\centering\arraybackslash}X >{\centering\arraybackslash}X >{\centering\arraybackslash}X@{}}
+\toprule
+Pair & $\lambda$ & $\mu$ (shear) & $K$ (bulk) & $E$ / $\nu_{\mathrm{P}}$ \\
+\midrule
+$(E,\nu_{\mathrm{P}})$ & $\dfrac{E\nu_{\mathrm{P}}}{(1+\nu_{\mathrm{P}})(1-2\nu_{\mathrm{P}})}$ & $\dfrac{E}{2(1+\nu_{\mathrm{P}})}$ & $\dfrac{E}{3(1-2\nu_{\mathrm{P}})}$ & $E,\;\nu_{\mathrm{P}}$ \\
+$(\lambda,\mu)$ & $\lambda$ & $\mu$ & $\lambda + \dfrac{2}{3}\mu$ & $\dfrac{\mu(3\lambda+2\mu)}{\lambda+\mu},\;\dfrac{\lambda}{2(\lambda+\mu)}$ \\
+$(K,\mu)$ & $K - \dfrac{2}{3}\mu$ & $\mu$ & $K$ & $\dfrac{9K\mu}{3K+\mu},\;\dfrac{3K-2\mu}{2(3K+\mu)}$ \\
+$(K,E)$ & $\dfrac{3K(3K-E)}{9K-E}$ & $\dfrac{3KE}{9K-E}$ & $K$ & $E,\;\dfrac{3K-E}{6K}$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Substituting \cref{eq:continuum_and_fluids:strain,eq:continuum_and_fluids:hooke} into Cauchy's equation \eqref{eq:continuum_and_fluids:cauchy_eom} (linearized, $\rho \approx \text{const}$) yields the \emph{Navier--Cauchy equation}\index{Navier--Cauchy equation}
+\begin{equation}\label{eq:continuum_and_fluids:navier_cauchy}
+  \rho\,\pdv[2]{\vb{u}}{t} = (\lambda + \mu)\grad(\divg\vb{u}) + \mu\lapl\vb{u} + \vb{f} = (\lambda + 2\mu)\grad(\divg\vb{u}) - \mu\curl(\curl\vb{u}) + \vb{f}.
+\end{equation}
+For free waves ($\vb{f} = \vb{0}$), applying the Helmholtz decomposition $\vb{u} = \vb{u}_L + \vb{u}_T$ with $\curl\vb{u}_L = \vb{0}$ and $\divg\vb{u}_T = 0$ decouples \cref{eq:continuum_and_fluids:navier_cauchy} into two wave equations:
+\begin{equation}\label{eq:continuum_and_fluids:elastic_waves}
+  \pdv[2]{\vb{u}_L}{t} - c_L^2\lapl\vb{u}_L = \vb{0}, \qquad \pdv[2]{\vb{u}_T}{t} - c_T^2\lapl\vb{u}_T = \vb{0},
+\end{equation}
+with \emph{longitudinal (compressional, P-wave)} and \emph{transverse (shear, S-wave)} speeds
+\begin{equation}\label{eq:continuum_and_fluids:cl_ct}
+  c_L = \sqrt{\frac{\lambda + 2\mu}{\rho}} = \sqrt{\frac{K + \frac{4}{3}\mu}{\rho}}, \qquad c_T = \sqrt{\frac{\mu}{\rho}}.
+\end{equation}
+Stability ($K,\mu > 0$) guarantees $c_L > \sqrt{4/3}\,c_T$ in every isotropic solid; in fluids $\mu = 0$, so shear waves vanish ($c_T = 0$) and $c_L$ reduces to the sound speed. Static equilibria obey $(\lambda+\mu)\grad(\divg\vb{u}) + \mu\lapl\vb{u} + \vb{f} = \vb{0}$ with traction or displacement boundary conditions.
+
+\subsection{Euler--Bernoulli Beam Theory and Buckling}
+For a slender isotropic beam (length $L$, cross-section $A$, second moment $I = \int_A y^2\,\dd A$, flexural rigidity $EI$ in $\mathrm{N\,m^2}$) undergoing small transverse deflection $w(x,t)$ under distributed load $q(x)$ ($\mathrm{N\,m^{-1}}$), plane cross-sections stay normal to the neutral axis \cite{landau7}. Bending moment $M = -EIw''$ and shear force $V = M' = -EIw'''$ (primes: $\partial_x$) give
+\begin{equation}\label{eq:continuum_and_fluids:euler_bernoulli}
+  EI\,\pdv[4]{w}{x} + \rho A\,\pdv[2]{w}{t} = q(x) \qquad \Bigl(\text{static: } EI\dv[4]{w}{x} = q(x)\Bigr).
+\end{equation}
+Free modes ($q = 0$) yield flexural waves $\omega = \sqrt{EI/(\rho A)}\,k^2 \propto k^2$. Under axial compression $P$ ($\mathrm{N}$), static equilibrium $EIw'''' + Pw'' = 0$ yields nontrivial buckled modes above the \emph{Euler buckling load}\index{Euler buckling} $P_{\mathrm{cr}} = \pi^2 EI/(KL)^2$, with effective-length factor $K = 1$ (pinned--pinned), $K = 2$ (cantilever), and $K = 0.5$ (clamped--clamped).
+
+% =============================================================================
+\section{Ideal Fluids}
+\label{sec:continuum_and_fluids:ideal_fluids}
+% =============================================================================
+An \emph{ideal fluid} neglects viscosity and heat conduction, so its stress tensor is purely hydrostatic, $\sigma_{ij} = -p\delta_{ij}$, and each fluid element evolves adiabatically ($\DD_t s = 0$, where $s$ is specific entropy).
+
+\subsection{Continuity, Euler, and Bernoulli Equations}
+Mass conservation $\dv{}{t}\int_V \rho\,\dd V + \oint_{\partial V} \rho\vb{v}\cdot\dd\vb{S} = 0$ and Cauchy's equation \eqref{eq:continuum_and_fluids:cauchy_eom} with conservative body force $\vb{f} = -\rho\grad\Phi$ (e.g., gravity $\Phi = gz$) give the continuity and \emph{Euler equations}\index{Euler equation (fluid)}:
+\begin{equation}\label{eq:continuum_and_fluids:euler}
+  \pdv{\rho}{t} + \divg(\rho\vb{v}) = 0, \qquad \pdv{\vb{v}}{t} + (\vb{v}\cdot\grad)\vb{v} = -\frac{1}{\rho}\grad p - \grad\Phi.
+\end{equation}
+For incompressible flows ($\DD_t\rho = 0$, typically $\rho = \text{const}$), continuity simplifies to $\divg\vb{v} = 0$.
+
+Define the \emph{vorticity}\index{Vorticity} $\vb{\omega} \equiv \curl\vb{v}$ (twice the local angular velocity of a fluid element). Using the vector identity $(\vb{v}\cdot\grad)\vb{v} = \grad(\frac{1}{2}v^2) - \vb{v}\times\vb{\omega}$ casts the Euler equation into its Lamb form:
+\begin{equation}\label{eq:continuum_and_fluids:lamb}
+  \pdv{\vb{v}}{t} - \vb{v}\times\vb{\omega} = -\grad\!\left(\frac{1}{2}v^2 + \Phi\right) - \frac{1}{\rho}\grad p.
+\end{equation}
+A flow is \emph{barotropic} if $p = p(\rho)$ (including constant-density or homentropic flows), permitting the specific enthalpy $w(p) \equiv \int^p \dd p'/\rho(p')$ with $\grad w = \rho^{-1}\grad p$.
+
+\begin{physlaw}[Bernoulli's Principle]
+\index{Bernoulli's principle}
+For a barotropic ideal fluid in a conservative potential $\Phi$:
+\begin{enumerate}[leftmargin=1.6em, itemsep=1pt, topsep=2pt]
+  \item \textbf{Steady flow ($\partial_t\vb{v} = \vb{0}$):} Taking the dot product of \cref{eq:continuum_and_fluids:lamb} with $\vb{v}$ yields $\frac{1}{2}v^2 + w(p) + \Phi = \text{const}$ along each streamline (for constant $\rho$, $w = p/\rho$).
+  \item \textbf{Irrotational flow ($\vb{\omega} = \vb{0} \implies \vb{v} = \grad\phi$):} Integrating \cref{eq:continuum_and_fluids:lamb} globally gives $\partial_t\phi + \frac{1}{2}\abs{\grad\phi}^2 + w(p) + \Phi = f(t)$ everywhere in the fluid.
+\end{enumerate}
+\end{physlaw}
+
+\subsection{Vorticity Transport and Kelvin's Circulation Theorem}
+Taking the curl of \cref{eq:continuum_and_fluids:lamb} eliminates all gradient terms and gives the vorticity transport equation:
+\begin{equation}\label{eq:continuum_and_fluids:vorticity_eq}
+  \pdv{\vb{\omega}}{t} = \curl(\vb{v}\times\vb{\omega}) + \frac{1}{\rho^2}\grad\rho\times\grad p.
+\end{equation}
+The \emph{baroclinic torque} $\rho^{-2}\grad\rho\times\grad p$ generates vorticity whenever constant-density and constant-pressure surfaces misalign (e.g., sea breezes and astrophysical convection). For barotropic fluids it vanishes, yielding the Helmholtz equation $\DD_t(\vb{\omega}/\rho) = [(\vb{\omega}/\rho)\cdot\grad]\vb{v}$: vortex lines move with the fluid and intensify when stretched.
+
+\begin{theorem}[Kelvin's Circulation Theorem]\label{thm:continuum_and_fluids:kelvin}
+\index{Kelvin's circulation theorem}
+For any closed material contour $C(t)$ advected by a barotropic ideal fluid under conservative body forces, the circulation $\Gamma \equiv \oint_{C(t)} \vb{v}\cdot\dd\vb{l}$ is strictly conserved:
+\begin{equation}\label{eq:continuum_and_fluids:kelvin}
+  \dv{\Gamma}{t} = \oint_{C(t)} \left(\frac{\DD\vb{v}}{\DD t}\cdot\dd\vb{l} + \vb{v}\cdot\dd\vb{v}\right) = \oint_{C(t)} \dd\!\left(\frac{1}{2}v^2 - w - \Phi\right) = 0.
+\end{equation}
+\end{theorem}
+In particular, a barotropic ideal fluid starting from rest ($\vb{\omega} = \vb{0}$) remains irrotational for all time; by Stokes' theorem, $\Gamma = \iint_S \vb{\omega}\cdot\dd\vb{S}$ measures the conserved vortex-tube strength (Helmholtz's theorems).
+
+\subsection{Potential Flow, D'Alembert's Paradox, and Surface Waves}
+Incompressible irrotational flow ($\divg\vb{v} = 0$, $\vb{v} = \grad\phi$) obeys Laplace's equation $\lapl\phi = 0$, whose solutions are completely determined by the impermeability condition $\vu{n}\cdot\grad\phi = \vu{n}\cdot\vb{v}_{\mathrm{wall}}$.
+
+For steady uniform flow $U\vu{x}$ past a 2D circular cylinder of radius $a$ with counterclockwise circulation $\Gamma = \oint \vb{v}\cdot\dd\vb{l}$, the complex potential $W(z) = \phi + \ii\psi = U(z + a^2/z) + \frac{\Gamma}{2\pi\ii}\ln(z/a)$ ($z = x + \ii y$) yields the tangential speed $v_\theta(a,\theta) = -2U\sin\theta + \Gamma/(2\pi a)$ on the cylinder. Integrating the Bernoulli pressure $p = p_\infty + \frac{1}{2}\rho(U^2 - v_\theta^2)$ around $r = a$ gives the force per unit span:
+\begin{equation}\label{eq:continuum_and_fluids:kutta_joukowski}
+  \vb{F} = \rho\,\vb{U}\times\vb{\Gamma} = -\rho U\Gamma\,\vu{y} \qquad (\vb{\Gamma} \equiv \Gamma\vu{z}).
+\end{equation}
+Setting $\Gamma = 0$ produces \emph{d'Alembert's paradox}\index{D'Alembert's paradox}: zero net drag ($F_x = 0$) on any closed body in steady potential flow, because fore--aft pressure symmetry cancels. Real drag originates from viscosity, boundary-layer separation, and wakes; lift obeys the \emph{Kutta--Joukowski theorem} \eqref{eq:continuum_and_fluids:kutta_joukowski} once circulation is fixed by the Kutta condition at a sharp trailing edge.
+
+\textbf{Surface gravity--capillary waves.} Consider an incompressible, irrotational layer of equilibrium depth $h$, free surface $z = \zeta(x,t)$, and surface tension $\gamma_s$ ($\mathrm{N\,m^{-1}}$). Linearizing about rest ($\phi, \zeta$ small) gives $\lapl\phi = 0$ on $-h \le z \le 0$, bottom condition $\partial_z\phi|_{z=-h} = 0$, kinematic condition $\partial_t\zeta = \partial_z\phi|_{z=0}$, and dynamic Bernoulli--Laplace condition $\partial_t\phi|_{z=0} + g\zeta - (\gamma_s/\rho)\partial_x^2\zeta = 0$. Substituting $\zeta \propto \ee^{\ii(kx-\omega t)}$ and $\phi \propto \cosh[k(z+h)]\ee^{\ii(kx-\omega t)}$ yields the dispersion relation
+\begin{equation}\label{eq:continuum_and_fluids:surface_waves}
+  \omega^2(k) = \left(gk + \frac{\gamma_s}{\rho}k^3\right)\tanh(kh).
+\end{equation}
+Two limits govern water waves:
+\begin{itemize}[leftmargin=1.5em, itemsep=1pt, topsep=2pt]
+  \item \textbf{Shallow water ($kh \ll 1$, $\gamma_s \to 0$):} Non-dispersive gravity waves with $c_p = c_g = \sqrt{gh}$.
+  \item \textbf{Deep water ($kh \gg 1$):} Gravity waves ($\omega = \sqrt{gk}$) have $c_g = \frac{1}{2}c_p$, while capillary ripples ($\omega = \sqrt{\gamma_s/\rho}\,k^{3/2}$) have $c_g = \frac{3}{2}c_p$. The phase speed $c_p = \sqrt{g/k + \gamma_s k/\rho}$ attains its minimum $c_{\min} = (4g\gamma_s/\rho)^{1/4}$ at $k_* = \sqrt{\rho g/\gamma_s}$ ($\approx 0.23\,\mathrm{m\,s^{-1}}$ at $\lambda_* \approx 1.7\,\mathrm{cm}$ for water).
+\end{itemize}
+
+% =============================================================================
+\section{Viscous Fluids and Turbulence}
+\label{sec:continuum_and_fluids:viscous_turbulence}
+% =============================================================================
+Internal friction adds a viscous stress tensor $\sigma'_{ij}$ to $-p\delta_{ij}$. Assuming isotropy and linearity in velocity gradients (Newtonian fluid), the unique symmetric form vanishes for rigid rotation and gives \cite{landau6}
+\begin{equation}\label{eq:continuum_and_fluids:viscous_stress}
+  \sigma_{ij} = -p\delta_{ij} + \sigma'_{ij}, \qquad \sigma'_{ij} = \eta\!\left(\partial_j v_i + \partial_i v_j - \frac{2}{3}\delta_{ij}\partial_k v_k\right) + \zeta\delta_{ij}\partial_k v_k,
+\end{equation}
+where $\eta > 0$ is the \emph{dynamic shear viscosity} ($\mathrm{Pa\cdot s}$), $\zeta \ge 0$ is the \emph{bulk viscosity}, and $\nu \equiv \eta/\rho$ ($\mathrm{m^2\,s^{-1}}$) denotes the \emph{kinematic viscosity} (distinct from Poisson's ratio $\nu_{\mathrm{P}}$ in \cref{sec:continuum_and_fluids:elasticity}).
+
+\begin{physlaw}[Navier--Stokes Equation]
+\index{Navier--Stokes equation}
+Substituting \cref{eq:continuum_and_fluids:viscous_stress} into Cauchy's equation \eqref{eq:continuum_and_fluids:cauchy_eom} yields, for constant $\eta,\zeta$,
+\begin{equation}\label{eq:continuum_and_fluids:navier_stokes}
+  \rho\!\left[\pdv{\vb{v}}{t} + (\vb{v}\cdot\grad)\vb{v}\right] = -\grad p + \eta\lapl\vb{v} + \left(\zeta + \frac{1}{3}\eta\right)\grad(\divg\vb{v}) + \vb{f}.
+\end{equation}
+For incompressible flow ($\divg\vb{v} = 0$), the bulk-viscosity term drops out, giving $\partial_t\vb{v} + (\vb{v}\cdot\grad)\vb{v} = -\rho^{-1}\grad p + \nu\lapl\vb{v} + \vb{f}/\rho$, subject to the \emph{no-slip} boundary condition $\vb{v}|_{\partial\Omega} = \vb{v}_{\mathrm{wall}}$.
+\end{physlaw}
+Viscous forces irreversibly dissipate kinetic energy into heat at a local rate per unit mass (incompressible) $\varepsilon_{\mathrm{loc}} = \frac{\nu}{2}(\partial_j v_i + \partial_i v_j)^2 \ge 0$. \Cref{tab:continuum_and_fluids:dimless} summarizes the dimensionless numbers governing fluid regimes.
+
+\begin{table}[htbp]
+\centering
+\caption{Principal dimensionless numbers in fluid dynamics and magnetohydrodynamics ($U, L$: characteristic speed and length; $\nu = \eta/\rho$; $\kappa$: thermal diffusivity; $\eta_m = (\mu_0\sigma_e)^{-1}$: magnetic diffusivity).}
+\label{tab:continuum_and_fluids:dimless}
+\footnotesize
+\renewcommand{\arraystretch}{1.28}
+\begin{tabularx}{\textwidth}{@{}l l l >{\raggedright\arraybackslash}X@{}}
+\toprule
+Number & Definition & Ratio & Physical regime / threshold \\
+\midrule
+Reynolds $\mathrm{Re}$ & $UL/\nu$ & Inertial / viscous & $\mathrm{Re} \ll 1$: Stokes; $\mathrm{Re} \gg 1$: boundary layers, turbulence \\
+Mach $\mathrm{Ma}$ & $U/c_s$ & Flow / sound speed & $\mathrm{Ma} \lesssim 0.3$: incompressible; $\mathrm{Ma} > 1$: shocks \\
+Froude $\mathrm{Fr}$ & $U/\sqrt{gL}$ & Inertial / gravity & $\mathrm{Fr} < 1$: subcritical; $\mathrm{Fr} > 1$: supercritical waves \\
+Prandtl $\mathrm{Pr}$ & $\nu/\kappa$ & Momentum / heat diff. & $\mathrm{Pr} \ll 1$: liquid metals; $\mathrm{Pr} \gg 1$: viscous oils \\
+Mag.\ Reynolds $\mathrm{Rm}$ & $UL/\eta_m$ & Advection / Ohmic diff. & $\mathrm{Rm} \gg 1$: frozen-in flux (ideal MHD) \\
+Rayleigh $\mathrm{Ra}$ & $g\alpha\Delta T d^3/(\nu\kappa)$ & Buoyancy / dissipation & $\mathrm{Ra} > \mathrm{Ra}_c$: Rayleigh--B\'enard convection \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Exact Laminar Flows and Prandtl Boundary Layers}
+Three exact or asymptotic solutions anchor viscous hydrodynamics:
+\begin{itemize}[leftmargin=1.5em, itemsep=1pt, topsep=2pt]
+  \item \textbf{Couette flow:} Steady shear between parallel plates at $y = 0$ (fixed) and $y = h$ (speed $U$) with $\grad p = \vb{0}$ obeys $v_x''(y) = 0 \implies v_x(y) = Uy/h$ and constant wall stress $\tau_w = \eta U/h$.
+  \item \textbf{Poiseuille flow:} Driven by a constant pressure drop $\Delta p/L = -\dd p/\dd x$ between stationary walls. In a 2D channel $y \in [-h,h]$ (\cref{fig:continuum_and_fluids:stress_poiseuille}b), $v_x(y) = \frac{\Delta p}{2\eta L}(h^2 - y^2)$; in a cylindrical pipe of radius $R$ (Hagen--Poiseuille), $v_z(r) = \frac{\Delta p}{4\eta L}(R^2 - r^2)$ with volume flux $Q = \frac{\pi R^4 \Delta p}{8\eta L}$ ($R^4$ scaling).
+  \item \textbf{Stokes flow ($\mathrm{Re} \ll 1$):} Neglecting inertia gives $\grad p = \eta\lapl\vb{v}$, $\divg\vb{v} = 0$, hence $\lapl p = 0$. For a rigid sphere of radius $a$ moving at speed $U$, Stokes' drag law is $F_D = 6\pi\eta a U$ ($C_D = 24/\mathrm{Re}_D$ with $D = 2a$).
+\end{itemize}
+
+At large $\mathrm{Re} \gg 1$, viscosity remains essential inside a thin \emph{Prandtl boundary layer}\index{Prandtl boundary layer} of thickness $\delta(x) \ll L$ adjacent to solid walls, resolving d'Alembert's paradox by enforcing no-slip matching to the outer inviscid flow $U_\infty(x)$.
+
+\begin{technique}[Non-Dimensionalization and Boundary-Layer Scaling]
+\begin{enumerate}[leftmargin=1.6em, itemsep=1pt, topsep=2pt]
+  \item \textbf{Rescale:} Set $\tilde{\vb{x}} = \vb{x}/L$, $\tilde{\vb{v}} = \vb{v}/U$, $\tilde{t} = Ut/L$, $\tilde{p} = p/(\rho U^2)$. Incompressible Navier--Stokes becomes
+  \[
+    \pdv{\tilde{\vb{v}}}{\tilde{t}} + (\tilde{\vb{v}}\cdot\tilde{\grad})\tilde{\vb{v}} = -\tilde{\grad}\tilde{p} + \mathrm{Re}^{-1}\tilde{\lapl}\tilde{\vb{v}}.
+  \]
+  Na\"{\i}vely dropping $\mathrm{Re}^{-1}\tilde{\lapl}\tilde{\vb{v}}$ loses the highest derivative---a singular perturbation incapable of satisfying no-slip.
+  \item \textbf{Stretch the wall-normal coordinate:} Introduce $\tilde{y} = \delta^{-1} y/L$ and balance inertia $u\partial_x u \sim U^2/L$ against transverse diffusion $\nu\partial_y^2 u \sim \nu U/\delta^2$. This fixes $\delta(x)/L \sim \mathrm{Re}^{-1/2}$ (locally $\delta(x) \sim \sqrt{\nu x/U_\infty}$).
+  \item \textbf{Match inner and outer equations:} Continuity forces $v \sim U_\infty\delta/L$, and $\partial_y p \sim \Order(\delta/L) \approx 0$ impresses the outer Euler pressure $U_\infty U_\infty' = -\rho^{-1}\dd p/\dd x$, yielding Prandtl's equations:
+  \begin{equation}\label{eq:continuum_and_fluids:prandtl}
+    u\pdv{u}{x} + v\pdv{u}{y} = U_\infty\dv{U_\infty}{x} + \nu\pdv[2]{u}{y}, \qquad \pdv{u}{x} + \pdv{v}{y} = 0.
+  \end{equation}
+  For a flat plate ($U_\infty = \text{const}$), the Blasius similarity variable $\xi = y\sqrt{U_\infty/(\nu x)}$ gives skin friction $C_f = 0.664\,\mathrm{Re}_x^{-1/2}$; an adverse pressure gradient ($\dd p/\dd x > 0$) reverses $\partial_y u|_{y=0}$ and triggers boundary-layer separation.
+\end{enumerate}
+\end{technique}
+
+\subsection{Kolmogorov K41 Turbulence, Rotation, and Convection}
+Above a critical $\mathrm{Re}$, laminar shear destabilizes into chaotic, multiscale \emph{turbulence}. In Richardson's cascade, kinetic energy enters at the integral scale $\ell_0$ (speed $u_0$, wavenumber $k_0 \sim \ell_0^{-1}$), transfers conservatively through an \emph{inertial range} $\ell_0 \gg \ell \gg \eta_K$, and dissipates by viscosity at the \emph{Kolmogorov microscale} $\eta_K$ (wavenumber $k_\eta \sim \eta_K^{-1}$), where the local eddy Reynolds number drops to unity.
+
+\begin{physlaw}[Kolmogorov K41 Scaling (1941)]
+\index{Kolmogorov K41 theory}
+Assuming local homogeneity, isotropy, and scale-independent energy flux equal to the mean dissipation rate $\varepsilon \sim u_0^3/\ell_0$ ($\mathrm{m^2\,s^{-3}}$), dimensional analysis uniquely determines the dissipation scales and inertial-range energy spectrum $E(k)$ (defined by $\frac{1}{2}\expval{\vb{v}^2} = \int_0^\infty E(k)\,\dd k$):
+\begin{equation}\label{eq:continuum_and_fluids:kolmogorov}
+  \eta_K = \left(\frac{\nu^3}{\varepsilon}\right)^{1/4}, \qquad u_\eta = (\nu\varepsilon)^{1/4}, \qquad \tau_\eta = \left(\frac{\nu}{\varepsilon}\right)^{1/2}, \qquad E(k) = C_K\,\varepsilon^{2/3}k^{-5/3},
+\end{equation}
+with universal Kolmogorov constant $C_K \approx 1.5$. The scale separation grows as $\ell_0/\eta_K \sim \mathrm{Re}^{3/4}$.
+\end{physlaw}
+Equivalently, the second-order structure function scales as $\expval{[\delta v_\parallel(\ell)]^2} \propto (\varepsilon\ell)^{2/3}$, while the K\'arm\'an--Howarth equation yields the exact \emph{four-fifths law}\index{Four-fifths law} $S_3(\ell) = \expval{[\delta v_\parallel(\ell)]^3} = -\frac{4}{5}\varepsilon\ell$ in the inertial range (its negative sign expresses the downscale energy cascade). Intermittency slightly modifies higher-order exponents relative to K41. \Cref{fig:continuum_and_fluids:kolmogorov} depicts the three spectral regimes.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \begin{loglogaxis}[
+    width=0.86\textwidth,
+    height=6.2cm,
+    xlabel={Wavenumber $k$ [arb.\ log units]},
+    ylabel={Energy spectrum $E(k)$ [arb.\ log units]},
+    xmin=0.4, xmax=2000,
+    ymin=1e-6, ymax=40,
+    xtick={1, 3.2, 200, 1000},
+    xticklabels={$k_0$, $k_I$, $k_\eta$,},
+    ytick={1e-5, 1e-3, 1e-1, 1},
+    grid=both,
+    axis lines=left,
+    clip=true
+  ]
+    % Shaded regime bands
+    \fill[GoldTint!55!PageBg] (axis cs:0.4,1e-6) rectangle (axis cs:3.2,40);
+    \fill[TealTint!45!PageBg] (axis cs:3.2,1e-6) rectangle (axis cs:200,40);
+    \fill[LawTint!45!PageBg]  (axis cs:200,1e-6) rectangle (axis cs:2000,40);
+
+    % Vertical dividers
+    \draw[guideline] (axis cs:3.2,1e-6) -- (axis cs:3.2,40);
+    \draw[guideline] (axis cs:200,1e-6) -- (axis cs:200,40);
+
+    % Pure k^{-5/3} reference line
+    \addplot[dashed, color=LawBurgundy, line width=0.85pt, domain=3.2:220, samples=30] {1.35 * x^(-5/3)};
+    % Composite model spectrum (smoothly rolls off inside plot bounds)
+    \addplot[color=PrimaryNavy, line width=1.45pt, domain=0.42:1600, samples=180] {1.35 * (x/sqrt(x^2 + 1.2))^4 * x^(-5/3) * exp(-0.0045*x)};
+    % Exact one-decade slope triangle for -5/3 (0.075 * 10^{-5/3} = 0.001616)
+    \draw[InkDark, line width=0.7pt] (axis cs:8, 0.075) -- (axis cs:80, 0.075) -- (axis cs:80, 0.001616);
+    \node[above, font=\scriptsize, fill=white, inner sep=1pt] at (axis cs:25, 0.088) {$\Delta\log_{10} k = 1$};
+    \node[right, font=\scriptsize, color=LawBurgundy, fill=white, inner sep=1pt] at (axis cs:86, 0.011) {slope $-\dfrac{5}{3}$};
+
+    % Regime labels cleanly inside top of plot
+    \node[font=\sffamily\scriptsize\bfseries, text=AccentSlate, align=center, fill=white, fill opacity=0.92, text opacity=1, inner sep=2pt] at (axis cs:1.15, 8.5) {Energy\\[-1pt]injection};
+    \node[font=\sffamily\scriptsize\bfseries, text=TealDef, align=center, fill=white, fill opacity=0.92, text opacity=1, inner sep=2pt] at (axis cs:26, 8.5) {Inertial range\\[-1pt]$E(k) = C_K\varepsilon^{2/3}k^{-5/3}$};
+    \node[font=\sffamily\scriptsize\bfseries, text=LawBurgundy, align=center, fill=white, fill opacity=0.92, text opacity=1, inner sep=2pt] at (axis cs:630, 8.5) {Dissipation\\[-1pt](viscous)};
+
+    % Arrow for energy cascade
+    \draw[accentarrow, line width=1.0pt] (axis cs:5.5, 0.58) -- (axis cs:110, 0.58)
+      node[midway, above=1.5pt, font=\scriptsize, color=LawBurgundy, fill=white, inner sep=1pt] {cascade flux $\varepsilon$};
+
+    % Reference line labels
+    \node[below left, font=\scriptsize, color=PrimaryNavy, fill=white, inner sep=1pt] at (axis cs:16, 0.011) {$E(k)$};
+    \node[below right, font=\scriptsize, color=LawBurgundy, fill=white, inner sep=1pt] at (axis cs:145, 0.00045) {$\propto k^{-5/3}$};
+  \end{loglogaxis}
+\end{tikzpicture}
+\caption{Log--log schematic of the Kolmogorov K41 3D turbulence energy spectrum $E(k)$, showing large-scale energy injection ($k \sim k_0 \sim \ell_0^{-1}$), the self-similar $k^{-5/3}$ inertial range carrying flux $\varepsilon$, and exponential viscous roll-off beyond $k_\eta \sim \eta_K^{-1}$.}
+\label{fig:continuum_and_fluids:kolmogorov}
+\end{figure}
+
+\textbf{Taylor--Proudman theorem and Rayleigh--B\'enard convection.} In a frame rotating at constant angular velocity $\vb{\Omega}$, the Navier--Stokes equation acquires the Coriolis force $-2\rho\vb{\Omega}\times\vb{v}$ and centrifugal potential $-\frac{1}{2}\rho\abs{\vb{\Omega}\times\vb{r}}^2$ (absorbed into reduced pressure $p^*$). For steady, incompressible, inviscid flow at low Rossby number $\mathrm{Ro} \equiv U/(2\Omega L) \ll 1$, geostrophic balance $2\vb{\Omega}\times\vb{v} = -\rho^{-1}\grad p^*$ holds; taking its curl yields the \emph{Taylor--Proudman theorem}\index{Taylor--Proudman theorem}:
+\begin{equation}\label{eq:continuum_and_fluids:taylor_proudman}
+  (\vb{\Omega}\cdot\grad)\vb{v} = \vb{0}.
+\end{equation}
+Thus slow rotating flows become effectively 2D along $\vb{\Omega}$, organizing into rigid \emph{Taylor columns} parallel to the spin axis.
+
+For a horizontal fluid layer of depth $d$ heated from below ($\Delta T = T_{\mathrm{bot}} - T_{\mathrm{top}} > 0$) with thermal expansion coefficient $\alpha$ and diffusivity $\kappa$, the Boussinesq approximation keeps density variations only in buoyancy:
+\begin{equation}\label{eq:continuum_and_fluids:boussinesq}
+  \pdv{\vb{v}}{t} + (\vb{v}\cdot\grad)\vb{v} = -\frac{1}{\rho_0}\grad p' + \nu\lapl\vb{v} + g\alpha(T - T_0)\vu{z}, \qquad \pdv{T}{t} + (\vb{v}\cdot\grad)T = \kappa\lapl T,
+\end{equation}
+with $\divg\vb{v} = 0$. The conductive state destabilizes into \emph{Rayleigh--B\'enard convection}\index{Rayleigh--B\'enard convection} rolls once the Rayleigh number $\mathrm{Ra} = g\alpha\Delta T d^3/(\nu\kappa)$ exceeds $\mathrm{Ra}_c = 27\pi^4/4 \approx 657.5$ (stress-free boundaries) or $\mathrm{Ra}_c \approx 1707.8$ (rigid no-slip plates), independent of $\mathrm{Pr}$.
+
+\textbf{Active matter and dry flocking (Toner--Tu hydrodynamics).} Self-propelled agents break detailed balance and momentum conservation on a frictional substrate. Coarse-graining defines density $\rho(\vb{x},t)$ and polarization $\vb{p}(\vb{x},t)$ (self-propulsion speed $v_0$) governed by the \emph{Toner--Tu equations}\index{Toner--Tu equations}:
+\begin{equation}\label{eq:continuum_and_fluids:toner_tu}
+  \pdv{\rho}{t} + \divg(\rho v_0\vb{p}) = 0, \qquad \pdv{\vb{p}}{t} + \lambda(\vb{p}\cdot\grad)\vb{p} = \bigl(\alpha - \beta\abs{\vb{p}}^2\bigr)\vb{p} + D\lapl\vb{p} - \sigma\grad\rho,
+\end{equation}
+where $\alpha>0,\beta>0$ yield ordered polarization $\abs{\vb{p}}=\sqrt{\alpha/\beta}$, $D>0$ aligns neighbors, $\sigma>0$ supplies pressure, and $\lambda\neq v_0$ breaks Galilean invariance. Nonlinear advective coupling suppresses Goldstone-mode divergence, permitting true long-range flocking order in $d=2$ and bypassing the equilibrium Mermin--Wagner theorem.
+
+% =============================================================================
+\section{Shocks, Magnetohydrodynamics, and Acoustics}
+\label{sec:continuum_and_fluids:shocks_mhd}
+% =============================================================================
+\subsection{Linear Acoustics and Rankine--Hugoniot Shock Conditions}
+Small adiabatic perturbations ($\rho = \rho_0 + \rho'$, $p = p_0 + p'$, $\vb{v} = \vb{v}'$, $\dd s = 0$) about a uniform rest state linearize \cref{eq:continuum_and_fluids:euler} into $\partial_t\rho' + \rho_0\divg\vb{v}' = 0$ and $\rho_0\partial_t\vb{v}' = -\grad p'$. Using $p' = c_s^2\rho'$ yields the acoustic wave equation and adiabatic sound speed:
+\begin{equation}\label{eq:continuum_and_fluids:acoustics}
+  \pdv[2]{p'}{t} - c_s^2\lapl p' = 0, \qquad c_s = \sqrt{\left(\pdv{p}{\rho}\right)_s} = \sqrt{\frac{\gamma p_0}{\rho_0}} \quad (\text{ideal gas}),
+\end{equation}
+where $\gamma = C_p/C_V$ is the adiabatic index. Plane waves carry mean energy flux (intensity) $I = \frac{1}{2}\rho_0 c_s\abs{v_0}^2 = \abs{p_0'}^2/(2\rho_0 c_s)$. A source moving supersonically ($\mathrm{Ma} = U/c_s > 1$) trails a Mach cone of half-angle $\sin\mu_M = 1/\mathrm{Ma}$.
+
+Finite-amplitude compression waves steepen because regions of higher density travel faster (modeled minimally by Burgers' equation $\partial_t u + u\partial_x u = \nu\partial_x^2 u$, whose viscous shocks move at $V_s = \frac{1}{2}(u_L + u_R)$). Across a thin stationary normal shock separating upstream state $1$ from downstream state $2$, conservation of mass, momentum, and energy yields the \emph{Rankine--Hugoniot jump conditions}\index{Rankine--Hugoniot conditions}:
+\begin{equation}\label{eq:continuum_and_fluids:rh_jumps}
+  [\rho v_n] = 0, \qquad [\rho v_n^2 + p] = 0, \qquad \left[\frac{1}{2}v_n^2 + w\right] = 0,
+\end{equation}
+where $[Q] \equiv Q_2 - Q_1$. For an ideal gas ($w = \frac{\gamma}{\gamma-1}\frac{p}{\rho}$), \cref{eq:continuum_and_fluids:rh_jumps} gives the normal-shock ratios in terms of $\mathrm{Ma}_1 = v_1/c_{s,1}$:
+\begin{equation}\label{eq:continuum_and_fluids:normal_shock}
+  \frac{\rho_2}{\rho_1} = \frac{v_1}{v_2} = \frac{(\gamma + 1)\mathrm{Ma}_1^2}{2 + (\gamma - 1)\mathrm{Ma}_1^2}, \qquad \frac{p_2}{p_1} = 1 + \frac{2\gamma}{\gamma + 1}(\mathrm{Ma}_1^2 - 1).
+\end{equation}
+The second law ($s_2 \ge s_1$) selects compressive shocks only: $\mathrm{Ma}_1 > 1$, $\mathrm{Ma}_2 < 1$, $p_2 > p_1$, $\rho_2 > \rho_1$. As $\mathrm{Ma}_1 \to \infty$, density compression saturates at $(\gamma+1)/(\gamma-1)$ ($4$ for $\gamma = 5/3$; $6$ for $\gamma = 7/5$) while $p_2/p_1$ grows unboundedly.
+
+\subsection{Magnetohydrodynamics and Alfv\'en Waves}
+\emph{Magnetohydrodynamics (MHD)}\index{Magnetohydrodynamics (MHD)} couples fluid motion to magnetic fields in electrically conducting plasmas (SI units; \cref{ch:classical_electromagnetism}). In the non-relativistic limit ($v \ll c$), displacement current is negligible, so Amp\`ere's law gives $\curl\vb{B} = \mu_0\vb{J}$. Combining Faraday's law $\partial_t\vb{B} = -\curl\vb{E}$ with Ohm's law $\vb{J} = \sigma_e(\vb{E} + \vb{v}\times\vb{B})$ (conductivity $\sigma_e$) yields the \emph{MHD induction equation} ($\divg\vb{B} = 0$):
+\begin{equation}\label{eq:continuum_and_fluids:mhd_induction}
+  \pdv{\vb{B}}{t} = \curl(\vb{v}\times\vb{B}) + \eta_m\lapl\vb{B}, \qquad \eta_m \equiv \frac{1}{\mu_0\sigma_e}.
+\end{equation}
+When $\mathrm{Rm} = UL/\eta_m \gg 1$ (\emph{ideal MHD}), $\eta_m\lapl\vb{B}$ is negligible and magnetic flux $\iint_S \vb{B}\cdot\dd\vb{S}$ through any comoving surface is conserved (\emph{Alfv\'en's frozen-in flux theorem}, exact analogue of \cref{thm:continuum_and_fluids:kelvin}).
+
+The Lorentz force density $\vb{J}\times\vb{B} = \mu_0^{-1}(\curl\vb{B})\times\vb{B}$ splits into magnetic pressure and tension along curved field lines:
+\begin{equation}\label{eq:continuum_and_fluids:mhd_momentum}
+  \rho\!\left[\pdv{\vb{v}}{t} + (\vb{v}\cdot\grad)\vb{v}\right] = -\grad\!\left(p + \frac{B^2}{2\mu_0}\right) + \frac{1}{\mu_0}(\vb{B}\cdot\grad)\vb{B} + \vb{f}_{\mathrm{ext}}.
+\end{equation}
+Linearizing ideal compressible MHD ($\vb{B} = \vb{B}_0 + \vb{b}$, $\vb{v} = \vb{v}'$, $\rho = \rho_0 + \rho'$) with plane waves $\ee^{\ii(\vb{k}\cdot\vb{x}-\omega t)}$ at angle $\theta$ to $\vb{B}_0$ reveals three branches governed by the \emph{Alfv\'en velocity}\index{Alfv\'en wave} $\vb{v}_A \equiv \vb{B}_0/\sqrt{\mu_0\rho_0}$:
+\begin{equation}\label{eq:continuum_and_fluids:mhd_waves}
+  \omega^2 = (\vb{k}\cdot\vb{v}_A)^2 \quad (\text{Alfv\'en}), \qquad \frac{\omega^2}{k^2} = \frac{1}{2}\!\left[c_s^2 + v_A^2 \pm \sqrt{(c_s^2 + v_A^2)^2 - 4c_s^2 v_A^2\cos^2\theta}\right] \quad (\text{fast/slow}).
+\end{equation}
+Shear Alfv\'en waves are purely transverse ($\vb{k}\cdot\vb{v}' = 0$, incompressible, $\delta p = 0$), restoring field-line tension $B_0^2/\mu_0$ against fluid inertia $\rho_0$ in exact analogy to a plucked string ($v_A = \sqrt{\text{tension}/\rho_0}$).
+
+\subsection{Collisionless Plasma Physics and Kinetic Theory}
+In a hot, tenuous ionized gas where Coulomb collisions are negligible over wave timescales, fluid MHD gives way to kinetic theory (SI units) \cite{chen2016plasma}. Placing a test charge $q$ in a quasi-neutral electron--ion plasma ($n_e \approx n_i = n_0$, Boltzmann electrons $n_e = n_0\ee^{e\Phi/(\kB T_e)}$) linearizes Poisson's equation to $(\lapl - \lambda_D^{-2})\Phi = -(q/\varepsilon_0)\delta(\vb{r})$, yielding the exponentially screened potential
+\begin{equation}\label{eq:continuum_and_fluids:debye_screen}
+  \Phi(r) = \frac{q}{4\pi\varepsilon_0 r}\,\ee^{-r/\lambda_D}, \qquad \lambda_D = \sqrt{\frac{\varepsilon_0 \kB T_e}{n_e e^2}}, \qquad \omega_p = \sqrt{\frac{n_e e^2}{\varepsilon_0 m_e}},
+\end{equation}
+where $\lambda_D$ is the \emph{Debye length}\index{Debye length} (collective behavior requires $n_e\lambda_D^3 \gg 1$ and $L \gg \lambda_D$) and $\omega_p$ is the \emph{electron plasma frequency}\index{Plasma frequency}. Charge-separation oscillations satisfy the cold transverse electromagnetic dispersion $\omega^2 = \omega_p^2 + c^2 k^2$ and, for electrostatic waves with thermal speed $v_{\mathrm{th}} = \sqrt{\kB T_e/m_e}$, the \emph{Bohm--Gross dispersion}\index{Bohm--Gross dispersion} $\omega^2 = \omega_p^2 + 3v_{\mathrm{th}}^2 k^2$ ($k\lambda_D \ll 1$).
+
+More generally, the single-particle phase-space distribution $f_s(\vb{x},\vb{v},t)$ for each species $s$ (charge $q_s$, mass $m_s$) obeys the collisionless \emph{Vlasov--Maxwell equation}\index{Vlasov--Maxwell equation}:
+\begin{equation}\label{eq:continuum_and_fluids:vlasov}
+  \pdv{f_s}{t} + \vb{v}\cdot\grad f_s + \frac{q_s}{m_s}(\vb{E} + \vb{v}\times\vb{B})\cdot\grad_{\vb{v}}f_s = 0,
+\end{equation}
+coupled self-consistently to Maxwell's equations through $\rho = \sum_s q_s \int f_s\,\dd^3 v$ and $\vb{J} = \sum_s q_s \int \vb{v} f_s\,\dd^3 v$. For 1D electrostatic electron perturbations $\propto \ee^{\ii(kx-\omega t)}$ ($k > 0$) about a normalized equilibrium $f_0(v)$ ($\int_{-\infty}^{\infty} f_0\,\dd v = 1$, fixed ions), causal Laplace inversion ($\omega \to \omega + \ii 0^+$) yields the longitudinal dielectric function
+\begin{equation}\label{eq:continuum_and_fluids:landau}
+  \epsilon(\omega,k) = 1 - \frac{\omega_p^2}{k^2}\int_{-\infty}^{\infty}\frac{f_0'(v)}{v - \omega/k - \ii 0^+}\,\dd v, \qquad \gamma_L \approx \frac{\pi\omega_p^2\omega_r}{2k^2}\left.\pdv{f_0}{v}\right|_{v=\omega_r/k}.
+\end{equation}
+Applying the Sokhotski--Plemelj formula (\cref{thm:introduction:sokhotski}) gives $\ImPart\epsilon(\omega_r,k) = -(\pi\omega_p^2/k^2)f_0'(\omega_r/k)$ ($>0$ when $f_0'<0$). Writing $\omega = \omega_r + \ii\gamma_L$ with $\abs{\gamma_L}\ll\omega_r$ and expanding $\epsilon(\omega,k) = 0$ with $\partial_\omega\RePart\epsilon \approx 2\omega_p^2/\omega_r^3 \approx 2/\omega_r$ (from $\RePart\epsilon \approx 1 - \omega_p^2/\omega_r^2$ and $\omega_r \approx \omega_p$) yields $\gamma_L = -\ImPart\epsilon/(\partial_\omega\RePart\epsilon)$, reproducing the \emph{Landau damping}\index{Landau damping} rate in \cref{eq:continuum_and_fluids:landau}: $\gamma_L < 0$ for Maxwellian tails, a purely collisionless resonant wave--particle damping.
+
+% =============================================================================
+\section{Nonlinear Dynamics, Bifurcations, and Chaos}
+\label{sec:continuum_and_fluids:nonlinear_chaos}
+% =============================================================================
+Fluid instabilities, convection rolls, and dynamo reversals are governed by finite-dimensional autonomous ODEs $\dot{\vb{x}} = \vb{f}(\vb{x};\mu)$ ($\vb{x} \in \RR^n$, control parameter $\mu \in \RR$) \cite{strogatz2015}. Fixed points satisfy $\vb{f}(\vb{x}^*) = \vb{0}$. Linearizing $\vb{x} = \vb{x}^* + \delta\vb{x}$ gives $\delta\dot{\vb{x}} = J\,\delta\vb{x}$ with Jacobian $J_{ij} = \partial f_i/\partial x_j|_{\vb{x}^*}$. By the \emph{Hartman--Grobman theorem}, if $\vb{x}^*$ is \emph{hyperbolic} ($\RePart\lambda_i \neq 0$ for all eigenvalues $\lambda_i$ of $J$), the local nonlinear flow is topologically conjugate to $\delta\dot{\vb{x}} = J\,\delta\vb{x}$: asymptotically stable iff all $\RePart\lambda_i < 0$.
+
+\subsection{Local Bifurcations and Planar Flows}
+At a \emph{bifurcation}\index{Bifurcation}, a parameter variation drives one or more eigenvalues across the imaginary axis, destroying hyperbolicity and changing the topological phase portrait. \Cref{tab:continuum_and_fluids:bifurcations} collects the canonical codimension-1 normal forms, and \cref{fig:continuum_and_fluids:bifurcations} plots the supercritical pitchfork and Hopf cases.
+
+\begin{table}[htbp]
+\centering
+\caption{Canonical codimension-1 local bifurcations of $\dot{\vb{x}} = \vb{f}(\vb{x};\mu)$ (Hopf written in polar coordinates $z = r\ee^{\ii\theta}$).}
+\label{tab:continuum_and_fluids:bifurcations}
+\footnotesize
+\renewcommand{\arraystretch}{1.28}
+\begin{tabularx}{\textwidth}{@{}l l l >{\raggedright\arraybackslash}X@{}}
+\toprule
+Bifurcation & Normal form & Crossing at $\mu = 0$ & Qualitative transition ($\mu < 0 \to \mu > 0$) \\
+\midrule
+Saddle-node & $\dot{x} = \mu - x^2$ & $\lambda = 0$ & No eq.\ $\to$ pair $\pm\sqrt{\mu}$ (one stable, one unstable) \\
+Transcritical & $\dot{x} = \mu x - x^2$ & $\lambda = 0$ & Fixed pts.\ $0$ and $\mu$ exchange stability \\
+Pitchfork (super.) & $\dot{x} = \mu x - x^3$ & $\lambda = 0$ & Stable $0 \to$ unstable $0$ + stable $\pm\sqrt{\mu}$ ($\ZZ_2$) \\
+Pitchfork (sub.) & $\dot{x} = \mu x + x^3 - x^5$ & $\lambda = 0$ & Hysteresis, jumps, bistability \\
+Hopf (super.) & $\dot{r} = \mu r - r^3,\;\dot{\theta} = \omega$ & $\lambda = \pm\ii\omega$ & Stable focus $\to$ unstable focus + limit cycle $r = \sqrt{\mu}$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.96]
+  % ---- Panel (a): Supercritical Pitchfork ----
+  \begin{scope}[shift={(0,0)}]
+    \node[font=\sffamily\small\bfseries, text=PrimaryNavy] at (2.25,3.70) {(a) Supercritical pitchfork ($\dot{x}=\mu x - x^3$)};
+    % Axes
+    \draw[axisline] (-0.15,1.65) -- (4.70,1.65) node[right, font=\scriptsize] {$\mu$};
+    \draw[axisline] (2.20,0.12) -- (2.20,3.12) node[above=1pt, font=\scriptsize] {$x^*$};
+    \node[below left=-1pt, font=\scriptsize, color=MutedGray] at (2.18,1.63) {$0$};
+    % Stable origin mu < 0
+    \draw[PrimaryNavy, line width=1.45pt] (0.15,1.65) -- (2.20,1.65);
+    % Unstable origin mu > 0
+    \draw[LawBurgundy, dashed, line width=1.25pt] (2.20,1.65) -- (4.45,1.65);
+    % Stable upper & lower branches x = +- sqrt(mu)
+    \draw[PrimaryNavy, line width=1.45pt, domain=0:2.12, samples=60] plot ({2.20 + \x}, {1.65 + 0.85*sqrt(\x)});
+    \draw[PrimaryNavy, line width=1.45pt, domain=0:2.12, samples=60] plot ({2.20 + \x}, {1.65 - 0.85*sqrt(\x)});
+    % Flow arrows
+    \draw[TealDef, ->, line width=0.75pt] (1.05,2.45) -- (1.05,1.76);
+    \draw[TealDef, ->, line width=0.75pt] (1.05,0.85) -- (1.05,1.54);
+    \draw[TealDef, ->, line width=0.75pt] (3.35,1.78) -- (3.35,2.46);
+    \draw[TealDef, ->, line width=0.75pt] (3.35,1.52) -- (3.35,0.84);
+    % Labels cleanly away from vertical axis tip
+    \node[above, font=\scriptsize, color=PrimaryNavy, fill=white, inner sep=1pt] at (3.95,2.90) {$x^* = +\sqrt{\mu}$};
+    \node[below, font=\scriptsize, color=PrimaryNavy, fill=white, inner sep=1pt] at (3.95,0.40) {$x^* = -\sqrt{\mu}$};
+    \fill[WarmGold, draw=InkDark, line width=0.6pt] (2.20,1.65) circle (2.2pt);
+    \node[above left=2pt, font=\scriptsize, color=MutedGray, fill=white, inner sep=1pt] at (1.58,1.72) {stable};
+    \node[above, font=\scriptsize, color=LawBurgundy, fill=white, inner sep=1pt] at (3.72,1.71) {unstable};
+  \end{scope}
+
+  % ---- Panel (b): Supercritical Hopf Bifurcation ----
+  \begin{scope}[shift={(6.45,0)}]
+    \node[font=\sffamily\small\bfseries, text=PrimaryNavy] at (2.25,3.70) {(b) Supercritical Hopf ($\dot{r}=\mu r - r^3$)};
+    % Axes
+    \draw[axisline] (-0.15,0.75) -- (4.70,0.75) node[right, font=\scriptsize] {$\mu$};
+    \draw[axisline] (2.20,0.12) -- (2.20,3.12) node[above=1pt, font=\scriptsize] {$r^*$};
+    \node[below left=-1pt, font=\scriptsize, color=MutedGray] at (2.18,0.73) {$0$};
+    % Shaded paraboloid hint
+    \fill[TealTint!55!PageBg, domain=0:2.10, samples=50]
+      (2.20,0.75) -- plot ({2.20 + \x}, {0.75 + 1.00*sqrt(\x)}) -- (4.30,0.75) -- cycle;
+    % Stable focus mu < 0
+    \draw[PrimaryNavy, line width=1.45pt] (0.15,0.75) -- (2.20,0.75);
+    % Unstable focus mu > 0
+    \draw[LawBurgundy, dashed, line width=1.25pt] (2.20,0.75) -- (4.45,0.75);
+    % Limit cycle amplitude r = sqrt(mu)
+    \draw[defline, line width=1.5pt, domain=0:2.10, samples=60] plot ({2.20 + \x}, {0.75 + 1.00*sqrt(\x)});
+    \fill[WarmGold, draw=InkDark, line width=0.6pt] (2.20,0.75) circle (2.2pt);
+    % Labels
+    \node[above, font=\scriptsize, color=TealDef, fill=white, inner sep=1pt] at (3.70,2.30) {limit cycle $r^* = \sqrt{\mu}$};
+    \node[above, font=\scriptsize, color=MutedGray, fill=white, inner sep=1pt] at (1.12,0.86) {stable focus};
+    \node[below, font=\scriptsize, color=LawBurgundy, fill=white, inner sep=1pt] at (3.55,0.66) {unstable focus};
+    % Small limit cycle phase-portrait inset
+    \begin{scope}[shift={(1.00,2.30)}]
+      \draw[RuleGray, fill=white, rounded corners=1.5pt] (-0.82,-0.62) rectangle (0.82,0.62);
+      \draw[defline, line width=1.1pt, postaction={decorate}, decoration={markings, mark=at position 0.2 with {\arrow{Stealth[scale=0.65]}}}] (0,0) circle (0.37);
+      \draw[PrimaryNavy, line width=0.55pt, domain=0:12, samples=60, variable=\t]
+        plot ({(0.05 + 0.025*\t)*cos(\t r)}, {(0.05 + 0.025*\t)*sin(\t r)});
+      \fill[LawBurgundy] (0,0) circle (1.2pt);
+      \node[font=\tiny, color=InkDark, fill=white, inner sep=0.5pt] at (0,-0.49) {$\mu > 0$ phase};
+    \end{scope}
+  \end{scope}
+\end{tikzpicture}
+\caption{Canonical supercritical bifurcations: (a) $\ZZ_2$-symmetric pitchfork (e.g., rotating hoop of \cref{ch:classical_mechanics} or onset of Rayleigh--B\'enard rolls); (b) Hopf bifurcation producing a stable periodic limit cycle of amplitude $r^* = \sqrt{\mu}$ (inset: outward spiral from the unstable origin onto the cycle).}
+\label{fig:continuum_and_fluids:bifurcations}
+\end{figure}
+
+In two dimensions, trajectories cannot cross without violating ODE uniqueness, severely constraining long-term behavior:
+\begin{theorem}[Poincar\'e--Bendixson Theorem]\label{thm:continuum_and_fluids:pb}
+\index{Poincar\'e--Bendixson theorem}
+Let $\dot{\vb{x}} = \vb{f}(\vb{x})$ be a $C^1$ autonomous vector field on $\RR^2$. If a compact, positively invariant trapping region $R \subset \RR^2$ contains no fixed points, then $R$ contains at least one closed periodic orbit (limit cycle).
+\end{theorem}
+Consequently, \emph{chaos is impossible in continuous autonomous 2D flows}: genuine strange attractors require phase-space dimension $n \ge 3$ (or explicit time forcing). Conversely, the \emph{Bendixson--Dulac criterion} rules out closed orbits in a simply connected region if $\divg(\varphi\vb{f})$ has strict constant sign for some smooth scalar $\varphi$.
+
+\subsection{Lorenz Attractor, Feigenbaum Cascade, and Lyapunov Exponents}
+Truncating Rayleigh--B\'enard convection to three Fourier modes yields the \emph{Lorenz system}\index{Lorenz attractor} ($\sigma_L, \rho_L, \beta_L > 0$):
+\begin{equation}\label{eq:continuum_and_fluids:lorenz}
+  \dot{x} = \sigma_L(y - x), \qquad \dot{y} = x(\rho_L - z) - y, \qquad \dot{z} = xy - \beta_L z.
+\end{equation}
+Phase-space volumes contract exponentially everywhere at constant rate $\divg\vb{f} = -(\sigma_L + 1 + \beta_L) < 0$, confining trajectories to a zero-volume attracting set. The origin (conduction) loses stability at $\rho_L = 1$ via a supercritical pitchfork to steady convection rolls $C_\pm = (\pm\sqrt{\beta_L(\rho_L-1)}, \pm\sqrt{\beta_L(\rho_L-1)}, \rho_L - 1)$, which in turn undergo a subcritical Hopf bifurcation at $\rho_H = \sigma_L(\sigma_L + \beta_L + 3)/(\sigma_L - \beta_L - 1)$. For the classic parameters $\sigma_L = 10$, $\beta_L = 8/3$, $\rho_L = 28$ ($\rho_H \approx 24.74$), trajectories orbit a butterfly-shaped \emph{strange attractor} of fractal Hausdorff dimension $d_H \approx 2.06$.
+
+For a bounded trajectory $\vb{x}(t)$, the \emph{Lyapunov exponents}\index{Lyapunov exponents} $\lambda_1 \ge \lambda_2 \ge \cdots \ge \lambda_n$ quantify asymptotic exponential separation of infinitesimal perturbations along principal axes (cf.\ \cref{ch:classical_mechanics}), obeying $\sum_{i=1}^n \lambda_i = \expval{\divg\vb{f}}$. A dissipative strange attractor satisfies $\sum_i \lambda_i < 0$ yet has $\lambda_1 > 0$ (sensitive dependence on initial conditions), with $\lambda_2 = 0$ along the flow direction for continuous flows (Lorenz at $\rho_L=28$: $\lambda \approx (0.906,\,0,\,-14.57)$). The Kaplan--Yorke dimension $D_{\mathrm{KY}} = j + \abs{\lambda_{j+1}}^{-1}\sum_{i=1}^j \lambda_i$ (largest $j$ with $\sum_{i=1}^j \lambda_i \ge 0$) accurately estimates $d_H$ ($\approx 2.062$ for Lorenz).
+
+A universal discrete-time path to chaos appears in the \emph{logistic map}\index{Logistic map} $x_{n+1} = r x_n(1 - x_n)$ ($x_n \in [0,1]$, $r \in [0,4]$). For $r < 1$, $x^* = 0$ attracts; for $1 < r < 3$, $x^* = 1 - 1/r$ attracts. At $r_1 = 3$, the multiplier $f'(x^*) = 2 - r$ hits $-1$, initiating a \emph{period-doubling cascade} of $2^k$-cycles at $r_2 = 1+\sqrt{6} \approx 3.449$, accumulating at $r_\infty \approx 3.56995$. Renormalization-group analysis of the doubling operator \cite{goldenfeld1992,strogatz2015} yields a universal fixed-point function $g(x) = \alpha g(g(x/\alpha))$ governing every smooth 1D map with a quadratic maximum, with \emph{Feigenbaum constants}\index{Feigenbaum constant}
+\begin{equation}\label{eq:continuum_and_fluids:feigenbaum}
+  \delta = \lim_{k\to\infty}\frac{r_k - r_{k-1}}{r_{k+1} - r_k} \approx 4.66920, \qquad \alpha \approx -2.50291.
+\end{equation}
+
+\begin{specialcase}[Benchmark Regimes: Poiseuille, Alfv\'en, and Feigenbaum]
+\begin{itemize}[leftmargin=1.4em, itemsep=1.5pt, topsep=2pt]
+  \item \textbf{Hagen--Poiseuille pipe flow ($\mathrm{Re}_D \lesssim 2300$):} Exact incompressible Navier--Stokes solution $v_z(r) = \frac{\Delta p}{4\eta L}(R^2 - r^2)$, mean speed $\bar{v} = \frac{1}{2}v_{\max}$, volumetric flux $Q = \frac{\pi R^4\Delta p}{8\eta L}$, Darcy friction factor $f_D = 64/\mathrm{Re}_D$.
+  \item \textbf{Shear Alfv\'en wave (ideal MHD, $\mathrm{Rm}\gg 1$):} Non-dispersive transverse wave along $\vb{B}_0$ with $\omega = \pm\vb{k}\cdot\vb{v}_A$, $v_A = B_0/\sqrt{\mu_0\rho_0}$, zero compression ($\delta\rho = \delta p = 0$), and exact equipartition $\frac{1}{2}\rho_0\abs{\vb{v}'}^2 = \frac{1}{2\mu_0}\abs{\vb{b}}^2$.
+  \item \textbf{Feigenbaum route ($x_{n+1} = rx_n(1-x_n)$):} Period-doubling thresholds satisfy $r_\infty - r_k \propto \delta^{-k}$ with universal $\delta \approx 4.66920$ (observed experimentally in Rayleigh--B\'enard convection rolls and driven circuits).
+\end{itemize}
+\end{specialcase}
+
+% =============================================================================
+\begin{summarybox}[Chapter Summary and Key Equations]
+\footnotesize\renewcommand{\arraystretch}{1.28}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.27\textwidth} >{\raggedright\arraybackslash}X@{}}
+\textbf{Cauchy / Hooke / Beam} & $\rho\,\DD_t v_i = \partial_j\sigma_{ij} + f_i$,\; $c_L = \sqrt{\frac{\lambda+2\mu}{\rho}}$,\; $c_T = \sqrt{\frac{\mu}{\rho}}$,\; $P_{\mathrm{cr}} = \pi^2 EI/(KL)^2$ \\
+\textbf{Euler / Bernoulli} & $\DD_t\vb{v} = -\rho^{-1}\grad p - \grad\Phi$,\; $\frac{1}{2}v^2 + w + \Phi = \text{const}$ (steady barotropic) \\
+\textbf{Vorticity / Kelvin / Waves} & $\dv{\Gamma}{t} = 0$ (barotropic),\; $\vb{F}_L = \rho\,\vb{U}\times\vb{\Gamma}$,\; $\omega^2 = (gk + \frac{\gamma_s}{\rho}k^3)\tanh(kh)$ \\
+\textbf{Navier--Stokes / Prandtl} & $\rho\,\DD_t\vb{v} = -\grad p + \eta\lapl\vb{v} + (\zeta + \frac{\eta}{3})\grad(\divg\vb{v}) + \vb{f}$,\; $\delta/L \sim \mathrm{Re}^{-1/2}$ \\
+\textbf{Kolmogorov K41} & $E(k) = C_K\varepsilon^{2/3}k^{-5/3}$,\; $\eta_K = (\nu^3/\varepsilon)^{1/4}$,\; $S_3(\ell) = -\frac{4}{5}\varepsilon\ell$ \\
+\textbf{Rotation / Active} & $(\vb{\Omega}\cdot\grad)\vb{v} = \vb{0}$,\; $\mathrm{Ra} = g\alpha\Delta T d^3/(\nu\kappa)$,\; Toner--Tu $d=2$ flocking order \\
+\textbf{Acoustics / Shocks} & $c_s = \sqrt{\gamma p_0/\rho_0}$,\; $[\rho v_n] = [\rho v_n^2 + p] = [\frac{1}{2}v_n^2 + w] = 0$ \\
+\textbf{MHD / Alfv\'en} & $\partial_t\vb{B} = \curl(\vb{v}\times\vb{B}) + \eta_m\lapl\vb{B}$,\; $v_A = B_0/\sqrt{\mu_0\rho_0}$ \\
+\textbf{Chaos / Universality} & Poincar\'e--Bendixson (no 2D chaos),\; Lorenz $\divg\vb{f} = -(\sigma_L+1+\beta_L)$,\; $\delta \approx 4.66920$ \\
+\end{tabularx}
+\end{summarybox}

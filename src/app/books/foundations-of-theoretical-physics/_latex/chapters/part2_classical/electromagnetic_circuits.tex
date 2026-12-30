@@ -1,0 +1,674 @@
+\chapter{Electromagnetic Circuits, Induction, and Transmission Lines}
+\label{ch:electromagnetic_circuits}
+
+Lumped-element circuits, magnetic devices, and guided wave networks represent systematic reductions of Maxwell's equations (\cref{ch:classical_electromagnetism}) across well-separated length and time scales, written here in SI units throughout \cite{purcell2013,griffiths2013em,jackson1999,zangwill2013}. Beginning with the quasistatic derivation of resistance, capacitance, and inductance, we build Kirchhoff's laws, network theorems, and the Lagrangian--Hamiltonian formulation of circuits, analyze transients, AC phasors, resonance, and Bode filters, treat transformers, magnetic circuits, and eddy-current skin effects, develop transmission-line wave theory via Telegrapher's equations \cite{pozar2011}, and close with semiconductor and superconducting Josephson circuit elements \cite{horowitz2015,tinkham2004,blais2021cqed}.
+
+\section{Quasistatic Limit and Passive Circuit Elements}\label{sec:electromagnetic_circuits:passive}
+
+Lumped-element circuit theory emerges when the characteristic physical size $\ell$ of a device is far smaller than the free-space electromagnetic wavelength $\lambda = 2\pi c/\omega$ at the highest operating frequency $\omega$, equivalently when the light-crossing time $\tau_{\mathrm{em}}=\ell/c$ is negligible compared to the signal period $T=2\pi/\omega$:
+\begin{equation}\label{eq:electromagnetic_circuits:quasistatic}
+  \ell \ll \lambda = \frac{2\pi c}{\omega} \quad\Longleftrightarrow\quad \frac{\omega\ell}{c} \ll 1.
+\end{equation}
+Expanding Maxwell's equations in the small parameter $\epsilon = \omega\ell/c$ decouples the leading inductive and capacitive sectors into two complementary regimes \cite{zangwill2013,jackson1999}.
+
+\begin{definition}[Electro- and Magneto-Quasistatic Regimes]\label{def:electromagnetic_circuits:qs_regimes}
+Under \cref{eq:electromagnetic_circuits:quasistatic}, a system of scale $\ell$ and conductivity $\sigma$ lies in:
+\begin{enumerate}[label=(\roman*), leftmargin=1.8em, itemsep=1pt, topsep=2pt]
+  \item the \emph{electro-quasistatic (EQS)} limit when magnetic induction is negligible ($\curl\vb{E}\approx\vb{0}$), so $\vb{E}\approx-\grad\Phi$ while displacement current $\varepsilon\pdv{\vb{E}}{t}$ is retained (capacitors, dielectrics, high-impedance nodes);
+  \item the \emph{magneto-quasistatic (MQS)} limit when displacement current is negligible relative to conduction current ($\omega\varepsilon \ll \sigma$, $\curl\vb{B}\approx\mu\vb{J}$), while Faraday induction $\curl\vb{E}=-\pdv{\vb{B}}{t}$ is retained (inductors, transformers, eddy currents).
+\end{enumerate}
+\end{definition}
+
+Separating electric-field energy storage (capacitors), magnetic-field energy storage (inductors), and irreversible Ohmic dissipation (resistors) into localized two-terminal elements connected by equipotential wires yields the canonical passive triad.
+
+\subsection{Conduction, Resistance, and Joule Heating}
+In a linear, isotropic, Ohmic conductor of conductivity $\sigma$ (resistivity $\rho=\sigma^{-1}$), the local current density obeys \emph{Ohm's law}\index{Ohm's law}, $\vb{J} = \sigma\vb{E}$ ($\vb{E} = \rho\vb{J}$). For a uniform prism of length $\ell$ and cross-sectional area $A$ carrying steady current $I = \int_A \vb{J}\cdot\dd\vb{a} = JA$ under voltage $V = \int_0^\ell \vb{E}\cdot\dd\vb{l} = E\ell$, this integrates to $V = IR$ with resistance and conductance
+\begin{equation}\label{eq:electromagnetic_circuits:resistance}
+  R = \frac{\rho\ell}{A} = \frac{\ell}{\sigma A}, \qquad G = \frac{1}{R} = \frac{\sigma A}{\ell}.
+\end{equation}
+In general inhomogeneous geometries with fixed boundary potentials $\Phi_1,\Phi_2$, charge conservation $\divg(\sigma\grad\Phi)=0$ determines $\Phi$ and hence $R = \abs{\Phi_1-\Phi_2}/\bigl[\int_S (-\sigma\grad\Phi)\cdot\dd\vb{a}\bigr]$. Work done by the field on mobile carriers thermalizes as \emph{Joule heating}\index{Joule heating} at local power density $p_J = \vb{J}\cdot\vb{E} = \sigma\abs{\vb{E}}^2 = \rho\abs{\vb{J}}^2$, integrating to
+\begin{equation}\label{eq:electromagnetic_circuits:joule}
+  P = \int_V \vb{J}\cdot\vb{E}\,\dd^3 r = VI = I^2 R = \frac{V^2}{R} = GV^2.
+\end{equation}
+For identical media filling the same electrode geometry, the boundary-value problems for $\Phi$ in conduction and electrostatics are identical, giving the shape-independent \emph{charge-relaxation time} $RC = \varepsilon/\sigma = \tau_e$.
+
+\subsection{Capacitance and the Maxwell Capacitance Matrix}
+An isolated two-conductor system carrying charges $\pm Q$ in a linear dielectric of permittivity $\varepsilon$ satisfies $Q = CV$, with current $I = \dv{Q}{t} = C\dv{V}{t}$ and electrostatic stored energy
+\begin{equation}\label{eq:electromagnetic_circuits:cap_energy}
+  U_C = \frac{1}{2}\int_V \vb{E}\cdot\vb{D}\,\dd^3 r = \frac{1}{2}QV = \frac{1}{2}CV^2 = \frac{Q^2}{2C}.
+\end{equation}
+For $N$ conductors held at potentials $V_1,\dots,V_N$ relative to infinity (or a grounded enclosure), linearity of Laplace's equation (\cref{ch:classical_electromagnetism}) yields the \emph{Maxwell capacitance matrix}\index{Capacitance matrix} $C_{ij}$ \cite{jackson1999,zangwill2013}:
+\begin{equation}\label{eq:electromagnetic_circuits:cap_matrix}
+  Q_i = \sum_{j=1}^N C_{ij} V_j, \qquad C_{ij} = C_{ji}, \qquad C_{ii} > 0, \qquad C_{ij} \le 0 \;\;(i\neq j),
+\end{equation}
+whose inverse is the elastance matrix $P_{ij} = (C^{-1})_{ij}$ with $V_i = \sum_j P_{ij} Q_j$. Symmetry follows from Green's reciprocity identity $\sum_i Q_i^{(a)} V_i^{(b)} = \sum_i Q_i^{(b)} V_i^{(a)}$. Raising conductor $i$ to $1\,\mathrm{V}$ with all others grounded induces positive charge $C_{ii}$ on $i$ and negative induced charges $C_{ij}$ on $j\neq i$, with $\sum_{j=1}^N C_{ij} \ge 0$ (the excess is the self-capacitance to infinity). In circuit graphs, the two-terminal mutual capacitance between nodes $i$ and $j$ is $C_{ij}^{\mathrm{mut}} = -C_{ij} \ge 0$, and the total electrostatic energy is the positive-definite quadratic form
+\begin{equation}\label{eq:electromagnetic_circuits:cap_matrix_energy}
+  U_C = \frac{1}{2}\sum_{i,j=1}^N V_i C_{ij} V_j = \frac{1}{2}\vb{V}^{\mathsf{T}}\mathbf{C}\vb{V} = \frac{1}{2}\vb{Q}^{\mathsf{T}}\mathbf{C}^{-1}\vb{Q}.
+\end{equation}
+
+\subsection{Self- and Mutual Inductance, Neumann Formula, and Magnetic Energy}
+In the MQS limit, the magnetic flux linking a closed filamentary loop $\mathcal{C}_1$ due to currents $I_1$ in $\mathcal{C}_1$ and $I_2$ in $\mathcal{C}_2$ is linear in the currents, $\Phi_{B,1} = L_1 I_1 + M_{12} I_2$, defining the self-inductances $L_1, L_2$ and mutual inductance $M_{12}$. Expressing $\Phi_{B,1} = \oint_{\mathcal{C}_1}\vb{A}\cdot\dd\vb{l}_1$ via the Biot--Savart vector potential $\vb{A}(\vb{r}_1) = \frac{\mu_0 I_2}{4\pi}\oint_{\mathcal{C}_2}\frac{\dd\vb{l}_2}{\abs{\vb{r}_1-\vb{r}_2}}$ yields the \emph{Neumann formula}\index{Neumann formula} \cite{griffiths2013em,jackson1999}:
+\begin{equation}\label{eq:electromagnetic_circuits:neumann}
+  M_{12} = \frac{\mu_0}{4\pi}\oint_{\mathcal{C}_1}\oint_{\mathcal{C}_2}\frac{\dd\vb{l}_1\cdot\dd\vb{l}_2}{\abs{\vb{r}_1-\vb{r}_2}} = M_{21} \equiv M.
+\end{equation}
+Symmetry $M_{12} = M_{21}$ holds for arbitrary loop shapes (and extends to volumetric coils via $\frac{\mu_0}{4\pi I_1 I_2}\iint \frac{\vb{J}_1\cdot\vb{J}_2}{\abs{\vb{r}_1-\vb{r}_2}}\,\dd^3 r_1\,\dd^3 r_2$). For self-inductance, the filamentary integral diverges logarithmically on $\vb{r}_1\to\vb{r}_2$ and is regularized by the finite wire radius $a$, separating \emph{external} flux outside the conductor from \emph{internal} flux inside it ($L_{\mathrm{int}} = \mu_0\ell/(8\pi)$ for a uniform round wire).
+
+By Faraday's and Lenz's laws, changing currents induce counter-electromotive forces (back-EMFs):
+\begin{equation}\label{eq:electromagnetic_circuits:faraday_mutual}
+  \mathcal{E}_1 = -\dv{\Phi_{B,1}}{t} = -L_1\dot{I}_1 - M\dot{I}_2, \qquad \mathcal{E}_2 = -\dv{\Phi_{B,2}}{t} = -M\dot{I}_1 - L_2\dot{I}_2,
+\end{equation}
+so the terminal voltage dropped along $I_1$ is $V_1 = -\mathcal{E}_1 = L_1\dot{I}_1 + M\dot{I}_2$ (positive $M$ when reference currents aid each other's flux, marked by the dot convention). Integrating $\dd U_L = (V_1 I_1 + V_2 I_2)\,\dd t$ yields the stored magnetic energy
+\begin{equation}\label{eq:electromagnetic_circuits:mag_energy}
+  U_L = \frac{1}{2}\int_V \vb{B}\cdot\vb{H}\,\dd^3 r = \frac{1}{2}L_1 I_1^2 + \frac{1}{2}L_2 I_2^2 + M I_1 I_2 = \frac{1}{2}\vb{I}^{\mathsf{T}}\mathbf{L}\vb{I} \ge 0.
+\end{equation}
+Positive semidefiniteness of $\mathbf{L}$ for all real $(I_1,I_2)$ requires $\det\mathbf{L} = L_1 L_2 - M^2 \ge 0$, proving the universal bound on the \emph{coupling coefficient}\index{Coupling coefficient}: $k \equiv M/\sqrt{L_1 L_2}$, with $\abs{k} \le 1$ ($0 \le k \le 1$ for aligned dots). Canonical geometries and combination rules for $R, C, L$ are consolidated in \cref{tab:electromagnetic_circuits:geometries}.
+
+\begin{table}[htbp]
+\centering
+\caption{Canonical passive-element geometries (linear homogeneous media $\rho,\varepsilon,\mu$) and series/parallel combination rules. Here $N$ denotes total turns, $\ell$ length, $A$ cross-sectional area, $a<b$ inner/outer radii, and $M$ mutual inductance ($+$ aiding, $-$ opposing).}\label{tab:electromagnetic_circuits:geometries}
+\renewcommand{\arraystretch}{1.30}\footnotesize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}p{3.45cm} >{\raggedright\arraybackslash}p{3.35cm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Element / Geometry} & \textbf{Formula} & \textbf{Series Rule} & \textbf{Parallel Rule} \\
+\midrule
+Resistor: uniform bar & $R = \dfrac{\rho\ell}{A}$ & $R_{\mathrm{eq}} = \sum_i R_i$ & $R_{\mathrm{eq}}^{-1} = \sum_i R_i^{-1}$ \\[4pt]
+Resistor: coaxial radial & $R = \dfrac{\rho}{2\pi\ell}\ln\!\dfrac{b}{a}$ & Current divider: $I_1 = \frac{R_2}{R_1+R_2}I$ & Voltage divider: $V_1 = \frac{R_1}{R_1+R_2}V$ \\
+\midrule
+Capacitor: parallel plate & $C = \dfrac{\varepsilon A}{d}$ & $C_{\mathrm{eq}}^{-1} = \sum_i C_i^{-1}$ & $C_{\mathrm{eq}} = \sum_i C_i$ \\[4pt]
+Capacitor: coaxial cylinder & $C = \dfrac{2\pi\varepsilon\ell}{\ln(b/a)}$ & \multicolumn{2}{l}{\multirow{2}{*}{\parbox{6.8cm}{\scriptsize\raggedright Fringing negligible for $d\ll\sqrt{A}$ (plates) and $\ell\gg b$ (coax); isolated sphere recovered as $b\to\infty$: $C=4\pi\varepsilon a$.}}} \\[4pt]
+Capacitor: concentric spheres & $C = \dfrac{4\pi\varepsilon\,ab}{b-a}$ & & \\
+\midrule
+Inductor: long solenoid & $L = \dfrac{\mu N^2 A}{\ell}$ & $L_{\mathrm{eq}} = L_1 + L_2 \pm 2M$ & $L_{\mathrm{eq}} = \dfrac{L_1 L_2 - M^2}{L_1 + L_2 \mp 2M}$ \\[4pt]
+Inductor: rectangular toroid & $L = \dfrac{\mu N^2 h}{2\pi}\ln\!\dfrac{b}{a}$ & (no coupling: $\sum_i L_i$) & (no coupling: $(\sum_i L_i^{-1})^{-1}$) \\[4pt]
+Inductor: coaxial cable (ext.) & $L = \dfrac{\mu\ell}{2\pi}\ln\!\dfrac{b}{a}$ & \multicolumn{2}{l}{\scriptsize Total coax: add internal $L_{\mathrm{int}}=\mu_0\ell/(8\pi)$ if $\delta\gg a$.} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Kirchhoff's Laws, Network Theorems, and Lagrangian Circuits}\label{sec:electromagnetic_circuits:kirchhoff}
+
+Model a lumped electrical network as a directed graph $\mathcal{G}=(\mathcal{V},\mathcal{E})$ with $N$ nodes and $B$ oriented branches. The reduced \emph{node-branch incidence matrix} $\mathbf{A}\in\{-1,0,+1\}^{(N-1)\times B}$ (reference ground node $v_0=0$ deleted) has entry $A_{nk}=+1$ if branch $k$ leaves node $n$, $-1$ if it enters node $n$, and $0$ otherwise \cite{pozar2011,horowitz2015}.
+
+\subsection{Kirchhoff's Laws from Maxwell's Equations}
+Integrating charge continuity $\divg\vb{J} = -\pdv{\rho}{t}$ over a closed surface surrounding node $n$ gives $\sum_{k\in\mathrm{out}(n)} I_k = -\dot{Q}_n$. When net charge accumulation on the interconnecting node vanishes (all node capacitance being lumped explicitly), $\dot{Q}_n=0$ yields \emph{Kirchhoff's current law (KCL)}\index{Kirchhoff's laws}. Similarly, integrating Faraday's law $\curl\vb{E}=-\pdv{\vb{B}}{t}$ around any closed loop $\mathcal{C}$ and segregating all time-varying flux inside the lumped inductor branches leaves $\curl\vb{E}\approx\vb{0}$ along the exterior path, giving \emph{Kirchhoff's voltage law (KVL)}:
+\begin{equation}\label{eq:electromagnetic_circuits:kcl_kvl}
+  \text{KCL:}\quad \sum_{k\text{ at }n} I_k = 0 \;\Longleftrightarrow\; \mathbf{A}\vb{I} = \vb{0}, \qquad\qquad
+  \text{KVL:}\quad \sum_{k\in\mathcal{C}} V_k = 0 \;\Longleftrightarrow\; \vb{V} = \mathbf{A}^{\mathsf{T}}\vb{v},
+\end{equation}
+where $\vb{v}=(v_1,\dots,v_{N-1})^{\mathsf{T}}$ are node potentials relative to ground and $V_k = v_{n_+(k)}-v_{n_-(k)}$ follows the passive sign convention (current enters $+$). For a connected graph, KCL supplies $N-1$ independent equations and KVL supplies $B-N+1$, yielding $B$ equations once constitutive laws are specified.
+
+\subsection{Analysis Methods and Classical Network Theorems}
+Linear networks (DC resistive or AC phasor/Laplace impedance domain) are solved systematically via:
+\begin{itemize}[leftmargin=1.6em, itemsep=1pt, topsep=2pt]
+  \item \textbf{Nodal analysis:} Choose ground ($v_0=0$) and write KCL at non-reference nodes to obtain $\mathbf{Y}\vb{v} = \vb{I}_s$, with $\mathbf{Y} = \mathbf{A}\mathbf{Y}_b\mathbf{A}^{\mathsf{T}}$ ($Y_{nn}$ sums incident admittances; $Y_{nm}=-Y_{\text{branch}}$). Voltage sources enter via supernodes or modified nodal analysis.
+  \item \textbf{Mesh analysis:} On planar graphs, assign loop currents $\vb{j}$ around each interior face; KCL holds identically and KVL yields $\mathbf{Z}\vb{j} = \vb{V}_s$ ($Z_{ii}$ sums mesh impedances; $Z_{ij}$ subtracts shared impedances).
+  \item \textbf{Superposition:} The response to multiple independent sources equals the sum of single-source responses with all other independent voltage sources shorted ($V=0$) and current sources opened ($I=0$); dependent sources stay active.
+\end{itemize}
+
+\begin{theorem}[Tellegen's Theorem]\label{thm:electromagnetic_circuits:tellegen}
+Let $\vb{V}\in\CC^B$ satisfy KVL ($\vb{V}=\mathbf{A}^{\mathsf{T}}\vb{v}$) and $\vb{I}\in\CC^B$ satisfy KCL ($\mathbf{A}\vb{I}=\vb{0}$) on the same directed graph $\mathcal{G}$—even if $\vb{V}$ and $\vb{I}$ arise from \emph{different} elements, frequencies, or times. Then
+\begin{equation}\label{eq:electromagnetic_circuits:tellegen}
+  \sum_{k=1}^B V_k I_k = \vb{V}^{\mathsf{T}}\vb{I} = 0, \qquad\text{and for phasors:}\qquad \sum_{k=1}^B \tilde{V}_k \tilde{I}_k^* = 0.
+\end{equation}
+\end{theorem}
+\begin{proof}
+Direct substitution gives $\vb{V}^{\mathsf{T}}\vb{I} = (\mathbf{A}^{\mathsf{T}}\vb{v})^{\mathsf{T}}\vb{I} = \vb{v}^{\mathsf{T}}(\mathbf{A}\vb{I}) = 0$. Since $\mathbf{A}$ is real, KCL implies $\mathbf{A}\tilde{\vb{I}}^*=\vb{0}$, so $\tilde{\vb{V}}^{\mathsf{T}}\tilde{\vb{I}}^* = \tilde{\vb{v}}^{\mathsf{T}}(\mathbf{A}\tilde{\vb{I}}^*) = 0$.
+\end{proof}
+For instantaneous fields, \cref{eq:electromagnetic_circuits:tellegen} expresses global power conservation; for two excitations of a reciprocal network, it yields Lorentz-type reciprocity $V_1^{(a)}I_1^{(b)} = V_2^{(b)}I_2^{(a)}$.
+
+\begin{theorem}[Th\'evenin, Norton, and Maximum Power Transfer]\label{thm:electromagnetic_circuits:thevenin}
+Any linear, time-invariant one-port across terminals $(a,b)$ is electrically equivalent to (i) a \emph{Th\'evenin} open-circuit voltage $V_{\mathrm{Th}} = V_{ab}\big|_{I=0}$ in series with $Z_{\mathrm{Th}}$, or (ii) a \emph{Norton} short-circuit current $I_N = I_{ab}\big|_{V=0}$ in parallel with $Z_{\mathrm{Th}}$, satisfying $V_{\mathrm{Th}} = I_N Z_{\mathrm{Th}}$ (with $Z_{\mathrm{Th}}$ found by deactivating independent sources, or as $V_{\mathrm{Th}}/I_N$ if dependent sources exist). Driving a passive load $Z_L = R_L + \ii X_L$, average load power is maximized by \emph{conjugate matching}\index{Maximum power transfer}:
+\begin{equation}\label{eq:electromagnetic_circuits:max_power}
+  Z_L = Z_{\mathrm{Th}}^* = R_{\mathrm{Th}} - \ii X_{\mathrm{Th}}, \qquad P_{\max} = \frac{\abs{\tilde{V}_{\mathrm{Th}}}^2}{8R_{\mathrm{Th}}} \quad (\text{peak phasor } \tilde{V}_{\mathrm{Th}}),
+\end{equation}
+with DC limit $R_L = R_{\mathrm{Th}}$, $P_{\max} = V_{\mathrm{Th}}^2/(4R_{\mathrm{Th}})$, and efficiency $\eta = 50\%$.
+\end{theorem}
+\begin{proof}
+With $Z_{\mathrm{Th}} = R_{\mathrm{Th}} + \ii X_{\mathrm{Th}}$ ($R_{\mathrm{Th}}>0$), $P_L = \frac{1}{2}\abs{\tilde{I}}^2 R_L = \frac{1}{2}\abs{\tilde{V}_{\mathrm{Th}}}^2 R_L\bigl[(R_{\mathrm{Th}}+R_L)^2 + (X_{\mathrm{Th}}+X_L)^2\bigr]^{-1}$. Setting $X_L = -X_{\mathrm{Th}}$ minimizes the denominator, and $\dv{}{R_L}\bigl[R_L/(R_{\mathrm{Th}}+R_L)^2\bigr]=0$ gives $R_L = R_{\mathrm{Th}}$ and $P_{\max} = \abs{\tilde{V}_{\mathrm{Th}}}^2/(8R_{\mathrm{Th}})$ (factor $4$ for RMS phasors).
+\end{proof}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=1.0, font=\footnotesize]
+  % (a) Series RLC loop
+  \begin{scope}[shift={(0,0)}]
+    \draw[line width=0.85pt, InkDark] (0,0.4) -- (0,1.25) (0,2.15) -- (0,3.1) -- (0.95,3.1);
+    \draw[line width=0.85pt, PrimaryNavy, fill=NavyTint] (0,1.7) circle (0.42);
+    \draw[line width=0.7pt, PrimaryNavy, domain=-0.22:0.22, smooth] plot (\x, {1.7 + 0.12*sin(360*\x/0.44)});
+    \node[font=\scriptsize\bfseries, PrimaryNavy] at (-0.28,2.22) {$+$}; \node[font=\scriptsize\bfseries, PrimaryNavy] at (-0.28,1.18) {$-$};
+    \node[left=4pt, InkDark] at (-0.42,1.7) {$V(t)$};
+    \draw[accentarrow] (0.28,3.34) -- (0.92,3.34) node[midway, above=1pt, LawBurgundy] {$I(t)$};
+    \draw[line width=0.9pt, TealDef] (0.95,3.1) -- (1.12,3.1) -- (1.22,3.30) -- (1.42,2.90) -- (1.62,3.30) -- (1.82,2.90) -- (2.02,3.30) -- (2.12,3.1) -- (2.6,3.1);
+    \node[above=5pt, TealDef] at (1.62,3.26) {$R$};
+    \draw[line width=0.9pt, PrimaryNavy] (2.6,3.1) arc[start angle=180,end angle=0,radius=0.17] arc[start angle=180,end angle=0,radius=0.17] arc[start angle=180,end angle=0,radius=0.17] arc[start angle=180,end angle=0,radius=0.17] -- (4.35,3.1) -- (4.35,1.84);
+    \node[above=6pt, PrimaryNavy] at (3.28,3.26) {$L$};
+    \draw[line width=1.15pt, ForestProp] (4.03,1.84) -- (4.67,1.84) (4.03,1.56) -- (4.67,1.56);
+    \node[right=4pt, ForestProp] at (4.66,1.70) {$C$};
+    \draw[line width=0.85pt, InkDark] (4.35,1.56) -- (4.35,0.4) -- (0,0.4);
+    \draw[line width=0.75pt, MutedGray] (2.18,0.4) -- (2.18,0.18) (1.96,0.18) -- (2.40,0.18) (2.04,0.10) -- (2.32,0.10) (2.11,0.02) -- (2.25,0.02);
+    \node[font=\sffamily\footnotesize\bfseries, PrimaryNavy] at (2.18,-0.38) {(a) Series RLC loop};
+  \end{scope}
+  % (b) Coupled two-winding transformer
+  \begin{scope}[shift={(6.20,0)}]
+    \draw[line width=0.85pt, InkDark] (0,2.72) -- (1.12,2.72) -- (1.12,2.40) (1.12,1.04) -- (1.12,0.72) -- (0,0.72);
+    \fill[InkDark] (0,2.72) circle (1.3pt) (0,0.72) circle (1.3pt);
+    \node[left=2pt, InkDark] at (0,2.72) {$+$}; \node[left=2pt, InkDark] at (0,0.72) {$-$};
+    \node[left=4pt, InkDark] at (0,1.72) {$V_1$};
+    \draw[accentarrow] (0.25,2.94) -- (0.85,2.94) node[midway, above=1pt, LawBurgundy] {$I_1$};
+    \draw[line width=0.9pt, PrimaryNavy] (1.12,2.40) arc[start angle=90,end angle=-90,radius=0.17] arc[start angle=90,end angle=-90,radius=0.17] arc[start angle=90,end angle=-90,radius=0.17] arc[start angle=90,end angle=-90,radius=0.17];
+    \fill[PrimaryNavy] (0.90,2.38) circle (1.6pt); \node[left=3pt, PrimaryNavy] at (0.95,1.72) {$N_1$};
+    \draw[line width=1.2pt, AccentSlate] (1.49,0.85) -- (1.49,2.59) (1.65,0.85) -- (1.65,2.59);
+    \draw[<->, line width=0.75pt, WarmGold] (1.15,2.92) to[bend left=28] node[above=1pt, WarmGold] {$M$} (1.99,2.92);
+    \draw[line width=0.9pt, PrimaryNavy] (2.02,2.40) arc[start angle=90,end angle=270,radius=0.17] arc[start angle=90,end angle=270,radius=0.17] arc[start angle=90,end angle=270,radius=0.17] arc[start angle=90,end angle=270,radius=0.17];
+    \fill[PrimaryNavy] (2.24,2.38) circle (1.6pt); \node[right=1pt, PrimaryNavy] at (1.98,1.72) {$N_2$};
+    \draw[line width=0.85pt, InkDark] (2.02,2.40) -- (2.02,2.72) -- (3.85,2.72) -- (3.85,2.14) (2.02,1.04) -- (2.02,0.72) -- (3.85,0.72) -- (3.85,1.30);
+    \draw[accentarrow] (2.60,2.94) -- (3.20,2.94) node[midway, above=1pt, LawBurgundy] {$I_2$};
+    \draw[line width=0.85pt, TealDef, fill=TealTint] (3.50,1.30) rectangle (4.20,2.14);
+    \node[TealDef, font=\footnotesize\bfseries] at (3.85,1.72) {$Z_L$};
+    \draw[->, line width=0.6pt, MutedGray] (3.32,2.48) -- (3.32,0.96);
+    \node[left=2pt, InkDark] at (3.30,1.72) {$V_2$};
+    \node[font=\sffamily\footnotesize\bfseries, PrimaryNavy] at (2.10,-0.38) {(b) Coupled transformer};
+  \end{scope}
+  % (c) Thevenin equivalent box
+  \begin{scope}[shift={(11.55,0)}]
+    \draw[dashed, rounded corners=3pt, line width=0.75pt, AccentSlate, fill=SlateTint!55!PageBg] (-0.22,0.50) rectangle (2.68,3.26);
+    \node[font=\sffamily\scriptsize\bfseries, AccentSlate] at (1.23,3.00) {Th\'evenin one-port};
+    \draw[line width=0.85pt, InkDark] (0.35,0.78) -- (0.35,1.25) (0.35,2.05) -- (0.35,2.42) -- (1.05,2.42);
+    \draw[line width=0.85pt, PrimaryNavy, fill=NavyTint] (0.35,1.65) circle (0.38);
+    \node[font=\scriptsize\bfseries, PrimaryNavy] at (0.35,1.82) {$+$}; \node[font=\scriptsize\bfseries, PrimaryNavy] at (0.35,1.48) {$-$};
+    \node[right=2pt, PrimaryNavy, font=\scriptsize] at (0.72,1.65) {$V_{\mathrm{Th}}$};
+    \draw[line width=0.85pt, LawBurgundy, fill=LawTint] (1.05,2.17) rectangle (2.10,2.67);
+    \node[LawBurgundy, font=\scriptsize\bfseries] at (1.58,2.42) {$Z_{\mathrm{Th}}$};
+    \draw[line width=0.85pt, InkDark] (2.10,2.42) -- (3.02,2.42) (0.35,0.78) -- (3.02,0.78);
+    \fill[InkDark] (3.02,2.42) circle (1.4pt) (3.02,0.78) circle (1.4pt);
+    \node[above=1pt, InkDark, font=\scriptsize] at (3.02,2.42) {$a$}; \node[below=1pt, InkDark, font=\scriptsize] at (3.02,0.78) {$b$};
+    \draw[line width=0.85pt, InkDark] (3.02,2.42) -- (3.55,2.42) -- (3.55,2.00) (3.02,0.78) -- (3.55,0.78) -- (3.55,1.22);
+    \draw[line width=0.85pt, TealDef, fill=TealTint] (3.23,1.22) rectangle (3.87,2.00);
+    \node[TealDef, font=\scriptsize\bfseries] at (3.55,1.61) {$Z_L$};
+    \node[font=\sffamily\footnotesize\bfseries, PrimaryNavy] at (1.82,-0.38) {(c) Th\'evenin equivalent};
+  \end{scope}
+\end{tikzpicture}
+\caption{Canonical lumped-element schematics drawn in pure TikZ. (a) Series $RLC$ loop driven by $V(t)$ with current $I(t)$. (b) Two-winding magnetically coupled transformer ($N_1, N_2, M$, aligned dots) terminating in load $Z_L$. (c) Linear one-port reduced to its Th\'evenin source $V_{\mathrm{Th}}$ and impedance $Z_{\mathrm{Th}}$ driving $Z_L$.}
+\label{fig:electromagnetic_circuits:rlc_thevenin}
+\end{figure}
+
+\subsection{Lagrangian and Hamiltonian Circuit Formalism}
+Electrical networks admit an exact analytical-mechanics formulation (\cref{ch:classical_mechanics}) that underpins superconducting circuit quantization (\cref{sec:electromagnetic_circuits:semi_sc}, \cite{blais2021cqed}). Define the \emph{node flux} $\Phi_n(t)$ as the time integral of the node voltage relative to ground, and the \emph{branch flux} $\varphi_b = \Phi_{n_+} - \Phi_{n_-}$:
+\begin{equation}\label{eq:electromagnetic_circuits:node_flux}
+  \Phi_n(t) \equiv \int_{-\infty}^t V_n(t')\,\dd t' \quad\Longrightarrow\quad \dot{\Phi}_n = V_n, \qquad I_{L,b} = \frac{\varphi_b}{L_b}, \qquad I_{C,b} = C_b\ddot{\varphi}_b.
+\end{equation}
+With node capacitance matrix $\mathbf{C}$ (mass), inverse inductance matrix $\mathbf{L}^{-1}$ (stiffness), loop resistance matrix $\mathbf{R}$, and nodal conductance matrix $\mathbf{G}$, the \emph{circuit Lagrangian} and \emph{Rayleigh dissipation function}\index{Lagrangian!circuit} are
+\begin{equation}\label{eq:electromagnetic_circuits:lagrangian}
+  \Lagr(\vb{\Phi},\dot{\vb{\Phi}}) = \frac{1}{2}\dot{\vb{\Phi}}^{\mathsf{T}}\mathbf{C}\dot{\vb{\Phi}} - \frac{1}{2}\vb{\Phi}^{\mathsf{T}}\mathbf{L}^{-1}\vb{\Phi}, \qquad
+  \mathcal{F} = \frac{1}{2}\dot{\vb{q}}^{\mathsf{T}}\mathbf{R}\dot{\vb{q}} \quad\Bigl(\text{node basis: }\mathcal{F}_{\Phi} = \frac{1}{2}\dot{\vb{\Phi}}^{\mathsf{T}}\mathbf{G}\dot{\vb{\Phi}}\Bigr),
+\end{equation}
+where $\vb{q}$ denotes loop charges ($\dot{\vb{q}}=\vb{I}$, giving the dual mesh Lagrangian $\Lagr_q = \frac{1}{2}\dot{\vb{q}}^{\mathsf{T}}\mathbf{L}\dot{\vb{q}} - \frac{1}{2}\vb{q}^{\mathsf{T}}\mathbf{C}^{-1}\vb{q}$). The Euler--Lagrange equations with Rayleigh dissipation reproduce KCL (flux basis) or KVL (charge basis):
+\begin{equation}\label{eq:electromagnetic_circuits:el_circuit}
+  \dv{}{t}\!\left(\pdv{\Lagr}{\dot{\Phi}_n}\right) - \pdv{\Lagr}{\Phi_n} + \pdv{\mathcal{F}_\Phi}{\dot{\Phi}_n} = I_{s,n}(t)
+  \quad\Longleftrightarrow\quad \mathbf{C}\ddot{\vb{\Phi}} + \mathbf{G}\dot{\vb{\Phi}} + \mathbf{L}^{-1}\vb{\Phi} = \vb{I}_s(t).
+\end{equation}
+For conservative networks ($\mathbf{G}=0$, invertible $\mathbf{C}$), the canonical momentum conjugate to $\Phi_n$ is the \emph{node charge} $Q_n \equiv \pdv{\Lagr}{\dot{\Phi}_n} = (\mathbf{C}\dot{\vb{\Phi}})_n$. Legendre transformation yields the \emph{circuit Hamiltonian} and Poisson brackets:
+\begin{equation}\label{eq:electromagnetic_circuits:hamiltonian}
+  \Ham(\vb{\Phi},\vb{Q}) = \frac{1}{2}\vb{Q}^{\mathsf{T}}\mathbf{C}^{-1}\vb{Q} + \frac{1}{2}\vb{\Phi}^{\mathsf{T}}\mathbf{L}^{-1}\vb{\Phi}, \qquad \pb{\Phi_n}{Q_m} = \delta_{nm},
+\end{equation}
+which promote directly to $\comm{\op{\Phi}_n}{\op{Q}_m} = \ii\hbar\delta_{nm}$ upon canonical quantization \cite{blais2021cqed}.
+
+\section{Transients, AC Phasors, Impedance, and RLC Resonance}\label{sec:electromagnetic_circuits:ac_rlc}
+
+\subsection{First- and Second-Order Transient Responses}
+Applying a DC step $V_0\Theta(t)$ to a series $RC$ or $RL$ circuit produces exponential relaxation with time constant $\tau$:
+\begin{align}
+  RC:\quad & V_C(t) = V_0\bigl(1-\ee^{-t/\tau_{RC}}\bigr), & I(t) &= \frac{V_0}{R}\ee^{-t/\tau_{RC}}, & \tau_{RC} &= RC, \label{eq:electromagnetic_circuits:rc_trans} \\
+  RL:\quad & I(t) = \frac{V_0}{R}\bigl(1-\ee^{-t/\tau_{RL}}\bigr), & V_L(t) &= V_0\ee^{-t/\tau_{RL}}, & \tau_{RL} &= \frac{L}{R}. \label{eq:electromagnetic_circuits:rl_trans}
+\end{align}
+During $RC$ charging from $0$ to $V_0$, the source delivers $CV_0^2$: exactly $\frac{1}{2}CV_0^2$ is stored in $C$, and $\int_0^\infty I^2 R\,\dd t = \frac{1}{2}CV_0^2$ is dissipated in $R$, independent of $R$.
+
+For a series $RLC$ loop (\cref{fig:electromagnetic_circuits:rlc_thevenin}a), KVL gives $L\ddot{q} + R\dot{q} + q/C = V(t)$ ($I=\dot{q}$), or
+\begin{equation}\label{eq:electromagnetic_circuits:rlc_ode}
+  \ddot{q} + 2\gamma\dot{q} + \omega_0^2 q = \frac{V(t)}{L}, \qquad \gamma \equiv \frac{R}{2L}, \qquad \omega_0 \equiv \frac{1}{\sqrt{LC}}, \qquad \zeta \equiv \frac{\gamma}{\omega_0} = \frac{R}{2}\sqrt{\frac{C}{L}},
+\end{equation}
+with roots $s_\pm = -\gamma \pm \sqrt{\gamma^2 - \omega_0^2}$. For a step $V_0\Theta(t)$ from rest ($q(0)=\dot{q}(0)=0$), $y(\tau)=q(t)/(CV_0)$ ($\tau\equiv\omega_0 t$) splits into three regimes (\cref{fig:electromagnetic_circuits:rlc_resonance}b):
+\begin{equation}\label{eq:electromagnetic_circuits:rlc_step}
+  y(\tau) = 1 - \begin{cases}
+    \ee^{-\zeta\tau}\!\left[\cos(\tilde{\omega}\tau) + \dfrac{\zeta}{\tilde{\omega}}\sin(\tilde{\omega}\tau)\right], & \zeta < 1 \text{ (underdamped, }\tilde{\omega}=\sqrt{1-\zeta^2}\text{)}, \\[5pt]
+    (1+\tau)\ee^{-\tau}, & \zeta = 1 \text{ (critically damped)}, \\[3pt]
+    \ee^{-\zeta\tau}\!\left[\cosh(\alpha\tau) + \dfrac{\zeta}{\alpha}\sinh(\alpha\tau)\right], & \zeta > 1 \text{ (overdamped, }\alpha=\sqrt{\zeta^2-1}\text{)}.
+  \end{cases}
+\end{equation}
+Underdamped oscillation peaks at $\tau_p = \pi/\tilde{\omega}$ with overshoot $M_p = \exp(-\pi\zeta/\sqrt{1-\zeta^2})$, whereas critical damping yields the fastest non-oscillatory settling.
+
+\subsection{AC Phasors, Impedance, Complex Power, and Resonance}
+In sinusoidal steady state at angular frequency $\omega$, represent real signals via the \emph{phasor convention}\index{Phasor} $\tilde{V}(t) = \RePart\bigl[V_0\,\ee^{+\ii\omega t}\bigr]$ (more generally $\RePart\bigl[\tilde{V}\,\ee^{+\ii\omega t}\bigr]$ with $\tilde{V} = V_0\,\ee^{\ii\phi_V}\in\CC$ and $\dv{}{t}\mapsto +\ii\omega$; RMS phasors satisfy $\tilde{V}_{\mathrm{rms}}=\tilde{V}/\sqrt{2}$).
+
+\begin{remark}[Electrical vs.\ Optics Phasor Sign Convention]\label{rem:electromagnetic_circuits:sign_conv}
+This chapter adopts the electrical-engineering/microwave convention $\ee^{+\ii\omega t}$ ($\dv{}{t}\mapsto +\ii\omega$) \cite{pozar2011,horowitz2015}, so inductive reactance is $+\ii\omega L$ and capacitive reactance is $1/(\ii\omega C)=-\ii/(\omega C)$. Replacing $\ii\to-\ii$ everywhere maps identically to the physics/optics convention $\ee^{-\ii\omega t}$ of \cref{ch:classical_electromagnetism,ch:optics_and_waves} (turning $Z_L\to-\ii\omega L$, $Z_C\to \ii/(\omega C)$, and $\ee^{\pm\gamma z}\to\ee^{\mp\gamma z}$). All physical observables ($v(t)$, $i(t)$, $P$, $\abs{H(\omega)}$) are invariant.
+\end{remark}
+
+Complex \emph{impedance} $Z(\omega)\equiv \tilde{V}/\tilde{I} = R + \ii X$ and \emph{admittance} $Y(\omega)\equiv Z^{-1} = G + \ii B$ give $Z_R = R$, $Z_C = 1/(\ii\omega C) = -\ii/(\omega C)$, and $Z_L = \ii\omega L$. Averaging $p(t)=v(t)i(t)=\frac{1}{2}\RePart\bigl[\tilde{V}\tilde{I}^* + \tilde{V}\tilde{I}\ee^{2\ii\omega t}\bigr]$ over a cycle defines the \emph{complex power}\index{Complex power}
+\begin{equation}\label{eq:electromagnetic_circuits:complex_power}
+  S \equiv \frac{1}{2}\tilde{V}\tilde{I}^* = \frac{1}{2}\abs{\tilde{I}}^2 Z = P + \ii Q_{\mathrm{reac}}, \qquad P = \abs{S}\cos\varphi, \qquad Q_{\mathrm{reac}} = \abs{S}\sin\varphi,
+\end{equation}
+where $\varphi = \phi_V - \phi_I = \arg Z$ is the phase angle, $\cos\varphi$ is the \emph{power factor}, $\abs{S}$ is apparent power ($\mathrm{V\,A}$), and $Q_{\mathrm{reac}}$ is reactive power ($\mathrm{VAR}$; positive inductive, negative capacitive).
+
+At resonance $\omega_0 = (LC)^{-1/2}$, the imaginary part of $Z_s(\omega) = R + \ii(\omega L - \frac{1}{\omega C})$ vanishes. With physical \emph{quality factor}\index{Quality factor} $Q \equiv \omega_0 U_{\mathrm{stored}}/P_{\mathrm{diss}}$ and $x \equiv \omega/\omega_0$,
+\begin{equation}\label{eq:electromagnetic_circuits:series_res}
+  Z_s(x) = R\!\left[1 + \ii Q_s\!\left(x - \frac{1}{x}\right)\right], \qquad Q_s = \frac{\omega_0 L}{R} = \frac{1}{\omega_0 RC} = \frac{1}{R}\sqrt{\frac{L}{C}} = \frac{1}{2\zeta},
+\end{equation}
+while a parallel $RLC$ tank has dual admittance $Y_p(x) = R^{-1}\bigl[1 + \ii Q_p(x - 1/x)\bigr]$ with $Q_p = R\sqrt{C/L} = R/(\omega_0 L)$. The normalized series current $\abs{\tilde{I}}/(V_0/R) = \bigl[1 + Q_s^2(x - 1/x)^2\bigr]^{-1/2}$ drops to $1/\sqrt{2}$ ($-3\,\mathrm{dB}$) at $x_\pm = \sqrt{1+(2Q_s)^{-2}} \pm (2Q_s)^{-1}$, giving the exact bandwidth and energy ring-down time ($U(t)=U_0\ee^{-t/\tau_E}$):
+\begin{equation}\label{eq:electromagnetic_circuits:bandwidth}
+  \Delta\omega \equiv \omega_+ - \omega_- = \frac{\omega_0}{Q}, \qquad \tau_E = \frac{Q}{\omega_0} = \frac{1}{2\gamma}.
+\end{equation}
+At resonance in high-$Q$ networks, reactive branch voltages (series) or currents (parallel) are enhanced by a factor $Q$ over the drive.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \begin{axis}[name=resax, width=6.9cm, height=5.15cm, domain=0.2:2.5, samples=301,
+    xmin=0.2, xmax=2.5, ymin=0, ymax=1.12, xlabel={Frequency ratio $x = \omega/\omega_0$},
+    ylabel={Normalized current $\abs{I}/(V_0/R)$}, title={\sffamily\small\bfseries\color{PrimaryNavy}(a) Series RLC resonance},
+    grid=major, legend pos=north east, legend style={font=\scriptsize, inner sep=2pt}]
+    \addplot[PrimaryNavy, line width=1.15pt] {1/sqrt(1 + 100*(x - 1/x)^2)}; \addlegendentry{$Q = 10$}
+    \addplot[TealDef, line width=1.05pt, dashed] {1/sqrt(1 + 9*(x - 1/x)^2)}; \addlegendentry{$Q = 3$}
+    \addplot[WarmGold, line width=1.05pt, dashdotted] {1/sqrt(1 + (x - 1/x)^2)}; \addlegendentry{$Q = 1$}
+    \draw[MutedGray, dotted, line width=0.7pt] (axis cs:0.2,0.7071) -- (axis cs:2.5,0.7071);
+    \node[font=\scriptsize, MutedGray, anchor=south east] at (axis cs:2.47,0.71) {$-3\,\mathrm{dB}\;(1/\sqrt{2})$};
+  \end{axis}
+  \begin{axis}[at={(resax.east)}, anchor=west, xshift=1.85cm, width=6.9cm, height=5.15cm, trig format plots=rad,
+    domain=0:14, samples=301, xmin=0, xmax=14, ymin=0, ymax=1.68, xlabel={Dimensionless time $\omega_0 t$},
+    ylabel={Normalized charge $q(t)/(CV_0)$}, title={\sffamily\small\bfseries\color{PrimaryNavy}(b) Series RLC step response},
+    grid=major, legend pos=south east, legend style={font=\scriptsize, inner sep=2pt}]
+    \addplot[LawBurgundy, line width=1.1pt] {1 - exp(-0.2*x)*(cos(0.9797959*x) + 0.2041241*sin(0.9797959*x))}; \addlegendentry{$\zeta = 0.2$ (underdamped)}
+    \addplot[PrimaryNavy, line width=1.1pt, dashed] {1 - (1 + x)*exp(-x)}; \addlegendentry{$\zeta = 1.0$ (critical)}
+    \addplot[TealDef, line width=1.1pt, dashdotted] {1 - 1.0455447*exp(-0.2087122*x) + 0.0455447*exp(-4.7912878*x)}; \addlegendentry{$\zeta = 2.5$ (overdamped)}
+    \draw[MutedGray, dotted, line width=0.7pt] (axis cs:0,1) -- (axis cs:14,1);
+  \end{axis}
+\end{tikzpicture}
+\caption{Series $RLC$ frequency- and time-domain dynamics. (a) Normalized steady-state current amplitude $[1+Q^2(x-1/x)^2]^{-1/2}$ vs.\ $x=\omega/\omega_0$ for $Q=1,3,10$; the $-3\,\mathrm{dB}$ line marks the bandwidth $\Delta\omega=\omega_0/Q$. (b) Normalized charge step response $q(t)/(CV_0)$ from \cref{eq:electromagnetic_circuits:rlc_step} for $\zeta=0.2$ ($52.7\%$ peak overshoot), $\zeta=1.0$ (critical), and $\zeta=2.5$ (overdamped).}
+\label{fig:electromagnetic_circuits:rlc_resonance}
+\end{figure}
+
+\subsection{Bode Transfer Functions and Canonical Filters}
+For a linear two-port, $H(\ii\omega)\equiv \tilde{V}_{\mathrm{out}}/\tilde{V}_{\mathrm{in}}$ is plotted on \emph{Bode plots} as $20\log_{10}\abs{H(\ii\omega)}$ ($\mathrm{dB}$) and $\arg H(\ii\omega)$ vs.\ $\log_{10}\omega$. Each simple real pole gives $-20\,\mathrm{dB/decade}$ asymptotic roll-off and $-90^\circ$ lag above its corner frequency $\omega_c$ ($-45^\circ$ at $\omega_c$); a conjugate pole pair gives $-40\,\mathrm{dB/decade}$ and $-180^\circ$ lag, with resonant peaking for $\zeta < 1/\sqrt{2}$ ($Q > 1/\sqrt{2}$). See \cref{tab:electromagnetic_circuits:elements_filters}.
+
+\begin{table}[htbp]
+\centering
+\caption{Passive element $I$--$V$ laws, impedances ($\ee^{+\ii\omega t}$ convention), phase shifts $\phi_V-\phi_I$, stored/dissipated energies, and canonical filter transfer functions $H(s)$ with $s=\ii\omega$.}\label{tab:electromagnetic_circuits:elements_filters}
+\renewcommand{\arraystretch}{1.44}\footnotesize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.55cm} >{\raggedright\arraybackslash}p{2.35cm} c c >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Element} & \textbf{Time-domain law} & $\boldsymbol{Z(\ii\omega)}$ & $\boldsymbol{\phi_V-\phi_I}$ & \textbf{Energy / Power} \\
+\midrule
+Resistor $R$ & $V = IR$ & $R$ & $0^\circ$ & $P = I^2 R = V^2/R$ (dissipated) \\
+Capacitor $C$ & $I = C\dot{V}$ & $1/(\ii\omega C)$ & $-90^\circ$ & $U_C = \frac{1}{2}CV^2$ (electric) \\
+Inductor $L$ & $V = L\dot{I}$ & $\ii\omega L$ & $+90^\circ$ & $U_L = \frac{1}{2}LI^2$ (magnetic) \\
+\midrule
+\textbf{Filter topology} & \textbf{Order / Type} & $\boldsymbol{H(s)}$ ($s=\ii\omega$) & \textbf{Slope} & \textbf{Key benchmark} \\
+\midrule
+$RC$ ($V_{\mathrm{out}}$ on $C$) & 1st, Low-pass & $\dfrac{1}{1+s\tau}$ & $-20\,\mathrm{dB/dec}$ & $\omega_c = 1/(RC)$, $\phi(\omega_c)=-45^\circ$ \\[4pt]
+$RC$ ($V_{\mathrm{out}}$ on $R$) & 1st, High-pass & $\dfrac{s\tau}{1+s\tau}$ & $+20\,\mathrm{dB/dec}$ & $\omega_c = 1/(RC)$, $\phi(\omega_c)=+45^\circ$ \\[4pt]
+$RLC$ ($V_{\mathrm{out}}$ on $C$) & 2nd, Low-pass & $\dfrac{\omega_0^2}{s^2+(\omega_0/Q)s+\omega_0^2}$ & $-40\,\mathrm{dB/dec}$ & Peaking if $Q > 1/\sqrt{2}$ \\[4pt]
+$RLC$ ($V_{\mathrm{out}}$ on $R$) & 2nd, Band-pass & $\dfrac{(\omega_0/Q)s}{s^2+(\omega_0/Q)s+\omega_0^2}$ & $\pm 20\,\mathrm{dB/dec}$ & Peak $H(\ii\omega_0)=1$, $\Delta\omega=\omega_0/Q$ \\[4pt]
+$RLC$ ($V_{\mathrm{out}}$ on $LC$) & 2nd, Notch & $\dfrac{s^2+\omega_0^2}{s^2+(\omega_0/Q)s+\omega_0^2}$ & $0\,\mathrm{dB/dec}$ & Exact null $H(\ii\omega_0)=0$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Transformers, Magnetic Circuits, and Eddy Currents}\label{sec:electromagnetic_circuits:magnetics}
+
+\subsection{Coupled Inductors and Ideal Transformers}
+For the two-winding transformer of \cref{fig:electromagnetic_circuits:rlc_thevenin}b ($I_2$ leaving the dotted secondary terminal into $Z_L$), the phasor equations are $\tilde{V}_1 = \ii\omega L_1 \tilde{I}_1 - \ii\omega M \tilde{I}_2$ and $\tilde{V}_2 = \ii\omega M \tilde{I}_1 - \ii\omega L_2 \tilde{I}_2 = Z_L \tilde{I}_2$, yielding exact input impedance $Z_{\mathrm{in}} = \ii\omega L_1 + \frac{\omega^2 M^2}{\ii\omega L_2 + Z_L}$. In the \emph{ideal transformer} limit ($k=1$, zero winding resistance, $\omega L_{1,2}\gg\abs{Z_L}$, $L_2/L_1 = (N_2/N_1)^2$), a common core flux $\Phi_B$ enforces $\tilde{V}_i = N_i\dot{\Phi}_B$ and vanishing net MMF $N_1 I_1 - N_2 I_2 = 0$:
+\begin{equation}\label{eq:electromagnetic_circuits:ideal_xfmr}
+  \frac{V_2}{V_1} = \frac{N_2}{N_1} = \frac{I_1}{I_2}, \qquad V_1 I_1 = V_2 I_2, \qquad Z_{\mathrm{in}} = \left(\frac{N_1}{N_2}\right)^2 Z_L.
+\end{equation}
+Non-ideal cores are captured by the Steinmetz equivalent circuit adding winding resistances $R_{1,2}$, leakage inductances $L_{\ell,1,2}=(1-k)L_{1,2}$, magnetizing inductance $L_m=kL_1$, and core-loss resistance $R_c$.
+
+\subsection{Magnetic Circuits and Hopkinson's Law}
+In high-permeability ferromagnetic cores ($\mu_r \gg 1$), magnetic flux $\Phi_B = \int_A \vb{B}\cdot\dd\vb{a}$ is confined inside cross-section $A$. Integrating Amp\`ere's law $\oint\vb{H}\cdot\dd\vb{l} = NI$ around piecewise-uniform segments ($\ell_i, A_i, \mu_i$) yields \emph{Hopkinson's law}\index{Hopkinson's law} \cite{purcell2013,zangwill2013}:
+\begin{equation}\label{eq:electromagnetic_circuits:hopkinson}
+  \mathcal{F}_{\mathrm{mmf}} \equiv NI = \Phi_B \sum_i \mathcal{R}_i, \qquad \mathcal{R}_i \equiv \frac{\ell_i}{\mu_i A_i} \quad (\mathrm{A\cdot turns\,Wb^{-1}} = \mathrm{H^{-1}}),
+\end{equation}
+with magnetomotive force $\mathcal{F}_{\mathrm{mmf}}$ (analog of EMF), flux $\Phi_B$ (analog of $I$), and \emph{reluctance} $\mathcal{R}$ (analog of $R$). Because $\divg\vb{B}=0$, flux obeys magnetic KCL ($\sum \Phi_{B,k}=0$), and coil self-inductance is $L = N\Phi_B/I = N^2/\mathcal{R}_{\mathrm{tot}}$.
+
+\begin{specialcase}[Air-Gap Dominance in Gapped Magnetic Cores]
+Cutting a narrow air gap $\ell_g \ll \ell_c$ into a ferromagnetic ring ($\mu_r \gg 1$, neglecting fringing) puts $\mathcal{R}_g = \ell_g/(\mu_0 A)$ in series with $\mathcal{R}_c = \ell_c/(\mu_r\mu_0 A)$, giving $\mathcal{R}_{\mathrm{tot}} = \frac{\ell_c}{\mu_0 A}\bigl(\mu_r^{-1} + \ell_g/\ell_c\bigr)$ and $\mathcal{R}_g/\mathcal{R}_c = \mu_r\ell_g/\ell_c$. Even a $0.1\%$ gap in a $\mu_r=5000$ core supplies $83\%$ of total reluctance, linearizing $L \approx \mu_0 N^2 A/\ell_g$, preventing saturation at high DC bias, and storing nearly all magnetic energy $U_L$ in the gap volume $\ell_g A$.
+\end{specialcase}
+
+\subsection{Hysteresis Loss, Eddy Currents, and Skin Depth}
+Cycling a ferromagnetic core of volume $\mathcal{V}=A\ell$ around a $B$--$H$ loop dissipates work $\dd W = (H\ell/N)(NA\,\dd B) = \mathcal{V}\,H\,\dd B$, giving \emph{hysteresis loss density} per cycle $w_h = \oint \vb{H}\cdot\dd\vb{B}$ ($\mathrm{J\,m^{-3}}$) and power loss $P_h = f\mathcal{V}w_h \approx k_h f B_{\max}^{\alpha}\mathcal{V}$ (Steinmetz exponent $\alpha\in[1.5,2.5]$).
+
+Time-varying flux in a conducting core (resistivity $\rho=\sigma^{-1}$) also drives circulating \emph{eddy currents}\index{Eddy currents}. In a thin lamination sheet ($\abs{x}\le d/2$, $d\ll\delta$) exposed to uniform $B_z(t)=B_0\cos(\omega t)$, Faraday's law $\pdv{E_y}{x}=-\pdv{B_z}{t}$ yields $E_y(x,t)=\omega B_0 x\sin(\omega t)$. Averaging $\rho^{-1}E_y^2$ over thickness and period gives the \emph{lamination scaling law}:
+\begin{equation}\label{eq:electromagnetic_circuits:eddy_lamination}
+  \expval{p_{\mathrm{eddy}}} = \frac{1}{d}\int_{-d/2}^{d/2} \frac{\omega^2 B_0^2 x^2}{2\rho}\,\dd x = \frac{\omega^2 B_0^2 d^2}{24\rho} = \frac{\pi^2 f^2 B_0^2 d^2}{6\rho} \propto d^2.
+\end{equation}
+Splitting a core of thickness $D$ into $M=D/d$ insulated laminations cuts total eddy loss by $M^{-2}=(d/D)^2$. At higher frequencies, combining $\curl\vb{E}=-\pdv{\vb{B}}{t}$, $\curl\vb{B}\approx\mu\sigma\vb{E}$, and $\divg\vb{B}=0$ gives the \emph{magnetic diffusion equation}\index{Skin depth} $\pdv{\vb{B}}{t} = (\mu\sigma)^{-1}\lapl\vb{B}$. In a semi-infinite conductor ($x\ge 0$), $\tilde{B}(x) = B_0\,\ee^{-(1+\ii)x/\delta}$ decays over the \emph{skin depth}
+\begin{equation}\label{eq:electromagnetic_circuits:skin_depth}
+  \delta = \sqrt{\frac{2}{\mu\sigma\omega}} = \frac{1}{\sqrt{\pi f \mu \sigma}}, \qquad Z_s = \frac{\tilde{E}_\parallel(0)}{\tilde{H}_\parallel(0)} = \frac{1+\ii}{\sigma\delta} = R_s(1+\ii),
+\end{equation}
+where $R_s=(\sigma\delta)^{-1}=\sqrt{\omega\mu/(2\sigma)}$ is the surface resistance ($\Omega/\square$). In copper at $1\,\mathrm{GHz}$ ($\sigma\approx 5.8\times 10^7\,\mathrm{S\,m^{-1}}$), $\delta\approx 2.1\,\mu\mathrm{m}$, concentrating AC current at the surface so $R_{\mathrm{AC}}\propto \sqrt{f}$.
+
+\section{Transmission Lines and Telegrapher's Equations}\label{sec:electromagnetic_circuits:tlines}
+
+When line length $\ell$ approaches or exceeds $\lambda = v_p/f$, \cref{eq:electromagnetic_circuits:quasistatic} fails and signals propagate as TEM guided waves. Modeling an infinitesimal slice $\dd z$ (\cref{fig:electromagnetic_circuits:tline_model}a) with per-unit-length $R', L', G', C'$ gives \emph{Telegrapher's equations}\index{Telegrapher's equations} \cite{pozar2011,griffiths2013em,jackson1999}:
+\begin{equation}\label{eq:electromagnetic_circuits:telegrapher}
+  \pdv{V}{z} = -\!\left(R' + L'\pdv{}{t}\right)\!I, \qquad \pdv{I}{z} = -\!\left(G' + C'\pdv{}{t}\right)\!V.
+\end{equation}
+For harmonic waves $\RePart\bigl[V(z)\ee^{+\ii\omega t}\bigr]$ and $\RePart\bigl[I(z)\ee^{+\ii\omega t}\bigr]$, eliminating $I$ gives $\dv[2]{V}{z} = \gamma^2 V$ with solutions
+\begin{equation}\label{eq:electromagnetic_circuits:tline_waves}
+  V(z) = V^+\ee^{-\gamma z} + V^-\ee^{+\gamma z}, \qquad I(z) = \frac{1}{Z_0}\!\left(V^+\ee^{-\gamma z} - V^-\ee^{+\gamma z}\right),
+\end{equation}
+parameterized by the \emph{propagation constant} $\gamma = \alpha + \ii\beta$ ($\alpha$ in $\mathrm{Np\,m^{-1}}$, $\beta = 2\pi/\lambda_g$ in $\mathrm{rad\,m^{-1}}$) and \emph{characteristic impedance} $Z_0$:
+\begin{equation}\label{eq:electromagnetic_circuits:gamma_z0}
+  \gamma = \sqrt{(R'+\ii\omega L')(G'+\ii\omega C')}, \qquad Z_0 = \sqrt{\frac{R'+\ii\omega L'}{G'+\ii\omega C'}}.
+\end{equation}
+In a \emph{lossless line} ($R'=G'=0$), $\alpha=0$, $\beta=\omega\sqrt{L'C'}$, $Z_0=\sqrt{L'/C'}$, and $v_p = v_g = 1/\sqrt{L'C'} = 1/\sqrt{\mu\varepsilon}$ (coaxial $Z_0 = \frac{1}{2\pi}\sqrt{\mu/\varepsilon}\ln(b/a)$ from \cref{tab:electromagnetic_circuits:geometries}). Under the \emph{Heaviside distortionless condition} $R'/L' = G'/C'$, \cref{eq:electromagnetic_circuits:gamma_z0} factors cleanly into frequency-independent attenuation, velocity, and impedance:
+\begin{equation}\label{eq:electromagnetic_circuits:heaviside}
+  \alpha = \sqrt{R'G'}, \qquad \beta = \omega\sqrt{L'C'} \;\;(v_p = v_g = 1/\sqrt{L'C'}), \qquad Z_0 = \sqrt{\frac{L'}{C'}}.
+\end{equation}
+For low-loss lines ($R'\ll\omega L'$, $G'\ll\omega C'$), first-order expansion yields $\alpha \approx \frac{1}{2}(R'/Z_0 + G'Z_0)$.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\footnotesize]
+  % (a) Distributed dz ladder cell
+  \begin{scope}[shift={(0,0)}]
+    \draw[line width=0.85pt, InkDark] (0.15,2.70) -- (0.90,2.70);
+    \draw[accentarrow] (0.18,2.95) -- (0.80,2.95) node[midway, above=1pt, LawBurgundy] {$I(z,t)$};
+    \node[PrimaryNavy, font=\scriptsize\bfseries] at (0.15,2.42) {$+$}; \node[PrimaryNavy, font=\scriptsize] at (0.15,1.62) {$V(z,t)$}; \node[PrimaryNavy, font=\scriptsize\bfseries] at (0.15,0.82) {$-$};
+    \draw[line width=0.9pt, TealDef] (0.85,2.70) -- (0.97,2.70) -- (1.06,2.90) -- (1.22,2.50) -- (1.38,2.90) -- (1.54,2.50) -- (1.70,2.90) -- (1.79,2.70) -- (2.10,2.70);
+    \node[above=5pt, TealDef] at (1.38,2.85) {$R'\dd z$};
+    \draw[line width=0.9pt, PrimaryNavy] (2.10,2.70) arc[start angle=180,end angle=0,radius=0.14] arc[start angle=180,end angle=0,radius=0.14] arc[start angle=180,end angle=0,radius=0.14] arc[start angle=180,end angle=0,radius=0.14] -- (5.80,2.70);
+    \node[above=6pt, PrimaryNavy] at (2.66,2.85) {$L'\dd z$};
+    \draw[line width=0.85pt, InkDark] (3.55,2.70) -- (3.55,2.10) (3.55,0.98) -- (3.55,0.55);
+    \fill[InkDark] (3.55,2.70) circle (1.3pt) (3.55,0.55) circle (1.3pt);
+    \draw[line width=0.9pt, WarmGold] (3.55,2.10) -- (3.72,1.98) -- (3.38,1.76) -- (3.72,1.54) -- (3.38,1.32) -- (3.72,1.10) -- (3.55,0.98);
+    \node[left=3pt, WarmGold] at (3.41,1.54) {$G'\dd z$};
+    \draw[line width=0.85pt, InkDark] (4.45,2.70) -- (4.45,1.76) (4.45,1.49) -- (4.45,0.55);
+    \fill[InkDark] (4.45,2.70) circle (1.3pt) (4.45,0.55) circle (1.3pt);
+    \draw[line width=1.15pt, ForestProp] (4.18,1.76) -- (4.72,1.76) (4.18,1.49) -- (4.72,1.49);
+    \node[right=3pt, ForestProp] at (4.72,1.62) {$C'\dd z$};
+    \draw[line width=0.85pt, InkDark] (0.15,0.55) -- (5.80,0.55);
+    \draw[accentarrow] (5.05,2.95) -- (5.75,2.95) node[midway, above=1pt, LawBurgundy] {$I(z{+}\dd z,t)$};
+    \node[PrimaryNavy, font=\scriptsize\bfseries] at (5.92,2.42) {$+$}; \node[PrimaryNavy, font=\scriptsize, anchor=west] at (5.84,1.62) {$V(z{+}\dd z)$}; \node[PrimaryNavy, font=\scriptsize\bfseries] at (5.92,0.82) {$-$};
+    \draw[<->, line width=0.65pt, MutedGray] (0.85,0.20) -- (5.55,0.20) node[midway, fill=white, inner sep=1.5pt, text=MutedGray] {$\dd z$};
+    \node[font=\sffamily\footnotesize\bfseries, PrimaryNavy] at (2.95,-0.32) {(a) Distributed $\dd z$ ladder cell};
+  \end{scope}
+  % (b) Terminated transmission line
+  \begin{scope}[shift={(8.65,0)}]
+    \fill[NavyTint!65!PageBg] (0.80,0.88) rectangle (4.85,2.38);
+    \draw[line width=1.25pt, PrimaryNavy] (0.80,2.38) -- (4.85,2.38) (0.80,0.88) -- (4.85,0.88);
+    \node[PrimaryNavy, font=\small\bfseries] at (2.82,1.63) {$Z_0,\;\gamma=\alpha+\ii\beta$};
+    \draw[vecarrow] (1.05,2.76) -- (2.68,2.76) node[midway, above=1pt, PrimaryNavy] {$V^+\ee^{-\gamma z}$};
+    \draw[accentarrow] (4.60,2.76) -- (2.97,2.76) node[midway, above=1pt, LawBurgundy] {$V^-\ee^{+\gamma z}$};
+    \draw[->, line width=0.8pt, TealDef] (0.05,1.63) -- (0.72,1.63);
+    \node[left=2pt, TealDef, font=\scriptsize\bfseries] at (0.05,1.63) {$Z_{\mathrm{in}}(\ell)$};
+    \draw[dashed, line width=0.55pt, MutedGray] (0.80,0.42) -- (0.80,2.56) (4.85,0.42) -- (4.85,2.56);
+    \draw[line width=0.9pt, InkDark] (4.85,2.38) -- (5.55,2.38) -- (5.55,2.04) (4.85,0.88) -- (5.55,0.88) -- (5.55,1.22);
+    \draw[line width=0.9pt, TealDef, fill=TealTint] (5.20,1.22) rectangle (5.90,2.04);
+    \node[TealDef, font=\footnotesize\bfseries] at (5.55,1.63) {$Z_L$};
+    \draw[<->, line width=0.65pt, MutedGray] (0.80,0.50) -- (4.85,0.50) node[midway, fill=white, inner sep=1.5pt, text=MutedGray] {$\ell$};
+    \node[below=1pt, InkDark, font=\scriptsize] at (0.80,0.44) {$z=0$}; \node[below=1pt, InkDark, font=\scriptsize] at (4.85,0.44) {$z=\ell$};
+    \node[above=1pt, LawBurgundy, font=\scriptsize] at (5.55,2.38) {$\Gamma_L$};
+    \node[font=\sffamily\footnotesize\bfseries, PrimaryNavy] at (3.08,-0.32) {(b) Terminated line and load reflection};
+  \end{scope}
+\end{tikzpicture}
+\caption{Transmission-line model. (a) Infinitesimal section $\dd z$ parameterized by per-unit-length $R', L', G', C'$, yielding \cref{eq:electromagnetic_circuits:telegrapher}. (b) Line of length $\ell$, characteristic impedance $Z_0$, and propagation constant $\gamma$ terminated by $Z_L$, supporting incident $V^+\ee^{-\gamma z}$ and reflected $V^-\ee^{+\gamma z}$ waves with load reflection coefficient $\Gamma_L=(Z_L-Z_0)/(Z_L+Z_0)$.}
+\label{fig:electromagnetic_circuits:tline_model}
+\end{figure}
+
+\subsection{Reflections, VSWR, Input Impedance, and Matching}
+Terminating the line at $z=\ell$ with load $Z_L = V(\ell)/I(\ell)$ fixes the \emph{reflection coefficient}\index{Reflection coefficient} $\Gamma_L$ and \emph{voltage standing-wave ratio (VSWR)} (power reflection $R=\abs{\Gamma_L}^2$, return loss $\mathrm{RL}=-20\log_{10}\abs{\Gamma_L}\,\mathrm{dB}$):
+\begin{equation}\label{eq:electromagnetic_circuits:gamma_vswr}
+  \Gamma_L \equiv \frac{V^-(\ell)}{V^+(\ell)} = \frac{Z_L - Z_0}{Z_L + Z_0}, \qquad \Gamma(z) = \Gamma_L\ee^{-2\gamma(\ell-z)}, \qquad \mathrm{VSWR} \equiv \frac{\abs{V}_{\max}}{\abs{V}_{\min}} = \frac{1+\abs{\Gamma_L}}{1-\abs{\Gamma_L}}.
+\end{equation}
+Taking $V(0)/I(0)$ from \cref{eq:electromagnetic_circuits:tline_waves} yields the \emph{input impedance} at distance $\ell$ from the load:
+\begin{equation}\label{eq:electromagnetic_circuits:zin}
+  Z_{\mathrm{in}}(\ell) = Z_0\,\frac{Z_L + Z_0\tanh(\gamma\ell)}{Z_0 + Z_L\tanh(\gamma\ell)} \;\xrightarrow{\;\text{lossless}\;}\; Z_0\,\frac{Z_L + \ii Z_0\tan(\beta\ell)}{Z_0 + \ii Z_L\tan(\beta\ell)}.
+\end{equation}
+The bilinear map $z_L \mapsto \Gamma_L = (z_L-1)/(z_L+1)$ ($z_L=Z_L/Z_0$) sends $\RePart z_L \ge 0$ conformally onto $\abs{\Gamma_L}\le 1$, forming the \emph{Smith chart}, on which stepping $\ell$ toward the generator rotates $\Gamma$ clockwise by $2\beta\ell$.
+
+\begin{technique}[Quarter-Wave and Stub Impedance Matching]
+To cancel reflections ($\Gamma=0$) from a load $Z_L$ into a lossless line of impedance $Z_0$ at design frequency $\omega_0$:
+\begin{enumerate}[label=\textbf{\arabic*.}, leftmargin=1.6em, topsep=2pt, itemsep=1pt]
+  \item \textbf{Quarter-wave transformer:} For real $Z_L$, insert an $\ell=\lambda_g/4$ section ($\beta\ell=\pi/2$) with $Z_{\lambda/4} = \sqrt{Z_0 Z_L}$ (for complex $Z_L$, first insert a short line section shifting $Z_{\mathrm{in}}$ to a real value).
+  \item \textbf{Single-stub shunt tuning:} Move distance $d$ toward the generator until normalized admittance reaches $y_{\mathrm{in}} = 1 + \ii b$, then connect an open or shorted parallel stub of susceptance $-\ii b$ to cancel the imaginary part.
+\end{enumerate}
+\end{technique}
+
+\begin{table}[htbp]
+\centering
+\caption{Lossless transmission-line termination and length-transformation benchmarks ($\beta\ell = 2\pi\ell/\lambda_g$).}\label{tab:electromagnetic_circuits:tline_bench}
+\renewcommand{\arraystretch}{1.28}\footnotesize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.0cm} c c >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Termination / Section} & $\boldsymbol{\Gamma_L}$ & \textbf{VSWR} & \textbf{Input impedance $Z_{\mathrm{in}}(\ell)$ / Property} \\
+\midrule
+Matched load ($Z_L=Z_0$) & $0$ & $1$ & $Z_{\mathrm{in}}(\ell)=Z_0$; pure traveling wave, zero reflection \\
+Short circuit ($Z_L=0$) & $-1$ & $\infty$ & $Z_{\mathrm{in}}=\ii Z_0\tan(\beta\ell)$ (inductive for $0<\ell<\lambda_g/4$) \\
+Open circuit ($Z_L\to\infty$) & $+1$ & $\infty$ & $Z_{\mathrm{in}}=-\ii Z_0\cot(\beta\ell)$ (capacitive for $0<\ell<\lambda_g/4$) \\
+Purely reactive ($Z_L=\ii X_L$) & $\ee^{\ii\phi}$ ($\abs{\Gamma_L}=1$) & $\infty$ & Total reflection; pure standing wave, zero net power \\
+Half-wave line ($\ell = n\lambda_g/2$) & $\Gamma_L$ & $\frac{1+\abs{\Gamma_L}}{1-\abs{\Gamma_L}}$ & $Z_{\mathrm{in}} = Z_L$ (exact impedance repeater) \\
+Quarter-wave ($\ell = \lambda_g/4$) & $\Gamma_L$ & $\frac{1+\abs{\Gamma_L}}{1-\abs{\Gamma_L}}$ & $Z_{\mathrm{in}} = Z_0^2/Z_L$; matched if $Z_{\lambda/4}=\sqrt{Z_0 Z_L}$ \\
+Eighth-wave ($\ell = \lambda_g/8$) & $\Gamma_L$ & $\frac{1+\abs{\Gamma_L}}{1-\abs{\Gamma_L}}$ & $Z_{\mathrm{in}} = Z_0\frac{Z_L+\ii Z_0}{Z_0+\ii Z_L}$; $\abs{Z_{\mathrm{in}}}=Z_0$ for any real $Z_L$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Semiconductor Devices, Transistors, Amplifiers, and Superconducting Elements}\label{sec:electromagnetic_circuits:semi_sc}
+
+Modern electronics and quantum hardware augment linear passive elements with nonlinear, active, and dissipationless quantum devices rooted in solid-state band structure and macroscopic phase coherence (\cref{ch:condensed_matter,ch:atomic_optical_quantum,ch:quantum_computing}).
+
+\subsection{The $p$--$n$ Junction Diode, BJT, and MOSFET Characteristics}
+Joining $p$-type (acceptor density $N_A$) and $n$-type (donor density $N_D$) semiconductors with intrinsic density $n_i$ forms a space-charge depletion region. Balancing drift and diffusion via the Einstein relation ($V_T = \kB T/e \approx 25.85\,\mathrm{mV}$ at $300\,\mathrm{K}$) sets the \emph{built-in potential} and abrupt depletion width:
+\begin{equation}\label{eq:electromagnetic_circuits:pn_vbi}
+  V_{\mathrm{bi}} = \frac{\kB T}{e}\ln\!\left(\frac{N_A N_D}{n_i^2}\right), \qquad W = \sqrt{\frac{2\varepsilon_s}{e}\left(\frac{1}{N_A}+\frac{1}{N_D}\right)(V_{\mathrm{bi}} - V)}.
+\end{equation}
+Forward bias $V>0$ lowers the barrier to $V_{\mathrm{bi}}-V$, exponentially injecting minority carriers and giving the \emph{Shockley diode equation}\index{Shockley diode equation} \cite{horowitz2015,sedra2020}:
+\begin{equation}\label{eq:electromagnetic_circuits:shockley}
+  I(V) = I_s\!\left(\ee^{eV/(\kB T)} - 1\right), \qquad r_d = \left(\dv{I}{V}\right)^{-1} = \frac{V_T}{I + I_s} \approx \frac{V_T}{I} \;\;(I \gg I_s),
+\end{equation}
+with reverse saturation current $I_s$ (real diodes include ideality factor $n_{\mathrm{id}}\in[1,2]$ multiplying $\kB T$, and Zener/avalanche reverse breakdown). Three-terminal transistors exploit voltage-controlled carrier injection or channel inversion to realize power gain \cite{horowitz2015,sedra2020}:
+\begin{itemize}[leftmargin=1.6em, itemsep=2pt, topsep=2pt]
+  \item \textbf{BJT (Ebers--Moll model):} An $npn$ bipolar transistor behaves as two back-to-back coupled diodes obeying
+  \begin{equation*}
+    I_C = \alpha_F I_{ES}\bigl(\ee^{V_{BE}/V_T}-1\bigr) - I_{CS}\bigl(\ee^{V_{BC}/V_T}-1\bigr), \qquad
+    I_E = I_{ES}\bigl(\ee^{V_{BE}/V_T}-1\bigr) - \alpha_R I_{CS}\bigl(\ee^{V_{BC}/V_T}-1\bigr),
+  \end{equation*}
+  with reciprocity $\alpha_F I_{ES} = \alpha_R I_{CS} = I_s$, $I_B = I_E - I_C$, and common-emitter gains $\beta_{F,R} = \alpha_{F,R}/(1-\alpha_{F,R})$ ($\beta_F \sim 50\text{--}300 \gg \beta_R$). Bias polarities partition operation into four regions: \emph{cutoff} ($V_{BE}, V_{BC} < 0$: $I_C \approx 0$), \emph{forward-active} ($V_{BE} > 0, V_{BC} < 0$: $I_C = \beta_F I_B$), \emph{saturation} ($V_{BE}, V_{BC} > 0$: $V_{CE} = V_{CE,\mathrm{sat}} \approx 0.1\text{--}0.3\,\mathrm{V}$, $I_C < \beta_F I_B$), and \emph{reverse-active} ($V_{BE} < 0, V_{BC} > 0$: low reverse gain $\beta_R$). Base-width modulation (\emph{Early effect}) modifies forward-active current to $I_C = I_s\ee^{V_{BE}/V_T}(1 + V_{CE}/V_A)$, with Early voltage $V_A \sim 50\text{--}150\,\mathrm{V}$.
+  \item \textbf{MOSFET:} With oxide capacitance $C_{\mathrm{ox}}=\varepsilon_{\mathrm{ox}}/t_{\mathrm{ox}}$, width $W$, length $L$, mobility $\mu_n$, threshold $V_{\mathrm{th}}$, overdrive $V_{\mathrm{ov}} \equiv V_{GS} - V_{\mathrm{th}}$, and channel-length modulation parameter $\lambda$ (analog of $V_A^{-1}$), the square-law $n$-channel drain current is \cite{horowitz2015,sedra2020}
+  \begin{equation}\label{eq:electromagnetic_circuits:mosfet}
+    I_D = \begin{cases}
+      0, & V_{GS} < V_{\mathrm{th}} \text{ (cutoff)}, \\
+      \mu_n C_{\mathrm{ox}}\frac{W}{L}\bigl(V_{\mathrm{ov}} V_{DS} - \frac{1}{2}V_{DS}^2\bigr), & V_{DS} < V_{\mathrm{ov}} \text{ (triode)}, \\
+      \frac{1}{2}\mu_n C_{\mathrm{ox}}\frac{W}{L}V_{\mathrm{ov}}^2(1 + \lambda V_{DS}), & V_{DS} \ge V_{\mathrm{ov}} \text{ (saturation)},
+    \end{cases}
+  \end{equation}
+  with negligible DC gate current ($I_G \approx 0$, enabling ultra-low-power CMOS logic).
+\end{itemize}
+
+Linearizing around a DC operating point in forward-active (BJT) or saturation (MOSFET) mode yields the \emph{hybrid-$\pi$ small-signal model}\index{Hybrid-$\pi$ model} (\cref{fig:electromagnetic_circuits:transistor_opamp}a; \cite{horowitz2015,sedra2020}): a controlled current source $g_m v_\pi$ (or $g_m v_{gs}$), output resistance $r_o$, input resistance $r_\pi$, and junction/gate capacitances setting the unity-current-gain \emph{transit frequency} $f_T$:
+\begin{align*}
+  \text{BJT:}\; & g_m = \frac{I_C}{V_T}, & r_\pi &= \frac{\beta_F}{g_m}, & r_o &= \frac{V_A}{I_C}, & f_T &= \frac{g_m}{2\pi(C_\pi + C_\mu)}, \\
+  \text{MOSFET:}\; & g_m = \mu_n C_{\mathrm{ox}}\frac{W}{L}V_{\mathrm{ov}} = \sqrt{2\mu_n C_{\mathrm{ox}}\frac{W}{L}I_D} = \frac{2I_D}{V_{\mathrm{ov}}}, & r_\pi &\to \infty, & r_o &= \frac{1}{\lambda I_D}, & f_T &= \frac{g_m}{2\pi(C_{gs} + C_{gd})},
+\end{align*}
+where the three MOSFET $g_m$ forms hold to leading order ($\lambda V_{DS} \ll 1$). At identical bias current, BJTs achieve larger $g_m$ ($V_T \approx 26\,\mathrm{mV}$ vs.\ $V_{\mathrm{ov}}/2 \gtrsim 100\,\mathrm{mV}$), whereas MOSFETs provide virtually infinite DC input impedance.
+
+\subsection{Transistor Amplifiers: Single-Stage, Cascode, Differential, and Miller Effect}
+Depending on which terminal is held at AC ground (input, output, common), single- and multi-transistor stages trade voltage gain $A_v$, input/output impedances $R_{\mathrm{in}}, R_{\mathrm{out}}$, and high-frequency bandwidth (\cref{tab:electromagnetic_circuits:amplifiers}; \cref{fig:electromagnetic_circuits:transistor_opamp}b).
+
+\begin{table}[htbp]
+\centering
+\caption{Canonical BJT / MOSFET small-signal amplifier topologies (load $R_C$ or $R_D$, tail resistance $R_{EE}$, neglecting $r_o$ in $R_{\mathrm{in}}, R_{\mathrm{out}}$ approximations where noted).}\label{tab:electromagnetic_circuits:amplifiers}
+\renewcommand{\arraystretch}{1.28}\footnotesize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.60cm} >{\raggedright\arraybackslash}p{2.75cm} >{\raggedright\arraybackslash}p{2.45cm} >{\raggedright\arraybackslash}p{2.00cm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Topology} & \textbf{Voltage Gain $A_v$} & $\boldsymbol{R_{\mathrm{in}}}$ & $\boldsymbol{R_{\mathrm{out}}}$ & \textbf{Primary Role} \\
+\midrule
+CE / CS & $-g_m(R_C \parallel r_o)$ & $r_\pi$ / $\infty$ (mod./high) & $R_C \parallel r_o$ (high) & Inverting gain; Miller-limited BW \\
+CC / CD (follower) & $\approx +1$ & High ($\beta_F R_E$ / $\infty$) & $\approx 1/g_m$ (low) & Unity-gain impedance buffer \\
+CB / CG & $+g_m(R_C \parallel r_o)$ & $\approx 1/g_m$ (low) & $R_C \parallel r_o$ (high) & Non-inverting; no Miller effect \\
+Cascode (CE+CB / CS+CG) & $\approx -g_{m1}(R_L \parallel R_{\mathrm{out}})$ & $r_\pi$ / $\infty$ & $\approx g_{m2} r_{o2} r_{o1}$ & Very high gain \& wide BW \\
+Differential pair & $A_d = \tfrac{1}{2}g_m(R_C\parallel r_o)$ & $2r_\pi$ / $\infty$ & $R_C \parallel r_o$ & High $\mathrm{CMRR} = \abs{A_d/A_{cm}} \approx g_m R_{EE}$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Miller Effect and Dominant Pole.} In an inverting stage with midband gain $A_v = \tilde{v}_{\mathrm{out}}/\tilde{v}_{\mathrm{in}}$ ($<0$) and a bridging impedance $Z_f$ between input and output (\cref{fig:electromagnetic_circuits:transistor_opamp}a), the phasor current $\tilde{i}_f = (\tilde{v}_{\mathrm{in}} - \tilde{v}_{\mathrm{out}})/Z_f = \tilde{v}_{\mathrm{in}}(1 - A_v)/Z_f$ splits $Z_f$ into effective shunt impedances $Z_{\mathrm{in},M} = Z_f/(1 - A_v)$ at the input and $Z_{\mathrm{out},M} = Z_f/(1 - A_v^{-1})$ at the output (\emph{Miller theorem}). In the $\ee^{+\ii\omega t}$ phasor convention ($Z_f = 1/(\ii\omega C_\mu)$), the collector--base capacitance multiplies by $(1 - A_v) = 1 + \abs{A_v}$:
+\begin{equation}\label{eq:electromagnetic_circuits:miller}
+  Z_{\mathrm{in},M} = \frac{Z_f}{1 - A_v} \;\Longrightarrow\; C_{\mathrm{in},M} = C_\mu(1 - A_v), \qquad
+  \omega_{p1} \approx \frac{1}{R_{\mathrm{sig}}\bigl[C_\pi + C_\mu(1 - A_v)\bigr]},
+\end{equation}
+where $R_{\mathrm{sig}}$ is the Th\'evenin resistance driving the base (replace $(C_\pi, C_\mu)\to(C_{gs}, C_{gd})$ for CS stages). The \emph{cascode} neutralizes Miller multiplication by clamping the CE/CS collector/drain voltage swing via the low-input-impedance CB/CG stage, extending bandwidth while boosting $R_{\mathrm{out}}$ by $\sim g_{m2} r_{o2}$.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.96, font=\footnotesize]
+  % (a) Hybrid-pi small-signal equivalent
+  \begin{scope}[shift={(0,0)}]
+    \draw[line width=0.85pt, InkDark] (0.0,0.52) -- (4.42,0.52) (0.0,2.02) -- (0.95,2.02) (0.95,2.02) -- (0.95,1.67) (0.95,0.87) -- (0.95,0.52);
+    \fill[InkDark] (0.0,0.52) circle (1.3pt) (0.0,2.02) circle (1.3pt) (0.95,2.02) circle (1.3pt);
+    \node[left=3pt, InkDark, font=\scriptsize\bfseries] at (0.0,0.52) {$E$};
+    \node[left=3pt, InkDark, font=\scriptsize\bfseries] at (0.0,2.02) {$B$};
+    \draw[line width=0.75pt, MutedGray] (2.25,0.52) -- (2.25,0.28) (2.03,0.28) -- (2.47,0.28) (2.11,0.20) -- (2.39,0.20) (2.18,0.12) -- (2.32,0.12);
+    \draw[line width=0.9pt, TealDef] (0.95,1.67) -- (1.07,1.59) -- (0.83,1.43) -- (1.07,1.27) -- (0.83,1.11) -- (1.07,0.95) -- (0.95,0.87);
+    \node[right=3pt, TealDef, font=\scriptsize] at (1.07,1.27) {$r_\pi$};
+    \node[PrimaryNavy, font=\scriptsize\bfseries] at (0.52,1.68) {$+$}; \node[PrimaryNavy, font=\scriptsize] at (0.52,1.27) {$v_\pi$}; \node[PrimaryNavy, font=\scriptsize\bfseries] at (0.52,0.86) {$-$};
+    \draw[dashed, line width=0.85pt, ForestProp] (0.95,2.02) -- (0.95,2.80) -- (1.54,2.80) (1.76,2.80) -- (2.35,2.80) -- (2.35,2.02);
+    \draw[line width=1.15pt, ForestProp] (1.54,2.56) -- (1.54,3.04) (1.76,2.56) -- (1.76,3.04);
+    \node[above=2pt, ForestProp, font=\scriptsize] at (1.65,3.04) {$C_\mu$};
+    \fill[InkDark] (2.35,2.02) circle (1.3pt) (2.35,0.52) circle (1.3pt);
+    \draw[line width=0.85pt, InkDark] (2.35,2.02) -- (2.35,1.64) (2.35,0.90) -- (2.35,0.52);
+    \draw[line width=0.9pt, PrimaryNavy, fill=NavyTint] (2.35,1.64) -- (2.67,1.27) -- (2.35,0.90) -- (2.03,1.27) -- cycle;
+    \draw[->, line width=0.85pt, LawBurgundy] (2.35,1.51) -- (2.35,1.03);
+    \node[right=3.5pt, PrimaryNavy, font=\scriptsize] at (2.67,1.27) {$g_m v_\pi$};
+    \draw[line width=0.85pt, InkDark] (2.35,2.02) -- (4.42,2.02) (3.95,2.02) -- (3.95,1.67) (3.95,0.87) -- (3.95,0.52);
+    \fill[InkDark] (3.95,2.02) circle (1.3pt) (3.95,0.52) circle (1.3pt) (4.42,2.02) circle (1.3pt);
+    \draw[line width=0.9pt, TealDef] (3.95,1.67) -- (4.07,1.59) -- (3.83,1.43) -- (4.07,1.27) -- (3.83,1.11) -- (4.07,0.95) -- (3.95,0.87);
+    \node[right=2.5pt, TealDef, font=\scriptsize] at (4.07,1.27) {$r_o$};
+    \node[right=3pt, InkDark, font=\scriptsize\bfseries] at (4.42,2.02) {$C$};
+    \node[font=\sffamily\footnotesize\bfseries, PrimaryNavy] at (2.21,-0.36) {(a) Hybrid-$\pi$ model};
+  \end{scope}
+  % (b) Common-Emitter voltage amplifier stage
+  \begin{scope}[shift={(5.58,0)}]
+    \draw[line width=1.2pt, PrimaryNavy] (1.42,3.30) -- (2.28,3.30);
+    \node[above=1pt, PrimaryNavy, font=\scriptsize\bfseries] at (1.85,3.30) {$+V_{CC}$};
+    \draw[line width=0.85pt, InkDark] (1.85,3.30) -- (1.85,3.02) (1.85,2.32) -- (1.85,2.14) (1.85,2.14) -- (2.98,2.14);
+    \draw[line width=0.9pt, TealDef] (1.85,3.02) -- (1.97,2.95) -- (1.73,2.81) -- (1.97,2.67) -- (1.73,2.53) -- (1.97,2.39) -- (1.85,2.32);
+    \node[left=3pt, TealDef, font=\scriptsize] at (1.73,2.67) {$R_C$};
+    \fill[InkDark] (1.85,2.14) circle (1.3pt) (2.98,2.14) circle (1.3pt) (0.28,1.56) circle (1.3pt);
+    \node[right=3pt, InkDark, font=\scriptsize\bfseries] at (2.98,2.14) {$v_{\mathrm{out}}$};
+    \draw[line width=0.85pt, PrimaryNavy, fill=NavyTint!45!PageBg] (1.50,1.56) circle (0.45);
+    \draw[line width=1.45pt, PrimaryNavy] (1.31,1.26) -- (1.31,1.86);
+    \draw[line width=0.85pt, InkDark] (0.28,1.56) -- (1.31,1.56);
+    \node[left=3pt, InkDark, font=\scriptsize\bfseries] at (0.28,1.56) {$v_{\mathrm{in}}$};
+    \draw[line width=0.85pt, PrimaryNavy] (1.31,1.70) -- (1.85,2.04) -- (1.85,2.14);
+    \draw[->, >={Stealth[length=4.5pt, width=3.5pt]}, line width=0.85pt, PrimaryNavy] (1.31,1.42) -- (1.81,1.11);
+    \draw[line width=0.85pt, PrimaryNavy] (1.76,1.14) -- (1.85,1.08) -- (1.85,0.98);
+    \fill[InkDark] (1.85,0.98) circle (1.3pt) (1.85,0.34) circle (1.3pt);
+    \draw[line width=0.85pt, InkDark] (1.85,0.98) -- (1.85,0.89) (1.85,0.41) -- (1.85,0.34);
+    \draw[line width=0.9pt, TealDef] (1.85,0.89) -- (1.96,0.83) -- (1.74,0.71) -- (1.96,0.59) -- (1.74,0.47) -- (1.85,0.41);
+    \node[left=3pt, TealDef, font=\scriptsize] at (1.74,0.65) {$R_E$};
+    \draw[line width=0.85pt, InkDark] (1.85,0.98) -- (2.56,0.98) -- (2.56,0.74) (2.56,0.58) -- (2.56,0.34) -- (1.85,0.34);
+    \draw[line width=1.1pt, ForestProp] (2.34,0.74) -- (2.78,0.74) (2.34,0.58) -- (2.78,0.58);
+    \node[right=3pt, ForestProp, font=\scriptsize] at (2.78,0.66) {$C_E$};
+    \draw[line width=0.75pt, MutedGray] (1.85,0.34) -- (1.85,0.18) (1.63,0.18) -- (2.07,0.18) (1.71,0.10) -- (1.99,0.10) (1.78,0.02) -- (1.92,0.02);
+    \node[font=\sffamily\footnotesize\bfseries, PrimaryNavy] at (1.85,-0.36) {(b) Common-emitter stage};
+  \end{scope}
+  % (c) Inverting Op-Amp negative-feedback circuit
+  \begin{scope}[shift={(10.22,0)}]
+    \draw[line width=0.85pt, InkDark] (0.12,1.88) -- (0.36,1.88) (1.06,1.88) -- (1.92,1.88);
+    \fill[InkDark] (0.12,1.88) circle (1.3pt) (1.42,1.88) circle (1.3pt) (3.54,1.58) circle (1.3pt) (3.92,1.58) circle (1.3pt);
+    \node[left=3pt, InkDark, font=\scriptsize\bfseries] at (0.12,1.88) {$v_{\mathrm{in}}$};
+    \draw[line width=0.9pt, TealDef] (0.36,1.88) -- (0.43,2.00) -- (0.57,1.76) -- (0.71,2.00) -- (0.85,1.76) -- (0.99,2.00) -- (1.06,1.88);
+    \node[above=3pt, TealDef, font=\scriptsize] at (0.71,1.98) {$R_1$};
+    \draw[line width=0.95pt, PrimaryNavy, fill=NavyTint!55!PageBg] (1.92,0.96) -- (1.92,2.20) -- (3.18,1.58) -- cycle;
+    \node[PrimaryNavy, font=\footnotesize\bfseries] at (2.11,1.88) {$-$}; \node[PrimaryNavy, font=\footnotesize\bfseries] at (2.11,1.28) {$+$};
+    \draw[line width=0.85pt, InkDark] (1.92,1.28) -- (1.58,1.28) -- (1.58,0.52);
+    \draw[line width=0.75pt, MutedGray] (1.58,0.52) -- (1.58,0.28) (1.36,0.28) -- (1.80,0.28) (1.44,0.20) -- (1.72,0.20) (1.51,0.12) -- (1.65,0.12);
+    \draw[line width=0.85pt, InkDark] (1.42,1.88) -- (1.42,2.78) -- (2.14,2.78) (2.84,2.78) -- (3.54,2.78) -- (3.54,1.58) (3.18,1.58) -- (3.92,1.58);
+    \draw[line width=0.9pt, LawBurgundy] (2.14,2.78) -- (2.21,2.90) -- (2.35,2.66) -- (2.49,2.90) -- (2.63,2.66) -- (2.77,2.90) -- (2.84,2.78);
+    \node[above=3pt, LawBurgundy, font=\scriptsize] at (2.49,2.88) {$R_f$};
+    \node[right=3pt, InkDark, font=\scriptsize\bfseries] at (3.92,1.58) {$v_{\mathrm{out}}$};
+    \node[font=\scriptsize, MutedGray, align=center] at (0.68,1.08) {virtual gnd\\[-1pt]$v_- \approx 0$};
+    \draw[->, line width=0.55pt, MutedGray] (1.02,1.34) -- (1.37,1.81);
+    \node[draw=TealDef, fill=TealTint, rounded corners=2pt, line width=0.65pt, inner xsep=4.5pt, inner ysep=2.5pt, font=\scriptsize, text=TealDef] at (3.08,0.62) {$A_v = -R_f/R_1$};
+    \node[font=\sffamily\footnotesize\bfseries, PrimaryNavy] at (2.06,-0.36) {(c) Inverting op-amp};
+  \end{scope}
+\end{tikzpicture}
+\caption{Active-circuit schematics in pure TikZ. (a) Hybrid-$\pi$ small-signal BJT model showing $r_\pi$, $v_\pi$, dashed feedback path $C_\mu$, controlled current source $g_m v_\pi$, and output resistance $r_o$. (b) Common-emitter voltage amplifier with collector load $R_C$ and bypassed emitter degeneration $R_E \parallel C_E$ (DC base bias omitted). (c) Inverting operational amplifier with negative feedback $R_f$, virtual ground $v_- \approx 0$, and closed-loop gain $A_v = -R_f/R_1$.}
+\label{fig:electromagnetic_circuits:transistor_opamp}
+\end{figure}
+
+\subsection{Operational Amplifiers, Negative Feedback, and Fundamental Circuit Noise}
+An \emph{ideal operational amplifier} has infinite open-loop differential gain ($A_0 \to \infty$), infinite input impedance, and zero output impedance, yielding two \emph{golden rules} under negative feedback \cite{horowitz2015,sedra2020}: (i) zero input currents, $i_+ = i_- = 0$; and (ii) the \emph{virtual short}, $v_+ = v_-$. Applying KCL at the inverting node immediately gives the canonical closed-loop building blocks (in the $\ee^{+\ii\omega t}$ phasor domain):
+\begin{equation}\label{eq:electromagnetic_circuits:opamp_blocks}
+  \begin{aligned}
+    \text{Inverting:}\; & A_v = -\frac{R_f}{R_1}, &
+    \text{Non-inverting:}\; & A_v = 1 + \frac{R_f}{R_1}, &
+    \text{Follower:}\; & A_v = 1, \\
+    \text{Summing:}\; & v_{\mathrm{out}} = -R_f\sum_k \frac{v_k}{R_k}, &
+    \text{Integrator:}\; & H(\ii\omega) = -\frac{1}{\ii\omega RC}, &
+    \text{Differentiator:}\; & H(\ii\omega) = -\ii\omega RC.
+  \end{aligned}
+\end{equation}
+
+\paragraph{Black's Feedback Law, Bandwidth, and Stability.} Returning a fraction $\beta$ of the output subtractively to the input of a forward amplifier $A(\ii\omega)$ yields \emph{Black's negative-feedback law}\index{Negative feedback} with \emph{loop gain} $T(\ii\omega) \equiv A(\ii\omega)\beta$:
+\begin{equation}\label{eq:electromagnetic_circuits:black_feedback}
+  A_{\mathrm{cl}}(\ii\omega) = \frac{A(\ii\omega)}{1 + A(\ii\omega)\beta} \xrightarrow{\;\abs{T}\gg 1\;} \frac{1}{\beta}, \qquad
+  \frac{\dd A_{\mathrm{cl}}}{A_{\mathrm{cl}}} = \frac{1}{1 + T}\frac{\dd A}{A}.
+\end{equation}
+Feedback trades excess gain for desensitization (factor $(1+T)^{-1}$), lower distortion, and impedance scaling by $(1+T)^{\pm 1}$ (series mixing boosts $R_{\mathrm{in}}$, shunt mixing lowers $R_{\mathrm{in}}$; shunt sampling lowers $R_{\mathrm{out}}$, series sampling boosts $R_{\mathrm{out}}$). For a dominant single-pole op-amp $A(\ii\omega) = A_0/(1 + \ii f/f_0)$, closing the loop raises the corner frequency to $f_{-3\,\mathrm{dB}} = f_0(1+A_0\beta)$, conserving the \emph{gain--bandwidth product} $\mathrm{GBW} = A_0 f_0 = A_{\mathrm{cl},0} f_{-3\,\mathrm{dB}}$. Multi-pole amplifiers oscillate when the \emph{Barkhausen criterion} $T(\ii\omega_0) = -1$ ($\abs{T}=1$, $\arg T = \pm 180^\circ$) is met; stability requires a positive \emph{phase margin} $\mathrm{PM} = 180^\circ + \arg T(\ii\omega_u)$ at unity loop gain $\abs{T(\ii\omega_u)}=1$ (typically $\mathrm{PM}\ge 45^\circ\text{--}60^\circ$).
+
+\paragraph{Fundamental Circuit Noise.} Fluctuation--dissipation physics (\cref{ch:classical_statistical_mechanics}) imposes irreducible noise floors within any observation bandwidth $\Delta f$ \cite{horowitz2015}:
+\begin{itemize}[leftmargin=1.6em, itemsep=1pt, topsep=2pt]
+  \item \textbf{Johnson--Nyquist thermal noise:} Equilibrium carrier agitation in a resistor $R$ at temperature $T$ produces white RMS voltage $\overline{v_n^2} = 4\kB T R\,\Delta f$ (Norton current $\overline{i_n^2} = 4\kB T\,\Delta f/R$), delivering matched-load available power $P_n = \kB T\,\Delta f$ (rolled off when $hf \gtrsim \kB T$).
+  \item \textbf{Schottky shot noise:} Discrete Poissonian charge transit across a barrier (diode, BJT junction) carrying DC current $I$ yields white current noise $\overline{i_n^2} = 2eI\,\Delta f$.
+  \item \textbf{$1/f$ (flicker) noise:} Surface trapping and defect dynamics produce power spectral density $S_v(f) \propto f^{-\alpha}$ ($\alpha \approx 1$), dominating over thermal/shot noise below the device corner frequency $f_c$.
+\end{itemize}
+
+\subsection{Josephson Junctions, Nonlinear Inductance, and DC SQUIDs}
+Two superconductors separated by an ultrathin ($\sim 1$--$2\,\mathrm{nm}$) tunnel barrier couple via the gauge-invariant phase difference $\varphi = \theta_2 - \theta_1 - \frac{2\pi}{\Phi_0}\int_1^2 \vb{A}\cdot\dd\vb{l}$, obeying the \emph{DC and AC Josephson relations}\index{Josephson junction} \cite{tinkham2004,blais2021cqed} (\cref{ch:condensed_matter}):
+\begin{equation}\label{eq:electromagnetic_circuits:josephson}
+  I = I_c\sin\varphi, \qquad V = \frac{\Phi_0}{2\pi}\,\dot{\varphi}, \qquad \Phi_0 \equiv \frac{h}{2e} \approx 2.068\times 10^{-15}\,\mathrm{Wb},
+\end{equation}
+where $I_c$ is the critical current and $\Phi_0$ is the magnetic flux quantum. Differentiating $I$ yields a lossless \emph{nonlinear Josephson inductance} storing potential $U_J(\varphi)=-E_J\cos\varphi$:
+\begin{equation}\label{eq:electromagnetic_circuits:lj}
+  V = L_J(\varphi)\,\dot{I}, \qquad L_J(\varphi) = \frac{\Phi_0}{2\pi I_c\cos\varphi} = \frac{L_{J0}}{\cos\varphi}, \qquad E_J = \frac{\Phi_0 I_c}{2\pi}.
+\end{equation}
+Realistic junctions follow the RCSJ equation $C_J\ddot{\Phi} + R_J^{-1}\dot{\Phi} + I_c\sin(2\pi\Phi/\Phi_0) = I_b$. Placing two identical junctions in a loop threaded by flux $\Phi$ enforces $\varphi_1 - \varphi_2 = 2\pi\Phi/\Phi_0$ ($\beta_L = 2LI_c/\Phi_0 \ll 1$), giving a flux-tunable \emph{DC SQUID}\index{SQUID}:
+\begin{equation}\label{eq:electromagnetic_circuits:squid}
+  I = I_c\sin\varphi_1 + I_c\sin\varphi_2 = 2I_c\cos\!\left(\frac{\pi\Phi}{\Phi_0}\right)\sin\bar{\varphi} \;\Longrightarrow\; I_{c,\mathrm{tot}}(\Phi) = 2I_c\abs{\cos\!\left(\frac{\pi\Phi}{\Phi_0}\right)},
+\end{equation}
+with $\bar{\varphi}=(\varphi_1+\varphi_2)/2$. Shunting \cref{eq:electromagnetic_circuits:lj} with capacitance $C_\Sigma$ promotes \cref{eq:electromagnetic_circuits:hamiltonian} to the \emph{transmon} Hamiltonian $\Ham = 4E_C(\op{n}-n_g)^2 - E_J\cos\op{\varphi}$ ($E_C=e^2/(2C_\Sigma)$, $\comm{\op{\varphi}}{\op{n}}=\ii$, $E_J/E_C\gg 1$) \cite{blais2021cqed}, whose anharmonicity $\alpha\approx -E_C$ isolates a qubit coupled to transmission-line resonators (\cref{sec:electromagnetic_circuits:tlines}), bridging to \cref{ch:atomic_optical_quantum,ch:quantum_computing}. See \cref{tab:electromagnetic_circuits:device_overview}.
+
+\begin{table}[!htbp]
+\centering
+\caption{Comparison of passive, semiconductor, and superconducting circuit elements ($V_T = \kB T/e$, $\Phi_0 = h/(2e)$).}\label{tab:electromagnetic_circuits:device_overview}
+\renewcommand{\arraystretch}{1.28}\footnotesize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.20cm} >{\raggedright\arraybackslash}p{4.45cm} >{\raggedright\arraybackslash}p{3.40cm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Element} & \textbf{Constitutive $I$--$V$ Law} & \textbf{Small-Signal Metric} & \textbf{Energy / Dominant Physics} \\
+\midrule
+Resistor $R$ & $I = V/R$ & $R$ (linear, ohmic) & Dissipative ($P=I^2 R$) \\
+Capacitor $C$ & $I = C\dot{V}$ & $Z_C = 1/(\ii\omega C)$ & Electrostatic ($U=\frac{1}{2}CV^2$) \\
+Inductor $L$ & $V = L\dot{I}$ & $Z_L = \ii\omega L$ & Magnetic ($U=\frac{1}{2}LI^2$) \\
+$p$--$n$ Diode & $I = I_s(\ee^{V/V_T}-1)$ & $r_d \approx V_T/I$ & Rectification; injection \\
+BJT (active) & $I_C = \beta_F I_B \approx I_s\ee^{V_{BE}/V_T}$ & $g_m = I_C/V_T$ & Current gain; bipolar \\
+MOSFET (sat.) & $I_D = \frac{1}{2}\mu_n C_{\mathrm{ox}}\frac{W}{L}V_{\mathrm{ov}}^2(1+\lambda V_{DS})$ & $g_m = \mu_n C_{\mathrm{ox}}\frac{W}{L}V_{\mathrm{ov}}$ & Voltage control; CMOS \\
+Josephson junc. & $I = I_c\sin\varphi$, $V = \frac{\Phi_0}{2\pi}\dot{\varphi}$ & $L_J = \frac{\Phi_0}{2\pi I_c\cos\varphi}$ & Nonlinear ($-E_J\cos\varphi$) \\
+DC SQUID & $I_{c,\mathrm{tot}} = 2I_c\abs{\cos(\pi\Phi/\Phi_0)}$ & Tunable $L_J(\Phi)$ & Flux interference \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\needspace{18\baselineskip}
+\begin{summarybox}[Chapter Summary and Key Equations]
+\begin{itemize}[leftmargin=1.5em, itemsep=2pt, topsep=2pt]
+  \item \textbf{Quasistatic elements ($\ell\ll\lambda$):} $R=\rho\ell/A$ ($P=I^2 R$), $Q_i=\sum_j C_{ij}V_j$ ($U_C=\frac{1}{2}\vb{V}^{\mathsf{T}}\mathbf{C}\vb{V}$), Neumann $M=\frac{\mu_0}{4\pi}\oint\oint\frac{\dd\vb{l}_1\cdot\dd\vb{l}_2}{\abs{\vb{r}_1-\vb{r}_2}}$, $k=M/\sqrt{L_1 L_2}\le 1$, $\mathcal{E}_1=-L_1\dot{I}_1-M\dot{I}_2$, and $U_L=\frac{1}{2}L_1 I_1^2+\frac{1}{2}L_2 I_2^2+MI_1 I_2$.
+  \item \textbf{Networks and analytical mechanics:} KCL ($\mathbf{A}\vb{I}=\vb{0}$) and KVL ($\vb{V}=\mathbf{A}^{\mathsf{T}}\vb{v}$) imply Tellegen's theorem $\vb{V}^{\mathsf{T}}\vb{I}=0$; Th\'evenin/Norton ($V_{\mathrm{Th}}=I_N Z_{\mathrm{Th}}$) achieve maximum power transfer at $Z_L=Z_{\mathrm{Th}}^*$. Node fluxes $\dot{\Phi}_n=V_n$ give $\Lagr=\frac{1}{2}\dot{\vb{\Phi}}^{\mathsf{T}}\mathbf{C}\dot{\vb{\Phi}}-\frac{1}{2}\vb{\Phi}^{\mathsf{T}}\mathbf{L}^{-1}\vb{\Phi}$, $\mathcal{F}=\frac{1}{2}\dot{\vb{q}}^{\mathsf{T}}\mathbf{R}\dot{\vb{q}}$, and $\Ham=\frac{1}{2}\vb{Q}^{\mathsf{T}}\mathbf{C}^{-1}\vb{Q}+\frac{1}{2}\vb{\Phi}^{\mathsf{T}}\mathbf{L}^{-1}\vb{\Phi}$.
+  \item \textbf{Transients, phasors ($\ee^{+\ii\omega t}$), and resonance:} $\tau_{RC}=RC$, $\tau_{RL}=L/R$, $\ddot{q}+2\gamma\dot{q}+\omega_0^2 q=V(t)/L$; $Z_R=R$, $Z_C=1/(\ii\omega C)$, $Z_L=\ii\omega L$; $S=P+\ii Q_{\mathrm{reac}}=\frac{1}{2}\tilde{V}\tilde{I}^*$; $\omega_0=1/\sqrt{LC}$, $\Delta\omega=\omega_0/Q$.
+  \item \textbf{Magnetics:} Ideal transformer $V_2/V_1=N_2/N_1=I_1/I_2$ ($Z_{\mathrm{in}}=(N_1/N_2)^2 Z_L$); Hopkinson $\mathcal{F}_{\mathrm{mmf}}=NI=\Phi_B\mathcal{R}$ ($\mathcal{R}=\ell/(\mu A)$); hysteresis $w_h=\oint\vb{H}\cdot\dd\vb{B}$; lamination loss $\propto d^2$; skin depth $\delta=\sqrt{2/(\mu\sigma\omega)}$.
+  \item \textbf{Transmission lines:} $\gamma=\sqrt{(R'+\ii\omega L')(G'+\ii\omega C')}$, $Z_0=\sqrt{(R'+\ii\omega L')/(G'+\ii\omega C')}$, $\Gamma_L=(Z_L-Z_0)/(Z_L+Z_0)$, $\mathrm{VSWR}=(1+\abs{\Gamma_L})/(1-\abs{\Gamma_L})$, $Z_{\mathrm{in}}(\ell)=Z_0\frac{Z_L+\ii Z_0\tan(\beta\ell)}{Z_0+\ii Z_L\tan(\beta\ell)}$, $Z_{\lambda/4}=\sqrt{Z_0 Z_L}$, Heaviside $R'/L'=G'/C'$.
+  \item \textbf{Transistors, amplifiers, feedback, and noise:} Hybrid-$\pi$ ($g_m, r_\pi, r_o, f_T$), CE/CS--CC/CD--CB/CG--cascode--diff-pair stages, Miller capacitance $C_{\mathrm{in},M}=C_\mu(1-A_v)$, op-amp Black feedback $A_{\mathrm{cl}}=A/(1+A\beta)$ ($\mathrm{GBW}=A_0 f_0$, Barkhausen $T=-1$), Johnson--Nyquist $\overline{v_n^2}=4\kB TR\,\Delta f$, Schottky $\overline{i_n^2}=2eI\,\Delta f$, and $1/f$ noise.
+  \item \textbf{Nonlinear \& quantum devices:} Shockley $I=I_s(\ee^{eV/(\kB T)}-1)$, BJT gain $\beta_F$, MOSFET $I_D=\frac{1}{2}\mu_n C_{\mathrm{ox}}\frac{W}{L}V_{\mathrm{ov}}^2(1+\lambda V_{DS})$; Josephson $I=I_c\sin\varphi$, $V=\frac{\Phi_0}{2\pi}\dot{\varphi}$, $L_J=\frac{\Phi_0}{2\pi I_c\cos\varphi}$, and DC SQUID $I_{c,\mathrm{tot}}=2I_c\abs{\cos(\pi\Phi/\Phi_0)}$.
+\end{itemize}
+\end{summarybox}

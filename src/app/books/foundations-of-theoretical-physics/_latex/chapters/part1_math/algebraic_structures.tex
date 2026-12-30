@@ -1,0 +1,614 @@
+\chapter{Algebraic Structures}
+\label{ch:algebraic_structures}
+
+Physical theories encode symmetries, states, and observables in sets equipped with operations and axioms. This chapter climbs the algebraic ladder---magmas, loops, groups, rings, fields, ideals, modules, structured algebras (graded, differential-graded, Hopf, Poisson, and Jordan), hypercomplex and Clifford algebras, tensors, matrices, and a concise primer on category theory and cohomology---supplying the language used in \cref{ch:linear_algebra,ch:vector_calculus,ch:lie_groups,ch:lie_algebras,ch:topology_and_bundles,ch:relativistic_quantum_mechanics}.
+
+% =============================================================================
+\section{Sets, Binary Operations, and Magmas}
+\label{sec:algebraic_structures:foundations}
+% =============================================================================
+
+An \emph{algebraic structure} equips a set with finitary operations obeying prescribed axioms \cite{dummit2004,hassani2013}.
+
+\begin{definition}[Binary Operation and Magma]
+\label{def:algebraic_structures:magma}
+A \emph{binary operation} on a set $S$ is a total map $\star : S \times S \to S$, $(a,b) \mapsto a \star b$, guaranteeing \emph{closure} ($a \star b \in S$). A \emph{magma}\index{magma} (Bourbaki \emph{groupoid}) is a pair $(M,\star)$ with no further axioms.
+\end{definition}
+
+Five axioms specialize $(S,\star)$:
+\begin{enumerate}[label=\textbf{(A\arabic*)}, leftmargin=2.8em, itemsep=1pt]
+  \item \textbf{Associativity:} $(a\star b)\star c = a\star(b\star c)$ for all $a,b,c\in S$.
+  \item \textbf{Identity:} $\exists\, e\in S$ with $e\star a = a\star e = a$ for all $a\in S$ (unique: $e = e\star e' = e'$).
+  \item \textbf{Invertibility:} For each $a\in S$, $\exists\, a^{-1}\in S$ with $a\star a^{-1} = a^{-1}\star a = e$ (needs \textbf{(A2)}; unique under \textbf{(A1)}).
+  \item \textbf{Divisibility:} For all $a,b\in S$, $a\star x = b$ and $y\star a = b$ each have a unique solution $x,y\in S$.
+  \item \textbf{Commutativity:} $a\star b = b\star a$ for all $a,b\in S$.
+\end{enumerate}
+For two operations $(S,+,\cdot)$, \textbf{distributivity} links them: $a\cdot(b+c)=a\cdot b+a\cdot c$ and $(a+b)\cdot c=a\cdot c+b\cdot c$. A \emph{homomorphism} $\varphi:(M,\star)\to(N,\circ)$ satisfies $\varphi(a\star b)=\varphi(a)\circ\varphi(b)$; a bijection gives an \emph{isomorphism} ($M\cong N$). Closed subsets yield \emph{submagmas}, and compatible equivalence relations give \emph{quotients} $M/{\sim}$.
+
+\begin{remark}[Two Meanings of ``Groupoid'']
+\label{rem:algebraic_structures:groupoid_clash}
+In universal algebra, \emph{groupoid} denotes a magma (total binary operation). In category theory and geometry (\cref{sec:algebraic_structures:categories}), it denotes a small category whose morphisms are all invertible (partial associative composition with local identities and inverses). We write \emph{magma} for the former.
+\end{remark}
+
+\begin{example}[Physical Magmas]
+\label{ex:algebraic_structures:magmas}
+$(\RR^3,\times)$ is anti-commutative and non-associative: $\vu{x}\times(\vu{x}\times\vu{y})=-\vu{y}\neq\vb{0}=(\vu{x}\times\vu{x})\times\vu{y}$. $(\ZZ,-)$ lacks associativity, commutativity, and an identity, while unit octonions $(S^7,\cdot)$ form a non-associative magma with identity and inverses.
+\end{example}
+
+% =============================================================================
+\section{Group-Like Structures and Loops}
+\label{sec:algebraic_structures:grouplike}
+% =============================================================================
+
+Imposing \textbf{(A1)}--\textbf{(A5)} yields two branches converging at groups (\cref{fig:algebraic_structures:hierarchy,tab:algebraic_structures:grouplike}).
+
+\begin{definition}[Group-Like Structures]
+\label{def:algebraic_structures:grouplike}
+A magma $(S,\star)$ is a:
+\begin{itemize}[leftmargin=1.5em, itemsep=1pt]
+  \item \emph{semigroup} if \textbf{(A1)} holds; \emph{monoid} if \textbf{(A1--A2)} hold;
+  \item \emph{quasigroup} if \textbf{(A4)} holds (its Cayley table is a Latin square);
+  \item \emph{loop}\index{loop (algebraic)} if \textbf{(A2, A4)} hold (unique $a_L^{-1}\star a=e=a\star a_R^{-1}$, possibly $a_L^{-1}\neq a_R^{-1}$);
+  \item \emph{group}\index{group} if \textbf{(A1--A3)} hold (an associative loop); \emph{abelian} if \textbf{(A5)} also holds.
+\end{itemize}
+\end{definition}
+
+Non-associative \emph{Moufang loops}\index{Moufang loop} obey the equivalent identities
+\begin{equation}
+  x\bigl(y(xz)\bigr) = \bigl((xy)x\bigr)z, \qquad
+  \bigl((zx)y\bigr)x = z\bigl(x(yx)\bigr), \qquad
+  (xy)(zx) = \bigl(x(yz)\bigr)x,
+  \label{eq:algebraic_structures:moufang}
+\end{equation}
+implying unique two-sided inverses and \emph{diassociativity} (any two elements generate an associative subloop), as in $S^7 \subset \mathbb{O}$ \cite{baez2002}. Relativistic velocity addition $\vb{u}\oplus\vb{v}$ forms a \emph{gyrogroup}: non-associativity yields the Thomas--Wigner rotation $\vb{u}\oplus(\vb{v}\oplus\vb{w})=(\vb{u}\oplus\vb{v})\oplus\mathrm{gyr}[\vb{u},\vb{v}]\vb{w}$.
+
+In any group $G$,
+\begin{equation}
+  (ab)^{-1} = b^{-1}a^{-1}, \qquad
+  \mathrm{conj}_g(a) \equiv gag^{-1}, \qquad
+  [a,b] \equiv aba^{-1}b^{-1}.
+  \label{eq:algebraic_structures:group_formulas}
+\end{equation}
+For finite $G$ and $H\le G$, \emph{Lagrange's theorem} gives $\abs{G}=[G:H]\abs{H}$; by \emph{Cayley's theorem}, $G$ embeds in $\mathrm{Sym}(G)$ via left multiplication $g\mapsto(x\mapsto gx)$ \cite{dummit2004}.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  alg/.style={draw=PrimaryNavy, fill=NavyTint, rounded corners=2.5pt, line width=0.75pt, font=\sffamily\scriptsize\bfseries, text=PrimaryNavy, align=center, minimum width=2.05cm, minimum height=0.64cm, inner sep=3pt},
+  algalt/.style={draw=TealDef, fill=TealTint, rounded corners=2.5pt, line width=0.75pt, font=\sffamily\scriptsize\bfseries, text=TealDef, align=center, minimum width=2.05cm, minimum height=0.64cm, inner sep=3pt},
+  alglaw/.style={draw=LawBurgundy, fill=LawTint, rounded corners=2.5pt, line width=0.8pt, font=\sffamily\scriptsize\bfseries, text=LawBurgundy, align=center, minimum width=2.05cm, minimum height=0.64cm, inner sep=3pt},
+  elbl/.style={font=\sffamily\tiny, text=MutedGray, fill=white, inner sep=1.2pt, midway},
+  earr/.style={->, line width=0.75pt, color=AccentSlate}
+]
+  \node[alg]    (set)   at (0, 0)       {Set $S$};
+  \node[alg]    (magma) at (0,-1.18)    {Magma\\[-1pt]{\tiny (Groupoid)}};
+  \node[alg]    (semi)  at (-2.35,-2.42){Semigroup};
+  \node[algalt] (quasi) at ( 2.35,-2.42){Quasigroup};
+  \node[alg]    (mon)   at (-2.35,-3.68){Monoid};
+  \node[algalt] (loop)  at ( 2.35,-3.68){Loop\\[-1pt]{\tiny (incl.\ Moufang)}};
+  \node[alglaw] (grp)   at (0,-4.92)    {Group};
+  \node[alglaw] (ab)    at (0,-6.08)    {Abelian Group};
+
+  \draw[earr] (set)   -- node[elbl, right=3pt] {+ closure} (magma);
+  \draw[earr] (magma) -- node[elbl, above left=0pt] {+ assoc.} (semi);
+  \draw[earr] (magma) -- node[elbl, above right=0pt] {+ divisib.} (quasi);
+  \draw[earr] (semi)  -- node[elbl, left=3pt] {+ identity} (mon);
+  \draw[earr] (quasi) -- node[elbl, right=3pt] {+ identity} (loop);
+  \draw[earr] (mon)   -- node[elbl, below left=0pt] {+ inverses} (grp);
+  \draw[earr] (loop)  -- node[elbl, below right=0pt] {+ assoc.} (grp);
+  \draw[earr] (grp)   -- node[elbl, right=3pt] {+ commut.} (ab);
+
+  \draw[RuleGray, dashed, line width=0.6pt] (4.35, 0.34) -- (4.35,-6.42);
+
+  \node[alg]    (ring)  at (7.35,-0.55) {Ring $(R,+,\cdot)$};
+  \node[alg]    (cring) at (6.05,-2.28) {Commutative\\[-1pt]Ring};
+  \node[algalt] (divr)  at (8.75,-2.28) {Division Ring\\[-1pt]{\tiny (e.g.\ $\HH$)}};
+  \node[alg]    (dom)   at (6.05,-3.96) {Integral Domain};
+  \node[alglaw] (field) at (7.35,-5.52) {Field $\mathbb{F}$\\[-1pt]{\tiny ($\QQ,\RR,\CC,\mathbb{F}_{p^n}$)}};
+
+  \draw[earr] (ring)  -- node[elbl, above left=0pt] {+ $\cdot$ comm.} (cring);
+  \draw[earr] (ring)  -- node[elbl, above right=0pt] {+ $R^\times = R\setminus\{0\}$} (divr);
+  \draw[earr] (cring) -- node[elbl, left=3pt] {no zero div.} (dom);
+  \draw[earr] (dom)   -- node[elbl, below left=0pt] {+ $\cdot$ inv.} (field);
+  \draw[earr] (divr)  -- node[elbl, below right=0pt] {+ $\cdot$ comm.} (field);
+
+  \draw[earr, dashed, color=WarmGold!90!black] (ab.east) -| (4.72,-0.55) -- (ring.west);
+  \node[font=\sffamily\tiny, text=WarmGold!85!black, fill=white, inner sep=1.4pt, rotate=90] at (4.72,-3.32) {+ monoid $(\cdot)$ \& distrib.};
+\end{tikzpicture}
+\caption{Taxonomy of fundamental algebraic structures. Left: group-like lattice from sets to abelian groups. Right: ring-like lattice formed by adding a distributive multiplication, ending at fields and division rings.}
+\label{fig:algebraic_structures:hierarchy}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\caption{Group-like algebraic structures and representative examples.}
+\label{tab:algebraic_structures:grouplike}
+\renewcommand{\arraystretch}{1.16}
+\begin{tabularx}{\textwidth}{@{}l c c c c c >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Structure} & \textbf{Clos.} & \textbf{Assoc.} & \textbf{Id.} & \textbf{Div./Inv.} & \textbf{Comm.} & \textbf{Canonical Example (Math / Physics)} \\
+\midrule
+Magma (Groupoid) & $\checkmark$ & -- & -- & -- & -- & $(\RR^3,\times)$, $(\ZZ,-)$, mean $\frac{a+b}{2}$ \\
+Semigroup        & $\checkmark$ & $\checkmark$ & -- & -- & -- & $(\NN_{>0},+)$, Markov semigroups $\ee^{t\mathcal{L}}$ \\
+Monoid           & $\checkmark$ & $\checkmark$ & $\checkmark$ & -- & -- & $(M_n(\RR),\cdot)$, free monoid $\Sigma^*$, RG steps \\
+Quasigroup       & $\checkmark$ & -- & -- & $\checkmark$ & -- & $(\ZZ,-)$, Latin squares \\
+Loop             & $\checkmark$ & -- & $\checkmark$ & $\checkmark$ & -- & Unit octonions $S^7$ (Moufang loop) \\
+Group            & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ & -- & $S_n$, $\GL(n,\mathbb{F})$, $\SO(3)$, $\SU(N)$ \\
+Abelian group    & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ & $(\ZZ,+)$, $(\RR^n,+)$, $\UU(1)$, $\ZZ_n$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =============================================================================
+\section{Rings, Fields, Number Fields, and Hypercomplex Algebras}
+\label{sec:algebraic_structures:fields}
+% =============================================================================
+
+\subsection{Rings, Division Rings, and Number Fields}
+
+A unital \emph{ring}\index{ring} $(R,+,\cdot)$ combines an abelian group $(R,+)$ and a multiplicative monoid $(R,\cdot)$ ($1\neq 0$) via distributivity. A nonzero $a\in R$ is a \emph{zero divisor} if $ab=0$ or $ba=0$ for some $b\neq 0$; units form the group $R^\times$.
+\begin{itemize}[leftmargin=1.5em, itemsep=1pt]
+  \item \textbf{Integral domain:} commutative ring without zero divisors (e.g., $\ZZ$, $\mathbb{F}[x]$).
+  \item \textbf{Division ring} (skew-field): $R^\times = R\setminus\{0\}$ (e.g., $\HH$).
+  \item \textbf{Field}\index{field (algebra)}: commutative division ring; $\operatorname{char}(\mathbb{F})$ is $0$ or prime $p$. Finite fields $\mathbb{F}_{p^n}$ are unique per prime power, with $\mathbb{F}_p=\ZZ/p\ZZ$ obeying $a^{p-1}\equiv 1\pmod p$ ($a\not\equiv 0$).
+\end{itemize}
+An \emph{algebraic number field}\index{number field} is a finite extension $K/\QQ$ of degree $[K:\QQ]=\dim_\QQ K$, with multiplicative norm $N_{K/\QQ}(\alpha)=\det(L_\alpha)$ ($L_\alpha(x)=\alpha x$). Core families are \emph{quadratic fields} $\QQ(\sqrt{d})$ ($d$ square-free, $N(a+b\sqrt{d})=a^2-db^2$, incl.\ $\QQ(\ii)$) and \emph{cyclotomic fields} $\QQ(\zeta_n)$ ($\zeta_n=\ee^{2\pi\ii/n}$, degree $\varphi(n)$), underpinning Fourier analysis and rational CFT.
+
+\subsection{Hypercomplex Numbers and the Cayley--Dickson Construction}
+
+The \emph{Cayley--Dickson construction}\index{Cayley--Dickson construction} doubles a $\ast$-algebra $\mathcal{A}$ into $\mathcal{A}'=\mathcal{A}\times\mathcal{A}$ via
+\begin{equation}
+  (a,b)(c,d) = (ac - d^*b,\; da + bc^*), \qquad
+  (a,b)^* = (a^*,\,-b), \qquad
+  N(x) = xx^* = \norm{a}^2 + \norm{b}^2.
+  \label{eq:algebraic_structures:cayley_dickson}
+\end{equation}
+Iterating from $\RR$ produces $\RR\to\CC\to\HH\to\mathbb{O}\to\mathbb{S}$ (dims $1,2,4,8,16$), shedding one property per step (\cref{fig:algebraic_structures:cayley_fano,tab:algebraic_structures:hypercomplex}).
+
+\begin{theorem}[Hurwitz's Theorem (1898)]
+\label{thm:algebraic_structures:hurwitz}
+Up to isomorphism, the only finite-dimensional real normed division algebras ($\norm{xy}=\norm{x}\norm{y}$) are $\RR$, $\CC$, $\HH$, and $\mathbb{O}$, of dimensions $1,2,4,8$ \cite{baez2002}.
+\end{theorem}
+
+\begin{itemize}[leftmargin=1.5em, itemsep=1pt]
+  \item \textbf{Quaternions $\HH$ (dim $4$):}\index{quaternions} $q=q_0+q_1\ii+q_2\mathrm{j}+q_3\mathrm{k}$ with $\ii^2=\mathrm{j}^2=\mathrm{k}^2=\ii\mathrm{j}\mathrm{k}=-1$. Writing $q=(q_0,\vb{q})$ gives $pq=(p_0q_0-\vb{p}\cdot\vb{q},\;p_0\vb{q}+q_0\vb{p}+\vb{p}\times\vb{q})$. Unit quaternions $q=\cos\frac{\theta}{2}+\vu{n}\sin\frac{\theta}{2}\in S^3\cong\SU(2)$ rotate $\vb{v}$ via $(0,\vb{v}')=q(0,\vb{v})q^{-1}$, realizing $\SU(2)\to\SO(3)$ (\cref{ch:lie_groups}).
+  \item \textbf{Octonions $\mathbb{O}$ (dim $8$):}\index{octonions} $x=x_0+\sum_{a=1}^7 x_a e_a$ ($e_a^2=-1$) obeys the Fano plane (\cref{fig:algebraic_structures:cayley_fano}(b)). Non-associative yet \emph{alternative} ($x(xy)=x^2y$, $(yx)x=yx^2$), with totally antisymmetric associator $[x,y,z]\equiv(xy)z-x(yz)$, $N(xy)=N(x)N(y)$, Moufang loop $S^7$, and $\Aut(\mathbb{O})=G_2$.
+  \item \textbf{Sedenions $\mathbb{S}$ (dim $16$):} Loses alternativity and acquires zero divisors, e.g.\ $(e_3+e_{10})(e_6-e_{15})=0$.
+  \item \textbf{Split-$\CC$ and Dual Numbers:} Commutative $2$D algebras with zero divisors: split-complex $x+\mathrm{j}y$ ($\mathrm{j}^2=+1$, $N=x^2-y^2$, $\ee^{\mathrm{j}\phi}=\cosh\phi+\mathrm{j}\sinh\phi$, $1+1$D boosts) and dual $a+\varepsilon b$ ($\varepsilon^2=0$, $f(a+\varepsilon b)=f(a)+\varepsilon bf'(a)$, automatic differentiation).
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  % ---- Panel (a): Cayley-Dickson Tower ----
+  \begin{scope}[shift={(0,0)}]
+    \node[font=\sffamily\footnotesize\bfseries, text=PrimaryNavy] at (2.85, 2.48) {(a) Cayley--Dickson Doubling};
+    \node[draw=PrimaryNavy, fill=NavyTint, rounded corners=2pt, minimum width=2.35cm, minimum height=0.52cm, font=\footnotesize\bfseries] (R) at (2.0, 1.72) {$\RR$ \ (dim $1$)};
+    \node[draw=PrimaryNavy, fill=NavyTint, rounded corners=2pt, minimum width=2.35cm, minimum height=0.52cm, font=\footnotesize\bfseries] (C) at (2.0, 0.70) {$\CC$ \ (dim $2$)};
+    \node[draw=TealDef, fill=TealTint, rounded corners=2pt, minimum width=2.35cm, minimum height=0.52cm, font=\footnotesize\bfseries] (H) at (2.0,-0.32) {$\HH$ \ (dim $4$)};
+    \node[draw=ForestProp, fill=ForestTint, rounded corners=2pt, minimum width=2.35cm, minimum height=0.52cm, font=\footnotesize\bfseries] (O) at (2.0,-1.34) {$\mathbb{O}$ \ (dim $8$)};
+    \node[draw=LawBurgundy, fill=LawTint, rounded corners=2pt, minimum width=2.35cm, minimum height=0.52cm, font=\footnotesize\bfseries] (S) at (2.0,-2.36) {$\mathbb{S}$ \ (dim $16$)};
+
+    \draw[->, AccentSlate, line width=0.8pt] (R) -- node[right=5pt, font=\scriptsize, text=MutedGray] {loses total order} (C);
+    \draw[->, AccentSlate, line width=0.8pt] (C) -- node[right=5pt, font=\scriptsize, text=MutedGray] {loses commutativity} (H);
+    \draw[->, AccentSlate, line width=0.8pt] (H) -- node[right=5pt, font=\scriptsize, text=MutedGray] {loses associativity} (O);
+    \draw[->, LawBurgundy, line width=0.8pt] (O) -- node[right=5pt, font=\scriptsize, text=LawBurgundy] {loses alternativity \& div.} (S);
+  \end{scope}
+
+  % ---- Panel (b): Fano Plane for Octonions ----
+  \begin{scope}[shift={(9.6,-0.25)}, scale=1.15]
+    \node[font=\sffamily\footnotesize\bfseries, text=PrimaryNavy] at (0, 2.38) {(b) Fano Plane (Octonions $\mathbb{O}$)};
+    \coordinate (v1) at (90:1.72);   % e1
+    \coordinate (v2) at (210:1.72);  % e2
+    \coordinate (v3) at (330:1.72);  % e3
+    \coordinate (m4) at ($(v1)!0.5!(v2)$); % e4 (150 deg)
+    \coordinate (m5) at ($(v2)!0.5!(v3)$); % e5 (270 deg)
+    \coordinate (m7) at ($(v3)!0.5!(v1)$); % e7 (30 deg)
+    \coordinate (c6) at (0,0);       % e6
+
+    % Inscribed circle CCW: e7 -> e4 -> e5 -> e7 (triple 4,5,7).
+    % Arrowheads placed at 60, 180, 300 deg to avoid both vertices (30/150/270) and medians (90/210/330).
+    \draw[TealDef, line width=0.85pt, postaction={decorate},
+      decoration={markings,
+        mark=at position 0.167 with {\arrow{Stealth[scale=0.85]}},
+        mark=at position 0.500 with {\arrow{Stealth[scale=0.85]}},
+        mark=at position 0.833 with {\arrow{Stealth[scale=0.85]}}}] (0,0) circle (0.86cm);
+
+    % Outer triangle: (1,2,4): v2->m4->v1; (2,3,5): v3->m5->v2; (7,1,3): v3->m7->v1
+    \draw[PrimaryNavy, line width=0.85pt, midarrow] (v2) -- (m4);
+    \draw[PrimaryNavy, line width=0.85pt, midarrow] (m4) -- (v1);
+    \draw[PrimaryNavy, line width=0.85pt, midarrow] (v3) -- (m5);
+    \draw[PrimaryNavy, line width=0.85pt, midarrow] (m5) -- (v2);
+    \draw[PrimaryNavy, line width=0.85pt, midarrow] (v3) -- (m7);
+    \draw[PrimaryNavy, line width=0.85pt, midarrow] (m7) -- (v1);
+
+    % Medians: (5,6,1): m5->c6->v1; (6,7,2): v2->c6->m7; (3,4,6): m4->c6->v3
+    \draw[WarmGold!90!black, line width=0.8pt, midarrow] (m5) -- (c6);
+    \draw[WarmGold!90!black, line width=0.8pt, midarrow] (c6) -- (v1);
+    \draw[WarmGold!90!black, line width=0.8pt, midarrow] (v2) -- (c6);
+    \draw[WarmGold!90!black, line width=0.8pt, midarrow] (c6) -- (m7);
+    \draw[WarmGold!90!black, line width=0.8pt, midarrow] (m4) -- (c6);
+    \draw[WarmGold!90!black, line width=0.8pt, midarrow] (c6) -- (v3);
+
+    \fill[PrimaryNavy] (v1) circle (2.2pt); \node[font=\footnotesize, above=2.5pt, text=InkDark] at (v1) {$e_1$};
+    \fill[PrimaryNavy] (v2) circle (2.2pt); \node[font=\footnotesize, below left=2.5pt, text=InkDark] at (v2) {$e_2$};
+    \fill[PrimaryNavy] (v3) circle (2.2pt); \node[font=\footnotesize, below right=2.5pt, text=InkDark] at (v3) {$e_3$};
+    \fill[PrimaryNavy] (m4) circle (2.2pt); \node[font=\footnotesize, above left=2.5pt, text=InkDark] at (m4) {$e_4$};
+    \fill[PrimaryNavy] (m5) circle (2.2pt); \node[font=\footnotesize, below=2.5pt, text=InkDark] at (m5) {$e_5$};
+    \fill[PrimaryNavy] (m7) circle (2.2pt); \node[font=\footnotesize, above right=2.5pt, text=InkDark] at (m7) {$e_7$};
+    \fill[LawBurgundy] (c6) circle (2.4pt);
+    \node[font=\footnotesize, text=LawBurgundy, fill=white, inner sep=0.7pt, rounded corners=1pt] at (0.25,0.39) {$e_6$};
+  \end{scope}
+\end{tikzpicture}
+\caption{(a) Cayley--Dickson doubling sequence. (b) Oriented Fano plane for imaginary octonions $e_1,\dots,e_7$: along every directed line $A\to M\to B$ (three edges, three medians, inscribed circle), cyclic multiplication gives $AM=B$, $MB=A$, $BA=M$, reproducing $e_i e_{i+1} = e_{i+3}\pmod 7$.}
+\label{fig:algebraic_structures:cayley_fano}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\caption{Number fields and hypercomplex algebras over $\RR$ (or $\QQ$).}
+\label{tab:algebraic_structures:hypercomplex}
+\renewcommand{\arraystretch}{1.28}
+\begin{tabularx}{\textwidth}{@{}l c l l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Algebra} & \textbf{Dim} & \textbf{Generator Rule} & \textbf{Norm $N$} & \textbf{Key Properties} & \textbf{Primary Role} \\
+\midrule
+$\QQ(\sqrt{d})$    & $2/\QQ$ & $(\sqrt{d})^2 = d$ & $a^2 - db^2$ & Field (char $0$) & Number theory \\
+$\CC$              & $2$ & $\ii^2 = -1$ & $x^2 + y^2$ & Alg.\ closed field & QM, 2D rotations \\
+Split-$\CC$        & $2$ & $\mathrm{j}^2 = +1$ & $x^2 - y^2$ & Comm., zero div. & $1+1$D Lorentz boosts \\
+$\RR[\varepsilon]$ & $2$ & $\varepsilon^2 = 0$ & $a^2$ & Comm., nilpotent & Auto-differentiation \\
+$\HH$              & $4$ & $\ii^2=\mathrm{j}^2=\mathrm{k}^2=\ii\mathrm{j}\mathrm{k}=-1$ & $\sum_{a=0}^3 q_a^2$ & Assoc.\ div.\ ring & 3D rotations, $\SU(2)$ \\
+$\mathbb{O}$       & $8$ & Fano ($e_a^2=-1$) & $\sum_{a=0}^7 x_a^2$ & Alt.\ div.\ alg. & $G_2$, $S^7$, $10$D spin \\
+$\mathbb{S}$       & $16$ & Doubling of $\mathbb{O}$ & $\sum_{a=0}^{15} s_a^2$ & Non-alt., zero div. & Higher algebra \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{technique}[Testing Group, Loop, and Field Axioms]
+Test a candidate $(S,\star)$ (or $(S,+,\cdot)$) in shortest-failure order: (1) \textbf{Closure \& identity}---confirm $a\star b\in S$ and verify both $e\star x=x$ and $x\star e=x$ for all $x$; (2) \textbf{Divisibility vs.\ associativity}---check the Latin-square property for finite tables, and test $(a\star b)\star c = a\star(b\star c)$ on non-commuting triples (any non-collinear Fano triple in $\mathbb{O}$ gives $[x,y,z]\neq 0$); (3) \textbf{Inverses \& zero divisors}---verify $a_L^{-1}=a_R^{-1}$ in loops, and for rings check whether $N(a)=0\implies a=0$ (else display $a,b\neq 0$ with $ab=0$).
+\end{technique}
+
+\subsection{Ideals, Modules, and Structured Algebras}
+\label{sec:algebraic_structures:modules_algebras}
+
+Beyond rings and fields, modern symmetry theory and quantization rely on quotients by ideals, linear actions of rings (modules), and algebras endowed with gradings, differentials, coproducts, or non-associative brackets \cite{dummit2004,chari1994quantum}.
+
+\begin{definition}[Ideals, Quotient Rings, Modules, and Algebras]
+\label{def:algebraic_structures:ideals_modules}
+Let $R$ be a unital ring (commutative where noted).
+\begin{itemize}[leftmargin=1.5em, itemsep=1pt]
+  \item \textbf{Ideal and quotient ring:} An additive subgroup $I\subseteq R$ is a \emph{left} (resp.\ \emph{right}) \emph{ideal} if $RI\subseteq I$ (resp.\ $IR\subseteq I$), and a \emph{two-sided ideal} ($I\trianglelefteq R$) if both hold. The \emph{quotient ring} $R/I$ inherits $(a+I)(b+I)=ab+I$.
+  \item \textbf{Prime, maximal, PID, and UFD:} In commutative $R$, a proper ideal $P$ is \emph{prime} if $ab\in P\Rightarrow a\in P$ or $b\in P$ ($R/P$ is an integral domain); a proper ideal $M$ is \emph{maximal} if no proper ideal strictly contains it ($R/M$ is a field). An integral domain is a \emph{principal ideal domain (PID)} if every ideal is generated by one element $\langle a\rangle$, and a \emph{unique factorization domain (UFD)} if every nonzero non-unit factors uniquely (up to order and units) into irreducibles (e.g., $\ZZ$, $\mathbb{F}[x]$).
+  \item \textbf{$R$-module:} An abelian group $(M,+)$ with a scalar action $R\times M\to M$ satisfying associativity $(rs)m=r(sm)$, distributivity, and $1\cdot m=m$. Modules generalize vector spaces: \emph{free modules} $R^{\oplus n}$ admit a basis, whereas general modules may carry \emph{torsion} ($rm=0$ for $r\neq 0,\,m\neq 0$, e.g.\ $\ZZ_n$ over $\ZZ$).
+  \item \textbf{Algebra over $R$:} An $R$-module $\mathcal{A}$ equipped with an $R$-bilinear multiplication $\mathcal{A}\times\mathcal{A}\to\mathcal{A}$, not required to be associative or unital (capturing Lie, Jordan, and Poisson algebras).
+\end{itemize}
+\end{definition}
+
+Key structured algebras appearing across differential geometry, BRST quantization, quantum groups, and exceptional physics are summarized in \cref{tab:algebraic_structures:structured_algebras}. Derivations $D(ab)=D(a)b+aD(b)$, central extensions, and formal deformations of algebras furnish the cohomological toolkit developed for Lie algebras in \cref{ch:lie_algebras}.
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\caption{Principal structured algebras over a field $\mathbb{F}$ ($\RR$ or $\CC$) used in mathematical physics.}
+\label{tab:algebraic_structures:structured_algebras}
+\renewcommand{\arraystretch}{1.20}
+\begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}p{4.35cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{2.95cm}@{}}
+\toprule
+\textbf{Algebra Type} & \textbf{Defining Data} & \textbf{Core Compatibility Axiom} & \textbf{Canonical Examples} \\
+\midrule
+Graded algebra & $\mathcal{A}=\bigoplus_{n\in\ZZ}\mathcal{A}_n$ & $\mathcal{A}_m\mathcal{A}_n\subseteq\mathcal{A}_{m+n}$ & $\Lambda^\bullet(V)$, $S^\bullet(V)$, $\mathrm{Cl}^\pm$ \\
+dg algebra (dga) & Graded $\mathcal{A}$ + map $\dd$ (deg.\ $\pm 1$) & $\dd^2=0$,\; $\dd(ab)=(\dd a)b+(-1)^{\abs{a}}a(\dd b)$ & $\Omega^\bullet(M)$, BRST, $L_\infty$ dual \\
+Coalgebra & $(C,\Delta,\varepsilon)$ ($\Delta\colon C\to C{\otimes}C$) & Coassoc.\ $(\Delta{\otimes}\Id)\Delta=(\Id{\otimes}\Delta)\Delta$,\; $(\varepsilon{\otimes}\Id)\Delta=\Id=(\Id{\otimes}\varepsilon)\Delta$ & Dual of finite algebra, paths \\
+Bialgebra & Algebra + coalgebra $(H,m,\eta,\Delta,\varepsilon)$ & $\Delta,\varepsilon$ are unital algebra homomorphisms & Tensor alg.\ $\mathcal{T}(V)$, $S(V)$ \\
+Hopf algebra & Bialgebra + antipode $S\colon H\to H$ & $m(S{\otimes}\Id)\Delta=\eta\circ\varepsilon=m(\Id{\otimes}S)\Delta$ \cite{chari1994quantum} & $\CC[G]$, $U(\lie{g})$, $U_q(\lie{g})$ \\
+Poisson algebra & Comm.\ assoc.\ $(\mathcal{A},\cdot)$ + Lie $\{\cdot,\cdot\}$ & Leibniz: $\{a,bc\}=\{a,b\}c+b\{a,c\}$ & $C^\infty(M)$ (phase space) \\
+Jordan algebra & Comm.\ product $x\circ y=y\circ x$ & $(x^2\circ y)\circ x = x^2\circ(y\circ x)$ & $\mathrm{Herm}_n(\CC)$, Albert $H_3(\mathbb{O})$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\noindent\textit{Notes.} Special Jordan algebras arise from associative algebras via $x\circ y=\frac{1}{2}(xy+yx)$; the $27$-dimensional exceptional \emph{Albert algebra} $H_3(\mathbb{O})$ of $3\times 3$ Hermitian octonionic matrices has automorphism group $F_4$ (\cref{ch:lie_algebras}). For a Hopf algebra, $U(\lie{g})$ is cocommutative ($\tau\circ\Delta=\Delta$), whereas quantum groups $U_q(\lie{g})$ deform $\Delta$ non-cocommutatively (\cref{sec:lie_algebras:generalizations}).
+
+% =============================================================================
+\section{Clifford Algebras and Spinor Classification}
+\label{sec:algebraic_structures:clifford}
+% =============================================================================
+
+\emph{Clifford algebras}\index{Clifford algebra} fuse inner and exterior products inside one associative algebra, framing orthogonal symmetries and spinors \cite{lounesto2001,vaz2016,hestenes1984,nakahara2003}.
+
+\begin{definition}[Clifford Algebra $\mathrm{Cl}(V,Q)$]
+\label{def:algebraic_structures:clifford}
+For an $n$-dimensional vector space $V$ over $\mathbb{F}$ with quadratic form $Q$ ($g(u,v)=\frac{1}{2}[Q(u+v)-Q(u)-Q(v)]$), the $2^n$-dimensional \emph{Clifford algebra} is the quotient of the tensor algebra $\mathcal{T}(V)=\bigoplus_{k=0}^\infty V^{\otimes k}$,
+\begin{equation}
+  \mathrm{Cl}(V,Q) \;\equiv\; \mathcal{T}(V)\big/\bigl\langle v\otimes v - Q(v)\1 : v\in V\bigr\rangle.
+  \label{eq:algebraic_structures:clifford_def}
+\end{equation}
+In an orthonormal basis $\{e_1,\dots,e_n\}$ of $\RR^{p,q}$ ($p+q=n$, $g=\diag(+\1_p,-\1_q)$), $\mathrm{Cl}_{p,q}(\RR)$ obeys
+\begin{equation}
+  e_a e_b + e_b e_a = 2g_{ab}\1, \qquad
+  uv = u\cdot v + u\wedge v,
+  \label{eq:algebraic_structures:clifford_basis}
+\end{equation}
+with $u\cdot v\equiv\frac{1}{2}(uv+vu)=g(u,v)\1$ and $u\wedge v\equiv\frac{1}{2}(uv-vu)$.
+\end{definition}
+
+As a vector space, $\mathrm{Cl}_{p,q}(\RR)=\bigoplus_{k=0}^n \mathrm{Cl}^k$ is spanned by $\binom{n}{k}$ blades $e_{a_1}\cdots e_{a_k}$ ($a_1<\cdots<a_k$), up to the pseudoscalar $I=e_1\cdots e_n$. It is $\ZZ_2$-graded into $\mathrm{Cl}^+_{p,q}\oplus\mathrm{Cl}^-_{p,q}$ (with $\mathrm{Cl}^+_{p,q}$ a subalgebra); its center is $\mathrm{Cl}^0$ for even $n$ and $\mathrm{Cl}^0\oplus\mathrm{Cl}^n$ for odd $n$ \cite{vaz2016}. Three canonical involutions act on $A_k\in\mathrm{Cl}^k$: \emph{grade involution} $\hat{A}_k=(-1)^kA_k$, \emph{reversion} $\tilde{A}_k=(-1)^{k(k-1)/2}A_k$, and \emph{Clifford conjugation} $\bar{A}_k=\widehat{\tilde{A}_k}=(-1)^{k(k+1)/2}A_k$ (\cref{tab:algebraic_structures:clifford}(a)).
+
+Unit vectors ($Q(u)=\pm 1$) reflect $x\in V$ across $u^\perp$ via $x\mapsto -uxu^{-1}$. Even products generate the \emph{Spin group}\index{Spin group} $\Spin(p,q)\subset\mathrm{Cl}^+_{p,q}(\RR)$, acting by the double-sided \emph{rotor} law
+\begin{equation}
+  x \longmapsto R\,x\,\tilde{R}, \qquad
+  R = \exp\!\left(-\tfrac{1}{2}\theta B\right), \qquad R\tilde{R} = \1,
+  \label{eq:algebraic_structures:rotor}
+\end{equation}
+for a unit simple bivector $B$. In our mostly-plus convention $\eta_{\mu\nu}=\diag(-1,+1,+1,+1)$ with $\acomm{\gamma^\mu}{\gamma^\nu}=-2\eta^{\mu\nu}\1$, $(\gamma^0)^2=+\1$ and $(\gamma^i)^2=-\1$, so $\{\gamma^\mu\}$ generates $\mathrm{Cl}_{1,3}(\RR)\cong M_2(\HH)$ and complexifies to $\CC\mathrm{l}_4\cong M_4(\CC)$ (\cref{ch:relativistic_quantum_mechanics}).
+
+\begin{technique}[Constructing Clifford Rotors and Boosts]
+For orthonormal $e_a,e_b$ ($e_a\cdot e_b=0$), set $B=e_ae_b$ so $B^2=-e_a^2e_b^2$, and split $x=x_\parallel+x_\perp$ (with $Bx_\parallel=-x_\parallel B$, $Bx_\perp=x_\perp B$):
+\begin{itemize}[leftmargin=1.5em, itemsep=1pt]
+  \item \textbf{Rotation ($B^2=-\1$):} e.g.\ $e_1e_2\in\mathrm{Cl}_{3,0}$ or $\gamma^1\gamma^2\in\mathrm{Cl}_{1,3}$; $R=\cos\frac{\theta}{2}-B\sin\frac{\theta}{2}$ gives $Rx\tilde{R}=(\cos\theta-B\sin\theta)x_\parallel+x_\perp$.
+  \item \textbf{Boost ($B^2=+\1$):} e.g.\ $\gamma^0\gamma^1\in\mathrm{Cl}_{1,3}$; $R=\cosh\frac{\phi}{2}-B\sinh\frac{\phi}{2}$ gives $Rx\tilde{R}=(\cosh\phi-B\sinh\phi)x_\parallel+x_\perp$.
+\end{itemize}
+\end{technique}
+
+\begin{specialcase}[Low-Dimensional Real Clifford and Division Algebras]
+By Wedderburn--Artin and Bott $8$-fold periodicity $\mathrm{Cl}_{p+8,q}(\RR)\cong\mathrm{Cl}_{p,q}(\RR)\otimes M_{16}(\RR)$ (and $\CC\mathrm{l}_{n+2}\cong\CC\mathrm{l}_n\otimes M_2(\CC)$), $\mathrm{Cl}_{p,q}(\RR)$ depends only on $p-q\pmod 8$ \cite{lounesto2001,vaz2016}:
+\begin{center}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}c l l | c l l@{}}
+\toprule
+$p{-}q$ & \textbf{Algebra Type} & \textbf{Examples} & $p{-}q$ & \textbf{Algebra Type} & \textbf{Examples} \\
+\midrule
+$0$ & $M_{2^{n/2}}(\RR)$ & $\mathrm{Cl}_{0,0}\cong\RR,\;\mathrm{Cl}_{1,1}\cong M_2(\RR)$ & $4$ & $M_{2^{n/2-1}}(\HH)$ & $\mathrm{Cl}_{0,4}\cong\mathrm{Cl}_{4,0}\cong M_2(\HH)$ \\
+$1$ & $M_{2^{(n-1)/2}}(\RR)^{\oplus 2}$ & $\mathrm{Cl}_{1,0}\cong\RR\oplus\RR$ & $5$ & $M_{2^{(n-1)/2-1}}(\HH)^{\oplus 2}$ & $\mathrm{Cl}_{0,3}\cong\HH\oplus\HH$ \\
+$2$ & $M_{2^{n/2}}(\RR)$ & $\mathrm{Cl}_{2,0}\cong M_2(\RR),\;\mathrm{Cl}_{3,1}\cong M_4(\RR)$ & $6$ & $M_{2^{n/2-1}}(\HH)$ & $\mathrm{Cl}_{0,2}\cong\HH,\;\mathrm{Cl}_{1,3}\cong M_2(\HH)$ \\
+$3$ & $M_{2^{(n-1)/2}}(\CC)$ & $\mathrm{Cl}_{3,0}\cong M_2(\CC)$ & $7$ & $M_{2^{(n-1)/2}}(\CC)$ & $\mathrm{Cl}_{0,1}\cong\CC,\;\mathrm{Cl}_{1,2}\cong M_2(\CC)$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Note $\mathrm{Cl}_{0,3}\cong\HH\oplus\HH$ (quaternionic, not real; correcting a misprint in \cite{vaz2016}). Also $\mathrm{Cl}^+_{3,0}(\RR)\cong\HH$ links Pauli matrices to quaternions ($\sigma_1\sigma_2\sigma_3=\ii\1$, $\Spin(3)\cong\SU(2)$), and $\mathbb{O}$ embeds as $\RR\oplus\RR^{0,7}\subset\mathrm{Cl}_{0,7}$ \cite{vaz2016}.
+\end{specialcase}
+
+\paragraph{Lounesto Spinor Classification.}
+For a Dirac spinor $\psi\in\CC^4$ ($\bar\psi=\psi^\adj\gamma^0$, $\gamma^5=\ii\gamma^0\gamma^1\gamma^2\gamma^3$, $(\gamma^5)^2=\1$, $\gamma^{\mu\nu}=\frac{1}{2}[\gamma^\mu,\gamma^\nu]$, $\varepsilon_{0123}=+1$), the five real \emph{bilinear covariants}\index{bilinear covariants} are
+\begin{equation}
+  \sigma = \bar{\psi}\psi, \quad
+  \omega = \ii\bar{\psi}\gamma^5\psi, \quad
+  J^\mu = \bar{\psi}\gamma^\mu\psi, \quad
+  K^\mu = \bar{\psi}\gamma^\mu\gamma^5\psi, \quad
+  S^{\mu\nu} = \tfrac{\ii}{2}\bar{\psi}\gamma^{\mu\nu}\psi.
+  \label{eq:algebraic_structures:bilinears}
+\end{equation}
+With $(\star S)_{\mu\nu}=\frac{1}{2}\varepsilon_{\mu\nu\alpha\beta}S^{\alpha\beta}$, they obey the Fierz--Pauli--Kofink identities
+\begin{equation}
+  J_\mu J^\mu = -(\sigma^2+\omega^2), \quad
+  K_\mu K^\mu = +(\sigma^2+\omega^2), \quad
+  J_\mu K^\mu = 0, \quad
+  J_\mu K_\nu - J_\nu K_\mu = 2\bigl[\omega S_{\mu\nu} - \sigma(\star S)_{\mu\nu}\bigr],
+  \label{eq:algebraic_structures:fpk}
+\end{equation}
+plus $S_{\mu\nu}S^{\mu\nu}=\frac{1}{2}(\sigma^2-\omega^2)$ and $(\star S)_{\mu\nu}S^{\mu\nu}=\sigma\omega$. Requiring $J^\mu\neq 0$ ($J^0=\psi^\adj\psi$) leaves six mutually exclusive \emph{Lounesto spinor classes}\index{Lounesto classification} \cite{lounesto2001,vaz2016} (\cref{tab:algebraic_structures:clifford}(b)).
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\caption{(a) Canonical Clifford involutions on $A_k\in\mathrm{Cl}^k$ \cite{vaz2016}. (b) Lounesto's six spinor classes in $\mathrm{Cl}_{1,3}$ (mostly-plus, $J^\mu\neq 0$).}
+\label{tab:algebraic_structures:clifford}
+\renewcommand{\arraystretch}{1.16}
+\begin{tabularx}{\textwidth}{@{}l l l c c c c c >{\raggedright\arraybackslash}X@{}}
+\toprule
+\multicolumn{9}{@{}l}{\textbf{(a) Clifford Involutions} (on $A_k\in\mathrm{Cl}^k$ and products $AB$)} \\
+\midrule
+\textbf{Operation} & \textbf{Sign Factor} & \textbf{Product Rule} & $k=0$ & $k=1$ & $k=2$ & $k=3$ & $k=4$ & \textbf{Role} \\
+\midrule
+Grade involution $\hat{A}$ & $(-1)^k$ & $\hat{A}\hat{B}$ & $+$ & $-$ & $+$ & $-$ & $+$ & $\ZZ_2$ parity ($\mathrm{Cl}^\pm$) \\
+Reversion $\tilde{A}$ & $(-1)^{k(k-1)/2}$ & $\tilde{B}\tilde{A}$ & $+$ & $+$ & $-$ & $-$ & $+$ & Rotor inverse $R\tilde{R}=\1$ \\
+Clifford conj.\ $\bar{A}$ & $(-1)^{k(k+1)/2}$ & $\bar{B}\bar{A}$ & $+$ & $-$ & $-$ & $+$ & $+$ & $\CC,\HH$ conj.; $A\bar{A}$ norm \\
+\bottomrule
+\end{tabularx}
+
+\vspace{4pt}
+
+\begin{tabularx}{\textwidth}{@{}c l c c c c >{\raggedright\arraybackslash}X@{}}
+\toprule
+\multicolumn{7}{@{}l}{\textbf{(b) Lounesto Spinor Classification} (bilinear covariants of $\psi\in\CC^4$ with $J^\mu\neq 0$)} \\
+\midrule
+\textbf{Class} & \textbf{Type} & $\sigma$ & $\omega$ & $K^\mu$ & $S^{\mu\nu}$ & \textbf{Physical Examples} \\
+\midrule
+1 & Regular & $\neq 0$ & $\neq 0$ & $\neq 0$ & $\neq 0$ & Generic Dirac spinor \\
+2 & Regular & $\neq 0$ & $=0$ & $\neq 0$ & $\neq 0$ & Free Dirac eigenstate (e.g.\ rest frame) \\
+3 & Regular & $=0$ & $\neq 0$ & $\neq 0$ & $\neq 0$ & Chiral-rotated Dirac spinor \\
+4 & Singular (flag-dipole) & $=0$ & $=0$ & $\neq 0$ & $\neq 0$ & Exotic spinors (ESK / Einstein--Cartan) \\
+5 & Singular (flagpole) & $=0$ & $=0$ & $=0$ & $\neq 0$ & Majorana and ELKO dark-matter spinors \\
+6 & Singular (dipole) & $=0$ & $=0$ & $\neq 0$ & $=0$ & Weyl (massless chiral) spinors ($K^\mu=\pm J^\mu$) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =============================================================================
+\section{Tensors and Universal Quotient Algebras}
+\label{sec:algebraic_structures:tensors}
+% =============================================================================
+
+\begin{definition}[Type $(p,q)$ Tensor]
+\label{def:algebraic_structures:tensor}
+For a finite-dimensional vector space $V$ over $\mathbb{F}$ with dual $V^*=\Hom(V,\mathbb{F})$, a \emph{type $(p,q)$ tensor}\index{tensor} is a multilinear map $T:(V^*)^p\times V^q\to\mathbb{F}$, i.e.\ $T\in V^{\otimes p}\otimes (V^*)^{\otimes q}$. Under $e'_\mu=\Lambda^\nu{}_\mu e_\nu$,
+\begin{equation}
+  T'^{\mu_1\cdots\mu_p}{}_{\nu_1\cdots\nu_q}
+  = (\Lambda^{-1})^{\mu_1}{}_{\alpha_1}\cdots(\Lambda^{-1})^{\mu_p}{}_{\alpha_p}\,
+    \Lambda^{\beta_1}{}_{\nu_1}\cdots\Lambda^{\beta_q}{}_{\nu_q}\,
+    T^{\alpha_1\cdots\alpha_p}{}_{\beta_1\cdots\beta_q}.
+  \label{eq:algebraic_structures:tensor_transform}
+\end{equation}
+\end{definition}
+
+The \emph{tensor algebra} $\mathcal{T}(V)=\bigoplus_{k=0}^\infty V^{\otimes k}$ spawns three central algebras as two-sided quotients \cite{nakahara2003,vaz2016}:
+\begin{align}
+  \text{Symmetric:} &\quad S(V) = \mathcal{T}(V)\big/\langle u\otimes v - v\otimes u\rangle && (\text{bosons, polynomials}), \nonumber\\
+  \text{Exterior:}  &\quad \Lambda(V) = \mathcal{T}(V)\big/\langle v\otimes v\rangle && (\text{fermions, diff.\ forms}), \label{eq:algebraic_structures:quotient_trio}\\
+  \text{Clifford:}  &\quad \mathrm{Cl}(V,Q) = \mathcal{T}(V)\big/\langle v\otimes v - Q(v)\1\rangle && (\text{spinors, Dirac/Pauli}). \nonumber
+\end{align}
+Core operations (Einstein summation implied) include: \emph{outer product} $(S\otimes T)^\mu{}_{\nu\rho}=S^\mu{}_\nu T_\rho$; \emph{contraction} $T^{\alpha\mu_2\cdots}{}_{\alpha\nu_2\cdots}$ (trace $T^\mu{}_\mu$); \emph{(anti)symmetrization} $T_{(\mu_1\cdots\mu_k)}=\frac{1}{k!}\sum_{\pi\in S_k}T_{\mu_{\pi(1)}\cdots\mu_{\pi(k)}}$ (and $\sgn(\pi)$ for $T_{[\cdots]}$, giving $T_{\mu\nu}=T_{(\mu\nu)}+T_{[\mu\nu]}$); and index raising/lowering with a non-degenerate metric $g_{\mu\nu}$. Invariant symbols are $\delta^\mu_\nu$ and Levi-Civita $\varepsilon$ ($\varepsilon_{123}=+1$; in $4$D Lorentzian signature $\varepsilon_{0123}=+1$, $\varepsilon^{0123}=-1$). Examples span scalars ($\phi,m$), vectors ($p^\mu,J^\mu$), covectors ($\partial_\mu\phi,A_\mu$), stress-energy $T^{\mu\nu}$, field strength $F_{\mu\nu}=\partial_\mu A_\nu-\partial_\nu A_\mu$, and curvature $R^\rho{}_{\sigma\mu\nu}$ (\cref{ch:linear_algebra,ch:vector_calculus,ch:general_relativity}).
+
+% =============================================================================
+\section{Matrices and Special Matrix Types}
+\label{sec:algebraic_structures:matrices}
+% =============================================================================
+
+A choice of basis identifies $\End(\mathbb{F}^n)$ with the associative, unital, $n^2$-dimensional $\mathbb{F}$-algebra $M_n(\mathbb{F})$ ($\mathbb{F}\in\{\RR,\CC\}$) \cite{horn2013,axler2024}.
+
+\subsection{Core Operations and Fundamental Identities}
+
+With transpose $(A^\mathsf{T})_{ij}=A_{ji}$, conjugate $(\overline{A})_{ij}=\overline{A_{ij}}$, and adjoint $A^\adj=\overline{A}^\mathsf{T}$:
+\begin{align}
+  (AB)^\mathsf{T} &= B^\mathsf{T}A^\mathsf{T}, &
+  (AB)^\adj &= B^\adj A^\adj, &
+  (AB)^{-1} &= B^{-1}A^{-1}, \nonumber\\
+  \tr(AB) &= \tr(BA), &
+  \det(AB) &= \det(A)\det(B), &
+  \det(\ee^A) &= \ee^{\tr A}.
+  \label{eq:algebraic_structures:matrix_ids}
+\end{align}
+The Kronecker product $(A\otimes B)_{(i,k),(j,l)}=A_{ij}B_{kl}$ obeys $(A\otimes B)(C\otimes D)=(AC)\otimes(BD)$ and $\tr(A\otimes B)=\tr(A)\tr(B)$. Every $A\in M_n(\mathbb{F})$ splits uniquely as
+\begin{equation}
+  A = \tfrac{1}{2}(A+A^\mathsf{T}) + \tfrac{1}{2}(A-A^\mathsf{T})
+    = \tfrac{1}{2}(A+A^\adj) + \tfrac{1}{2}(A-A^\adj).
+  \label{eq:algebraic_structures:matrix_splits}
+\end{equation}
+
+\subsection{Major Structural, Symmetry, and Spectral Classes}
+
+Diagonal and triangular matrices display their eigenvalues on the diagonal ($\det A=\prod_i A_{ii}$); invertible matrices form $\GL(n,\mathbb{F})$. \emph{Symmetric}\index{matrix!symmetric} ($A^\mathsf{T}=A$) and \emph{skew-symmetric}\index{matrix!skew-symmetric} ($A^\mathsf{T}=-A$) matrices have real dimensions $\frac{n(n+1)}{2}$ and $\frac{n(n-1)}{2}$ (with $\det A=0$ for odd $n$, $\operatorname{Pf}(A)^2$ for even $n$). In $\RR^3$, $[\vb{\omega}]_\times\vb{v}=\vb{\omega}\times\vb{v}$ identifies $\RR^3$ with $\lie{so}(3)$, giving \emph{Rodrigues' rotation formula}\index{Rodrigues' rotation formula} for $K=[\vu{n}]_\times$ ($\norm{\vu{n}}=1$, $K^3=-K$):
+\begin{equation}
+  [\vb{\omega}]_\times = \begin{pmatrix}0&-\omega_3&\omega_2\\\omega_3&0&-\omega_1\\-\omega_2&\omega_1&0\end{pmatrix} \in \lie{so}(3), \qquad
+  \ee^{\theta K} = I_3 + (\sin\theta)\,K + (1-\cos\theta)\,K^2 \in \SO(3).
+  \label{eq:algebraic_structures:rodrigues}
+\end{equation}
+Real \emph{orthogonal}\index{matrix!orthogonal} matrices ($Q^\mathsf{T}Q=I_n$, $\det=\pm 1$) form $\OO(n)$ (and $\SO(n)$ for $\det=+1$). \emph{Hermitian}\index{matrix!Hermitian} ($H^\adj=H$, real spectrum) and \emph{skew-Hermitian}\index{matrix!skew-Hermitian} ($K^\adj=-K$, spectrum in $\ii\RR$) matrices relate via $K=\ii H$, representing observables and $\lie{u}(n)$ generators (\cref{ch:quantum_mechanics}). \emph{Unitary}\index{matrix!unitary} matrices ($U^\adj U=I_n$, $\abs{\lambda_k}=1$) form $\UU(n)$ ($\det=1$: $\SU(n)$), governing $U(t)=\ee^{-\ii Ht/\hbar}$.
+
+All six classes sit inside the \emph{normal}\index{matrix!normal} matrices ($A^\adj A=AA^\adj$), precisely those unitarily diagonalizable ($A=UDU^\adj$; \cref{fig:algebraic_structures:matrix_map}). Five auxiliary classes recur throughout physics: \emph{positive (semi)definite} ($A^\adj=A$, $\lambda_k>0$ or $\ge 0$, Cholesky $A=LL^\adj$, density matrices $\rho$); \emph{idempotent/projection} ($P^2=P$, $\lambda_k\in\{0,1\}$, $\tr P=\rank P$); \emph{involutory} ($A^2=I_n$, $\lambda_k\in\{\pm 1\}$, Pauli $\sigma_i$, Hadamard); \emph{nilpotent} ($N^k=0$, $\lambda_k=0$, $\sigma_+$); and \emph{symplectic} ($M^\mathsf{T}JM=J$, $J=\bigl(\begin{smallmatrix}0&I_m\\-I_m&0\end{smallmatrix}\bigr)$, $\det=+1$, forming $\Sp(2m,\RR)$ in \cref{ch:classical_mechanics}).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  mchip/.style={draw=#1, fill=#1!10!PageBg, rounded corners=2.5pt, line width=0.8pt, font=\sffamily\scriptsize\bfseries, text=#1, align=center, inner xsep=6pt, inner ysep=3.5pt},
+  slbl/.style={font=\sffamily\tiny, text=WarmGold!75!black, inner sep=0.8pt}
+]
+  \fill[SlateTint, rounded corners=7pt] (-5.95,-2.62) rectangle (5.95, 2.38);
+  \draw[AccentSlate, line width=0.9pt, rounded corners=7pt] (-5.95,-2.62) rectangle (5.95, 2.38);
+  \node[font=\sffamily\footnotesize\bfseries, text=AccentSlate, anchor=north west] at (-5.68, 2.24)
+    {Normal Matrices \ ($A^\adj A = A A^\adj$, unitarily diagonalizable)};
+
+  \node[mchip=PrimaryNavy, minimum width=3.05cm] (herm)   at (-3.65, 1.00) {Hermitian ($H^\adj = H$)\\{\tiny real $\lambda_k$;\ \ incl.\ real Sym.}};
+  \node[mchip=TealDef,     minimum width=3.05cm] (skherm) at (-3.65,-1.10) {Skew-Hermitian ($K^\adj = -K$)\\{\tiny $\lambda_k \in \ii\RR$;\ \ incl.\ real Skew-Sym.}};
+  \node[mchip=LawBurgundy, minimum width=3.05cm] (unit)   at ( 3.65, 1.00) {Unitary ($U^\adj U = I_n$)\\{\tiny $\abs{\lambda_k}=1$;\ \ group $\UU(n)$}};
+  \node[mchip=ForestProp,  minimum width=3.05cm] (orth)   at ( 3.65,-1.10) {Orthogonal ($Q^\mathsf{T} Q = I_n$)\\{\tiny $\det=\pm 1$;\ \ $\OO(n),\,\SO(n)$}};
+  \node[mchip=WarmGold!85!black, minimum width=1.8cm] (id) at (0,-0.05) {Scalar / $I_n$\\{\tiny $c I_n$}};
+
+  \draw[->, PrimaryNavy, line width=0.85pt] (herm.east) -- node[above=2pt, font=\scriptsize, text=PrimaryNavy] {$\exp(\ii H)$} (unit.west);
+  \draw[->, TealDef, line width=0.85pt] (skherm.south east) to[out=-18, in=-162] node[below=1.5pt, font=\scriptsize, text=TealDef] {$\exp(K)\in\UU(n)$ (real: $\exp(K)\in\SO(n)$)} (orth.south west);
+  \draw[<->, AccentSlate, line width=0.75pt] (herm.south) -- node[left=2.5pt, font=\scriptsize, text=AccentSlate] {$\times\,\ii$} (skherm.north);
+  \draw[->, ForestProp, line width=0.75pt, dashed] (orth.north) -- node[right=2.5pt, font=\scriptsize, text=ForestProp] {$\subset$} (unit.south);
+
+  \draw[->, WarmGold!85!black, line width=0.7pt, dashed] (id.north west) -- node[slbl, midway, above=1.8pt] {$c\in\RR$} (herm.south east);
+  \draw[->, WarmGold!85!black, line width=0.7pt, dashed] (id.north east) -- node[slbl, midway, above=1.8pt] {$\abs{c}=1$} (unit.south west);
+  \draw[->, WarmGold!85!black, line width=0.7pt, dashed] (id.south west) -- node[slbl, midway, below=1.8pt] {$c\in\ii\RR$} (skherm.north east);
+  \draw[->, WarmGold!85!black, line width=0.7pt, dashed] (id.south east) -- node[slbl, midway, below=1.8pt] {$c=\pm 1$} (orth.north west);
+
+  \node[draw=MutedGray, fill=white, rounded corners=2.5pt, line width=0.65pt, font=\sffamily\scriptsize, text=InkDark, align=center, inner xsep=8pt, inner ysep=3.2pt] at (0,-3.22)
+    {\textbf{Outside Normal in general:}\quad Complex Symmetric ($A^\mathsf{T}=A$),\; Nilpotent ($N^k=0$),\; Oblique Projectors ($P^2=P$),\; Symplectic ($\Sp(2m,\RR)$)};
+\end{tikzpicture}
+\caption{Inclusions and exponential maps connecting the major normal matrix classes. Real symmetric and skew-symmetric matrices sit inside Hermitian and skew-Hermitian matrices; $\exp$ maps Lie algebras ($\lie{u}(n),\lie{so}(n)$) onto Lie groups ($\UU(n),\SO(n)$), and scalar matrices $cI_n$ lie in each class under the indicated conditions.}
+\label{fig:algebraic_structures:matrix_map}
+\end{figure}
+
+\begin{technique}[Rapid Matrix-Class Diagnosis]
+For $A\in M_n(\CC)$: (1) check $A^\adj=\pm A$ or $A^\mathsf{T}=\pm A$; (2) test $A^\adj A=I_n$ or $AA^\adj=A^\adj A$; (3) compute $A^2$ ($A$: idempotent; $I_n$: involutory; $0$: $2$-nilpotent); (4) for even $n=2m$, check $A^\mathsf{T}JA=J$ (symplectic) and $\tr A=0$ ($\lie{sl},\lie{su}$).
+\end{technique}
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\caption{Master reference of special matrix types in $M_n(\mathbb{F})$ ($\mathbb{F}\in\{\RR,\CC\}$; $J=\bigl(\begin{smallmatrix}0&I_m\\-I_m&0\end{smallmatrix}\bigr)$ for $n=2m$).}
+\label{tab:algebraic_structures:matrices}
+\renewcommand{\arraystretch}{1.16}
+\begin{tabularx}{\textwidth}{@{}l l l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Matrix Type} & \textbf{Defining Condition} & \textbf{Spectrum / $\det$} & \textbf{Real Dim / Group} & \textbf{Role} \\
+\midrule
+Identity & $I_{ij}=\delta_{ij}$ & $\lambda_k=1$; $1$ & $0$ / trivial & Unit \\
+Diagonal & $A_{ij}=0$ ($i\neq j$) & $A_{kk}$; $\prod A_{kk}$ & $n$ ($\RR$), $2n$ ($\CC$) & Eigenbasis ops. \\
+Triangular & $A_{ij}=0$ ($i>j$ or $i<j$) & $A_{kk}$; $\prod A_{kk}$ & $\frac{n(n+1)}{2}$ ($\RR$) & LU / Schur / Cholesky \\
+Invertible & $\det A\neq 0$ & $\lambda_k\neq 0$ & $n^2$ / $\GL(n,\RR)$ & Frame changes \\
+Symmetric & $A^\mathsf{T}=A$ & Real ($\RR$) & $\frac{n(n+1)}{2}$ ($\RR$) & Inertia $I_{ij}$, $g_{\mu\nu}$ \\
+Skew-sym. & $A^\mathsf{T}=-A$ & $\ii\RR$ ($\RR$); $0$ ($n$ odd) & $\frac{n(n-1)}{2}$ / $\lie{so}(n)$ & $F_{\mu\nu}$, $[\vb{\omega}]_\times$ \\
+Orthogonal & $Q^\mathsf{T}Q=I_n$ ($\RR$) & $\abs{\lambda_k}=1$; $\pm 1$ & $\frac{n(n-1)}{2}$ / $\OO(n),\SO(n)$ & 3D rotations \\
+Hermitian & $H^\adj=H$ & $\lambda_k,\det\in\RR$ & $n^2$ & $\sigma_i$, observables $\op{H}$ \\
+Skew-Herm. & $K^\adj=-K$ & $\lambda_k\in\ii\RR$ & $n^2$ / $\lie{u}(n)$ & $-\ii\sigma_i$, $\lie{su}(N)$ gen. \\
+Unitary & $U^\adj U=I_n$ & $\abs{\lambda_k}=\abs{\det}=1$ & $n^2$ / $\UU(n),\SU(n)$ & $\ee^{-\ii Ht/\hbar}$, gates \\
+Normal & $A^\adj A=AA^\adj$ & Unitarily diag. & contains above & Spectral ops. \\
+Pos.\ def. & $A^\adj=A,\;\vb{v}^\adj A\vb{v}>0$ & $\lambda_k,\det>0$ & open cone in $\mathrm{Herm}_n$ & $\ee^H$, covariance \\
+Idempotent & $P^2=P$ & $\lambda_k\in\{0,1\}$ & $\tr P=\rank P$ & $\ketbra{\psi}{\psi}$ \\
+Involutory & $A^2=I_n$ & $\lambda_k\in\{\pm 1\}$ & $A^{-1}=A$ & $\sigma_i$, Hadamard \\
+Nilpotent & $N^k=0$ ($k\ge 1$) & $\lambda_k=0$; $0$ & $\tr(N^m)=0$ & Ladder $\sigma_+$ \\
+Symplectic & $M^\mathsf{T}JM=J$ & $\lambda,\lambda^{-1}$; $+1$ & $m(2m+1)$ / $\Sp(2m,\RR)$ & Phase space \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =============================================================================
+\section{Category Theory and Homological Algebra}
+\label{sec:algebraic_structures:categories}
+% =============================================================================
+
+\emph{Category theory}\index{category theory} abstracts away elements to focus on objects and structure-preserving maps, unifying algebra, topology, and quantum theory \cite{dummit2004,nakahara2003}.
+
+\begin{definition}[Category, Functor, and Natural Transformation]
+\label{def:algebraic_structures:category}
+A \emph{category} $\mathcal{C}$ consists of a collection of \emph{objects} $\operatorname{Ob}(\mathcal{C})$ and, for each pair $(A,B)$, a collection of \emph{morphisms} $\Hom_{\mathcal{C}}(A,B)$ equipped with associative composition $(g,f)\mapsto g\circ f$ ($f:A\to B$, $g:B\to C$) and identities $\mathrm{id}_A\in\Hom_{\mathcal{C}}(A,A)$ satisfying $\mathrm{id}_B\circ f = f = f\circ\mathrm{id}_A$.
+\begin{itemize}[leftmargin=1.5em, itemsep=1pt]
+  \item \textbf{One-object and invertible examples:} A \emph{monoid} is a one-object category $\mathbf{B}M$ (endomorphisms compose associatively with unit $\mathrm{id}$); a \emph{group} is a one-object category whose morphisms are all invertible; a \emph{groupoid} (cf.\ \cref{rem:algebraic_structures:groupoid_clash}) is any small category whose morphisms are all invertible (e.g.\ the fundamental groupoid $\Pi_1(X)$ of paths up to homotopy).
+  \item \textbf{Functors:} A \emph{covariant functor} $F:\mathcal{C}\to\mathcal{D}$ maps objects and morphisms preserving identities and order: $F(\mathrm{id}_A)=\mathrm{id}_{F(A)}$, $F(g\circ f)=F(g)\circ F(f)$. A \emph{contravariant functor} reverses arrows: $F(g\circ f)=F(f)\circ F(g)$ (e.g.\ vector-space duality $(-)^*:\mathbf{Vect}^{\mathrm{op}}\to\mathbf{Vect}$).
+  \item \textbf{Natural transformations:} Given $F,G:\mathcal{C}\to\mathcal{D}$, a \emph{natural transformation} $\eta:F\Rightarrow G$ assigns a morphism $\eta_A:F(A)\to G(A)$ to each object $A$ such that every $f:A\to B$ obeys the naturality condition
+  \begin{equation}
+    G(f)\circ \eta_A = \eta_B \circ F(f),
+    \label{eq:algebraic_structures:naturality}
+  \end{equation}
+  exemplified by the basis-independent canonical evaluation $\mathrm{ev}_V:V\to V^{**}$ ($\mathrm{ev}_V(v)(\alpha)=\alpha(v)$) between $\Id$ and $(-)^{**}$ on finite-dimensional vector spaces.
+\end{itemize}
+\end{definition}
+
+In physics, a linear representation of $G$ is a functor $\mathbf{B}G\to\mathbf{Vect}$, an intertwiner is a natural transformation between two such functors, and a topological quantum field theory (Atiyah--Segal) is a symmetric monoidal functor $\mathbf{Cob}_d\to\mathbf{Vect}$ assigning state spaces to boundaries and evolution amplitudes to cobordisms.
+
+\begin{specialcase}[Exact Sequences and Cohomology Teaser]
+A \emph{cochain complex} $(C^\bullet,d)$ is a sequence of abelian groups (or vector spaces) and linear maps $\cdots \to C^{k-1} \xrightarrow{d^{k-1}} C^k \xrightarrow{d^k} C^{k+1} \to \cdots$ obeying $d^k\circ d^{k-1}=0$ (equivalently, $\operatorname{im} d^{k-1} \subseteq \ker d^k$). The sequence is \emph{exact} at $C^k$ if $\operatorname{im} d^{k-1}=\ker d^k$. A \emph{short exact sequence}
+\[
+  0 \longrightarrow A \xrightarrow{\;\iota\;} B \xrightarrow{\;\pi\;} C \longrightarrow 0
+\]
+states that $\iota$ is injective, $\pi$ is surjective, and $\ker\pi=\operatorname{im}\iota$, giving $C\cong B/\iota(A)$; multiplicatively, $1\to\ZZ_2\to\SU(2)\to\SO(3)\to 1$ encodes the spin double cover. When exactness fails, the $k$-th \emph{cohomology} group
+\begin{equation}
+  H^k(C^\bullet) \;\equiv\; \ker d^k \big/ \operatorname{im} d^{k-1}
+  \label{eq:algebraic_structures:cohomology}
+\end{equation}
+quantifies ``closed'' ($d\omega=0$) modulo ``exact'' ($\omega=d\eta$) elements. For differential forms on a manifold $M$ ($\extd^2=0$), this produces de Rham cohomology $H^k_{\mathrm{dR}}(M)$, detecting holes, gauge potentials that fail to exist globally (e.g.\ magnetic monopoles), and characteristic classes of fiber bundles developed in \cref{ch:topology_and_bundles} \cite{bott1982,nakahara2003}.
+\end{specialcase}
+
+\begin{summarybox}[Chapter Summary and Key Equations]
+\footnotesize
+\begin{align*}
+\text{Group ladder:} &\quad \text{Set}\to\text{Magma}\xrightarrow{\text{assoc.}}\text{Semigroup}\xrightarrow{e}\text{Monoid}\xrightarrow{a^{-1}}\text{Group}\xrightarrow{\text{comm.}}\text{Abelian}; \\
+&\quad \text{Magma}\xrightarrow{\text{div.}}\text{Quasigroup}\xrightarrow{e}\text{Loop}\xrightarrow{\text{assoc.}}\text{Group};\quad \text{Moufang: } x(y(xz))=((xy)x)z. \\
+\text{Cayley--Dickson:} &\quad (a,b)(c,d)=(ac-d^*b,\,da+bc^*),\quad \RR(1)\to\CC(2)\to\HH(4)\to\mathbb{O}(8)\to\mathbb{S}(16). \\
+\text{Modules \& Algebras:} &\quad R/P\text{ domain},\; R/M\text{ field};\; \text{Hopf } m(S{\otimes}\Id)\Delta=\eta\circ\varepsilon; \\
+&\quad \{a,bc\}=\{a,b\}c+b\{a,c\};\; (x^2\circ y)\circ x=x^2\circ(y\circ x). \\
+\text{Quotients:} &\quad S(V)=\mathcal{T}/\langle u\otimes v-v\otimes u\rangle,\;\; \Lambda(V)=\mathcal{T}/\langle v\otimes v\rangle,\;\; \mathrm{Cl}(V,Q)=\mathcal{T}/\langle v\otimes v-Q(v)\1\rangle. \\
+\text{Clifford \& Rotors:} &\quad e_ae_b+e_be_a=2g_{ab}\1,\;\; uv=u\cdot v+u\wedge v,\;\; x'=Rx\tilde{R},\;\; R=\ee^{-\frac{1}{2}\theta B}\;\;(R\tilde{R}=\1). \\
+\text{Involutions:} &\quad \hat{A}_k=(-1)^k A_k,\;\; \tilde{A}_k=(-1)^{k(k-1)/2}A_k,\;\; \bar{A}_k=(-1)^{k(k+1)/2}A_k. \\
+\text{Dirac \& Lounesto:} &\quad \acomm{\gamma^\mu}{\gamma^\nu}=-2\eta^{\mu\nu}\1\;\;(\mathrm{Cl}_{1,3}\cong M_2(\HH)),\;\; J^2=-(\sigma^2+\omega^2),\;\; K^2=+(\sigma^2+\omega^2),\;\; J\cdot K=0. \\
+\text{Matrices:} &\quad (AB)^\adj=B^\adj A^\adj,\;\; \det(\ee^A)=\ee^{\tr A},\;\; \ee^{\theta K}=I_3+(\sin\theta)K+(1-\cos\theta)K^2\;\;(K\in\lie{so}(3)). \\
+\text{Categories \& }H^k: &\quad G(f)\circ\eta_A=\eta_B\circ F(f),\;\; d^k\circ d^{k-1}=0,\;\; H^k(C^\bullet)=\ker d^k/\operatorname{im} d^{k-1}.
+\end{align*}
+\end{summarybox}

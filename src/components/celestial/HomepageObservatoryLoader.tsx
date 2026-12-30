@@ -87,6 +87,7 @@ export function HomepageObservatoryLoader({
 
   return (
     <HomepageObservatory3D
+      quality={quality}
       introCollapsed={introCollapsed}
       paused={paused}
       onTogglePause={onTogglePause}

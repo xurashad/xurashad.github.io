@@ -1,0 +1,567 @@
+\chapter{Relativistic Electromagnetism}
+\label{ch:relativistic_electromagnetism}
+
+Building on \cref{ch:classical_electromagnetism,ch:special_relativity}, we formulate electrodynamics covariantly in natural Heaviside--Lorentz units ($\hbar = c = \varepsilon_0 = \mu_0 = 1$) with mostly-plus metric $\eta_{\mu\nu} = \diag(-1,+1,+1,+1)$ and Levi-Civita tensor $\varepsilon_{0123} = +1$ ($\varepsilon^{0123} = -1$). Coordinates are $x^\mu = (t,\vb{x})$, gradients $\partial_\mu = (\partial_t,\grad)$, d'Alembertian $\dalemb = \partial_\mu\partial^\mu = -\partial_t^2 + \lapl$, and along a massive worldline $\dd\tau^2 = -\eta_{\mu\nu}\dd x^\mu\dd x^\nu$, $u^\mu = \dv{x^\mu}{\tau} = \gamma(1,\vb{v})$ ($u^2 = -1$), and $p^\mu = mu^\mu = (E,\vb{p})$ ($p^2 = -m^2$), with $\gamma = (1-\vb{v}^2)^{-1/2}$. Beyond linear Maxwell theory, radiation, and Dirac monopoles, we introduce nonlinear (Born--Infeld, Euler--Heisenberg) and axion electrodynamics, supplying the backbone for \cref{ch:classical_field_theory,ch:relativistic_quantum_mechanics,ch:quantum_electrodynamics,ch:standard_model,ch:general_relativity}.
+
+% =============================================================================
+\section{Four-Potentials, Currents, and Gauge Fixing}
+\label{sec:relativistic_electromagnetism:potentials}
+
+\begin{definition}[Four-Potential, Four-Current, and Gauge Transformation]\label{def:relativistic_electromagnetism:potentials}
+The electromagnetic \emph{four-potential}\index{four-potential} and four-current are the Lorentz vectors
+\begin{equation}\label{eq:relativistic_electromagnetism:A_and_J}
+  A^\mu(x) = \bigl(\Phi(x),\,\vb{A}(x)\bigr), \qquad
+  J^\mu(x) = \bigl(\rho(x),\,\vb{J}(x)\bigr),
+\end{equation}
+with $A_\mu = (-\Phi,\vb{A})$ and $J_\mu = (-\rho,\vb{J})$. A local $\UU(1)$ \emph{gauge transformation}\index{gauge invariance} shifts
+\begin{equation}\label{eq:relativistic_electromagnetism:gauge_transform}
+  A_\mu(x) \longrightarrow A'_\mu(x) = A_\mu(x) + \partial_\mu\chi(x)
+  \quad\Longleftrightarrow\quad
+  \Phi' = \Phi - \partial_t\chi,\;\; \vb{A}' = \vb{A} + \grad\chi,
+\end{equation}
+for any smooth scalar $\chi(x)$, leaving $\vb{E} = -\grad\Phi - \partial_t\vb{A}$ and $\vb{B} = \curl\vb{A}$ invariant.
+\end{definition}
+
+Local charge conservation reads
+\begin{equation}\label{eq:relativistic_electromagnetism:continuity}
+  \partial_\mu J^\mu = \partial_t\rho + \divg\vb{J} = 0,
+\end{equation}
+implying that total charge $Q = \int\dd^3 x\, J^0$ is both conserved and Lorentz invariant \cite{landau2,jackson1999}. To remove the redundancy in \cref{eq:relativistic_electromagnetism:gauge_transform}, one imposes a gauge condition (\cref{tab:relativistic_electromagnetism:gauges}) \cite{jackson1999,zangwill2013}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Standard gauge-fixing conditions for massless Maxwell electrodynamics ($\partial_\mu F^{\mu\nu} = -J^\nu$). Only the Lorenz gauge is manifestly Lorentz covariant.}
+  \label{tab:relativistic_electromagnetism:gauges}
+  {\footnotesize
+  \renewcommand{\arraystretch}{1.24}
+  \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X l@{}}
+    \toprule
+    \textbf{Gauge} & \textbf{Condition} & \textbf{Field equations} & \textbf{Residual} & \textbf{Covariant?} \\ \midrule
+    Lorenz\index{Lorenz gauge} & $\partial_\mu A^\mu = \partial_t\Phi + \divg\vb{A} = 0$ & $\dalemb A^\nu = -J^\nu$ & $\dalemb\chi = 0$ & Yes \\
+    Coulomb\index{Coulomb gauge} & $\divg\vb{A} = 0$ & $\lapl\Phi = -\rho$,\; $\dalemb\vb{A} = -\vb{J}_T$ & $\lapl\chi = 0$ & No \\
+    Temporal (Weyl) & $A^0 = \Phi = 0$ & $\divg\partial_t\vb{A} = -\rho$,\; $\partial_t^2\vb{A} - \lapl\vb{A} + \grad(\divg\vb{A}) = \vb{J}$ & $\partial_t\chi = 0$ & No \\
+    Axial / light-cone & $n_\mu A^\mu = 0$ ($n^\mu$ fixed) & $\dalemb A^\nu - \partial^\nu(\partial\cdot A) = -J^\nu$ & $n^\mu\partial_\mu\chi = 0$ & Fixed $n^\mu$ \\
+    \bottomrule
+  \end{tabularx}}
+\end{table}
+
+\begin{technique}[Imposing and Exploiting Gauge Conditions]
+Enforce $A'_\mu = A_\mu + \partial_\mu\chi$ as follows:
+\begin{enumerate}[label=\textbf{\arabic*.}, leftmargin=1.8em, itemsep=1.5pt]
+  \item \emph{Lorenz:} Solve $\dalemb\chi = -\partial_\mu A^\mu$ via the retarded Green's function; four decoupled wave equations $\dalemb A'^\nu = -J^\nu$ follow, and residual waves ($\dalemb\chi=0$) leave two physical polarizations.
+  \item \emph{Coulomb (radiation):} Solve $\lapl\chi = -\divg\vb{A}$ ($\chi\to 0$ at $\infty$). Instantaneous $\Phi$ decouples from $\vb{A}$, which obeys $\dalemb\vb{A} = -\vb{J}_T$ with transverse current $\vb{J}_T = \vb{J} - \grad\partial_t\Phi$ ($\divg\vb{J}_T = 0$).
+  \item \emph{Temporal:} Set $\chi = \int_{t_0}^t \Phi(t',\vb{x})\,\dd t'$; Gauss's law becomes a constraint preserved by $\partial_\mu J^\mu = 0$.
+  \item \emph{Axial:} For fixed spacelike (e.g.\ $A_z=0$) or null (light-cone $A^+=0$) $n^\mu$, set $\chi = -\int n\cdot A\,\dd s$ along $n^\mu$. Eliminates ghosts in non-Abelian gauge theories.
+\end{enumerate}
+\end{technique}
+
+\begin{remark}[Minimal Coupling]\label{rem:relativistic_electromagnetism:minimal_coupling}
+A charge $q$ has canonical momentum $P_\mu = p_\mu + qA_\mu$ and kinetic momentum $p_\mu = P_\mu - qA_\mu$. With $\op{P}_\mu = -\ii\partial_\mu$, this defines the gauge-covariant derivative\index{covariant derivative!gauge} $D_\mu = \partial_\mu - \ii qA_\mu$ (for the electron, $q = -e$, so $D_\mu = \partial_\mu + \ii eA_\mu$). Under $\psi \to \ee^{\ii q\chi}\psi$ and \cref{eq:relativistic_electromagnetism:gauge_transform}, $D_\mu\psi \to \ee^{\ii q\chi}D_\mu\psi$ (\cref{ch:quantum_electrodynamics}) \cite{weinberg1995qft1}.
+\end{remark}
+
+% =============================================================================
+\section{Field-Strength Tensor, Boosts, and Invariants}
+\label{sec:relativistic_electromagnetism:tensor}
+
+\begin{definition}[Field-Strength Tensor and Hodge Dual]\label{def:relativistic_electromagnetism:Fmunu}
+The gauge-invariant \emph{field-strength tensor}\index{field-strength tensor} and its \emph{Hodge dual}\index{Hodge dual!electromagnetic field} are
+\begin{equation}\label{eq:relativistic_electromagnetism:F_def}
+  F_{\mu\nu} = \partial_\mu A_\nu - \partial_\nu A_\mu, \qquad
+  \tilde{F}^{\mu\nu} = \frac{1}{2}\varepsilon^{\mu\nu\rho\sigma}F_{\rho\sigma}, \qquad
+  \tilde{F}_{\mu\nu} = \frac{1}{2}\varepsilon_{\mu\nu\rho\sigma}F^{\rho\sigma}.
+\end{equation}
+\end{definition}
+
+In components, $F_{0i} = -E_i$ ($F^{0i} = E_i$), $F_{ij} = F^{ij} = \varepsilon_{ijk}B_k$, $\tilde{F}^{0i} = -B_i$ ($\tilde{F}_{0i} = B_i$), and $\tilde{F}^{ij} = \tilde{F}_{ij} = \varepsilon_{ijk}E_k$:
+\begin{equation}\label{eq:relativistic_electromagnetism:F_matrices}
+  F^{\mu\nu} = \begin{pmatrix} 0 & E_x & E_y & E_z \\ -E_x & 0 & B_z & -B_y \\ -E_y & -B_z & 0 & B_x \\ -E_z & B_y & -B_x & 0 \end{pmatrix}, \qquad
+  \tilde{F}^{\mu\nu} = \begin{pmatrix} 0 & -B_x & -B_y & -B_z \\ B_x & 0 & E_z & -E_y \\ B_y & -E_z & 0 & E_x \\ B_z & E_y & -E_x & 0 \end{pmatrix}.
+\end{equation}
+Lowering indices flips the $(0,i)$ and $(i,0)$ entries. Hodge duality maps $(\vb{E},\vb{B}) \mapsto (-\vb{B},\vb{E})$ and obeys $\tilde{\tilde{F}}^{\mu\nu} = -F^{\mu\nu}$ ($\hodge^2 = -1$ on 2-forms in Minkowski signature).
+
+\begin{proposition}[Lorentz Boost of $\vb{E}$ and $\vb{B}$]\label{prop:relativistic_electromagnetism:boost}
+For $S'$ moving at constant velocity $\vb{v}$ relative to $S$, splitting fields parallel and perpendicular to $\vb{v}$ gives \cite{griffiths2013em,zangwill2013}
+\begin{equation}\label{eq:relativistic_electromagnetism:EB_boost}
+  \vb{E}'_\parallel = \vb{E}_\parallel, \quad
+  \vb{E}'_\perp = \gamma(\vb{E}_\perp + \vb{v}\times\vb{B}), \qquad
+  \vb{B}'_\parallel = \vb{B}_\parallel, \quad
+  \vb{B}'_\perp = \gamma(\vb{B}_\perp - \vb{v}\times\vb{E}).
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Take $\vb{v} = \beta\vu{x}$, so $\Lambda^0{}_0 = \Lambda^1{}_1 = \gamma$, $\Lambda^0{}_1 = \Lambda^1{}_0 = -\gamma\beta$, $\Lambda^2{}_2 = \Lambda^3{}_3 = 1$. Expanding $F'^{\mu\nu} = \Lambda^\mu{}_\rho\Lambda^\nu{}_\sigma F^{\rho\sigma}$ yields $E'_x = E_x$, $B'_x = B_x$, $E'_y = \gamma(E_y - \beta B_z)$, $E'_z = \gamma(E_z + \beta B_y)$, $B'_y = \gamma(B_y + \beta E_z)$, and $B'_z = \gamma(B_z - \beta E_y)$, giving \cref{eq:relativistic_electromagnetism:EB_boost}.
+\end{proof}
+
+\begin{theorem}[Electromagnetic Lorentz Invariants]\label{thm:relativistic_electromagnetism:invariants}
+Under $\Lambda\in\SO^+(1,3)$, the two independent quadratic \emph{Lorentz invariants}\index{Lorentz invariants!electromagnetic} are \cite{landau2,rindler2006}
+\begin{equation}\label{eq:relativistic_electromagnetism:invariants}
+  I_1 = F_{\mu\nu}F^{\mu\nu} = 2\bigl(\vb{B}^2 - \vb{E}^2\bigr), \qquad
+  I_2 = F_{\mu\nu}\tilde{F}^{\mu\nu} = 4\,\vb{E}\cdot\vb{B}.
+\end{equation}
+Equivalently, the complex Riemann--Silberstein invariant $(\vb{E}+\ii\vb{B})^2 = -\frac{1}{2}I_1 + \frac{\ii}{2}I_2$ is preserved by $\SO^+(1,3)$. Under $P$ or $T$, $I_1$ is even (scalar) and $I_2$ is odd (pseudoscalar).
+\end{theorem}
+
+\begin{proof}
+Contracting \cref{eq:relativistic_electromagnetism:F_matrices} yields $I_1 = 2F_{0i}F^{0i} + F_{ij}F^{ij} = 2(\vb{B}^2-\vb{E}^2)$ and $I_2 = 2F_{0i}\tilde{F}^{0i} + F_{ij}\tilde{F}^{ij} = 4\,\vb{E}\cdot\vb{B}$ (opposite orientation $\varepsilon_{0123}=-1$ flips $I_2$ \cite{jackson1999}). For a boost $\vb{v}\parallel\vb{E}\times\vb{B}$ ($\vb{v}\perp\vb{E},\vb{B}$), \cref{prop:relativistic_electromagnetism:boost} gives
+\begin{equation}\label{eq:relativistic_electromagnetism:parallel_boost}
+  \vb{E}'\times\vb{B}' = \gamma^2\bigl[(1+v^2)\vb{E}\times\vb{B} - \vb{v}(\vb{E}^2 + \vb{B}^2)\bigr],
+\end{equation}
+which vanishes for a unique subluminal boost $\frac{\vb{v}}{1+v^2} = \frac{\vb{E}\times\vb{B}}{\vb{E}^2+\vb{B}^2}$ whenever $(I_1,I_2)\neq(0,0)$.
+\end{proof}
+
+\Cref{tab:relativistic_electromagnetism:lorentz_EB} summarizes the boost rules, discrete symmetries, and $\SO^+(1,3)$ field classification.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Lorentz transformations ($\vb{v}=\beta\vu{x}$), discrete symmetries, and $\SO^+(1,3)$ classification of $(\vb{E},\vb{B})$ ($I_1 = 2(\vb{B}^2-\vb{E}^2)$, $I_2 = 4\,\vb{E}\cdot\vb{B}$).}
+  \label{tab:relativistic_electromagnetism:lorentz_EB}
+  {\footnotesize
+  \renewcommand{\arraystretch}{1.22}
+  \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Transformation / Regime} & \textbf{Electric field $\vb{E}'$} & \textbf{Magnetic field $\vb{B}'$} \\ \midrule
+    Boost $\vb{v} = \beta\vu{x}$ & $(E_x,\;\gamma(E_y - \beta B_z),\;\gamma(E_z + \beta B_y))$ & $(B_x,\;\gamma(B_y + \beta E_z),\;\gamma(B_z - \beta E_y))$ \\
+    Pure electric ($\vb{B}=\vb{0}$) & $\vb{E}'_\parallel = \vb{E}_\parallel,\; \vb{E}'_\perp = \gamma\vb{E}_\perp$ & $\vb{B}' = -\vb{v}\times\vb{E}'$ \\
+    Pure magnetic ($\vb{E}=\vb{0}$) & $\vb{E}' = +\vb{v}\times\vb{B}'$ & $\vb{B}'_\parallel = \vb{B}_\parallel,\; \vb{B}'_\perp = \gamma\vb{B}_\perp$ \\
+    Parity $P$ / Time rev.\ $T$ & $-\vb{E}$ / $+\vb{E}$ & $+\vb{B}$ / $-\vb{B}$ \quad ($I_1\to+I_1,\; I_2\to-I_2$) \\ \midrule
+    $I_1 < 0,\; I_2 = 0$ (electric-dom.) & $\abs{\vb{E}'} = \sqrt{\vb{E}^2-\vb{B}^2}$ for $\vb{v} = \frac{\vb{E}\times\vb{B}}{\vb{E}^2}$ & $\vb{B}' = \vb{0}$ \\
+    $I_1 > 0,\; I_2 = 0$ (magnetic-dom.) & $\vb{E}' = \vb{0}$ & $\abs{\vb{B}'} = \sqrt{\vb{B}^2-\vb{E}^2}$ for $\vb{v} = \frac{\vb{E}\times\vb{B}}{\vb{B}^2}$ \\
+    $I_2 \neq 0$ (generic) & $\vb{E}'\parallel\vb{B}'$ (via \cref{eq:relativistic_electromagnetism:parallel_boost}) & $\vb{E}'\parallel\vb{B}'$ (neither vanishes) \\
+    $I_1 = I_2 = 0$ (null / wave) & $\abs{\vb{E}'} = \abs{\vb{B}'}$ in all frames & $\vb{B}'\perp\vb{E}'$ in all frames \\
+    \bottomrule
+  \end{tabularx}}
+\end{table}
+
+\begin{example}[Uniformly Moving Point Charge]\label{ex:relativistic_electromagnetism:moving_charge}
+A charge $q$ moving at $\vb{v} = \beta\vu{x}$ through the origin at $t=0$ has rest-frame Coulomb field $\vb{E}' = \frac{q}{4\pi r'^3}\vb{r}'$, $\vb{B}'=\vb{0}$. With $\vb{R} = (x-vt,y,z)$ from its present position (angle $\theta$ from $\vb{v}$), $r'^2 = \gamma^2 R^2(1-\beta^2\sin^2\theta)$, and inverting \cref{tab:relativistic_electromagnetism:lorentz_EB} gives \cite{griffiths2013em}
+\begin{equation}\label{eq:relativistic_electromagnetism:uniform_charge_fields}
+  \vb{E}(\vb{x},t) = \frac{q}{4\pi R^2}\frac{1-\beta^2}{(1-\beta^2\sin^2\theta)^{3/2}}\,\vu{R}, \qquad
+  \vb{B}(\vb{x},t) = \vb{v}\times\vb{E}(\vb{x},t).
+\end{equation}
+The field points from the present position, compressed longitudinally ($\propto\gamma^{-2}$) and enhanced transversely ($\propto\gamma$). For $\gamma\gg 1$, it forms a transverse pancake with $\abs{\vb{B}}\approx\abs{\vb{E}}\perp\vb{E}$ (Weizsäcker--Williams pulse \cite{jackson1999}).
+\end{example}
+
+% =============================================================================
+\section{Covariant Maxwell Equations and Differential Forms}
+\label{sec:relativistic_electromagnetism:maxwell}
+
+\begin{physlaw}[Covariant Maxwell Equations]
+In Heaviside--Lorentz units with $\eta_{\mu\nu} = \diag(-1,+1,+1,+1)$, Maxwell's equations reduce to
+\begin{equation}\label{eq:relativistic_electromagnetism:maxwell_covariant}
+  \partial_\mu F^{\mu\nu} = -J^\nu, \qquad
+  \partial_\mu \tilde{F}^{\mu\nu} = 0.
+\end{equation}
+\end{physlaw}
+
+Components reproduce Gauss ($\nu=0$: $\divg\vb{E}=\rho$), Ampère--Maxwell ($\nu=j$: $\curl\vb{B}-\partial_t\vb{E}=\vb{J}$), no-monopole ($\divg\vb{B}=0$), and Faraday ($\curl\vb{E}+\partial_t\vb{B}=\vb{0}$) \cite{zangwill2013}. Antisymmetry enforces $\partial_\nu J^\nu = 0$, while $\partial_\mu\tilde{F}^{\mu\nu}=0$ is the \emph{Bianchi identity}\index{Bianchi identity!electromagnetic}
+\begin{equation}\label{eq:relativistic_electromagnetism:bianchi}
+  \partial_\lambda F_{\mu\nu} + \partial_\mu F_{\nu\lambda} + \partial_\nu F_{\lambda\mu} = 0,
+\end{equation}
+which guarantees local existence of $A_\mu$ on contractible domains. Substituting \cref{eq:relativistic_electromagnetism:F_def} into \cref{eq:relativistic_electromagnetism:maxwell_covariant} yields
+\begin{equation}\label{eq:relativistic_electromagnetism:wave_eq_general}
+  \dalemb A^\nu - \partial^\nu(\partial_\mu A^\mu) = -J^\nu
+  \;\xrightarrow{\;\partial\cdot A = 0\;}\;
+  \dalemb A^\nu = -J^\nu.
+\end{equation}
+
+In exterior calculus (carrying directly to curved spacetime; \cref{ch:general_relativity}), define 1-forms $A = A_\mu\,\dd x^\mu$, $J = J_\mu\,\dd x^\mu$, and the exact 2-form\index{differential forms!Maxwell equations}
+\begin{equation}\label{eq:relativistic_electromagnetism:F_form}
+  F = \extd A = \frac{1}{2}F_{\mu\nu}\,\dd x^\mu\wedge\dd x^\nu
+    = -\vb{E}\cdot(\dd t\wedge\dd\vb{x}) + B_x\,\dd y\wedge\dd z + B_y\,\dd z\wedge\dd x + B_z\,\dd x\wedge\dd y.
+\end{equation}
+With $\mathrm{vol} = \dd t\wedge\dd x\wedge\dd y\wedge\dd z$ ($\varepsilon_{0123}=+1$) and $(\hodge\omega)_{\mu_1\cdots\mu_{4-p}} = \frac{1}{p!}\varepsilon_{\nu_1\cdots\nu_p\mu_1\cdots\mu_{4-p}}\omega^{\nu_1\cdots\nu_p}$, we have $\hodge F = \vb{B}\cdot(\dd t\wedge\dd\vb{x}) + E_x\,\dd y\wedge\dd z + E_y\,\dd z\wedge\dd x + E_z\,\dd x\wedge\dd y$ and $\hodge J = \rho\,\dd^3 x - \dd t\wedge(J_x\,\dd y\wedge\dd z + J_y\,\dd z\wedge\dd x + J_z\,\dd x\wedge\dd y)$. Nilpotency $\extd^2=0$ yields both $\extd F = 0$ and $\extd\hodge J = 0$ (\cref{tab:relativistic_electromagnetism:dict}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Three-vector, tensor, and differential-form formulations of Maxwell theory ($\eta_{\mu\nu}=\diag(-1,+1,+1,+1)$, $\varepsilon_{0123}=+1$, Heaviside--Lorentz units).}
+  \label{tab:relativistic_electromagnetism:dict}
+  {\footnotesize
+  \renewcommand{\arraystretch}{1.22}
+  \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Structure} & \textbf{Three-vector form} & \textbf{Tensor form} & \textbf{Exterior calculus} \\ \midrule
+    Field strength & $\vb{E} = -\grad\Phi - \partial_t\vb{A}$,\; $\vb{B} = \curl\vb{A}$ & $F_{\mu\nu} = \partial_\mu A_\nu - \partial_\nu A_\mu$ & $F = \extd A$ \\
+    Gauge shift & $\Phi - \partial_t\chi$,\; $\vb{A} + \grad\chi$ & $A_\mu + \partial_\mu\chi$ & $A + \extd\chi$ \\
+    Homogeneous & $\divg\vb{B}=0$,\; $\curl\vb{E}+\partial_t\vb{B}=\vb{0}$ & $\partial_\mu\tilde{F}^{\mu\nu} = 0$ & $\extd F = 0$ \\
+    Inhomogeneous & $\divg\vb{E}=\rho$,\; $\curl\vb{B}-\partial_t\vb{E}=\vb{J}$ & $\partial_\mu F^{\mu\nu} = -J^\nu$ & $\extd\hodge F = \hodge J$ \\
+    Conservation & $\partial_t\rho + \divg\vb{J} = 0$ & $\partial_\mu J^\mu = 0$ & $\extd\hodge J = 0$ \\
+    Action & $\int\dd^4 x\bigl[\frac{1}{2}(\vb{E}^2-\vb{B}^2)-\rho\Phi+\vb{J}\cdot\vb{A}\bigr]$ & $\int\dd^4 x\bigl(-\frac{1}{4}F_{\mu\nu}F^{\mu\nu}+J^\mu A_\mu\bigr)$ & $\int\bigl(-\frac{1}{2}F\wedge\hodge F+A\wedge\hodge J\bigr)$ \\
+    \bottomrule
+  \end{tabularx}}
+\end{table}
+
+% =============================================================================
+\section{Action Principle, Lorentz Force, and the Proca Field}
+\label{sec:relativistic_electromagnetism:action}
+
+The coupled field and point-particle dynamics follow from the \emph{Maxwell action}\index{Maxwell action}
+\begin{equation}\label{eq:relativistic_electromagnetism:total_action}
+  \Act[A,x_q] = \int\dd^4 x\left[-\frac{1}{4}F_{\mu\nu}F^{\mu\nu} + J^\mu A_\mu\right] - m\int\dd\tau,
+  \qquad
+  J^\mu(x) = q\int\dd\tau\, u^\mu(\tau)\,\delta^{(4)}\!\bigl(x - x_q(\tau)\bigr).
+\end{equation}
+Here $-\frac{1}{4}F_{\mu\nu}F^{\mu\nu} = \frac{1}{2}(\vb{E}^2-\vb{B}^2)$ and gauge invariance holds up to a boundary term via $\delta\Act_{\mathrm{int}} = -\int\dd^4 x\,(\partial_\mu J^\mu)\chi = 0$. Varying $A_\nu$ and $x_q^\mu(\lambda)$ (dot $= \dv{}{\lambda}$) yields
+\begin{align}
+  \delta_A\Act &= \int\dd^4 x\bigl(\partial_\mu F^{\mu\nu} + J^\nu\bigr)\delta A_\nu + \text{bdy.} = 0
+  \;\Longrightarrow\; \partial_\mu F^{\mu\nu} = -J^\nu, \label{eq:relativistic_electromagnetism:var_A} \\
+  \delta_x\Act_q &= \int\dd\tau\left[-m\dv{u_\nu}{\tau} + q(\partial_\nu A_\mu - \partial_\mu A_\nu)u^\mu\right]\delta x^\nu + \text{bdy.} = 0, \label{eq:relativistic_electromagnetism:var_x}
+\end{align}
+giving the covariant equation of motion \cite{taylor1992,landau2}:
+
+\begin{physlaw}[Covariant Lorentz Four-Force Law]
+A particle of mass $m$ and charge $q$ in an external field $F^{\mu\nu}$ obeys
+\begin{equation}\label{eq:relativistic_electromagnetism:lorentz_force}
+  \dv{p^\mu}{\tau} = q F^{\mu\nu} u_\nu.
+\end{equation}
+\end{physlaw}
+
+Antisymmetry guarantees $u_\mu\dv{p^\mu}{\tau} = 0$ ($p^2 = -m^2$), while components give $\dv{\vb{p}}{t} = q(\vb{E}+\vb{v}\times\vb{B})$ and $\dv{E}{t} = q\,\vb{E}\cdot\vb{v}$.
+
+\begin{specialcase}[Exact Motion in Constant $\vb{E}$, $\vb{B}$, and Crossed $\vb{E}\perp\vb{B}$ Fields]
+Constant uniform configurations with $I_2 = 0$ integrate in closed form \cite{landau2,rindler2006}:
+\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+  \item \textbf{Pure $\vb{E} = E\vu{x}$:} With $p_x(0)=0$, $\mathcal{E}_\perp = \sqrt{m^2+\vb{p}_\perp^2}$, we get $p_x = qEt$, $\mathcal{E}(t) = \sqrt{\mathcal{E}_\perp^2 + (qEt)^2}$, $x = x_0 + \frac{\mathcal{E}(t)-\mathcal{E}_\perp}{qE}$, and $\vb{x}_\perp = \vb{x}_{\perp 0} + \frac{\vb{p}_{\perp 0}}{qE}\operatorname{arsinh}\bigl(\frac{qEt}{\mathcal{E}_\perp}\bigr)$. For $\vb{p}_{\perp 0}=\vb{0}$: hyperbolic motion $t = a^{-1}\sinh(a\tau)$, $x = a^{-1}\cosh(a\tau)$ ($a = qE/m$).
+  \item \textbf{Pure $\vb{B} = B\vu{z}$:} Constant $\mathcal{E} = \gamma m$ and $v_z$; helical orbit with $\boldsymbol{\omega}_c = -\frac{qB}{\mathcal{E}}\vu{z}$ and Larmor radius $R_L = \frac{p_\perp}{\abs{qB}}$.
+  \item \textbf{Crossed, $E < B$ ($I_1 > 0$):} Boost by $\vb{v}_d = \frac{\vb{E}\times\vb{B}}{B^2}$ ($\gamma_d = B/\sqrt{B^2-E^2}$) to leave pure $B' = \sqrt{B^2-E^2}$; gyration boosts to a trochoid with $\vb{E}\times\vb{B}$ drift (lab frequency $\omega'_c/\gamma_d$).
+  \item \textbf{Crossed, $E > B$ ($I_1 < 0$):} Boost by $\vb{v}_d = \frac{\vb{E}\times\vb{B}}{E^2}$ to leave pure $E' = \sqrt{E^2-B^2}$ and hyperbolic motion along $\vu{y}$ plus drift $\vb{v}_d$.
+  \item \textbf{Null, $E = B$ ($I_1 = I_2 = 0$):} Constants $\kappa = \mathcal{E}-p_x$ and $p_{z0}$. With $\xi = t-x$, $p_y = p_{y0}+qE\xi$ and $p_x = \frac{m^2+p_{z0}^2+p_y^2-\kappa^2}{2\kappa}$. Starting from rest ($\kappa=m$): $y = \frac{qE}{2m}\xi^2$, $x = \frac{(qE)^2}{6m^2}\xi^3$, $t = \xi + x$.
+\end{itemize}
+\end{specialcase}
+
+\subsection{Massive Proca Field}
+\label{sec:relativistic_electromagnetism:proca}
+
+Adding a photon mass breaks $\UU(1)$ gauge invariance explicitly, yielding the \emph{Proca theory}\index{Proca field} \cite{jackson1999,greiner2000}:
+\begin{equation}\label{eq:relativistic_electromagnetism:proca_lagr}
+  \Lagr_{\mathrm{Proca}} = -\frac{1}{4}F_{\mu\nu}F^{\mu\nu} - \frac{1}{2}m^2 A_\mu A^\mu + J^\mu A_\mu
+  \;\Longrightarrow\;
+  \partial_\mu F^{\mu\nu} - m^2 A^\nu = -J^\nu.
+\end{equation}
+For conserved $J^\nu$ and $m>0$, taking $\partial_\nu$ enforces $\partial_\nu A^\nu = 0$ dynamically, giving $(\dalemb - m^2)A^\nu = -J^\nu$. Plane waves ($k^2 = -m^2$, $k\cdot\epsilon = 0$) carry $3$ polarizations (two transverse, one longitudinal), and a static point charge generates the Yukawa potential $\Phi(r) = \frac{q}{4\pi r}\ee^{-mr}$ ($m_\gamma < 10^{-18}\,\mathrm{eV}$).
+
+% =============================================================================
+\section{Stress-Energy Tensor and Conformal Invariance}
+\label{sec:relativistic_electromagnetism:stress_energy}
+
+Noether's canonical \emph{stress-energy tensor}\index{stress-energy tensor!electromagnetic} $\Theta^{\mu\nu} = F^{\mu\alpha}\partial^\nu A_\alpha - \frac{1}{4}\eta^{\mu\nu}F_{\alpha\beta}F^{\alpha\beta}$ is neither symmetric nor gauge invariant. Using $\partial^\nu A_\alpha = F^\nu{}_\alpha + \partial_\alpha A^\nu$ separates
+\begin{equation}\label{eq:relativistic_electromagnetism:belinfante_split}
+  \Theta^{\mu\nu} = T^{\mu\nu} + \partial_\alpha(F^{\mu\alpha}A^\nu) - (\partial_\alpha F^{\mu\alpha})A^\nu.
+\end{equation}
+Dropping the divergenceless superpotential on shell leaves the symmetric, gauge-invariant \emph{Belinfante--Rosenfeld tensor}\index{Belinfante--Rosenfeld tensor} (equivalently $T^{\mu\nu} = \frac{2}{\sqrt{-g}}\fdv{\Act_{\mathrm{EM}}}{g_{\mu\nu}}$; \cref{ch:general_relativity}) \cite{landau2,weinberg1995qft1}:
+\begin{equation}\label{eq:relativistic_electromagnetism:Tmunu}
+  T^{\mu\nu} = F^{\mu\alpha}F^\nu{}_\alpha - \frac{1}{4}\eta^{\mu\nu}F_{\alpha\beta}F^{\alpha\beta}
+             = \frac{1}{2}\bigl(F^{\mu\alpha}F^\nu{}_\alpha + \tilde{F}^{\mu\alpha}\tilde{F}^\nu{}_\alpha\bigr).
+\end{equation}
+Components are $T^{00} = \frac{1}{2}(\vb{E}^2+\vb{B}^2) = u_{\mathrm{EM}}$, $T^{0i} = (\vb{E}\times\vb{B})_i = S_i$ (Poynting vector), and $T^{ij} = -E_i E_j - B_i B_j + \frac{1}{2}\delta_{ij}(\vb{E}^2+\vb{B}^2) = -\sigma_{ij}$. With sources, \cref{eq:relativistic_electromagnetism:bianchi,eq:relativistic_electromagnetism:maxwell_covariant} yield
+\begin{equation}\label{eq:relativistic_electromagnetism:T_div}
+  \partial_\mu T^{\mu\nu} = (\partial_\mu F^{\mu\alpha})F^\nu{}_\alpha = -F^{\nu\alpha}J_\alpha = -f^\nu,
+\end{equation}
+where $f^\nu = (\vb{E}\cdot\vb{J},\,\rho\vb{E}+\vb{J}\times\vb{B})$ is the Lorentz four-force density.
+
+\begin{proposition}[Tracelessness and Classical Conformal Invariance]\label{prop:relativistic_electromagnetism:conformal}
+In $D$ dimensions, $T^\mu{}_\mu = \frac{4-D}{4}F_{\alpha\beta}F^{\alpha\beta}$. Thus $T^\mu{}_\mu = 0$ identically in $D=4$, making free Maxwell theory classically dilatation and special-conformal invariant.
+\end{proposition}
+
+\begin{proof}
+Contracting \cref{eq:relativistic_electromagnetism:Tmunu} with $\eta_{\mu\nu}$ ($\eta^\mu{}_\mu = D$) gives $T^\mu{}_\mu = \frac{4-D}{4}F^2$. For any conformal Killing vector $\partial_\mu\xi_\nu + \partial_\nu\xi_\mu = \frac{2}{D}(\partial\cdot\xi)\eta_{\mu\nu}$, the current $j_\xi^\mu = T^{\mu\nu}\xi_\nu$ satisfies $\partial_\mu j_\xi^\mu = \frac{1}{D}(\partial\cdot\xi)T^\mu{}_\mu = 0$ on shell in $D=4$.
+\end{proof}
+
+Both a Proca mass term and radiative QED corrections (running coupling) break tracelessness (\cref{ch:quantum_electrodynamics,ch:conformal_field_theory}).
+
+% =============================================================================
+\section{Liénard--Wiechert Fields, Radiation, and Reaction}
+\label{sec:relativistic_electromagnetism:radiation}
+
+\begin{technique}[Covariant Green's Function Derivation of Liénard--Wiechert Fields]
+Solve $\dalemb A^\mu = -J^\mu$ for an accelerated charge $r^\mu(\tau)$ with $u^\mu = \dv{r^\mu}{\tau}$ and $a^\mu = \dv{u^\mu}{\tau}$:
+\begin{enumerate}[label=\textbf{\arabic*.}, leftmargin=1.8em, itemsep=1.5pt]
+  \item \textbf{Retarded Green's function:} Solving $\dalemb G_{\mathrm{ret}} = -\delta^{(4)}(x)$ with $k^0\to k^0+\ii 0^+$ gives
+  \[
+    G_{\mathrm{ret}}(x) = \int\frac{\dd^4 k}{(2\pi)^4}\frac{\ee^{\ii k\cdot x}}{-(k^0+\ii 0^+)^2+\vb{k}^2}
+    = \frac{\theta(t)}{4\pi r}\delta(t-r) = \frac{\theta(x^0)}{2\pi}\delta(x_\mu x^\mu).
+  \]
+  \item \textbf{Worldline convolution:} With $R^\mu(\tau) = x^\mu - r^\mu(\tau)$ and $\dv{}{\tau}(R^2) = -2R\cdot u > 0$, the delta function isolates the unique retarded proper time $\tau_{\mathrm{ret}}$ ($R^2=0$, $R^0>0$):
+  \begin{equation}\label{eq:relativistic_electromagnetism:lw_covariant}
+    A^\mu(x) = \left[\frac{q\,u^\mu}{-4\pi\, R\cdot u}\right]_{\mathrm{ret}}.
+  \end{equation}
+  \item \textbf{Light-cone differentiation:} Differentiating $R^2(\tau_{\mathrm{ret}})=0$ gives $\partial_\mu\tau_{\mathrm{ret}} = \frac{R_\mu}{R\cdot u}$ and $\partial^\mu(R\cdot u) = u^\mu + \frac{1+R\cdot a}{R\cdot u}R^\mu$. Antisymmetrizing $\partial^\mu A^\nu$ cancels the symmetric $u^\mu u^\nu$ term:
+  \begin{equation}\label{eq:relativistic_electromagnetism:lw_F}
+    F^{\mu\nu}(x) = \frac{q}{4\pi}\left[
+      \underbrace{\frac{u^\mu R^\nu - u^\nu R^\mu}{(-R\cdot u)^3}}_{\text{velocity } (\sim R^{-2})}
+      + \underbrace{\frac{(R\cdot a)(u^\mu R^\nu - u^\nu R^\mu) + (-R\cdot u)(a^\mu R^\nu - a^\nu R^\mu)}{(-R\cdot u)^3}}_{\text{radiation } (\sim R^{-1})}
+    \right]_{\mathrm{ret}}.
+  \end{equation}
+\end{enumerate}
+\end{technique}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.92]
+    \draw[axisline] (-3.3,0) -- (3.9,0) node[right, font=\small] {$\vb{x}$};
+    \draw[axisline] (0,-0.45) -- (0,4.05) node[above, font=\small] {$t$};
+    \coordinate (Obs) at (0.3,3.1);
+    \coordinate (Ret) at (-1.5,1.3);
+    \fill[GoldTint, opacity=0.42] (Obs) -- (-3.0,-0.2) -- (3.6,-0.2) -- cycle;
+    \draw[lightcone, line width=0.95pt] (Obs) -- (-3.0,-0.2);
+    \draw[lightcone, line width=0.95pt] (Obs) -- (3.6,-0.2);
+    \draw[WarmGold, line width=0.7pt, dashed] (0.3,1.3) ellipse [x radius=1.8, y radius=0.25];
+    \draw[worldline, line width=1.3pt]
+      (-1.9,-0.3) .. controls (-1.8,0.5) and (-1.65,0.9) .. (Ret)
+      .. controls (-1.2,2.0) and (-0.4,2.7) .. (0.8,3.8)
+      node[right=2pt, font=\footnotesize, color=TealDef] {$r^\mu(\tau)$};
+    \draw[accentarrow, line width=1.25pt] (Ret) -- (Obs)
+      node[pos=0.68, above left=4pt, font=\scriptsize, color=LawBurgundy, fill=white, inner sep=1.2pt, rounded corners=1pt] {$R^\mu = x^\mu - x_{\mathrm{ret}}^\mu$};
+    \draw[vecarrow, line width=1.05pt] (Ret) -- ++(0.38,0.82)
+      node[below left=1pt, font=\scriptsize, color=PrimaryNavy, fill=white, inner sep=1.2pt, rounded corners=1pt] {$u^\mu(\tau_{\mathrm{ret}})$};
+    \draw[guideline] (Ret) -- (0.3,1.3);
+    \draw[guideline] (Obs) -- (0.3,1.3);
+    \node[font=\footnotesize, color=MutedGray, fill=white, inner sep=1pt, rounded corners=1pt] at (-0.65,0.92) {$\vb{R} = R\vu{n}$};
+    \fill[LawBurgundy] (Obs) circle (2.3pt) node[above right=3pt, font=\footnotesize, color=InkDark, fill=white, inner sep=1.2pt, rounded corners=1pt] {$x^\mu = (t,\vb{x})$};
+    \fill[TealDef] (Ret) circle (2.5pt) node[left=4pt, font=\footnotesize, color=InkDark, fill=white, inner sep=1pt, rounded corners=1pt] {$x_{\mathrm{ret}}^\mu = r^\mu(\tau_{\mathrm{ret}})$};
+    \draw[guideline, color=WarmGold!90!black] (1.15,2.25) -- (1.80,2.25);
+    \node[right, font=\footnotesize, color=WarmGold!80!black, align=left, fill=white, inner sep=1.5pt] at (1.80,2.25) {past light cone\\$R_\mu R^\mu = 0,\; R^0 > 0$};
+  \end{tikzpicture}
+  \caption{Spacetime geometry of the Liénard--Wiechert potentials. The past light cone of $x^\mu$ intersects the timelike worldline $r^\mu(\tau)$ at the unique retarded point $x_{\mathrm{ret}}^\mu = r^\mu(\tau_{\mathrm{ret}})$.}
+  \label{fig:relativistic_electromagnetism:lightcone}
+\end{figure}
+
+With $R^\mu = R(1,\vu{n})$ and $-R\cdot u = \gamma R(1-\vu{n}\cdot\vb{v})$, the \emph{Liénard--Wiechert potentials}\index{Liénard--Wiechert potentials} and fields read \cite{jackson1999,griffiths2013em,zangwill2013}
+\begin{align}
+  \Phi &= \left[\frac{q}{4\pi(1-\vu{n}\cdot\vb{v})R}\right]_{\mathrm{ret}}, \qquad
+  \vb{A} = \left[\frac{q\,\vb{v}}{4\pi(1-\vu{n}\cdot\vb{v})R}\right]_{\mathrm{ret}}, \label{eq:relativistic_electromagnetism:lw_3vec} \\
+  \vb{E} &= \frac{q}{4\pi}\left[
+    \frac{(\vu{n}-\vb{v})(1-\vb{v}^2)}{(1-\vu{n}\cdot\vb{v})^3 R^2}
+    + \frac{\vu{n}\times\bigl((\vu{n}-\vb{v})\times\vb{a}\bigr)}{(1-\vu{n}\cdot\vb{v})^3 R}
+  \right]_{\mathrm{ret}}, \qquad
+  \vb{B} = \bigl[\vu{n}\times\vb{E}\bigr]_{\mathrm{ret}}. \label{eq:relativistic_electromagnetism:lw_EB}
+\end{align}
+Only the radiation field ($\propto R^{-1}$) carries flux to infinity ($\vb{S}_{\mathrm{rad}} = \abs{\vb{E}_{\mathrm{rad}}}^2\vu{n}$). In the instantaneous rest frame ($\vb{v}=\vb{0}$), $\dv{P}{\Omega} = \frac{q^2\vb{a}^2}{16\pi^2}\sin^2\theta$ integrates to the \emph{Larmor formula}\index{Larmor formula} $P = \frac{q^2}{6\pi}\vb{a}^2$. Boosting gives the Lorentz-invariant Liénard power:
+\begin{equation}\label{eq:relativistic_electromagnetism:lienard}
+  P = \frac{q^2}{6\pi}\,a_\mu a^\mu = \frac{q^2}{6\pi}\gamma^6\bigl[\vb{a}^2 - (\vb{v}\times\vb{a})^2\bigr], \qquad
+  \dv{P_{\mathrm{rad}}^\mu}{\tau} = \frac{q^2}{6\pi}(a_\nu a^\nu)u^\mu.
+\end{equation}
+For equal applied force $\abs{\vb{F}} = \gamma m\abs{\vb{a}_\perp} = \gamma^3 m\abs{\vb{a}_\parallel}$, transverse acceleration radiates $\gamma^2$ more power: $P_\perp = \gamma^2 P_\parallel = \frac{q^2\gamma^2}{6\pi m^2}(\dv{\vb{p}}{t})^2$.
+
+\begin{specialcase}[Ultrarelativistic Synchrotron Beaming, Power, and Spectrum]
+Including the retarded-time Jacobian $\dv{t}{t_{\mathrm{ret}}} = 1-\beta\cos\theta$, linear ($\vb{v}\parallel\vb{a}$) and circular (\emph{synchrotron}\index{synchrotron radiation}, $\vb{v}\perp\vb{a}$, $\phi$ from $\vb{a}$) angular distributions are \cite{jackson1999,zangwill2013}:
+\begin{equation}\label{eq:relativistic_electromagnetism:ang_dist}
+  \dv{P_{\mathrm{lin}}}{\Omega} = \frac{q^2\vb{a}^2}{16\pi^2}\frac{\sin^2\theta}{(1-\beta\cos\theta)^5}, \qquad
+  \dv{P_{\mathrm{synch}}}{\Omega} = \frac{q^2\vb{a}^2}{16\pi^2(1-\beta\cos\theta)^3}\left[1 - \frac{\sin^2\theta\cos^2\phi}{\gamma^2(1-\beta\cos\theta)^2}\right].
+\end{equation}
+For $\gamma\gg 1$, emission beams into a forward cone $\Delta\theta \sim 1/\gamma$ ($\theta_{\max}\simeq 1/(2\gamma)$ for linear motion; \cref{fig:relativistic_electromagnetism:synchrotron}). For bending radius $\rho$ ($\omega_0 = \beta/\rho$):
+\begin{itemize}[leftmargin=1.5em, itemsep=1.5pt]
+  \item \emph{Power \& loss per turn:} $P = \frac{q^2}{6\pi}\frac{\gamma^4\beta^4}{\rho^2}$,\; $\Delta E \simeq \frac{q^2\gamma^4}{3\rho}$ ($\propto m^{-4}$ at fixed $E$).
+  \item \emph{Critical frequency \& spectrum:} Peak near $\omega_\star = \frac{3}{2}\gamma^3\omega_0$; energy per turn per frequency is $I(\omega) = \frac{\sqrt{3}\,q^2\gamma}{4\pi}F(\omega/\omega_\star)$ with $F(x) = x\int_x^\infty K_{5/3}(\xi)\,\dd\xi$ ($\int_0^\infty F(x)\,\dd x = \frac{8\pi}{9\sqrt{3}}$).
+\end{itemize}
+\end{specialcase}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.95]
+    \begin{scope}[shift={(-3.55,0)}]
+      \draw[axisline] (-2.25,0) -- (2.25,0) node[right, font=\footnotesize] {$\vb{v}$};
+      \draw[axisline] (0,-1.8) -- (0,1.9) node[above, font=\footnotesize] {$\vb{a}$};
+      \draw[PrimaryNavy, fill=NavyTint, fill opacity=0.72, line width=1.1pt, domain=0:360, samples=160, smooth]
+        plot ({1.55*cos(\x)*cos(\x)*cos(\x)}, {1.55*cos(\x)*cos(\x)*sin(\x)});
+      \fill[InkDark] (0,0) circle (2.2pt);
+      \draw[accentarrow, line width=1.1pt] (0,0) -- (0,0.8);
+      \node[font=\footnotesize\sffamily\bfseries, color=PrimaryNavy] at (0,-2.1) {(a) Non-relativistic ($\beta \ll 1$)};
+      \node[font=\scriptsize, color=MutedGray] at (0,-2.45) {Dipole lobes, $\dd P/\dd\Omega \propto \sin^2\alpha$};
+    \end{scope}
+    \begin{scope}[shift={(3.1,0)}]
+      \draw[axisline] (-0.95,0) -- (4.05,0) node[right, font=\footnotesize] {$\vb{v}$};
+      \draw[axisline] (0,-1.8) -- (0,1.9) node[above, font=\footnotesize] {$\vb{a}$};
+      \draw[LawBurgundy, fill=LawTint, fill opacity=0.78, line width=1.1pt, domain=-85:85, samples=140, smooth]
+        plot ({3.2*exp(-0.5*(\x/13)*(\x/13))*cos(\x)}, {3.2*exp(-0.5*(\x/13)*(\x/13))*sin(\x)}) -- (0,0) -- cycle;
+      \draw[LawBurgundy, fill=LawTint, fill opacity=0.45, line width=0.8pt, domain=155:205, samples=40, smooth]
+        plot ({0.36*cos(\x)}, {0.36*sin(\x)}) -- (0,0) -- cycle;
+      \draw[guideline, color=WarmGold!90!black, line width=0.8pt] (0,0) -- (3.4,1.0);
+      \draw[guideline, color=WarmGold!90!black, line width=0.8pt] (0,0) -- (3.4,-1.0);
+      \draw[<->, line width=0.75pt, color=WarmGold!90!black] (2.46,-0.72) arc [start angle=-16.4, end angle=16.4, radius=2.57];
+      \node[right, font=\footnotesize, color=WarmGold!85!black, fill=white, inner sep=1pt, rounded corners=1pt] at (2.70,0.34) {$\Delta\theta \sim 1/\gamma$};
+      \fill[InkDark] (0,0) circle (2.2pt);
+      \draw[vecarrow, line width=1.1pt] (0,0) -- (1.0,0);
+      \draw[accentarrow, line width=1.1pt] (0,0) -- (0,0.8);
+      \node[font=\footnotesize\sffamily\bfseries, color=LawBurgundy] at (1.35,-2.1) {(b) Ultrarelativistic ($\gamma \gg 1$)};
+      \node[font=\scriptsize, color=MutedGray] at (1.35,-2.45) {Synchrotron headlight cone along $\vb{v}$};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{Schematic angular radiation patterns for $\vb{v}\perp\vb{a}$ in the orbital plane ($\phi=0$): (a) symmetric non-relativistic dipole lobes; (b) ultrarelativistic synchrotron beaming into a forward cone of half-angle $\Delta\theta \sim 1/\gamma$.}
+  \label{fig:relativistic_electromagnetism:synchrotron}
+\end{figure}
+
+\subsection{Radiation Reaction: Abraham--Lorentz--Dirac Equation}
+\label{sec:relativistic_electromagnetism:ald}
+
+Requiring $u_\mu f_{\mathrm{rad}}^\mu = 0$ and matching $-\frac{q^2}{6\pi}(a_\nu a^\nu)u^\mu$ via $u_\mu\dv{a^\mu}{\tau} = -a_\mu a^\mu$ yields the \emph{Abraham--Lorentz--Dirac equation}\index{Abraham--Lorentz--Dirac equation} \cite{jackson1999,landau2}:
+\begin{equation}\label{eq:relativistic_electromagnetism:ald}
+  m\dv{u^\mu}{\tau} = q F_{\mathrm{ext}}^{\mu\nu}u_\nu + \frac{q^2}{6\pi}\left(\dv[2]{u^\mu}{\tau} - (a_\nu a^\nu)u^\mu\right).
+\end{equation}
+Non-relativistically, $m(\vb{a}-\tau_0\dot{\vb{a}}) = \vb{F}_{\mathrm{ext}}$ with $\tau_0 = \frac{q^2}{6\pi m}$ ($\approx 6.3\times 10^{-24}\,\mathrm{s}$ for $e^-$). Eliminating runaway solutions ($\propto\ee^{t/\tau_0}$) causes acausal pre-acceleration over $\sim\tau_0$. Replacing $a^\mu$ in the recoil term by $\frac{q}{m}F_{\mathrm{ext}}^{\mu\nu}u_\nu$ yields the causal second-order \emph{Landau--Lifshitz equation} \cite{landau2}, accurate across the classical domain.
+
+% =============================================================================
+\section{Nonlinear and Axion Electrodynamics}
+\label{sec:relativistic_electromagnetism:nonlinear_axion}
+
+Any Lorentz-, parity-, and gauge-invariant local extension of Maxwell theory built from $F_{\mu\nu}$ alone depends on $(I_1, I_2^2)$; adding a pseudoscalar field $\theta(x)$ permits the parity-odd coupling $\theta I_2$.
+
+\subsection{Born--Infeld and Euler--Heisenberg Electrodynamics}
+\label{sec:relativistic_electromagnetism:nonlinear}
+
+To eliminate the divergent Coulomb self-energy of a point charge, \emph{Born--Infeld electrodynamics}\index{Born--Infeld electrodynamics} introduces a field-strength scale $b$ via the determinantal Lagrangian \cite{jackson1999}
+\begin{equation}\label{eq:relativistic_electromagnetism:born_infeld}
+  \Lagr_{\mathrm{BI}}
+  = -b^2\left[\sqrt{-\det\!\left(\eta_{\mu\nu} + \frac{F_{\mu\nu}}{b}\right)} - 1\right]
+  = -b^2\left[\sqrt{1 + \frac{I_1}{2b^2} - \frac{I_2^2}{16b^4}} - 1\right].
+\end{equation}
+In terms of $(\vb{E},\vb{B})$, the radicand is $1 + (\vb{B}^2-\vb{E}^2)/b^2 - (\vb{E}\cdot\vb{B})^2/b^4$.
+\begin{itemize}[leftmargin=1.5em, itemsep=1.5pt]
+  \item \emph{Maximum electric field \& finite self-energy:} For $\vb{B}=\vb{0}$, reality enforces $\abs{\vb{E}} \le E_{\max} = b$. The displacement $\vb{D} = \pdv{\Lagr_{\mathrm{BI}}}{\vb{E}} = \vb{E}/\sqrt{1-\vb{E}^2/b^2}$ obeys $\divg\vb{D} = q\delta^{(3)}(\vb{x})$, so a point charge yields $\vb{E}(r) = \frac{q}{4\pi\sqrt{r^4+r_0^4}}\vu{r}$ with $r_0 = \sqrt{\abs{q}/(4\pi b)}$, saturating at $\abs{\vb{E}(0)}=b$ with finite self-energy $U = \int b^2(\sqrt{1+\vb{D}^2/b^2}-1)\,\dd^3 x = \frac{q^2}{4\pi r_0}\frac{\Gamma(1/4)^2}{6\sqrt{\pi}}$.
+  \item \emph{Weak-field expansion \& Euler--Heisenberg link:} Expanding \cref{eq:relativistic_electromagnetism:born_infeld} for $\abs{\vb{E}},\abs{\vb{B}}\ll b$ gives
+  \begin{equation}\label{eq:relativistic_electromagnetism:bi_expand}
+    \Lagr_{\mathrm{BI}} = -\frac{I_1}{4} + \frac{1}{32b^2}\bigl(I_1^2 + I_2^2\bigr) + \Order(b^{-4})
+    = \frac{1}{2}(\vb{E}^2-\vb{B}^2) + \frac{1}{8b^2}\bigl[(\vb{E}^2-\vb{B}^2)^2 + 4(\vb{E}\cdot\vb{B})^2\bigr] + \Order(b^{-4}).
+  \end{equation}
+  In QED, integrating out the electron (mass $m_e$, $\alpha = e^2/(4\pi)$) at one loop yields the \emph{Euler--Heisenberg Lagrangian}\index{Euler--Heisenberg Lagrangian} for fields well below the Schwinger limit $E_{\mathrm{cr}} = m_e^2/e \approx 1.3\times 10^{18}\,\mathrm{V/m}$ \cite{landau4}:
+  \begin{equation}\label{eq:relativistic_electromagnetism:euler_heisenberg}
+    \Lagr_{\mathrm{EH}} = -\frac{I_1}{4} + \frac{\alpha^2}{360 m_e^4}\bigl(4I_1^2 + 7I_2^2\bigr) + \Order(F^6)
+    = \frac{1}{2}(\vb{E}^2-\vb{B}^2) + \frac{2\alpha^2}{45 m_e^4}\bigl[(\vb{E}^2-\vb{B}^2)^2 + 7(\vb{E}\cdot\vb{B})^2\bigr] + \Order(F^6).
+  \end{equation}
+  Both theories generate light-by-light scattering, but unlike Born--Infeld's equal coefficients ($I_1^2+I_2^2$), the $4:7$ ratio in \cref{eq:relativistic_electromagnetism:euler_heisenberg} breaks $\SO(2)$ duality and produces vacuum birefringence in strong background fields (\cref{tab:relativistic_electromagnetism:nonlinear}).
+\end{itemize}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Comparison of Maxwell, Born--Infeld, and one-loop QED Euler--Heisenberg electrodynamics ($I_1 = 2(\vb{B}^2-\vb{E}^2)$, $I_2 = 4\,\vb{E}\cdot\vb{B}$).}
+  \label{tab:relativistic_electromagnetism:nonlinear}
+  {\footnotesize
+  \renewcommand{\arraystretch}{1.22}
+  \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X c c c@{}}
+    \toprule
+    \textbf{Theory} & \textbf{Quartic term $\Lagr^{(4)}$} & \textbf{$\SO(2)$ duality} & \textbf{Birefringence} & \textbf{Field cap $E_{\max}$} \\ \midrule
+    Maxwell & $0$ & Yes & No & $\infty$ \\
+    Born--Infeld & $\frac{1}{32b^2}(I_1^2 + I_2^2)$ & Yes (exact) & No & $b$ \\
+    Euler--Heisenberg & $\frac{\alpha^2}{360m_e^4}(4I_1^2 + 7I_2^2)$ & No & Yes & $\sim E_{\mathrm{cr}} = m_e^2/e$ \\
+    \bottomrule
+  \end{tabularx}}
+\end{table}
+
+\subsection{Axion Electrodynamics and Topological Magnetoelectric Effect}
+\label{sec:relativistic_electromagnetism:axion}
+
+Coupling a pseudoscalar axion field $\theta(x)$ (or $g_{a\gamma\gamma}a \equiv \kappa\theta$) to the parity-odd density $F_{\mu\nu}\tilde{F}^{\mu\nu}$ yields \emph{axion electrodynamics}\index{axion electrodynamics}:
+\begin{equation}\label{eq:relativistic_electromagnetism:axion_lagr}
+  \Lagr_{\mathrm{axion}} = -\frac{1}{4}F_{\mu\nu}F^{\mu\nu} + J^\mu A_\mu + \frac{\kappa}{4}\theta(x)\,F_{\mu\nu}\tilde{F}^{\mu\nu}
+  = \frac{1}{2}(\vb{E}^2-\vb{B}^2) - \rho\Phi + \vb{J}\cdot\vb{A} + \kappa\theta(x)\,\vb{E}\cdot\vb{B}.
+\end{equation}
+For constant $\theta$, $F_{\mu\nu}\tilde{F}^{\mu\nu} = 2\partial_\mu(\varepsilon^{\mu\nu\rho\sigma}A_\nu\partial_\rho A_\sigma)$ is a total derivative and leaves local dynamics unchanged; with $\kappa = \frac{\alpha}{\pi} = \frac{e^2}{4\pi^2}$, the action shifts by $2\pi\ZZ$ under $\theta\to\theta+2\pi$ on a closed 4-torus (since $\frac{e^2}{8\pi^2}\int F\wedge F \in \ZZ$). For spacetime-varying $\theta(x)$, varying $A_\nu$ and applying \cref{eq:relativistic_electromagnetism:bianchi} gives $\partial_\mu(F^{\mu\nu}-\kappa\theta\tilde{F}^{\mu\nu}) = -J^\nu$, i.e.
+\begin{equation}\label{eq:relativistic_electromagnetism:axion_maxwell}
+  \divg\vb{E} = \rho - \kappa(\grad\theta)\cdot\vb{B}, \qquad
+  \curl\vb{B} - \partial_t\vb{E} = \vb{J} + \kappa\bigl(\dot{\theta}\vb{B} + \grad\theta\times\vb{E}\bigr),
+\end{equation}
+while $\divg\vb{B}=0$ and $\curl\vb{E}+\partial_t\vb{B}=\vb{0}$ remain unmodified. Equivalently, Maxwell's equations keep standard form in terms of the constitutive fields
+\begin{equation}\label{eq:relativistic_electromagnetism:axion_constitutive}
+  \vb{D} = \vb{E} + \kappa\theta\,\vb{B}, \qquad \vb{H} = \vb{B} - \kappa\theta\,\vb{E}.
+\end{equation}
+This encodes the \emph{topological magnetoelectric effect}: $\vb{B}$ induces polarization $\vb{P}_\theta = \kappa\theta\vb{B}$, and $\vb{E}$ induces magnetization $\vb{M}_\theta = \kappa\theta\vb{E}$. Key consequences include:
+\begin{itemize}[leftmargin=1.5em, itemsep=1.5pt]
+  \item \emph{Topological insulators ($\theta=\pi$):} Across a boundary where $\theta$ jumps from $\pi$ to $0$ ($\grad\theta = -\pi\delta(z)\vu{z}$), \cref{eq:relativistic_electromagnetism:axion_maxwell} yields a surface Hall current $\vb{K} = -\pi\kappa\,\vu{z}\times\vb{E}$ with half-quantized conductivity $\abs{\sigma_{xy}} = \pi\kappa = \alpha = \frac{e^2}{2h}$.
+  \item \emph{Witten effect:} A magnetic monopole of charge $g$ inside a $\theta$-medium acquires an induced electric charge $Q_{\mathrm{ind}} = \kappa\theta g = \frac{e\theta}{2\pi}$ (for minimal $eg=2\pi$), turning it into a dyon.
+  \item \emph{Dark-matter axions:} In a background field $\vb{B}_0$, oscillating $\dot{a}$ drives an effective current $\vb{J}_a = g_{a\gamma\gamma}\dot{a}\vb{B}_0$ (resonant cavity haloscopes), and propagating light experiences cosmic birefringence $\Delta\psi = \frac{1}{2}g_{a\gamma\gamma}\Delta a$ (since $k_\pm \simeq \omega \pm \frac{1}{2}\kappa\dot{\theta}$).
+\end{itemize}
+
+% =============================================================================
+\section{Electromagnetic Duality and Magnetic Monopoles}
+\label{sec:relativistic_electromagnetism:monopoles}
+
+In vacuum ($J^\mu=0$), \cref{eq:relativistic_electromagnetism:maxwell_covariant} is invariant under continuous $\SO(2)$ \emph{electric--magnetic duality rotations}\index{duality!electric--magnetic}
+\begin{equation}\label{eq:relativistic_electromagnetism:duality_rotation}
+  \begin{pmatrix} F'^{\mu\nu} \\ \tilde{F}'^{\mu\nu} \end{pmatrix}
+  = \begin{pmatrix} \cos\alpha & \sin\alpha \\ -\sin\alpha & \cos\alpha \end{pmatrix}
+    \begin{pmatrix} F^{\mu\nu} \\ \tilde{F}^{\mu\nu} \end{pmatrix}
+  \;\Longleftrightarrow\;
+  \vb{E}' + \ii\vb{B}' = \ee^{\ii\alpha}(\vb{E} + \ii\vb{B}).
+\end{equation}
+The invariants rotate as $(I'_1,I'_2) = (I_1\cos 2\alpha + I_2\sin 2\alpha,\; -I_1\sin 2\alpha + I_2\cos 2\alpha)$. Consequently, $\Lagr_{\mathrm{EM}} = -\frac{1}{4}I_1$ is \emph{not} invariant: $\SO(2)$ is an on-shell symmetry of the equations of motion and the stress-energy tensor \cref{eq:relativistic_electromagnetism:Tmunu} (generating optical helicity conservation). More generally, a nonlinear theory $\Lagr(I_1,I_2)$ with constitutive tensor $G^{\mu\nu} = -2\pdv{\Lagr}{F_{\mu\nu}}$ is $\SO(2)$ duality invariant iff the Gaillard--Zumino condition $G_{\mu\nu}\tilde{G}^{\mu\nu} = F_{\mu\nu}\tilde{F}^{\mu\nu}$ holds---satisfied by Maxwell ($G=F$) and exactly by Born--Infeld \cref{eq:relativistic_electromagnetism:born_infeld}, where $G^{\mu\nu} = R^{-1}(F^{\mu\nu} - \frac{I_2}{4b^2}\tilde{F}^{\mu\nu})$ with $R = \sqrt{1+\frac{I_1}{2b^2}-\frac{I_2^2}{16b^4}}$.
+
+Adding a conserved magnetic four-current $K^\mu = (\rho_m,\vb{J}_m)$ ($\partial_\mu K^\mu=0$) restores $\SO(2)$ duality with sources via $\partial_\mu F^{\mu\nu} = -J^\nu$, $\partial_\mu\tilde{F}^{\mu\nu} = K^\nu$, and $\dv{p^\mu}{\tau} = (e F^{\mu\nu} - g\tilde{F}^{\mu\nu})u_\nu$, rotating $(J^\mu,-K^\mu)$ and $(e,-g)$ as \cref{eq:relativistic_electromagnetism:duality_rotation}. A static \emph{magnetic monopole}\index{magnetic monopole} of charge $g$ gives $\vb{B} = \frac{g}{4\pi r^2}\vu{r}$ ($\oint_{S^2}\vb{B}\cdot\dd\vb{S} = g$).
+
+\begin{theorem}[Dirac Monopole String and Quantization Condition]\label{thm:relativistic_electromagnetism:dirac}
+A static magnetic monopole of charge $g$ admits no globally smooth vector potential on $S^2$. The potentials
+\begin{equation}\label{eq:relativistic_electromagnetism:wuyang}
+  \vb{A}_N = \frac{g(1-\cos\theta)}{4\pi r\sin\theta}\,\vu{\phi}, \qquad
+  \vb{A}_S = -\frac{g(1+\cos\theta)}{4\pi r\sin\theta}\,\vu{\phi}
+\end{equation}
+are smooth on $U_N$ ($\theta < \pi$) and $U_S$ ($\theta > 0$), respectively, and carry singular \emph{Dirac string}\index{Dirac string} flux tubes:
+\begin{equation}\label{eq:relativistic_electromagnetism:dirac_string}
+  \curl\vb{A}_N = \frac{g}{4\pi r^2}\vu{r} + g\,\theta(-z)\delta(x)\delta(y)\,\vu{z}, \qquad
+  \curl\vb{A}_S = \frac{g}{4\pi r^2}\vu{r} - g\,\theta(+z)\delta(x)\delta(y)\,\vu{z}.
+\end{equation}
+The string is unobservable to every quantum charge $e$ (equivalently, the Wu--Yang transition function on $U_N\cap U_S$ is single-valued) iff the \emph{Dirac quantization condition}\index{Dirac quantization condition} holds:
+\begin{equation}\label{eq:relativistic_electromagnetism:dirac_quantization}
+  e g = 2\pi n, \qquad n \in \ZZ \qquad (\text{Heaviside--Lorentz units}).
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Total flux of $\curl\vb{A}_N$ through $S^2$ vanishes. Around a small circle $C_\epsilon$ ($\theta=\pi-\epsilon$, $+\vu{\phi}$), $\oint_{C_\epsilon}\vb{A}_N\cdot\dd\vb{l} = \frac{g}{2}(1-\cos\theta)\to +g$, fixing the solenoid tube $+g\,\theta(-z)\delta(x)\delta(y)\vu{z}$ (analogously for $\vb{A}_S$). On the equatorial overlap $U_N\cap U_S$ (\cref{fig:relativistic_electromagnetism:monopole}), $\vb{A}_N - \vb{A}_S = \frac{g}{2\pi r\sin\theta}\vu{\phi} = \grad\chi$ with $\chi(\phi) = \frac{g}{2\pi}\phi$. By \cref{rem:relativistic_electromagnetism:minimal_coupling}, $\psi_N = \ee^{\ii e\chi}\psi_S = \exp(\frac{\ii eg}{2\pi}\phi)\psi_S$, which is single-valued under $\phi\to\phi+2\pi$ (trivial Aharonov--Bohm phase $\ee^{\ii eg}=1$) iff $eg = 2\pi n$, $n\in\ZZ$.
+\end{proof}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.92]
+    % Left: Dirac string on A_N
+    \begin{scope}[shift={(-3.1,0)}]
+      \shade[ball color=NavyTint, opacity=0.35] (0,0) circle (1.35);
+      \draw[PrimaryNavy, line width=0.9pt] (0,0) circle (1.35);
+      \draw[PrimaryNavy, dashed, line width=0.6pt] (1.35,0) arc [start angle=0, end angle=180, x radius=1.35, y radius=0.28];
+      \draw[PrimaryNavy, line width=0.7pt] (-1.35,0) arc [start angle=180, end angle=360, x radius=1.35, y radius=0.28];
+      \foreach \ang in {25,65,115,155,205,335}
+        \draw[accentarrow, line width=0.75pt] ({1.35*cos(\ang)},{1.35*sin(\ang)}) -- ({1.85*cos(\ang)},{1.85*sin(\ang)});
+      \draw[LawBurgundy, line width=2.2pt, densely dashed] (0,-2.05) -- (0,0);
+      \draw[LawBurgundy, ->, line width=1.1pt] (0,-1.92) -- (0,-1.52);
+      \fill[InkDark] (0,0) circle (2.6pt) node[above right=1pt, font=\scriptsize, fill=white, inner sep=0.8pt] {$g$};
+      \node[below, font=\scriptsize, color=LawBurgundy, align=center] at (0,-2.08) {Dirac string\\$\Phi_B = +g\vu{z}$};
+      \node[font=\footnotesize\sffamily\bfseries, color=PrimaryNavy] at (0,2.05) {(a) Single patch $\vb{A}_N$};
+    \end{scope}
+    % Right: Wu-Yang patches (exact intersection at y = +-0.18, r = 1.35 -> angle = +-7.66 deg, x = 1.338)
+    \begin{scope}[shift={(3.0,0)}]
+      \fill[TealTint, opacity=0.62]
+        (-1.338,-0.18) arc [start angle=187.66, end angle=-7.66, radius=1.35]
+        arc [start angle=0, end angle=-180, x radius=1.338, y radius=0.20] -- cycle;
+      \fill[GoldTint, opacity=0.64]
+        (1.338,0.18) arc [start angle=7.66, end angle=-187.66, radius=1.35]
+        arc [start angle=180, end angle=360, x radius=1.338, y radius=0.20] -- cycle;
+      \draw[PrimaryNavy, line width=0.9pt] (0,0) circle (1.35);
+      \draw[TealDef, line width=0.85pt] (-1.338,0.18) arc [start angle=180, end angle=360, x radius=1.338, y radius=0.20];
+      \draw[WarmGold!90!black, line width=0.85pt] (-1.338,-0.18) arc [start angle=180, end angle=360, x radius=1.338, y radius=0.20];
+      \fill[InkDark] (0,0) circle (2.4pt);
+      \node[font=\footnotesize, color=TealDef] at (0,0.78) {$U_N:\;\vb{A}_N$};
+      \node[font=\footnotesize, color=WarmGold!85!black] at (0,-0.84) {$U_S:\;\vb{A}_S$};
+      \draw[vecarrow, line width=0.75pt] (1.68,-0.06) -- (1.24,-0.06);
+      \node[right, font=\scriptsize, color=PrimaryNavy, align=left] at (1.70,-0.06) {$U_N\cap U_S$:\\$\psi_N = \ee^{\ii eg\phi/2\pi}\psi_S$};
+      \node[font=\footnotesize\sffamily\bfseries, color=PrimaryNavy] at (0,2.05) {(b) Wu--Yang bundle};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{Topology of a magnetic monopole of charge $g$: (a) $\vb{A}_N$ carries a singular Dirac string along $-z$ returning flux $+g$ into the origin; (b) patching smooth potentials $\vb{A}_N,\vb{A}_S$ on $U_N,U_S$ removes the string iff $\ee^{\ii eg}=1$.}
+  \label{fig:relativistic_electromagnetism:monopole}
+\end{figure}
+
+\begin{remark}[Strong Coupling, Dyons, and GUT Monopoles]\label{rem:relativistic_electromagnetism:monopole_coupling}
+Two dyons $(e_1,g_1)$ and $(e_2,g_2)$ obey the duality-invariant Schwinger--Zwanziger condition $e_1 g_2 - e_2 g_1 = 2\pi n$ ($n\in\ZZ$). For $\alpha = e^2/(4\pi) \approx 1/137$, the minimal ($n=1$) magnetic coupling is $\alpha_m = g^2/(4\pi) = 1/(4\alpha) \approx 34.3$ (strongly coupled). Smooth finite-energy 't Hooft--Polyakov monopoles arise generically in grand unified theories (\cref{ch:standard_model}).
+\end{remark}
+
+% =============================================================================
+\begin{summarybox}[Chapter Summary and Key Equations]
+\small
+\begin{align*}
+  \text{Potentials \& gauge:} &\quad A^\mu = (\Phi,\vb{A}),\;\; J^\mu = (\rho,\vb{J}),\;\; \partial_\mu J^\mu = 0,\;\; A_\mu \to A_\mu + \partial_\mu\chi \\
+  \text{Field strength \& invariants:} &\quad F_{\mu\nu} = \partial_\mu A_\nu - \partial_\nu A_\mu,\;\; I_1 = F_{\mu\nu}F^{\mu\nu} = 2(\vb{B}^2-\vb{E}^2),\;\; I_2 = F_{\mu\nu}\tilde{F}^{\mu\nu} = 4\,\vb{E}\cdot\vb{B} \\
+  \text{Maxwell \& action:} &\quad \partial_\mu F^{\mu\nu} = -J^\nu,\;\; \partial_\mu\tilde{F}^{\mu\nu} = 0\;\; (\extd F=0,\;\extd\hodge F=\hodge J),\;\; \dv{p^\mu}{\tau} = qF^{\mu\nu}u_\nu \\
+  \text{Stress-energy \& LW:} &\quad T^{\mu\nu} = F^{\mu\alpha}F^\nu{}_\alpha - \tfrac{1}{4}\eta^{\mu\nu}I_1,\;\; T^\mu{}_\mu = 0\;(D=4),\;\; A^\mu = \left[\tfrac{qu^\mu}{-4\pi R\cdot u}\right]_{\mathrm{ret}} \\
+  \text{Liénard \& synchrotron:} &\quad P = \tfrac{q^2}{6\pi}a_\mu a^\mu = \tfrac{q^2}{6\pi}\gamma^6\bigl[\vb{a}^2-(\vb{v}\times\vb{a})^2\bigr],\;\; \Delta E \simeq \tfrac{q^2\gamma^4}{3\rho},\;\; \omega_\star \simeq \tfrac{3\gamma^3}{2\rho} \\
+  \text{Born--Infeld \& EH:} &\quad \Lagr_{\mathrm{BI}} = -b^2\Bigl(\sqrt{1+\tfrac{I_1}{2b^2}-\tfrac{I_2^2}{16b^4}}-1\Bigr)\;(E_{\max}=b),\;\; \Lagr_{\mathrm{EH}}^{(1)} = \tfrac{\alpha^2}{360m_e^4}(4I_1^2+7I_2^2) \\
+  \text{Axion \& $\SO(2)$ duality:} &\quad \vb{D}=\vb{E}+\kappa\theta\vb{B},\;\; \vb{H}=\vb{B}-\kappa\theta\vb{E}\;(\kappa=\tfrac{\alpha}{\pi}),\;\; \vb{E}'+\ii\vb{B}'=\ee^{\ii\alpha}(\vb{E}+\ii\vb{B}),\;\; eg=2\pi n
+\end{align*}
+\end{summarybox}

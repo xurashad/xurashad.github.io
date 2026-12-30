@@ -1136,6 +1136,70 @@
             ]
         }
     ],
+    "certifications": [
+        {
+            "issuer": "Anthropic",
+            "platform": "Anthropic Academy",
+            "category": "Artificial Intelligence",
+            "items": [
+                {
+                    "title": "AI Fluency: Framework and foundations",
+                    "credential_url": "https://academy.claude.com/verify/f4cccdb90a4666f8720825f2be382226",
+                    "year": "2026",
+                    "month": "12"
+                },
+                {
+                    "title": "AI capabilities and limitations",
+                    "credential_url": "https://academy.claude.com/verify/a8a40b12d21f8a1d05b521f673ba146a",
+                    "year": "2026",
+                    "month": "12"
+                },
+                {
+                    "title": "Building effective human-agent teams (beta)",
+                    "credential_url": "https://academy.claude.com/verify/f5e39f85df92ef987ca368dc834a9336",
+                    "year": "2026",
+                    "month": "12"
+                },
+                {
+                    "title": "AI Fluency for Scientists (beta)",
+                    "credential_url": null,
+                    "year": "2026",
+                    "month": "12"
+                }
+            ]
+        },
+        {
+            "issuer": "OpenAI",
+            "platform": "OpenAI Academy",
+            "category": "Artificial Intelligence",
+            "items": [
+                {
+                    "title": "AI Foundations",
+                    "credential_url": "https://oaiacademy.credential.net/501e0d29-e497-4fa8-808a-31d041090a4f",
+                    "year": "2026",
+                    "month": "12"
+                },
+                {
+                    "title": "Applied AI Foundations",
+                    "credential_url": "https://oaiacademy.credential.net/15efd3f5-b7c5-4517-bbdf-3fd214ab6796",
+                    "year": "2026",
+                    "month": "12"
+                },
+                {
+                    "title": "Agents and Workflows",
+                    "credential_url": "https://oaiacademy.credential.net/6462283f-ae12-4639-b22d-865c465da19a",
+                    "year": "2026",
+                    "month": "12"
+                },
+                {
+                    "title": "Apply AI at Work Pathway Completion",
+                    "credential_url": "https://oaiacademy.credential.net/95605551-92fa-4fbf-be41-2d369c6ac460",
+                    "year": "2026",
+                    "month": "12"
+                }
+            ]
+        }
+    ],
     "certification_programs": [
         {
             "title": "AMIDEAST Access Program",

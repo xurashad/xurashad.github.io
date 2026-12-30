@@ -1,0 +1,822 @@
+/* Strictly scoped stylesheet for the Tiraz Palestinian Tatreez Atelier */
+.tatreez-atelier-root {
+  /* Default: Obsidian Thobe Dark Mode (main mode) */
+  --linen: #0f0b0a;
+  --linen-deep: #090606;
+  --parchment: #1a1412;
+  --surface-elevated: #231b18;
+  --surface-sunken: #2c221e;
+  --stone: #342722;
+  --stone-dark: #4d3a32;
+  --crimson: #f05662;
+  --crimson-solid: #c02935;
+  --crimson-dark: #931823;
+  --crimson-soft: rgba(224, 69, 80, 0.16);
+  --olive: #8ab070;
+  --olive-soft: rgba(124, 160, 100, 0.16);
+  --gold: #e8be68;
+  --gold-soft: rgba(224, 180, 90, 0.15);
+  --indigo: #8eb0e2;
+  --ink: #f5efe6;
+  --ink-secondary: #d6c9b8;
+  --muted: #a69582;
+
+  color-scheme: dark;
+  background-color: var(--linen);
+  background-image:
+    linear-gradient(rgba(224, 180, 90, 0.032) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(224, 180, 90, 0.032) 1px, transparent 1px),
+    radial-gradient(ellipse 75% 48% at 10% 0%, rgba(168, 32, 42, 0.16), transparent 60%),
+    radial-gradient(ellipse 68% 45% at 92% 8%, rgba(74, 93, 63, 0.13), transparent 60%),
+    radial-gradient(ellipse 65% 42% at 50% 100%, rgba(196, 146, 56, 0.1), transparent 65%);
+  background-size: 28px 28px, 28px 28px, 100% 100%, 100% 100%, 100% 100%;
+  color: var(--ink);
+  font-family: var(--font-jakarta), 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  overflow-x: clip;
+  scrollbar-color: #4a3730 transparent;
+  transition: background-color 240ms ease, color 200ms ease;
+}
+
+.tatreez-atelier-root[data-theme='light'] {
+  --linen: #f7f3ec;
+  --linen-deep: #efe8dc;
+  --parchment: #fffdf9;
+  --surface-elevated: #faf6f0;
+  --surface-sunken: #efe8dc;
+  --stone: #e6ddd0;
+  --stone-dark: #cfc2b0;
+  --crimson: #a8202a;
+  --crimson-solid: #a8202a;
+  --crimson-dark: #85161f;
+  --crimson-soft: #f5e5e6;
+  --olive: #4a5d3f;
+  --olive-soft: #e9eee6;
+  --gold: #c49238;
+  --gold-soft: #f8f0df;
+  --indigo: #1e283a;
+  --ink: #1b1815;
+  --ink-secondary: #4a423a;
+  --muted: #6c6257;
+
+  color-scheme: light;
+  background-color: var(--linen);
+  background-image:
+    linear-gradient(rgba(168, 32, 42, 0.022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(168, 32, 42, 0.022) 1px, transparent 1px);
+  background-size: 28px 28px;
+  color: var(--ink);
+  scrollbar-color: #d3c6b4 transparent;
+}
+
+.tatreez-atelier-root[dir='rtl'] {
+  font-family: var(--font-arabic-ui), var(--font-jakarta), system-ui, sans-serif;
+}
+
+.tatreez-atelier-root[dir='rtl'] .font-serif {
+  font-family: var(--font-amiri), var(--font-arabic-ui), Georgia, serif;
+}
+
+.tatreez-atelier-root[dir='rtl'] :not([dir='ltr']):not(.font-mono) {
+  letter-spacing: 0 !important;
+}
+
+.tatreez-atelier-root .font-serif {
+  font-family: var(--font-cormorant), 'Cormorant Garamond', Georgia, serif;
+}
+
+.tatreez-atelier-root .font-arabic {
+  font-family: var(--font-amiri), var(--font-arabic-ui), serif;
+}
+
+.tatreez-atelier-root .font-arabic-ui {
+  font-family: var(--font-arabic-ui), var(--font-jakarta), sans-serif;
+}
+
+.tatreez-atelier-root .font-mono {
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+}
+
+/* Woven card surface — light linen & obsidian thobe */
+.tatreez-atelier-root .atelier-card {
+  background: var(--parchment);
+  border: 1px solid var(--stone);
+  box-shadow: 0 1px 2px rgba(27, 24, 21, 0.04), 0 8px 24px -18px rgba(27, 24, 21, 0.14);
+}
+
+.tatreez-atelier-root[data-theme='dark'] .atelier-card {
+  background: #1a1412;
+  border-color: #342722;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 215, 0.055),
+    0 14px 36px -22px rgba(0, 0, 0, 0.78),
+    0 2px 8px -4px rgba(168, 32, 42, 0.18);
+}
+
+.tatreez-atelier-root .atelier-card-hover {
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 240ms ease;
+}
+
+.tatreez-atelier-root .atelier-card-hover:hover {
+  transform: translateY(-3px);
+  border-color: var(--stone-dark);
+  box-shadow: 0 14px 36px -18px rgba(27, 24, 21, 0.22), 0 2px 6px rgba(168, 32, 42, 0.06);
+}
+
+.tatreez-atelier-root[data-theme='dark'] .atelier-card-hover:hover {
+  border-color: rgba(228, 184, 94, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 215, 0.08),
+    0 18px 44px -20px rgba(0, 0, 0, 0.88),
+    0 4px 16px -6px rgba(224, 180, 90, 0.16);
+}
+
+/* Cross-stitch decorative hairline divider */
+.tatreez-atelier-root .tatreez-divider {
+  height: 10px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='10' viewBox='0 0 20 10'%3E%3Cpath d='M10 1 L14 5 L10 9 L6 5 Z' fill='none' stroke='%23A8202A' stroke-width='1.1' stroke-opacity='0.45'/%3E%3Ccircle cx='0' cy='5' r='1.2' fill='%23C49238' fill-opacity='0.55'/%3E%3Ccircle cx='20' cy='5' r='1.2' fill='%23C49238' fill-opacity='0.55'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-position: center;
+}
+
+.tatreez-atelier-root[data-theme='dark'] .tatreez-divider {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='10' viewBox='0 0 24 10'%3E%3Cpath d='M12 1 L16 5 L12 9 L8 5 Z' fill='none' stroke='%23E85460' stroke-width='1.2' stroke-opacity='0.75'/%3E%3Cpath d='M12 3.2 L13.8 5 L12 6.8 L10.2 5 Z' fill='%23E8BE68' fill-opacity='0.88'/%3E%3Ccircle cx='0' cy='5' r='1.25' fill='%238AB070' fill-opacity='0.78'/%3E%3Ccircle cx='24' cy='5' r='1.25' fill='%238AB070' fill-opacity='0.78'/%3E%3C/svg%3E");
+}
+
+/* Scrollbar utilities */
+.tatreez-atelier-root .no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.tatreez-atelier-root .no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.tatreez-atelier-root ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.tatreez-atelier-root ::-webkit-scrollbar-track {
+  background: transparent;
+}
+.tatreez-atelier-root ::-webkit-scrollbar-thumb {
+  background: #d3c6b4;
+  border-radius: 999px;
+}
+.tatreez-atelier-root ::-webkit-scrollbar-thumb:hover {
+  background: #b5a38d;
+}
+
+.tatreez-atelier-root[data-theme='dark'] ::-webkit-scrollbar-thumb {
+  background: #4a3730;
+}
+.tatreez-atelier-root[data-theme='dark'] ::-webkit-scrollbar-thumb:hover {
+  background: #6a4f44;
+}
+
+/* Animations — end at transform: none so fixed descendants never get trapped */
+@keyframes tzFadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes tzModalIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes tzPulseGlow {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  50% {
+    transform: scale(1.35);
+    opacity: 0.25;
+  }
+}
+
+.tatreez-atelier-root .animate-fade-up {
+  animation: tzFadeSlideUp 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.tatreez-atelier-root .animate-modal-in {
+  animation: tzModalIn 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.tatreez-atelier-root .animate-pin-pulse {
+  animation: tzPulseGlow 2.4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes tzThreadFlow {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+.tatreez-atelier-root .animate-thread-flow {
+  animation: tzThreadFlow 2.2s linear infinite;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   OBSIDIAN THOBE DARK MODE — Scoped Arbitrary Utility Remaps
+   Gives all 13 Tatreez components native Palestinian heritage dark elegance
+   without altering light mode or leaking outside .tatreez-atelier-root.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Page & Card Surfaces ─────────────────────────────────────────────────── */
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#F7F3EC\] {
+  background-color: #0f0b0a;
+}
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#F7F3EC\]\/95 {
+  background-color: rgba(15, 11, 10, 0.95);
+}
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#F7F3EC\]\/92 {
+  background-color: rgba(15, 11, 10, 0.92);
+}
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#F7F3EC\]\/88 {
+  background-color: rgba(15, 11, 10, 0.88);
+}
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#F7F3EC\]\/85 {
+  background-color: rgba(15, 11, 10, 0.85);
+}
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#F7F3EC\]\/60 {
+  background-color: rgba(15, 11, 10, 0.6);
+}
+
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#FFFDF9\] {
+  background-color: #1a1412;
+}
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#FFFDF9\]\/95 {
+  background-color: rgba(26, 20, 18, 0.95);
+}
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#FFFDF9\]\/92 {
+  background-color: rgba(26, 20, 18, 0.92);
+}
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#FFFDF9\]\/90 {
+  background-color: rgba(26, 20, 18, 0.9);
+}
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#FFFDF9\]\/85 {
+  background-color: rgba(26, 20, 18, 0.85);
+}
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#FFFDF9\]\/80 {
+  background-color: rgba(26, 20, 18, 0.8);
+}
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#FFFDF9\]\/78 {
+  background-color: rgba(26, 20, 18, 0.78);
+}
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#FFFDF9\]\/75 {
+  background-color: rgba(26, 20, 18, 0.75);
+}
+
+.tatreez-atelier-root[data-theme='dark'] .bg-white {
+  background-color: #241b18;
+}
+
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#FAF6F0\],
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#FAF6EE\],
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#FAF5ED\],
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#FAF4E8\],
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#F3ECE0\],
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#F2EAE0\],
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#F2ECE3\],
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#F2E6D8\],
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#F0EAE0\] {
+  background-color: #211916;
+}
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#FAF6F0\]\/70 {
+  background-color: rgba(33, 25, 22, 0.7);
+}
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#FAF6F0\]\/75 {
+  background-color: rgba(33, 25, 22, 0.78);
+}
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#FAF4E8\]\/90 {
+  background-color: rgba(33, 25, 22, 0.9);
+}
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#2F5233\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#2F6B48\] {
+  color: #9ec896;
+}
+.tatreez-atelier-root[data-theme='dark'] .border-\[\#C1D4BC\],
+.tatreez-atelier-root[data-theme='dark'] .border-\[\#DDE5D9\] {
+  border-color: rgba(138, 176, 112, 0.35);
+}
+.tatreez-atelier-root[data-theme='dark'] .border-\[\#C6D2E4\] {
+  border-color: rgba(114, 152, 204, 0.35);
+}
+.tatreez-atelier-root[data-theme='dark'] .border-\[\#E2BFC2\] {
+  border-color: rgba(240, 86, 98, 0.35);
+}
+
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#EFE8DC\],
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#EFE9DF\],
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#EAE4DB\],
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#E6DDD0\] {
+  background-color: #271e1a;
+}
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#CFC2B0\] {
+  background-color: #4d3a32;
+}
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#EFE8DC\]\/70 {
+  background-color: rgba(39, 30, 26, 0.7);
+}
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#EFE8DC\]\/60 {
+  background-color: rgba(39, 30, 26, 0.6);
+}
+
+/* ── Soft Semantic Tinted Surfaces ────────────────────────────────────────── */
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#F5E5E6\],
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#F5E5E6\]\/80,
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#F5E5E6\]\/70,
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#F5E5E6\]\/60,
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#F5E5E6\]\/40,
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#F8ECED\],
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#FCF6F2\] {
+  background-color: rgba(224, 69, 80, 0.16);
+}
+
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#F8F0DF\],
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#FBF6EA\],
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#FBF6EA\]\/95,
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#FBF4E4\],
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#FBF3E0\],
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#FCF8EE\],
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#F5E7C4\],
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#F3E9D8\],
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#F9F0DE\]\/82 {
+  background-color: rgba(224, 180, 90, 0.15);
+}
+
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#E9EEE6\],
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#E8F3EE\],
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#F4F7F2\] {
+  background-color: rgba(124, 160, 100, 0.16);
+}
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#E9EEE6\]\/95 {
+  background-color: rgba(124, 160, 100, 0.22);
+}
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#1E283A\] {
+  background-color: #24324a;
+}
+
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#E4E9F2\],
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#EAF0F7\] {
+  background-color: rgba(83, 113, 163, 0.22);
+}
+
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#EFE3EC\] {
+  background-color: rgba(182, 104, 156, 0.2);
+}
+
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#A8202A\]\/10,
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#A8202A\]\/12 {
+  background-color: rgba(232, 84, 96, 0.18);
+}
+
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#1B1815\]\/12 {
+  background-color: rgba(245, 239, 230, 0.1);
+}
+
+/* Solid active charcoal pills & buttons stay crisp against #1A1412 cards */
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#1B1815\] {
+  background-color: #382a24;
+  box-shadow: inset 0 0 0 1px rgba(228, 184, 94, 0.42);
+}
+
+/* ── Borders & Dividers ───────────────────────────────────────────────────── */
+.tatreez-atelier-root[data-theme='dark'] .border-\[\#E6DDD0\],
+.tatreez-atelier-root[data-theme='dark'] .border-\[\#EFE8DC\],
+.tatreez-atelier-root[data-theme='dark'] .border-\[\#DFD2BE\],
+.tatreez-atelier-root[data-theme='dark'] .border-\[\#DFD4C2\],
+.tatreez-atelier-root[data-theme='dark'] .border-\[\#D8CBB8\],
+.tatreez-atelier-root[data-theme='dark'] .border-\[\#D8CCB9\] {
+  border-color: #342722;
+}
+.tatreez-atelier-root[data-theme='dark'] .border-\[\#E6DDD0\]\/90 {
+  border-color: rgba(52, 39, 34, 0.9);
+}
+.tatreez-atelier-root[data-theme='dark'] .border-\[\#E6DDD0\]\/80 {
+  border-color: rgba(52, 39, 34, 0.8);
+}
+.tatreez-atelier-root[data-theme='dark'] .border-\[\#E6DDD0\]\/70 {
+  border-color: rgba(52, 39, 34, 0.7);
+}
+.tatreez-atelier-root[data-theme='dark'] .border-\[\#E6DDD0\]\/60 {
+  border-color: rgba(52, 39, 34, 0.6);
+}
+
+.tatreez-atelier-root[data-theme='dark'] .border-\[\#CFC2B0\],
+.tatreez-atelier-root[data-theme='dark'] .border-\[\#B8AA95\],
+.tatreez-atelier-root[data-theme='dark'] .border-\[\#B8A890\] {
+  border-color: #4d3a32;
+}
+
+.tatreez-atelier-root[data-theme='dark'] .border-\[\#1B1815\]\/10,
+.tatreez-atelier-root[data-theme='dark'] .border-\[\#1B1815\]\/15 {
+  border-color: rgba(245, 239, 230, 0.16);
+}
+.tatreez-atelier-root[data-theme='dark'] .border-\[\#1B1815\]\/20 {
+  border-color: rgba(245, 239, 230, 0.22);
+}
+.tatreez-atelier-root[data-theme='dark'] .border-\[\#1B1815\] {
+  border-color: #6d5446;
+}
+.tatreez-atelier-root[data-theme='dark'] .border-black\/10,
+.tatreez-atelier-root[data-theme='dark'] .border-black\/15,
+.tatreez-atelier-root[data-theme='dark'] .border-black\/20 {
+  border-color: rgba(245, 239, 230, 0.2);
+}
+
+.tatreez-atelier-root[data-theme='dark'] .border-\[\#E3CFA4\],
+.tatreez-atelier-root[data-theme='dark'] .border-\[\#E6D6B3\] {
+  border-color: rgba(224, 180, 90, 0.35);
+}
+.tatreez-atelier-root[data-theme='dark'] .border-\[\#E6C6C9\],
+.tatreez-atelier-root[data-theme='dark'] .border-\[\#E8C9CC\],
+.tatreez-atelier-root[data-theme='dark'] .border-\[\#E8D5C9\] {
+  border-color: rgba(224, 69, 80, 0.34);
+}
+.tatreez-atelier-root[data-theme='dark'] .border-\[\#CAD7C4\],
+.tatreez-atelier-root[data-theme='dark'] .border-\[\#D3DFCD\] {
+  border-color: rgba(124, 160, 100, 0.34);
+}
+.tatreez-atelier-root[data-theme='dark'] .border-\[\#C9D3E3\] {
+  border-color: rgba(116, 152, 209, 0.35);
+}
+.tatreez-atelier-root[data-theme='dark'] .border-\[\#DEC6D8\] {
+  border-color: rgba(196, 128, 174, 0.35);
+}
+.tatreez-atelier-root[data-theme='dark'] .border-\[\#FFFDF9\] {
+  border-color: #241b18;
+}
+.tatreez-atelier-root[data-theme='dark'] .border-\[\#FFFDF9\]\/50 {
+  border-color: rgba(52, 39, 34, 0.6);
+}
+.tatreez-atelier-root[data-theme='dark'] .border-\[\#5F5448\] {
+  border-color: #aa9a88;
+}
+
+.tatreez-atelier-root[data-theme='dark'] .divide-\[\#E6DDD0\] > :not(:last-child),
+.tatreez-atelier-root[data-theme='dark'] .divide-\[\#EFE8DC\] > :not(:last-child) {
+  border-color: #342722;
+}
+
+.tatreez-atelier-root[data-theme='dark'] .ring-offset-\[\#F7F3EC\] {
+  --tw-ring-offset-color: #0f0b0a;
+}
+
+/* ── Text Inks ────────────────────────────────────────────────────────────── */
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#1B1815\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#2C251E\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#2A1F15\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#3D342C\] {
+  color: #f5efe6;
+}
+
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#4A423A\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#433B33\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#3E362F\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#3E362E\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#2B2621\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#4A4035\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#4E453B\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#524940\] {
+  color: #e5d9ca;
+}
+
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#5C5349\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#5B5147\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#6C6257\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#7B7064\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#7A6F63\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#7A6347\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#8A7E70\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#8E8376\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#8E8275\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#9A8E80\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#9B8D7E\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#9C9184\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#A59B8F\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#B5A99A\] {
+  color: #aa9a88;
+}
+
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#A8202A\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#85161F\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#8E1C28\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#7A1822\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#7A1B1E\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#6E1624\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#9E2A2B\] {
+  color: #f05662;
+}
+
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#8A611B\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#7A5714\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#7A5513\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#735215\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#6F4F14\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#8E6216\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#9A6B1C\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#9B6E1C\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#7A4B24\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#C49238\] {
+  color: #e8be68;
+}
+
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#4A5D3F\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#3B5232\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#2F3D27\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#3E4939\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#3D5A3E\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#3F5A34\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#243B25\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#144B34\] {
+  color: #8eb573;
+}
+
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#223656\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#1F3654\] {
+  color: #8eb0e2;
+}
+
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#6B2654\],
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#7D2156\] {
+  color: #df96c5;
+}
+
+.tatreez-atelier-root[data-theme='dark'] .text-red-700,
+.tatreez-atelier-root[data-theme='dark'] .hover\:text-red-700:hover {
+  color: #ff7a84;
+}
+
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#85161F\]\/80 {
+  color: rgba(240, 86, 98, 0.85);
+}
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#7A5714\]\/85 {
+  color: rgba(232, 190, 104, 0.88);
+}
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#A8202A\]\/55 {
+  color: rgba(240, 86, 98, 0.62);
+}
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#4A5D3F\]\/60 {
+  color: rgba(142, 181, 115, 0.68);
+}
+.tatreez-atelier-root[data-theme='dark'] .text-\[\#C49238\]\/65 {
+  color: rgba(232, 190, 104, 0.72);
+}
+.tatreez-atelier-root[data-theme='dark'] .fill-\[\#4A423A\] {
+  fill: #e5d9ca;
+}
+
+.tatreez-atelier-root[data-theme='dark'] .group:hover .group-hover\:text-\[\#A8202A\],
+.tatreez-atelier-root[data-theme='dark'] .group:hover .group-hover\:text-\[\#6E1624\] {
+  color: #ff6b77;
+}
+
+.tatreez-atelier-root[data-theme='dark'] select option {
+  background-color: #211916;
+  color: #f5efe6;
+}
+
+.tatreez-atelier-root[data-theme='dark'] .placeholder\:text-\[\#8E8275\]::placeholder,
+.tatreez-atelier-root[data-theme='dark'] .placeholder-\[\#8E8376\]::placeholder,
+.tatreez-atelier-root[data-theme='dark'] .placeholder-\[\#7B7064\]::placeholder {
+  color: #8c7c6b;
+}
+
+/* ── Tailwind v4 Gradient Stop Overrides ──────────────────────────────────── */
+.tatreez-atelier-root[data-theme='dark'] .from-\[\#FFFDF9\] {
+  --tw-gradient-from: #1a1412;
+}
+.tatreez-atelier-root[data-theme='dark'] .via-\[\#F7F3EC\] {
+  --tw-gradient-via: #120e0d;
+}
+.tatreez-atelier-root[data-theme='dark'] .to-\[\#EFE8DC\]\/70 {
+  --tw-gradient-to: rgba(13, 10, 9, 0.92);
+}
+.tatreez-atelier-root[data-theme='dark'] .to-\[\#FAF4E8\],
+.tatreez-atelier-root[data-theme='dark'] .to-\[\#FAF3E7\] {
+  --tw-gradient-to: #221617;
+}
+.tatreez-atelier-root[data-theme='dark'] .via-\[\#F7EFE8\] {
+  --tw-gradient-via: #221617;
+}
+.tatreez-atelier-root[data-theme='dark'] .to-\[\#F3E2E3\] {
+  --tw-gradient-to: #2d1519;
+}
+
+/* ── Hover & Focus Overrides ──────────────────────────────────────────────── */
+.tatreez-atelier-root[data-theme='dark'] .hover\:bg-\[\#EFE8DC\]:hover,
+.tatreez-atelier-root[data-theme='dark'] .hover\:bg-\[\#F7F3EC\]:hover,
+.tatreez-atelier-root[data-theme='dark'] .hover\:bg-\[\#F3ECE0\]:hover,
+.tatreez-atelier-root[data-theme='dark'] .hover\:bg-\[\#E6DDD0\]:hover,
+.tatreez-atelier-root[data-theme='dark'] .hover\:bg-white:hover,
+.tatreez-atelier-root[data-theme='dark'] .hover\:bg-\[\#FFFDF9\]:hover,
+.tatreez-atelier-root[data-theme='dark'] .hover\:bg-\[\#FAF4E8\]:hover,
+.tatreez-atelier-root[data-theme='dark'] .hover\:bg-\[\#FAF6EE\]:hover {
+  background-color: #2d221e;
+}
+.tatreez-atelier-root[data-theme='dark'] .hover\:bg-red-50:hover {
+  background-color: rgba(224, 69, 80, 0.2);
+}
+.tatreez-atelier-root[data-theme='dark'] .hover\:bg-\[\#F5E5E6\]:hover {
+  background-color: rgba(224, 69, 80, 0.24);
+}
+.tatreez-atelier-root[data-theme='dark'] .hover\:bg-\[\#F8F0DF\]:hover,
+.tatreez-atelier-root[data-theme='dark'] .hover\:bg-\[\#FBF3E0\]:hover,
+.tatreez-atelier-root[data-theme='dark'] .hover\:bg-\[\#FCF8EE\]:hover {
+  background-color: rgba(224, 180, 90, 0.22);
+}
+.tatreez-atelier-root[data-theme='dark'] .hover\:bg-\[\#E9EEE6\]:hover {
+  background-color: rgba(124, 160, 100, 0.22);
+}
+
+.tatreez-atelier-root[data-theme='dark'] .hover\:text-\[\#1B1815\]:hover {
+  color: #fffdf9;
+}
+.tatreez-atelier-root[data-theme='dark'] .hover\:text-\[\#A8202A\]:hover,
+.tatreez-atelier-root[data-theme='dark'] .hover\:text-\[\#85161F\]:hover,
+.tatreez-atelier-root[data-theme='dark'] .hover\:text-\[\#8E1C28\]:hover {
+  color: #ff6b77;
+}
+.tatreez-atelier-root[data-theme='dark'] .hover\:text-\[\#7A5714\]:hover,
+.tatreez-atelier-root[data-theme='dark'] .hover\:text-\[\#7A5513\]:hover {
+  color: #f2cc78;
+}
+.tatreez-atelier-root[data-theme='dark'] .hover\:text-\[\#3B5232\]:hover {
+  color: #a4ca8b;
+}
+
+.tatreez-atelier-root[data-theme='dark'] .hover\:border-\[\#CFC2B0\]:hover {
+  border-color: #685045;
+}
+.tatreez-atelier-root[data-theme='dark'] .hover\:border-\[\#A8202A\]:hover {
+  border-color: #e85460;
+}
+.tatreez-atelier-root[data-theme='dark'] .hover\:border-\[\#C49238\]:hover {
+  border-color: #e8be68;
+}
+
+/* ── Focus Input Polish ───────────────────────────────────────────────────── */
+.tatreez-atelier-root[data-theme='dark'] .focus\:bg-white:focus,
+.tatreez-atelier-root[data-theme='dark'] .focus\:bg-\[\#FFFDF9\]:focus {
+  background-color: #261c18;
+}
+
+/* ── CRITICAL CONTRAST PROTECTION RULES (keep AFTER generic remaps) ───────── */
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#C49238\].text-\[\#1B1815\],
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#C49238\]\/90.text-\[\#1B1815\],
+.tatreez-atelier-root[data-theme='dark'] .hover\:bg-\[\#C49238\].hover\:text-\[\#1B1815\]:hover,
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#D8AA46\].text-\[\#1B1815\] {
+  color: #16110e;
+}
+.tatreez-atelier-root[data-theme='dark'] .bg-\[\#E8C574\].text-\[\#3B0C13\] {
+  color: #3b0c13;
+}
+
+.tatreez-atelier-root[data-theme='dark'] .tz-archival-mat {
+  background-color: #faf6f0 !important;
+}
+
+.tatreez-atelier-root[data-theme='dark'] .tz-preserve-dark-ink {
+  color: #1b1815 !important;
+}
+
+.tatreez-atelier-root[data-theme='dark'] .tz-preserve-light {
+  background-color: #f7f1e5;
+  color: #1d231a;
+}
+.tatreez-atelier-root[data-theme='dark'] .tz-preserve-light:hover {
+  background-color: #fffdf9;
+  color: #161b14;
+}
+.tatreez-atelier-root[data-theme='dark'] .tz-preserve-light-crimson {
+  color: #7a141d;
+}
+.tatreez-atelier-root[data-theme='dark'] .tz-preserve-light-crimson:hover {
+  color: #630f16;
+}
+
+.tatreez-atelier-root[data-theme='dark'] .tz-keep-linen-frame {
+  background-color: #f3e9d8;
+  border-color: #4a382e;
+}
+
+/* ── Stitch Studio Lab Keyframes & Scrubber Controls ─────────────────────── */
+@keyframes tzPierceRipple {
+  0% {
+    r: 6px;
+    opacity: 0.9;
+    stroke-width: 2.8px;
+  }
+  100% {
+    r: 26px;
+    opacity: 0;
+    stroke-width: 0.6px;
+  }
+}
+
+.tatreez-atelier-root .tz-pierce-ripple {
+  animation: tzPierceRipple 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  pointer-events: none;
+}
+
+.tatreez-atelier-root .tz-stitch-scrubber {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  background: #e6ddd0;
+  outline: none;
+}
+
+.tatreez-atelier-root[data-theme='dark'] .tz-stitch-scrubber {
+  background: #3a2d27;
+}
+
+.tatreez-atelier-root .tz-stitch-scrubber::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: var(--tz-scrubber-accent, #a8202a);
+  border: 2px solid #fffdf9;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.tatreez-atelier-root .tz-stitch-scrubber::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+}
+
+.tatreez-atelier-root .tz-stitch-scrubber::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: var(--tz-scrubber-accent, #a8202a);
+  border: 2px solid #fffdf9;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+  cursor: pointer;
+}
+
+.tatreez-atelier-root[data-theme='dark'] .tz-stitch-canvas-frame {
+  box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tatreez-atelier-root .tz-pierce-ripple {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+.tatreez-atelier-root button,
+.tatreez-atelier-root a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tatreez-atelier-root .tz-mobile-bottom-nav {
+  background-color: rgba(18, 13, 12, 0.94);
+  border-top: 1px solid #342722;
+  box-shadow: 0 -8px 28px -12px rgba(0, 0, 0, 0.72);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.tatreez-atelier-root[data-theme='light'] .tz-mobile-bottom-nav {
+  background-color: rgba(247, 243, 236, 0.94);
+  border-top: 1px solid #e6ddd0;
+  box-shadow: 0 -8px 24px -12px rgba(27, 24, 21, 0.16);
+}
+
+@media print {
+  .tatreez-atelier-root,
+  .tatreez-atelier-root[data-theme='dark'] {
+    color-scheme: light !important;
+    background: #ffffff !important;
+    color: #1b1815 !important;
+  }
+  .tatreez-atelier-root .no-print {
+    display: none !important;
+  }
+}

@@ -1,0 +1,108 @@
+% =============================================================================
+% frontmatter/notation.tex — Master Conventions & Notation Reference
+% =============================================================================
+\chapter*{Conventions and Notation}
+\addcontentsline{toc}{chapter}{Conventions and Notation}
+\markboth{Conventions and Notation}{Conventions and Notation}
+
+Sign ambiguities are the single most common source of friction across theoretical physics
+textbooks. To eliminate them, every chapter in this treatise adheres strictly to the conventions
+summarized below.
+
+\section*{1. Metric, Relativistic, and Curvature Conventions}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Unified relativistic, Dirac, gauge, and gravitational sign conventions (Part~III, Ch.~26 of Part~IV, and Parts~VI--VII).}
+  \label{tab:notation:conventions}
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    \textbf{Quantity} & \textbf{Convention Adopted} \\
+    \midrule
+    Minkowski metric $\eta_{\mu\nu}$ & Mostly-plus: $\eta_{\mu\nu} = \diag(-1,+1,+1,+1)$ \\
+    Index ranges & Greek $\mu,\nu,\ldots \in \{0,1,2,3\}$; Latin $i,j,\ldots \in \{1,2,3\}$ \\
+    Coordinates & $x^\mu = (ct,\vb{x})$ (or $(t,\vb{x})$ with $c=1$), $x_\mu = (-t,\vb{x})$ \\
+    Four-momentum & $p^\mu = (E,\vb{p})$, $p_\mu = (-E,\vb{p})$, on-shell $p^2 = \eta_{\mu\nu}p^\mu p^\nu = -m^2$ \\
+    Differential operators & $\partial_\mu = \frac{\partial}{\partial x^\mu} = (\partial_t,\grad)$, $\partial^\mu = (-\partial_t,\grad)$, $\dalemb = \partial_\mu\partial^\mu = -\partial_t^2 + \lapl$ \\
+    Momentum operator & $\op{p}_\mu = -\ii\partial_\mu$, so $\op{p}_0 = -\ii\partial_t = -\op{E}$ and $\op{p}_i = -\ii\partial_i$ \\
+    Clifford / Dirac algebra & $\acomm{\gamma^\mu}{\gamma^\nu} = -2\eta^{\mu\nu}\1$, hence $(\gamma^0)^2 = +\1$, $(\gamma^i)^2 = -\1$ \\
+    Chiral matrix & $\gamma^5 = \ii\gamma^0\gamma^1\gamma^2\gamma^3$, $(\gamma^5)^2 = +\1$, $\gamma^5{}^\adj = \gamma^5$, $\acomm{\gamma^5}{\gamma^\mu} = 0$ \\
+    Dirac adjoint \& slash & $\bar{\psi} = \psi^\adj\gamma^0$, $\fsl{a} = \gamma^\mu a_\mu$ \\
+    Real scalar Lagrangian & $\Lagr = -\frac{1}{2}(\partial_\mu\phi)(\partial^\mu\phi) - \frac{1}{2}m^2\phi^2 - V(\phi)$ \\
+    Dirac Lagrangian & $\Lagr = \bar{\psi}(\ii\fsl{D} - m)\psi$ \\
+    Gauge covariant derivative & $D_\mu = \partial_\mu - \ii q A_\mu$ (electron $q = -e \implies D_\mu = \partial_\mu + \ii e A_\mu$) \\
+    Gauge transformation & $\psi \to \ee^{\ii q\chi}\psi$, \quad $A_\mu \to A_\mu + \partial_\mu\chi$ \\
+    Maxwell Lagrangian & $\Lagr = -\frac{1}{4}F_{\mu\nu}F^{\mu\nu} + J^\mu A_\mu$, \quad $F_{\mu\nu} = \partial_\mu A_\nu - \partial_\nu A_\mu$ \\
+    Potentials \& currents & $A^\mu = (\Phi,\vb{A})$, $J^\mu = (\rho,\vb{J})$, $\partial_\mu F^{\mu\nu} = -J^\nu$ \\
+    Levi-Civita symbol & $\varepsilon_{0123} = +1$, \quad $\varepsilon^{0123} = -1$ (in Lorentzian signature) \\
+    Riemann curvature tensor & $R^\rho{}_{\sigma\mu\nu} = \partial_\mu\Gamma^\rho_{\nu\sigma} - \partial_\nu\Gamma^\rho_{\mu\sigma} + \Gamma^\rho_{\mu\lambda}\Gamma^\lambda_{\nu\sigma} - \Gamma^\rho_{\nu\lambda}\Gamma^\lambda_{\mu\sigma}$ \\
+    Ricci tensor \& scalar & $R_{\mu\nu} = R^\rho{}_{\mu\rho\nu}$, \quad $R = g^{\mu\nu}R_{\mu\nu}$ \\
+    Einstein field equation & $G_{\mu\nu} + \Lambda g_{\mu\nu} = 8\pi G T_{\mu\nu}$, \quad $G_{\mu\nu} = R_{\mu\nu} - \frac{1}{2}R g_{\mu\nu}$ \\
+    Reduced Planck mass & $\MPl = (8\pi G)^{-1/2} \approx 2.435\times 10^{18}\,\mathrm{GeV}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section*{2. Unit Systems Across Parts}
+
+\begin{itemize}
+  \item \textbf{Part~II (Chs.~14--18) \& Part~V (Chs.~27--28):} International System of Units (SI) throughout,
+    with explicit $\varepsilon_0$, $\mu_0$, $c = (\varepsilon_0\mu_0)^{-1/2}$, and $\kB$.
+  \item \textbf{Part~IV (Chs.~23--25) \& Part~V (Chs.~29--31):} SI units with explicit $\hbar$ and
+    $\kB$ so that classical limits ($\hbar \to 0$) and thermal scales ($\beta = 1/(\kB T)$)
+    remain transparent.
+  \item \textbf{Part~III (Chs.~19--22), Part~IV (Ch.~26), \& Parts~VI--VII (Chs.~32--45):} Natural Heaviside--Lorentz units
+    $\hbar = c = \kB = \varepsilon_0 = \mu_0 = 1$, so that
+    $\alpha = e^2/(4\pi) \approx 1/137.036$. Newton's constant $G$ (or $\MPl$) is kept explicit
+    in gravitational equations, and the string slope $\alpha' = \ell_s^2$ is kept explicit in
+    string theory.
+\end{itemize}
+
+\section*{3. Mathematical Notation and Symbols}
+
+\begin{table}[htbp]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \caption{Standard mathematical and physics symbols used throughout the treatise.}
+  \label{tab:notation:symbols}
+  \begin{tabular}{@{}ll@{\hspace{1.1em}}ll@{}}
+    \toprule
+    \textbf{Symbol} & \textbf{Meaning} & \textbf{Symbol} & \textbf{Meaning} \\
+    \midrule
+    $\RR, \CC, \ZZ, \NN, \QQ, \HH$ & Standard number fields / rings & $\comm{A}{B},\,\acomm{A}{B}$ & Commutator, anticommutator \\
+    $\Hilb$ & Hilbert space & $\pb{f}{g}$ & Poisson bracket \\
+    $\1$ & Identity operator / matrix & $\ket{\psi},\,\bra{\psi},\,\braket{\phi}{\psi}$ & Dirac ket, bra, inner product \\
+    $\dd,\,\extd$ & Differential / exterior derivative & $\expval{A},\,\vev{\mathcal{O}}$ & Expectation value / VEV \\
+    $\dbar$ & Inexact differential or $\dd/(2\pi)$ & $\DD\phi$ & Functional path-integral measure \\
+    $\fdv{F}{\phi}$ & Functional derivative & $\lie{g},\,\LieD_X$ & Lie algebra, Lie derivative \\
+    $\vb{v},\,\vu{n}$ & 3-vector, unit 3-vector & $\hodge\omega$ & Hodge dual of differential form \\
+    $\op{A},\,A^\adj$ & Linear operator, Hermitian adjoint & $\Tord,\,\Nord{\cdots}$ & Time-ordering, normal-ordering \\
+    $\Tr,\,\tr$ & Functional/full trace, matrix trace & $\MSbar$ & Modified minimal subtraction \\
+    $\RLderiv{D}{\alpha},\,\Cderiv{D}{\alpha}$ & Riemann--Liouville, Caputo derivative & $\ML{\alpha}{z}$ & Mittag--Leffler function \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section*{4. Guide to Box Environments}
+
+Throughout the text, color-coded panels distinguish logical roles at a glance:
+\begin{itemize}
+  \item \textcolor{LawBurgundy}{\textbf{Fundamental Law}} (royal nebula violet): core postulates, axioms,
+    and laws of nature.
+  \item \textcolor{PrimaryNavy}{\textbf{Theorem}} (cosmic sapphire / sky-cyan): major mathematical and physical
+    results.
+  \item \textcolor{ForestProp}{\textbf{Proposition / Lemma / Corollary}} (aurora aqua-teal):
+    supporting structural results and immediate consequences.
+  \item \textcolor{TealDef}{\textbf{Definition}} (quantum cyan): precise mathematical and physical
+    definitions.
+  \item \textcolor{NavyLight}{\textbf{Technique}} (aurora indigo): calculational algorithms, shortcuts,
+    and canonical analytical methods.
+  \item \textcolor{AccentSlate}{\textbf{Special Cases}} (starlight slate): exact solvable limits,
+    asymptotic regimes, and benchmark parameter values.
+  \item \textcolor{AccentSlate}{\textbf{Example}} (slate): concise illustrations of concepts
+    in action.
+  \item \textcolor{WarmGold}{\textbf{Remark}} (amethyst / orchid): conceptual subtleties, conventions,
+    pitfalls, and cross-connections.
+\end{itemize}
+\cleardoublepage

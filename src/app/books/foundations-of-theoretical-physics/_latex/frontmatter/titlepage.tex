@@ -1,0 +1,429 @@
+% =============================================================================
+% frontmatter/titlepage.tex — Full-page TikZ celestial cover & colophon
+% =============================================================================
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture, overlay]
+  % Rich cosmic blue-to-violet gradient backdrop (mode-tuned in colors.tex)
+  \shade[
+    top color=CoverTop,
+    middle color=CoverMid,
+    bottom color=CoverBot
+  ] (current page.south west) rectangle (current page.north east);
+
+  % Restrained layered ambient nebula blooms
+  \shade[
+    inner color=CelestialIndigo,
+    outer color=CoverMid,
+    opacity=0.25
+  ] ([xshift=0.15in, yshift=-5.18in]current page.north) circle (5.4cm);
+
+  \shade[
+    inner color=CelestialCyan,
+    outer color=CoverTop,
+    opacity=0.12
+  ] ([xshift=-1.6in, yshift=-2.1in]current page.north east) circle (4.0cm);
+
+  \shade[
+    inner color=CelestialViolet,
+    outer color=CoverBot,
+    opacity=0.20
+  ] ([xshift=2.2in, yshift=1.4in]current page.south west) circle (4.3cm);
+
+  % Whisper-faint coordinate lattice
+  \begin{scope}[opacity=0.032, PureWhite, line width=0.38pt]
+    \foreach \x in {0,1.0,...,22} {
+      \draw ([xshift=\x cm]current page.south west) -- ([xshift=\x cm]current page.north west);
+    }
+    \foreach \y in {0,1.0,...,29} {
+      \draw ([yshift=\y cm]current page.south west) -- ([yshift=\y cm]current page.south east);
+    }
+  \end{scope}
+
+  % Subtle starfield placed strictly in margins/outer sky (never behind letters)
+  \begin{scope}[opacity=0.52]
+    \foreach \sx/\sy/\sr in {%
+      17.4/25.8/1.05pt, 19.0/24.8/0.85pt, 20.1/25.9/0.9pt, 18.6/22.9/0.75pt,%
+      15.8/26.4/0.7pt, 19.8/20.6/0.95pt, 20.4/17.9/0.7pt, 18.9/16.1/0.65pt,%
+      2.3/26.3/0.65pt, 1.9/22.4/0.6pt, 2.0/16.8/0.65pt, 2.1/9.4/0.65pt,%
+      19.9/8.2/0.9pt, 18.4/6.8/0.7pt, 20.2/4.4/0.75pt, 17.5/2.3/0.7pt,%
+      3.4/2.2/0.65pt, 12.8/2.1/0.6pt, 19.5/2.1/0.85pt, 7.6/26.9/0.65pt%
+    } {
+      \fill[PureWhite] ([xshift=\sx cm, yshift=\sy cm]current page.south west) circle (\sr);
+    }
+  \end{scope}
+
+  % Minimal upper-right star glint constellation
+  \begin{scope}[opacity=0.22, CelestialSky, line width=0.45pt]
+    \draw ([xshift=17.4cm, yshift=25.8cm]current page.south west)
+       -- ([xshift=19.0cm, yshift=24.8cm]current page.south west)
+       -- ([xshift=20.1cm, yshift=25.9cm]current page.south west);
+    \draw ([xshift=19.0cm, yshift=24.8cm]current page.south west)
+       -- ([xshift=18.6cm, yshift=22.9cm]current page.south west);
+  \end{scope}
+  \foreach \gx/\gy/\gs/\gc in {%
+    17.4/25.8/0.16/CelestialCyan,%
+    20.1/25.9/0.14/PureWhite,%
+    19.9/8.2/0.15/CelestialOrchid%
+  } {
+    \begin{scope}[shift={([xshift=\gx cm, yshift=\gy cm]current page.south west)}, opacity=0.78]
+      \fill[\gc] (0,\gs) -- (0.2*\gs,0.2*\gs) -- (\gs,0) -- (0.2*\gs,-0.2*\gs)
+              -- (0,-\gs) -- (-0.2*\gs,-0.2*\gs) -- (-\gs,0) -- (-0.2*\gs,0.2*\gs) -- cycle;
+    \end{scope}
+  }
+
+  % Left vertical cyan-to-violet spine bar + fine inner hairline
+  \shade[
+    top color=CelestialCyan,
+    middle color=CelestialIndigo,
+    bottom color=CelestialViolet
+  ]
+    ([xshift=0.44in, yshift=0in]current page.south west) rectangle
+    ([xshift=0.53in, yshift=0in]current page.north west);
+  \shade[
+    top color=CelestialCyan,
+    middle color=CelestialIndigo,
+    bottom color=CelestialViolet,
+    opacity=0.38
+  ]
+    ([xshift=0.59in, yshift=0in]current page.south west) rectangle
+    ([xshift=0.602in, yshift=0in]current page.north west);
+
+  % Subtle architectural frame corners
+  \draw[CelestialSky, opacity=0.40, line width=0.55pt]
+    ([xshift=0.88in, yshift=-0.90in]current page.north west) --
+    ([xshift=0.88in, yshift=-0.56in]current page.north west) --
+    ([xshift=1.24in, yshift=-0.56in]current page.north west);
+  \draw[CelestialSky, opacity=0.40, line width=0.55pt]
+    ([xshift=-0.64in, yshift=-0.90in]current page.north east) --
+    ([xshift=-0.64in, yshift=-0.56in]current page.north east) --
+    ([xshift=-1.00in, yshift=-0.56in]current page.north east);
+  \draw[CelestialOrchid, opacity=0.38, line width=0.55pt]
+    ([xshift=0.88in, yshift=0.90in]current page.south west) --
+    ([xshift=0.88in, yshift=0.56in]current page.south west) --
+    ([xshift=1.24in, yshift=0.56in]current page.south west);
+  \draw[CelestialOrchid, opacity=0.38, line width=0.55pt]
+    ([xshift=-0.64in, yshift=0.90in]current page.south east) --
+    ([xshift=-0.64in, yshift=0.56in]current page.south east) --
+    ([xshift=-1.00in, yshift=0.56in]current page.south east);
+
+  % ---------------------------------------------------------------------------
+  % UPPER EDITORIAL TITLE BLOCK (Palatino serif elegance, zero clutter)
+  % ---------------------------------------------------------------------------
+  \shade[
+    left color=CelestialCyan,
+    right color=CelestialIndigo
+  ]
+    ([xshift=1.15in, yshift=-0.985in]current page.north west) rectangle
+    ([xshift=1.52in, yshift=-0.97in]current page.north west);
+
+  \node[
+    anchor=west,
+    text=CelestialSky,
+    font=\sffamily\bfseries\fontsize{7.8}{9}\selectfont
+  ] at ([xshift=1.62in, yshift=-0.978in]current page.north west)
+    {A COMPREHENSIVE TREATISE IN THEORETICAL PHYSICS};
+
+  \node[
+    anchor=north west,
+    text=PureWhite,
+    text width=6.4in,
+    align=left,
+    font=\rmfamily\bfseries\fontsize{41}{45}\selectfont
+  ] at ([xshift=1.15in, yshift=-1.26in]current page.north west)
+    {Foundations of\\[3pt]Theoretical Physics};
+
+  % Refined cyan-to-orchid divider rule
+  \shade[
+    left color=CelestialCyan,
+    middle color=CelestialIndigo,
+    right color=CelestialOrchid,
+    rounded corners=1pt
+  ]
+    ([xshift=1.15in, yshift=-2.74in]current page.north west) rectangle
+    ([xshift=3.95in, yshift=-2.775in]current page.north west);
+
+  \node[
+    anchor=north west,
+    text=PureWhite!86!CelestialSky,
+    text width=6.2in,
+    align=left,
+    font=\rmfamily\fontsize{12.6}{17.4}\selectfont\itshape
+  ] at ([xshift=1.15in, yshift=-2.98in]current page.north west)
+    {From Mathematical Structures, Classical Mechanics, and Statistical Thermodynamics
+     to Quantum Theory, Relativity, Field Theory, and Quantum Gravity};
+
+  \node[
+    anchor=north west,
+    text=PureWhite,
+    font=\sffamily\normalsize
+  ] at ([xshift=1.15in, yshift=-3.86in]current page.north west)
+    {{\bfseries\fontsize{14.5}{16}\selectfont\color{CelestialCyan}Rashad Hamidi}%
+     \quad\textcolor{CelestialIndigo}{\textbullet}\quad
+     \href{https://xurashad.github.io/}{\textcolor{PureWhite!80!CelestialSky}{\texttt{\fontsize{9.5}{11}\selectfont https://xurashad.github.io/}}}};
+
+  % ---------------------------------------------------------------------------
+  % PANORAMIC "SEVEN PILLARS" UNIFIED PHYSICS TAPESTRY
+  % Connects: Math/Lie symmetry, Classical waves/phase-space, Relativity/Penrose,
+  % Quantum/Bloch, Thermal/RG flows, QFT 1-loop Feynman diagram, & AdS/CFT disk.
+  % ---------------------------------------------------------------------------
+  \begin{scope}[shift={([xshift=0.14in, yshift=-5.16in]current page.north)}]
+    % Faint horizontal unifying horizon line
+    \shade[
+      left color=CelestialCyan,
+      middle color=CelestialIndigo,
+      right color=CelestialOrchid,
+      opacity=0.32
+    ] (-7.9cm, -0.015cm) rectangle (7.9cm, 0.015cm);
+
+    % ---- LEFT WING: Classical Phase Space, Waves & Geodesics (Parts I-III) ----
+    \begin{scope}[shift={(-4.85cm, 0)}]
+      % Delicate classical pendulum / Hamiltonian phase-space separatrix
+      \draw[CelestialSky, opacity=0.34, line width=0.55pt, domain=-2.7:2.7, samples=60, smooth]
+        plot (\x, {0.72*cos(\x*62)});
+      \draw[CelestialSky, opacity=0.22, line width=0.45pt, domain=-2.7:2.7, samples=60, smooth]
+        plot (\x, {-0.72*cos(\x*62)});
+
+      % Damped harmonic / EM interference wavepacket
+      \draw[CelestialCyan, opacity=0.72, line width=0.85pt, domain=-2.85:2.55, samples=120, smooth]
+        plot (\x, {0.78*exp(-0.22*\x*\x)*sin(\x*320)});
+      \draw[CelestialIndigo, opacity=0.52, line width=0.6pt, domain=-2.85:2.55, samples=100, smooth]
+        plot (\x, {0.48*exp(-0.18*\x*\x)*cos(\x*240)});
+
+      % Subtle Gaussian envelope hints & curved spacetime arcs converging right
+      \draw[PureWhite, opacity=0.26, dashed, line width=0.45pt, domain=-2.5:2.5, samples=50, smooth]
+        plot (\x, {0.82*exp(-0.22*\x*\x)});
+      \draw[PureWhite, opacity=0.26, dashed, line width=0.45pt, domain=-2.5:2.5, samples=50, smooth]
+        plot (\x, {-0.82*exp(-0.22*\x*\x)});
+
+      % Small phase-space nodes
+      \fill[CelestialCyan, opacity=0.82] (-1.45, 0) circle (1.4pt);
+      \fill[CelestialSky, opacity=0.82] (0, 0) circle (1.7pt);
+      \fill[PureWhite, opacity=0.75] (1.45, 0) circle (1.3pt);
+    \end{scope}
+
+    % Subtle sweeping geodesic connectors from wings into central crest
+    \draw[CelestialSky, opacity=0.28, line width=0.5pt]
+      (-7.75cm, 0.92cm) to[out=-8, in=150] (-1.85cm, 0.52cm);
+    \draw[CelestialSky, opacity=0.24, line width=0.45pt]
+      (-7.75cm, -0.92cm) to[out=8, in=210] (-1.85cm, -0.52cm);
+    \draw[CelestialOrchid, opacity=0.28, line width=0.5pt]
+      (1.85cm, 0.52cm) to[out=30, in=188] (7.75cm, 0.92cm);
+    \draw[CelestialOrchid, opacity=0.24, line width=0.45pt]
+      (1.85cm, -0.52cm) to[out=-30, in=172] (7.75cm, -0.92cm);
+
+    % ---- CENTER CREST: Poincaré Disk + Lie Root Star + Penrose + Bloch (Parts I, III, IV, V, VII) ----
+    \begin{scope}
+      % Outer luminous halo
+      \shade[
+        inner color=CelestialIndigo,
+        outer color=CoverMid,
+        opacity=0.24
+      ] (0,0) circle (2.25cm);
+
+      % Graduated astrolabe ring
+      \draw[CelestialSky, opacity=0.42, line width=0.6pt] (0,0) circle (1.88cm);
+      \draw[CelestialIndigo, opacity=0.34, line width=0.4pt] (0,0) circle (1.77cm);
+      \foreach \ang in {0,10,...,350} {
+        \draw[PureWhite, opacity=0.25, line width=0.35pt] (\ang:1.77cm) -- (\ang:1.88cm);
+      }
+      \foreach \ang in {0,90,180,270} {
+        \begin{scope}[shift={(\ang:1.88cm)}]
+          \fill[CelestialCyan, opacity=0.88] (0,0.075) -- (0.05,0) -- (0,-0.075) -- (-0.05,0) -- cycle;
+        \end{scope}
+      }
+
+      % Inner Poincaré hyperbolic disk
+      \fill[CelestialIndigo!18!CoverTop, opacity=0.86] (0,0) circle (1.48cm);
+      \begin{scope}
+        \clip (0,0) circle (1.48cm);
+        % Hyperbolic Ryu-Takayanagi geodesics
+        \draw[CelestialSky, opacity=0.52, line width=0.55pt] (0,2.28) circle (1.74cm);
+        \draw[CelestialOrchid, opacity=0.50, line width=0.55pt] (0,-2.28) circle (1.74cm);
+        \draw[CelestialSky, opacity=0.42, line width=0.48pt] (2.28,0) circle (1.74cm);
+        \draw[CelestialOrchid, opacity=0.42, line width=0.48pt] (-2.28,0) circle (1.74cm);
+
+        % Lie-root hexagram (A2 / G2 symmetry & Brillouin zone)
+        \draw[CelestialViolet, opacity=0.42, line width=0.48pt]
+          (90:1.36cm) -- (210:1.36cm) -- (330:1.36cm) -- cycle;
+        \draw[CelestialViolet, opacity=0.42, line width=0.48pt]
+          (270:1.36cm) -- (30:1.36cm) -- (150:1.36cm) -- cycle;
+
+        % Inscribed Penrose light-cone diamond
+        \draw[PureWhite, opacity=0.46, dashed, line width=0.5pt]
+          (0,1.44cm) -- (1.44cm,0) -- (0,-1.44cm) -- (-1.44cm,0) -- cycle;
+      \end{scope}
+      \draw[CelestialCyan, opacity=0.90, line width=1.05pt] (0,0) circle (1.48cm);
+
+      % Bloch-sphere meridian ellipses
+      \draw[CelestialSky, opacity=0.68, line width=0.7pt, rotate=24] (0,0) ellipse (2.15cm and 0.68cm);
+      \draw[CelestialOrchid, opacity=0.64, line width=0.7pt, rotate=-24] (0,0) ellipse (2.15cm and 0.68cm);
+
+      % Central glowing node
+      \fill[CelestialCyan] (0,0) circle (2.6pt);
+      \fill[PureWhite] (0,0) circle (1.0pt);
+      \fill[CelestialSky] (24:2.15cm) circle (1.55pt);
+      \fill[CelestialOrchid] (156:2.15cm) circle (1.55pt);
+    \end{scope}
+
+    % ---- RIGHT WING: 1-Loop Feynman Diagram, Gluon & RG/Horizon Arcs (Parts IV-VII) ----
+    \begin{scope}[shift={(4.85cm, 0)}]
+      % Expanding cosmological / RG horizon arcs
+      \begin{scope}[opacity=0.28, CelestialViolet, line width=0.48pt]
+        \draw (1.65, -0.95) arc[start angle=195, end angle=115, radius=1.95cm];
+        \draw (1.95, -1.05) arc[start angle=195, end angle=115, radius=2.30cm];
+        \draw (2.25, -1.10) arc[start angle=195, end angle=118, radius=2.60cm];
+      \end{scope}
+
+      % Subtle background statistical RG flow lines
+      \draw[CelestialIndigo, opacity=0.32, line width=0.48pt]
+        (-2.35, -0.78) .. controls (-1.10, -0.62) and (0.35, -0.25) .. (2.60, 0.58);
+      \draw[CelestialIndigo, opacity=0.25, line width=0.45pt]
+        (-2.35, 0.78) .. controls (-0.95, 0.64) and (0.55, 0.30) .. (2.60, -0.58);
+
+      % 1-Loop Feynman self-energy with internal coiled gluon exchange
+      \draw[CelestialOrchid, opacity=0.88, line width=0.9pt,
+        decorate, decoration={snake, amplitude=1.9pt, segment length=5.6pt}]
+        (-2.45, 0) -- (-0.92, 0);
+      \draw[CelestialOrchid, opacity=0.88, line width=0.9pt,
+        decorate, decoration={snake, amplitude=1.9pt, segment length=5.6pt}]
+        (0.92, 0) -- (2.55, 0);
+
+      % Fermion loop circle
+      \draw[CelestialCyan, opacity=0.85, line width=0.9pt] (0, 0) circle (0.92cm);
+      % Internal coiled gluon chord
+      \draw[CelestialSky, opacity=0.72, line width=0.68pt,
+        decorate, decoration={coil, amplitude=1.9pt, segment length=3.8pt, aspect=0.72}]
+        (0, 0.92) -- (0, -0.92);
+
+      % Vertex pearls
+      \fill[CelestialOrchid] (-0.92, 0) circle (1.9pt);
+      \fill[PureWhite] (-0.92, 0) circle (0.75pt);
+      \fill[CelestialOrchid] (0.92, 0) circle (1.9pt);
+      \fill[PureWhite] (0.92, 0) circle (0.75pt);
+      \fill[CelestialCyan] (0, 0.92) circle (1.5pt);
+      \fill[CelestialCyan] (0, -0.92) circle (1.5pt);
+    \end{scope}
+  \end{scope}
+
+  % ---------------------------------------------------------------------------
+  % FULL-WIDTH SEVEN-PART INDEX (EXACT FULL NAMES — ZERO ABBREVIATIONS)
+  % ---------------------------------------------------------------------------
+  \shade[
+    top color=CelestialCyan,
+    middle color=CelestialIndigo,
+    bottom color=CelestialOrchid,
+    opacity=0.80
+  ]
+    ([xshift=1.15in, yshift=-6.34in]current page.north west) rectangle
+    ([xshift=1.178in, yshift=-7.84in]current page.north west);
+
+  \node[
+    anchor=north west,
+    text=PureWhite!94!CelestialSky,
+    text width=6.35in,
+    align=left,
+    font=\sffamily\fontsize{9.6}{17.4}\selectfont
+  ] at ([xshift=1.34in, yshift=-6.30in]current page.north west)
+    {\makebox[2.2em][l]{\textbf{\textcolor{CelestialCyan}{I.}}}Mathematical Physics\\
+     \makebox[2.2em][l]{\textbf{\textcolor{CelestialCyan}{II.}}}Classical Mechanics, Continua, Waves, and Electrodynamics\\
+     \makebox[2.2em][l]{\textbf{\textcolor{CelestialSky}{III.}}}Relativity, Gravitation, and Cosmology\\
+     \makebox[2.2em][l]{\textbf{\textcolor{CelestialSky}{IV.}}}Quantum Mechanics, Quantum Optics, and Quantum Information\\
+     \makebox[2.2em][l]{\textbf{\textcolor{CelestialViolet}{V.}}}Thermodynamics, Statistical Physics, and Condensed Matter\\
+     \makebox[2.2em][l]{\textbf{\textcolor{CelestialViolet}{VI.}}}Classical and Quantum Field Theory\\
+     \makebox[2.2em][l]{\textbf{\textcolor{CelestialOrchid}{VII.}}}Nuclear, Particle Physics, Unification, and Quantum Gravity};
+
+  % ---------------------------------------------------------------------------
+  % PURE FORMULA GLASS BAND (no header label — equation only)
+  % ---------------------------------------------------------------------------
+  \fill[BannerDeep, fill opacity=0.52, rounded corners=6pt]
+    ([xshift=1.15in, yshift=1.46in]current page.south west) rectangle
+    ([xshift=-0.72in, yshift=2.40in]current page.south east);
+  \draw[CelestialIndigo!55!CoverMid, draw opacity=0.65, line width=0.65pt, rounded corners=6pt]
+    ([xshift=1.15in, yshift=1.46in]current page.south west) rectangle
+    ([xshift=-0.72in, yshift=2.40in]current page.south east);
+  \shade[
+    top color=CelestialCyan,
+    middle color=CelestialIndigo,
+    bottom color=CelestialOrchid,
+    rounded corners=1pt
+  ]
+    ([xshift=1.15in, yshift=1.57in]current page.south west) rectangle
+    ([xshift=1.188in, yshift=2.29in]current page.south west);
+
+  \node[
+    anchor=center,
+    text=PureWhite,
+    opacity=0.96,
+    font=\normalsize
+  ] at ([xshift=0.22in, yshift=1.93in]current page.south)
+    {$\displaystyle
+      \Act = \int_{\mathcal{M}} \dd^{4}x\,\sqrt{-g}\left[
+        \frac{R - 2\Lambda}{16\pi G}
+        - \frac{1}{4}\sum_{a} F^{a}_{\mu\nu}F^{a\mu\nu}
+        + \bar{\psi}(\ii\fsl{D} - m)\psi
+        + \abs{D_{\mu}\Phi}^{2} - V(\Phi)
+      \right]
+    $};
+
+  % ---------------------------------------------------------------------------
+  % MINIMALIST EDITORIAL FOOTER
+  % ---------------------------------------------------------------------------
+  \shade[
+    left color=CelestialCyan,
+    right color=CelestialViolet,
+    opacity=0.55
+  ]
+    ([xshift=1.15in, yshift=1.12in]current page.south west) rectangle
+    ([xshift=-0.72in, yshift=1.136in]current page.south east);
+
+  \node[
+    anchor=west,
+    text=PureWhite,
+    font=\sffamily\bfseries\fontsize{9.5}{11}\selectfont
+  ] at ([xshift=1.15in, yshift=0.88in]current page.south west)
+    {Celestial Edition \;\textbullet\; \ifdarkmode Dark Mode\else Light Mode\fi};
+
+  \node[
+    anchor=east,
+    text=CelestialSky,
+    font=\sffamily\fontsize{8.5}{10}\selectfont
+  ] at ([xshift=-0.72in, yshift=0.88in]current page.south east)
+    {Last updated: \today};
+\end{tikzpicture}
+\end{titlepage}
+
+% Half-title / Colophon verso
+\clearpage
+\thispagestyle{empty}
+\vspace*{\fill}
+\begin{flushleft}
+\small\color{MutedGray}
+\textbf{\sffamily\color{PrimaryNavy}Foundations of Theoretical Physics}\\[4pt]
+A Modular Seven-Part Treatise in Mathematical, Classical, Relativistic, Gravitational,
+Quantum, Thermal, Condensed-Matter, Field-Theoretic, and Unified Physics.\\[10pt]
+\textbf{\color{InkDark}Author:} Rashad Hamidi \quad (\href{https://xurashad.github.io/}{\texttt{https://xurashad.github.io/}})\\[10pt]
+\textbf{\color{InkDark}Edition:} Celestial Blue--Violet Theme (\ifdarkmode Dark Mode\else Light Mode\fi)\\[8pt]
+\textbf{\color{InkDark}Typeset with:} \LaTeXe, \texttt{pdflatex}, \texttt{newpx} (Palatino text and math),
+\texttt{Lato} sans-serif headings, \texttt{TikZ}/\texttt{PGFPlots}, \texttt{tcolorbox},
+\texttt{biblatex}/\texttt{biber}, and \texttt{imakeidx}.\\[8pt]
+\textbf{\color{InkDark}Conventions:} Mostly-plus Lorentzian metric $\eta_{\mu\nu} = \diag(-,+,+,+)$;
+Clifford algebra $\acomm{\gamma^{\mu}}{\gamma^{\nu}} = -2\eta^{\mu\nu}\1$;
+SI units in Part~II (Chs.~14--18) and Chs.~27--28 of Part~V; explicit $\hbar$ and $\kB$ in
+Chs.~23--25 of Part~IV and Chs.~29--31 of Part~V; natural Heaviside--Lorentz
+units $\hbar = c = \kB = \varepsilon_{0} = 1$ in Part~III (Chs.~19--22), Ch.~26 of Part~IV,
+and Parts~VI--VII (Chs.~32--45).\\[8pt]
+\textbf{\color{InkDark}Organization:} Every chapter is a standalone \texttt{\textbackslash include} file inside
+\texttt{chapters/}, namespaced by chapter slug for labels and cross-references, so individual
+sections may be edited, rearranged, or compiled independently via \texttt{build.ps1 -Only <slug>}.\\[8pt]
+\textbf{\color{InkDark}AI Use Declaration:} This treatise was conceived, structured, directed, and curated by
+Rashad Hamidi, who selected the syllabus, reference sources, unified notational conventions,
+and pedagogical style, and who assumes full responsibility for the accuracy and final content
+of the work. Artificial intelligence tools were used under the author's direction to assist in
+drafting and synthesizing exposition from curated reference materials, designing the modular
+\LaTeX{} layout and typography, constructing TikZ/PGFPlots diagrams and reference tables,
+checking mathematical and notational consistency across chapters, and performing grammar and
+stylistic copy-editing.
+\end{flushleft}
+\vspace{1.2cm}
+\cleardoublepage

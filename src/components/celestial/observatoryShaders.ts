@@ -38,18 +38,18 @@ export const PORTAL_REALMS: PortalRealm[] = [
     label: "Apps",
     href: "/apps",
     subtitle: "Cerenkov Crystal World",
-    desc: "24 browser-native tools spanning WebGL2 fractals, Standard Model particle visualizer, Periodic Table 3D, WeTeX, and AI studios.",
+    desc: "26 browser-native tools spanning Universe Sandbox, MediaForge, WebGL2 fractals, Standard Model particle visualizer, Periodic Table 3D, WeTeX, and AI studios.",
     color: "#00e5ff",
     radius: 0.40,
-    orbitRadius: 4.50,
+    orbitRadius: 4.30,
     speed: 0.22,
     phase: 0.4,
     tiltX: 0.14,
     tiltZ: 0.09,
     quickLinks: [
-      { label: "All 24 Apps", href: "/apps" },
+      { label: "All 26 Apps", href: "/apps" },
+      { label: "Universe", href: "/apps/universe-sandbox" },
       { label: "Fractals", href: "/apps/fractal-explorer" },
-      { label: "Particles", href: "/apps/particle-physics" },
     ],
   },
   {
@@ -57,17 +57,36 @@ export const PORTAL_REALMS: PortalRealm[] = [
     label: "Resources",
     href: "/resources",
     subtitle: "Amethyst Ringed Giant",
-    desc: "Open CC0 scientific datasets, JHEP 2025 Mathematica notebooks on twisted sigma models, and academic PDFs.",
+    desc: "Open CC0 scientific datasets, JHEP 2025 Mathematica notebooks on twisted sigma models, academic PDFs, and the 658-page Foundations of Theoretical Physics treatise.",
     color: "#a855f7",
-    radius: 0.54,
-    orbitRadius: 8.25,
-    speed: 0.16,
-    phase: 1.75,
+    radius: 0.52,
+    orbitRadius: 7.75,
+    speed: 0.165,
+    phase: 1.55,
     tiltX: -0.18,
     tiltZ: 0.18,
     moons: [
       { id: "datasets", label: "Datasets", href: "/datasets", color: "#38bdf8", dist: 1.12, speed: 1.05, size: 0.11 },
       { id: "documents", label: "Documents", href: "/documents", color: "#fcd34d", dist: 1.44, speed: -0.78, size: 0.11 },
+      { id: "books", label: "Books", href: "/books", color: "#c084fc", dist: 1.74, speed: 0.62, size: 0.12 },
+    ],
+  },
+  {
+    id: "projects",
+    label: "Projects",
+    href: "/projects",
+    subtitle: "Woven Meridian World",
+    desc: "Dedicated research & cultural heritage initiatives — 4 live Science interactive labs (Integrability, Quantum Info, Theoretical Physics, Math) and 3 Palestinian heritage apps.",
+    color: "#e04550",
+    radius: 0.50,
+    orbitRadius: 11.45,
+    speed: 0.138,
+    phase: 2.75,
+    tiltX: 0.16,
+    tiltZ: 0.14,
+    moons: [
+      { id: "science", label: "Science", href: "/projects/science", color: "#38bdf8", dist: 1.14, speed: 1.08, size: 0.115, phase: 0.55 },
+      { id: "palestine", label: "Palestine", href: "/projects/palestine", color: "#dc2636", dist: 1.52, speed: -0.76, size: 0.135, phase: 3.65, tilt: [-0.15, 0, 0.22] },
     ],
   },
   {
@@ -78,9 +97,9 @@ export const PORTAL_REALMS: PortalRealm[] = [
     desc: "Longform essays on theoretical physics, cosmology, personal photography, and curated galleries of generative visual art and music.",
     color: "#c7d2fe",
     radius: 0.46,
-    orbitRadius: 12.90,
-    speed: 0.13,
-    phase: 3.1,
+    orbitRadius: 15.20,
+    speed: 0.115,
+    phase: 3.95,
     tiltX: 0.14,
     tiltZ: -0.16,
     moons: [
@@ -97,9 +116,9 @@ export const PORTAL_REALMS: PortalRealm[] = [
     desc: "Academic profile at Durham University, publications, teaching modules, awards, talks, and technical skills.",
     color: "#fcd34d",
     radius: 0.48,
-    orbitRadius: 16.90,
-    speed: 0.10,
-    phase: 4.45,
+    orbitRadius: 18.80,
+    speed: 0.095,
+    phase: 5.05,
     tiltX: -0.12,
     tiltZ: -0.14,
     quickLinks: [{ label: "Full Interactive CV", href: "/cv" }],
@@ -112,9 +131,9 @@ export const PORTAL_REALMS: PortalRealm[] = [
     desc: "Reach out for research collaborations, postdoctoral inquiries, lectures, and open-source conversations.",
     color: "#e879f9",
     radius: 0.42,
-    orbitRadius: 20.60,
-    speed: 0.085,
-    phase: 5.7,
+    orbitRadius: 22.10,
+    speed: 0.08,
+    phase: 6.0,
     tiltX: 0.18,
     tiltZ: 0.09,
     quickLinks: [{ label: "Send Message", href: "/contact" }],
@@ -663,7 +682,140 @@ void main() {
 }
 `;
 
-// 4F. Cratered Rocky/Icy Sub-Moon Shader (reuses PLANET_SURF_VERT)
+// 4F. PROJECTS — Woven Meridian World (Olive Highlands, Terracotta/Limestone, Sapphire Seas & Tatreez Crimson-Gold Equatorial Weave)
+export const PLANET_PROJECTS_FRAG = `
+precision highp float;
+varying vec3 vNormal;
+varying vec3 vViewPos;
+varying vec3 vLocalPos;
+varying vec3 vWorldPos;
+varying vec3 vWorldNormal;
+varying vec3 vWorldViewDir;
+uniform float uTime;
+${GLSL_NOISE_3D}
+
+void main() {
+  vec3 dir = normalize(vLocalPos);
+  vec3 wn = normalize(vWorldNormal);
+  vec3 wv = normalize(vWorldViewDir);
+  vec3 vn = normalize(vNormal);
+  vec3 v = normalize(vViewPos);
+  float ndv = clamp(dot(vn, v), 0.0, 1.0);
+  float fresnel = pow(1.0 - ndv, 2.7);
+
+  float continent = fbm5(dir * 2.75 + vec3(0.7, 1.9, -1.3));
+  float ridge = ridgedFbm(dir * 5.4 + vec3(-1.1, 0.8, 2.4));
+  float isLand = smoothstep(0.47, 0.505, continent);
+
+  float lon = atan(dir.z, dir.x);
+  float lat = asin(clamp(dir.y, -1.0, 1.0));
+
+  // Tatreez geometric diamond cross-stitch sash wrapping the equatorial belt
+  float beltMask = 1.0 - smoothstep(0.18, 0.30, abs(dir.y));
+  float gridU = fract((lon / 6.2831853 + 0.5) * 18.0);
+  float gridV = fract((dir.y + 0.30) * 8.5);
+  float diamond = abs(gridU - 0.5) + abs(gridV - 0.5);
+  float stitchOuter = smoothstep(0.46, 0.38, diamond) * smoothstep(0.22, 0.30, diamond);
+  float stitchCore = smoothstep(0.18, 0.09, diamond);
+  float borderTrim = smoothstep(0.032, 0.008, abs(abs(dir.y) - 0.235));
+
+  // Scientific golden meridian/parallel filigree arcs
+  float meridians = smoothstep(0.980, 0.996, abs(cos(lon * 6.0))) * (1.0 - beltMask * 0.7);
+  float scienceGlow = smoothstep(0.984, 0.997, abs(cos(lat * 4.0 + uTime * 0.08))) * (1.0 - isLand);
+
+  vec3 bumpedN = perturbNormalDeriv(wn, vWorldPos, ridge * isLand + stitchOuter * beltMask * 0.22, 0.16);
+  vec3 lightDir = normalize(-vWorldPos);
+  float ndl = dot(bumpedN, lightDir);
+  float ndlRaw = dot(wn, lightDir);
+  float diffuse = smoothstep(-0.14, 0.48, ndl);
+  float nightMask = smoothstep(0.14, -0.26, ndlRaw);
+
+  // Palette: deep scientific sapphire seas, olive highlands, Jerusalem limestone, crimson & gold Tatreez
+  vec3 sapphireSea = mix(vec3(0.04, 0.13, 0.30), vec3(0.09, 0.30, 0.48), smoothstep(0.28, 0.48, continent));
+  vec3 oliveGrove = vec3(0.24, 0.36, 0.20);
+  vec3 limestone = vec3(0.76, 0.68, 0.54);
+  vec3 terracotta = vec3(0.56, 0.26, 0.18);
+  vec3 landCol = mix(oliveGrove, limestone, smoothstep(0.56, 0.74, continent + ridge * 0.22));
+  landCol = mix(landCol, terracotta, smoothstep(0.68, 0.90, ridge) * 0.55);
+
+  vec3 surface = mix(sapphireSea, landCol, isLand);
+
+  // Apply woven Tatreez belt & golden trim
+  vec3 crimson = vec3(0.78, 0.12, 0.19);
+  vec3 gold = vec3(0.92, 0.72, 0.28);
+  vec3 ivory = vec3(0.94, 0.90, 0.82);
+  surface = mix(surface, vec3(0.12, 0.09, 0.08), beltMask * 0.52);
+  surface = mix(surface, crimson, stitchOuter * beltMask * 0.95);
+  surface = mix(surface, gold, (stitchCore * beltMask + borderTrim) * 0.96);
+  surface = mix(surface, ivory, smoothstep(0.08, 0.03, diamond) * beltMask * 0.65);
+
+  vec3 halfV = normalize(lightDir + wv);
+  float oceanSpec = pow(max(dot(bumpedN, halfV), 0.0), 38.0) * (1.0 - isLand) * (1.0 - beltMask);
+  float goldSpec = pow(max(dot(bumpedN, halfV), 0.0), 26.0) * (stitchCore * beltMask + borderTrim) * 0.7;
+
+  vec3 lit = surface * (0.16 + 1.02 * diffuse);
+  lit += vec3(0.45, 0.86, 1.0) * oceanSpec * 0.75;
+  lit += gold * goldSpec;
+  lit += vec3(0.95, 0.78, 0.36) * meridians * (0.20 + 0.52 * nightMask);
+  lit += vec3(0.22, 0.82, 1.0) * scienceGlow * (0.25 + 0.55 * nightMask);
+  lit += crimson * stitchOuter * beltMask * 0.24 * nightMask;
+  lit += mix(vec3(0.86, 0.26, 0.32), vec3(0.32, 0.80, 1.0), smoothstep(0.15, 0.65, abs(dir.y))) * fresnel * (0.28 + 0.55 * smoothstep(-0.2, 0.4, ndlRaw));
+
+  gl_FragColor = vec4(lit, 1.0);
+}
+`;
+
+// 4G. PALESTINE MOON — Olive Groves, Jerusalem Limestone & Crimson-Gold Tatreez Equatorial Weave
+export const MOON_PALESTINE_FRAG = `
+precision highp float;
+varying vec3 vNormal;
+varying vec3 vViewPos;
+varying vec3 vLocalPos;
+varying vec3 vWorldPos;
+varying vec3 vWorldNormal;
+varying vec3 vWorldViewDir;
+uniform float uTime;
+${GLSL_NOISE_3D}
+
+void main() {
+  vec3 dir = normalize(vLocalPos);
+  vec3 wn = normalize(vWorldNormal);
+
+  float terr = fbm3(dir * 3.6 + vec3(1.2, -0.4, 2.3));
+  float ridge = ridgedFbm(dir * 6.2);
+  float lon = atan(dir.z, dir.x);
+
+  float belt = 1.0 - smoothstep(0.16, 0.26, abs(dir.y));
+  float u = fract((lon / 6.2831853 + 0.5) * 12.0);
+  float v = fract((dir.y + 0.26) * 6.5);
+  float dm = abs(u - 0.5) + abs(v - 0.5);
+  float star = smoothstep(0.42, 0.30, dm);
+  float trim = smoothstep(0.036, 0.01, abs(abs(dir.y) - 0.20));
+
+  vec3 bumpedN = perturbNormalDeriv(wn, vWorldPos, ridge * 0.45, 0.12);
+  vec3 lightDir = normalize(-vWorldPos);
+  float ndl = dot(bumpedN, lightDir);
+  float diffuse = smoothstep(-0.14, 0.46, ndl);
+  float nightMask = smoothstep(0.16, -0.25, dot(wn, lightDir));
+
+  vec3 olive = vec3(0.28, 0.42, 0.24);
+  vec3 limestone = vec3(0.84, 0.77, 0.64);
+  vec3 crimson = vec3(0.82, 0.14, 0.21);
+  vec3 gold = vec3(0.92, 0.72, 0.30);
+
+  vec3 col = mix(olive, limestone, smoothstep(0.36, 0.68, terr));
+  col = mix(col, vec3(0.14, 0.10, 0.09), belt * 0.48);
+  col = mix(col, crimson, star * belt * 0.95);
+  col = mix(col, gold, (smoothstep(0.16, 0.08, dm) * belt + trim) * 0.95);
+
+  vec3 lit = col * (0.20 + 0.96 * diffuse);
+  lit += crimson * star * belt * 0.18 * nightMask;
+  lit += gold * trim * 0.28 * (0.5 + 0.5 * sin(uTime * 1.4 + lon * 3.0));
+  gl_FragColor = vec4(lit, 1.0);
+}
+`;
+
+// 4H. Cratered Rocky/Icy Sub-Moon Shader (reuses PLANET_SURF_VERT)
 export const MOON_SURF_FRAG = `
 precision highp float;
 varying vec3 vNormal;
@@ -808,6 +960,39 @@ void main() {
   vec3 col = mix(vec3(0.36, 0.84, 0.98), vec3(0.76, 0.54, 0.98), t);
   col = mix(col, vec3(0.95, 0.88, 1.0), smoothstep(0.28, 0.72, ringlets) * 0.40);
   gl_FragColor = vec4(col * shadowFactor, fade * cRing * cassini * encke * ringlets * shimmer * 0.84);
+}
+`;
+
+export const PROJECTS_RING_FRAG = `
+precision highp float;
+varying vec3 vPos;
+varying vec3 vWorldPos;
+uniform float uTime;
+uniform vec3 uPlanetPos;
+uniform float uPlanetRadius;
+
+void main() {
+  float r = length(vPos.xy);
+  float t = clamp((r - 0.68) / 0.46, 0.0, 1.0);
+  float ang = atan(vPos.y, vPos.x);
+  float weave = 0.55 + 0.45 * sin(ang * 16.0 + t * 18.0 - uTime * 0.7);
+  float bandGap = 1.0 - exp(-pow((t - 0.50) / 0.055, 2.0)) * 0.78;
+  float ringlets = 0.65 + 0.35 * sin(t * 48.0);
+  float fade = smoothstep(0.0, 0.08, t) * smoothstep(1.0, 0.08, t);
+
+  vec3 starToPlanet = normalize(uPlanetPos);
+  vec3 rel = vWorldPos - uPlanetPos;
+  float proj = dot(rel, starToPlanet);
+  float perp = length(rel - starToPlanet * proj);
+  float inShadow = proj > 0.0 ? (1.0 - smoothstep(uPlanetRadius * 0.80, uPlanetRadius * 1.06, perp)) : 0.0;
+  float shadowFactor = mix(1.0, 0.16, inShadow);
+
+  // Inner olive/gold/crimson heritage weave fading to outer scientific cyan-gold hairline
+  vec3 innerCol = mix(vec3(0.82, 0.16, 0.22), vec3(0.92, 0.72, 0.30), smoothstep(0.35, 0.72, weave));
+  vec3 outerCol = mix(vec3(0.36, 0.58, 0.34), vec3(0.24, 0.82, 0.98), smoothstep(0.55, 0.95, t));
+  vec3 col = mix(innerCol, outerCol, smoothstep(0.42, 0.66, t));
+
+  gl_FragColor = vec4(col * shadowFactor, fade * bandGap * ringlets * weave * 0.80);
 }
 `;
 

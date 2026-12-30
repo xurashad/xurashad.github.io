@@ -1,0 +1,110 @@
+% =============================================================================
+% preamble/colors.tex — Celestial blue-to-violet palette (Light & Dark modes)
+% Matches https://xurashad.github.io/ visual identity.
+% =============================================================================
+
+% Shared immutable accents for dark banners, covers, and gradients
+\definecolor{PureWhite}{HTML}{FFFFFF}
+\definecolor{BannerDeep}{HTML}{040718}
+\definecolor{BannerMid}{HTML}{151748}
+\definecolor{BannerViolet}{HTML}{34136B}
+
+\definecolor{CelestialCyan}{HTML}{00D4FF}
+\definecolor{CelestialSky}{HTML}{38BDF8}
+\definecolor{CelestialIndigo}{HTML}{6366F1}
+\definecolor{CelestialViolet}{HTML}{A855F7}
+\definecolor{CelestialOrchid}{HTML}{E879F9}
+
+\ifdarkmode
+  % ---------------------------------------------------------------------------
+  % DARK CELESTIAL EDITION (deep midnight cosmos + luminous blue-to-violet)
+  % ---------------------------------------------------------------------------
+  \definecolor{PageBg}{HTML}{070B1E}
+  \definecolor{SurfaceCard}{HTML}{0E1533}
+
+  % Primary structural tones
+  \definecolor{PrimaryNavy}{HTML}{38BDF8}   % Luminous quantum sky-cyan
+  \definecolor{NavyLight}{HTML}{818CF8}     % Aurora periwinkle indigo
+  \definecolor{NavyTint}{HTML}{13234F}      % Deep sapphire card wash
+
+  % Accent semantic tones
+  \definecolor{LawBurgundy}{HTML}{C084FC}   % Fluorescent nebula violet (laws)
+  \definecolor{LawTint}{HTML}{23174D}       % Deep violet wash
+
+  \definecolor{TealDef}{HTML}{22D3EE}       % Electric cyan (definitions)
+  \definecolor{TealTint}{HTML}{0C2E49}      % Deep cerulean wash
+
+  \definecolor{WarmGold}{HTML}{E879F9}      % Fluorescent orchid (ornaments/remarks)
+  \definecolor{GoldTint}{HTML}{2B1748}      % Deep orchid wash
+
+  \definecolor{AccentSlate}{HTML}{94A3B8}   % Cool starlight slate
+  \definecolor{SlateTint}{HTML}{17213E}     % Subtle slate card wash
+
+  \definecolor{ForestProp}{HTML}{2DD4BF}    % Bright aurora teal (propositions)
+  \definecolor{ForestTint}{HTML}{0E323D}    % Deep teal wash
+
+  \definecolor{InkDark}{HTML}{E8EEFC}       % Crisp starlight text ink
+  \definecolor{MutedGray}{HTML}{8FA2CC}     % Running heads, labels, remarks
+  \definecolor{RuleGray}{HTML}{26355E}      % Hairline cosmic dividers
+
+  % Box header title fills (rich dark contrast with PureWhite labels)
+  \definecolor{BoxTitlePrimary}{HTML}{1D4ED8}
+  \definecolor{BoxTitleLaw}{HTML}{6D28D9}
+  \definecolor{BoxTitleTech}{HTML}{4338CA}
+  \definecolor{BoxTitleCase}{HTML}{334155}
+  \definecolor{BoxTitleText}{HTML}{FFFFFF}
+
+  % Mode-tuned full-bleed cover backdrop (Dark Celestial)
+  \definecolor{CoverTop}{HTML}{020410}
+  \definecolor{CoverMid}{HTML}{0B0E33}
+  \definecolor{CoverBot}{HTML}{220A48}
+
+  % Seamless dark-page adaptation for body text, TikZ label masks, & equations
+  \pagecolor{PageBg}
+  \colorlet{white}{PageBg}
+  \colorlet{black}{InkDark}
+  \AtBeginDocument{\color{InkDark}\renewcommand{\normalcolor}{\color{InkDark}}}
+\else
+  % ---------------------------------------------------------------------------
+  % LIGHT CELESTIAL EDITION (crisp white paper + cosmic blue-to-violet accents)
+  % ---------------------------------------------------------------------------
+  \definecolor{PageBg}{HTML}{FFFFFF}
+  \definecolor{SurfaceCard}{HTML}{F5F7FF}
+
+  % Primary structural tones
+  \definecolor{PrimaryNavy}{HTML}{1E3A8A}   % Deep cosmic sapphire-indigo
+  \definecolor{NavyLight}{HTML}{4F46E5}     % Aurora indigo
+  \definecolor{NavyTint}{HTML}{EEF2FF}      % Soft indigo wash
+
+  % Accent semantic tones
+  \definecolor{LawBurgundy}{HTML}{7C3AED}   % Royal nebula violet (laws)
+  \definecolor{LawTint}{HTML}{F5F3FF}       % Soft violet wash
+
+  \definecolor{TealDef}{HTML}{0284C7}       % Quantum cerulean cyan (definitions)
+  \definecolor{TealTint}{HTML}{EFF8FF}      % Soft cyan wash
+
+  \definecolor{WarmGold}{HTML}{9333EA}      % Amethyst violet (ornaments/remarks)
+  \definecolor{GoldTint}{HTML}{FAF5FF}      % Soft amethyst wash
+
+  \definecolor{AccentSlate}{HTML}{334155}   % Cool slate (examples, captions)
+  \definecolor{SlateTint}{HTML}{F1F5F9}     % Soft slate wash
+
+  \definecolor{ForestProp}{HTML}{0D9488}    % Aurora aqua-teal (propositions)
+  \definecolor{ForestTint}{HTML}{F0FDFA}    % Soft aqua-teal wash
+
+  \definecolor{InkDark}{HTML}{0F172A}       % Crisp slate-navy body ink
+  \definecolor{MutedGray}{HTML}{52607A}     % Running heads, remarks, labels
+  \definecolor{RuleGray}{HTML}{CBD5E1}      % Hairline dividers
+
+  % Box header title fills (rich contrast with PureWhite labels)
+  \definecolor{BoxTitlePrimary}{HTML}{1E3A8A}
+  \definecolor{BoxTitleLaw}{HTML}{6D28D9}
+  \definecolor{BoxTitleTech}{HTML}{4338CA}
+  \definecolor{BoxTitleCase}{HTML}{334155}
+  \definecolor{BoxTitleText}{HTML}{FFFFFF}
+
+  % Mode-tuned full-bleed cover backdrop (Light Celestial)
+  \definecolor{CoverTop}{HTML}{0A1642}
+  \definecolor{CoverMid}{HTML}{1D246B}
+  \definecolor{CoverBot}{HTML}{431B82}
+\fi

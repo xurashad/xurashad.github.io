@@ -1,0 +1,569 @@
+\chapter{Wave Physics, Geometric and Physical Optics}
+\label{ch:optics_and_waves}
+
+Electromagnetic waves span the spectrum from radio frequencies to gamma rays, uniting Maxwell's equations (\cref{ch:classical_electromagnetism}) with variational ray mechanics, Fourier analysis, complex response theory, and nonlinear field interactions in SI units \cite{born1999optics,hecht2017,saleh2019,jackson1999,zangwill2013,griffiths2013em}. Starting from the scalar wave equation and causal dispersion, we progress through the eikonal limit and paraxial matrix optics, interferometry and coherence, diffraction and Fourier optics, polarization calculus, and finally Gaussian beams, optical waveguides, and nonlinear $\chi^{(2)}/\chi^{(3)}$ phenomena \cite{boyd2020nlo}.
+
+\section{Wave Equation, Dispersion, and Wave Packets}\label{sec:optics_and_waves:waves}
+
+In a source-free, linear, homogeneous, isotropic dielectric with permittivity $\varepsilon$ and permeability $\mu$, each Cartesian component of $\vb{E}$ or $\vb{B}$ satisfies the three-dimensional \emph{wave equation}\index{Wave equation}
+\begin{equation}\label{eq:optics_and_waves:wave_eq}
+  \bigl(\lapl - v^{-2}\partial_t^2\bigr) u(\vb{r},t) = 0, \qquad v = (\varepsilon\mu)^{-1/2} = c/n,
+\end{equation}
+where $c = (\varepsilon_0\mu_0)^{-1/2}$ is the vacuum speed of light and $n = \sqrt{\varepsilon_r\mu_r}$ is the refractive index (with $\mu_r \approx 1$ at optical frequencies). Factoring $(\partial_z - v^{-1}\partial_t)(\partial_z + v^{-1}\partial_t)u = 0$ in 1D gives the \emph{d'Alembert solution}\index{d'Alembert solution}
+\begin{equation}\label{eq:optics_and_waves:dalembert}
+  u(z,t) = f(z - vt) + g(z + vt) = \frac{1}{2}\bigl[u_0(z-vt) + u_0(z+vt)\bigr] + \frac{1}{2v}\int_{z-vt}^{z+vt} \dot{u}_0(\xi)\,\dd\xi,
+\end{equation}
+for $u(z,0)=u_0(z)$, $\partial_t u(z,0)=\dot{u}_0(z)$. Harmonic fields $u(\vb{r},t) = \RePart\!\bigl[U(\vb{r})\,\ee^{-\ii\omega t}\bigr]$ obey the \emph{Helmholtz equation}\index{Helmholtz equation}
+\begin{equation}\label{eq:optics_and_waves:helmholtz}
+  \bigl(\lapl + k^2\bigr) U(\vb{r}) = 0, \qquad k = n(\omega) k_0 = n(\omega)\omega/c = 2\pi n(\omega)/\lambda_0,
+\end{equation}
+whose plane-wave eigenmodes $U(\vb{r}) = U_0\,\ee^{\ii\vb{k}\cdot\vb{r}}$ satisfy $\vb{k}\cdot\vb{k} = k^2$. By \cref{eq:classical_electromagnetism:poynting}, the cycle-averaged irradiance (intensity) of a transverse plane wave in a lossless medium is $I = \expval{\abs{\vb{S}}} = \frac{1}{2} n c \varepsilon_0 \abs{\vb{E}_0}^2$ ($\mathrm{W\,m^{-2}}$).
+
+\subsection{Phase, Group, and Signal Velocities}
+Superposing monochromatic modes yields a wave packet $u(z,t) = \int_{-\infty}^{\infty} \tilde{u}(\omega)\,\ee^{\ii[k(\omega)z - \omega t]}\,\dd\omega$. Expanding the dispersion relation $k(\omega)$ about the carrier frequency $\omega_0$,
+\begin{equation}\label{eq:optics_and_waves:disp_expand}
+  k(\omega) = k_0 + \beta_1(\omega - \omega_0) + \frac{1}{2}\beta_2(\omega - \omega_0)^2 + \frac{1}{6}\beta_3(\omega - \omega_0)^3 + \cdots, \qquad \beta_m \equiv \left.\dv[m]{k}{\omega}\right|_{\omega_0},
+\end{equation}
+governs both phase evolution and envelope distortion \cite{jackson1999,saleh2019}.
+
+\begin{definition}[Characteristic Wave Velocities and Dispersion]\label{def:optics_and_waves:velocities}
+For a dispersive medium characterized by a real dispersion relation $\omega = \omega(k)$ (or $k = k(\omega)$):
+\begin{enumerate}[leftmargin=1.6em, itemsep=1pt, topsep=2pt]
+  \item The \emph{phase velocity} is $v_p(\omega) \equiv \omega/k = c/n(\omega)$, governing the motion of constant-phase planes.
+  \item The \emph{group velocity} is $v_g(\omega) \equiv \dv{\omega}{k} = \beta_1^{-1} = \dfrac{c}{n + \omega\,\dv{n}{\omega}} = \dfrac{c}{n - \lambda_0\,\dv{n}{\lambda_0}}$, governing the stationary-phase center of a narrowband envelope; the denominator defines the group index $n_g \equiv c/v_g$.
+  \item The \emph{front (signal) velocity} is $v_f \equiv \lim_{\omega\to\infty}\omega/k(\omega) = c$, setting the strict causal bound on the propagation of any non-analytic discontinuity (Sommerfeld--Brillouin precursor) \cite{jackson1999}.
+\end{enumerate}
+A medium displays \emph{normal dispersion} where $\dv{n}{\omega} > 0$ (equivalently $\dv{n}{\lambda_0} < 0$) and \emph{anomalous dispersion} where $\dv{n}{\omega} < 0$. Near an absorption resonance, $v_p$ or even $v_g$ may exceed $c$ or become negative without violating relativistic causality, because $v_f = c$ remains invariant.
+\end{definition}
+
+The quadratic coefficient $\beta_2 = \dv[2]{k}{\omega} = \frac{1}{c}\bigl(2\dv{n}{\omega} + \omega\dv[2]{n}{\omega}\bigr)$ is the \emph{group-velocity dispersion} (GVD, units $\mathrm{s^2\,m^{-1}}$, commonly quoted in $\mathrm{fs^2\,mm^{-1}}$ or $\mathrm{ps^2\,km^{-1}}$). An unchirped Gaussian pulse $A(0,t) = A_0\,\ee^{-t^2/(2T_0^2)}$ propagating through a lossless dispersive medium broadens and acquires a linear frequency chirp according to
+\begin{equation}\label{eq:optics_and_waves:pulse_broadening}
+  A(z,t') = \frac{A_0}{\sqrt{1 + \ii z/L_D}}\exp\!\left[-\frac{t'^2}{2T_0^2(1 + \ii z/L_D)}\right], \qquad
+  T(z) = T_0\sqrt{1 + \left(\frac{z}{L_D}\right)^2}, \qquad L_D \equiv \frac{T_0^2}{\abs{\beta_2}},
+\end{equation}
+where $t' = t - \beta_1 z$ is the retarded time and $L_D$ is the dispersion length. Normal GVD ($\beta_2 > 0$) places lower frequencies at the leading edge (up-chirp); anomalous GVD ($\beta_2 < 0$) reverses the chirp and enables soliton formation (\cref{sec:optics_and_waves:gaussian_nlo}). In fiber optics, the engineering dispersion parameter is $D = -(2\pi c/\lambda_0^2)\beta_2$ ($\mathrm{ps\,nm^{-1}\,km^{-1}}$).
+
+\subsection{Causal Response, Kramers--Kronig Relations, and Evanescent Waves}
+In a linear dispersive medium, the frequency-domain electric susceptibility $\chi(\omega)$ links polarization to field via $\tilde{\vb{P}}(\omega) = \varepsilon_0\chi(\omega)\tilde{\vb{E}}(\omega)$, giving the complex refractive index $\tilde{n}(\omega) = \sqrt{1+\chi(\omega)} = n(\omega) + \ii\kappa(\omega)$. A monochromatic wave decays exponentially as $\ee^{\ii\tilde{n}k_0 z} = \ee^{\ii n k_0 z}\,\ee^{-\kappa k_0 z}$, producing \emph{Beer--Lambert attenuation} $I(z) = I_0\,\ee^{-\alpha z}$ with power absorption coefficient $\alpha(\omega) = 2\kappa(\omega)k_0 = 2\omega\kappa(\omega)/c$.
+
+Causality enforces $\chi(t) = 0$ for $t < 0$, so $\chi(\omega)$ is analytic throughout the upper half-plane $\ImPart\omega > 0$ and obeys the \emph{Kramers--Kronig relations} \cref{eq:introduction:kk}--\cref{eq:introduction:kk_pos}, coupling dispersion and absorption:
+\begin{equation}\label{eq:optics_and_waves:kk_optical}
+  n(\omega) - 1 = \frac{c}{\pi}\,\mathcal{P}\!\int_0^\infty \frac{\alpha(\omega')}{\omega'^2 - \omega^2}\,\dd\omega', \qquad
+  \chi(\omega) = \frac{N_e e^2}{\varepsilon_0 m_e}\sum_j \frac{f_j}{\omega_j^2 - \omega^2 - \ii\gamma_j\omega},
+\end{equation}
+where the second identity is the classical \emph{Lorentz oscillator model} (number density $N_e$, oscillator strengths $f_j$, resonant frequencies $\omega_j$, damping rates $\gamma_j$) \cite{jackson1999,zangwill2013}. Away from resonance ($\abs{\omega-\omega_j}\gg\gamma_j$), $\RePart\chi$ increases with $\omega$ (normal dispersion); inside the absorption band ($\abs{\omega-\omega_j}\lesssim \gamma_j/2$), $\ImPart\chi$ peaks while $\RePart\chi$ decreases (anomalous dispersion).
+
+When the transverse spatial frequency exceeds the medium wavenumber, $k_\perp^2 = k_x^2 + k_y^2 > k^2$, the Helmholtz condition $k_x^2 + k_y^2 + k_z^2 = k^2$ forces a purely imaginary longitudinal component $k_z = \ii\kappa_z$ with $\kappa_z = \sqrt{k_\perp^2 - k^2} > 0$. The resulting \emph{evanescent wave}\index{Evanescent wave}
+\begin{equation}\label{eq:optics_and_waves:evanescent}
+  U(\vb{r}) = U_0\,\ee^{\ii(k_x x + k_y y)}\,\ee^{-\kappa_z z}, \qquad \delta_p \equiv \frac{1}{\kappa_z} = \frac{1}{\sqrt{k_\perp^2 - k^2}},
+\end{equation}
+propagates parallel to the interface ($z=0$) while decaying over the penetration depth $\delta_p$. Because $\vb{E}$ and $\vb{B}$ are in temporal quadrature along $\vu{z}$, the time-averaged normal Poynting flux $\expval{S_z} = \frac{1}{2}\RePart(\vb{E}\times\vb{H}^*)_z = 0$ vanishes identically in a lossless medium, although frustrated total internal reflection (optical tunneling) transfers energy when a second high-index medium enters within a few $\delta_p$.
+
+\section{Geometric Optics: Fermat's Principle, Eikonal, and ABCD Matrices}\label{sec:optics_and_waves:geometric}
+
+When the refractive index $n(\vb{r})$ varies negligibly over a vacuum wavelength $\lambda_0$ ($\lambda_0\abs{\grad n}/n \ll 1$), geometric optics emerges as the WKB (short-wavelength) asymptotics of the Helmholtz equation \cite{born1999optics,saleh2019}. Substituting the trial solution
+\begin{equation}\label{eq:optics_and_waves:eikonal_ansatz}
+  U(\vb{r}) = A(\vb{r})\,\ee^{\ii k_0 S(\vb{r})} \quad (A, S \in \RR)
+\end{equation}
+into \cref{eq:optics_and_waves:helmholtz} and separating real and imaginary parts yields
+\begin{equation}\label{eq:optics_and_waves:eikonal_transport}
+  \left[\grad S(\vb{r})\right]^2 - n^2(\vb{r}) = \frac{\lapl A}{k_0^2 A} \;\xrightarrow{\;k_0\to\infty\;}\; (\grad S)^2 = n^2(\vb{r}), \qquad
+  \divg\!\bigl(A^2 \grad S\bigr) = 0.
+\end{equation}
+The leading-order Hamilton--Jacobi relation $(\grad S)^2 = n^2$ is the \emph{eikonal equation}\index{Eikonal equation}, where $S(\vb{r})$ is the optical path length (eikonal) whose level sets are wavefronts. The transport equation $\divg(A^2\grad S) = 0$ expresses irradiance conservation along ray tubes: since $I \propto n A^2$ and the unit ray tangent is $\vu{t} = \grad S / n$, it gives $\divg(I\vu{t}) = 0$.
+
+\begin{theorem}[Ray Equation and Fermat's Principle]\label{thm:optics_and_waves:fermat}
+Optical rays defined as orthogonal trajectories to the wavefronts $S(\vb{r}) = \mathrm{const}$ via $\dv{\vb{r}}{s} = n^{-1}\grad S$ (arc length $s$) satisfy the vector ray equation and are stationary curves of the optical path length functional (\emph{Fermat's principle}\index{Fermat's principle}):
+\begin{equation}\label{eq:optics_and_waves:ray_fermat}
+  \dv{}{s}\!\left(n\,\dv{\vb{r}}{s}\right) = \grad n(\vb{r}), \qquad
+  \delta\mathcal{S}[\vb{r}] = \delta\!\int_{P_1}^{P_2} n(\vb{r})\,\dd s = 0.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Differentiating $n\,\dv{\vb{r}}{s} = \grad S$ along the ray gives
+\[
+  \dv{}{s}(\grad S) = \left(\dv{\vb{r}}{s}\cdot\grad\right)\grad S = \frac{1}{n}(\grad S\cdot\grad)\grad S = \frac{1}{2n}\grad\bigl((\grad S)^2\bigr) = \frac{1}{2n}\grad(n^2) = \grad n,
+\]
+using the identity $\partial_j(\partial_i S)\partial_j S = \frac{1}{2}\partial_i[(\partial_j S)^2]$ and $(\grad S)^2 = n^2$. Equivalently, writing the arc-length integral in parametric form $\mathcal{S} = \int n(\vb{r})\sqrt{\dot{\vb{r}}^2}\,\dd\tau$ yields the Euler--Lagrange equation $\dv{}{\tau}(n\dot{\vb{r}}/\abs{\dot{\vb{r}}}) = \abs{\dot{\vb{r}}}\grad n$; specializing to arc length $\abs{\dot{\vb{r}}} = 1$ recovers \cref{eq:optics_and_waves:ray_fermat}.
+\end{proof}
+
+In a stratified medium $n = n(z)$, translational symmetry conserves the ray invariant $n(z)\sin\theta(z) = \mathrm{const}$ (Bouguer's or continuous Snell's law). At a planar dielectric interface ($n_1 \to n_2$), continuity of the tangential phase gradient $k_{1\parallel} = k_{2\parallel}$ yields \emph{Snell's law}\index{Snell's law} and the law of reflection:
+\begin{equation}\label{eq:optics_and_waves:snell_tir}
+  n_1\sin\theta_i = n_2\sin\theta_t, \qquad \theta_r = \theta_i, \qquad
+  \theta_c = \arcsin\!\left(\frac{n_2}{n_1}\right) \;\; (n_1 > n_2).
+\end{equation}
+For $\theta_i > \theta_c$, $\sin\theta_t > 1$ forces $\cos\theta_t = \ii\sqrt{(n_1/n_2)^2\sin^2\theta_i - 1}$ and \emph{total internal reflection} (TIR) occurs, accompanied by an evanescent field of depth $\delta_p = \lambda_0\bigl[2\pi\sqrt{n_1^2\sin^2\theta_i - n_2^2}\bigr]^{-1}$ and a polarization-dependent reflection phase that displaces a finite beam laterally (the \emph{Goos--H\"anchen shift} $\Delta x = -\dv{\phi}{k_x}$). Moreover, the $p$-polarized reflection vanishes at Brewster's angle $\tan\theta_B = n_2/n_1$, derived exactly in \cref{sec:optics_and_waves:polarization}.
+
+\subsection{Paraxial Optics, ABCD Ray Matrices, and Cavity Stability}
+For rays making small angles $\theta \approx \dv{y}{z} \ll 1$ with the optical axis $\vu{z}$ (the \emph{paraxial approximation}), linear optical elements transform the state vector $\vb{v} = (y, \theta)^T$ (height $y$ and slope $\theta$) via $2\times 2$ \emph{ray-transfer (ABCD) matrices}\index{ABCD matrix} \cite{saleh2019}:
+\begin{equation}\label{eq:optics_and_waves:abcd_def}
+  \begin{pmatrix} y_2 \\ \theta_2 \end{pmatrix} = M \begin{pmatrix} y_1 \\ \theta_1 \end{pmatrix} = \begin{pmatrix} A & B \\ C & D \end{pmatrix} \begin{pmatrix} y_1 \\ \theta_1 \end{pmatrix}, \qquad \det M = AD - BC = \frac{n_1}{n_2}.
+\end{equation}
+The determinant identity expresses conservation of the \emph{optical invariant (Lagrange--Helmholtz invariant)} $n(y_a\theta_b - y_b\theta_a) = \mathrm{const}$ (a symplectic phase-space law, \cref{ch:classical_mechanics}). Compound systems multiply right-to-left: $M_{\mathrm{tot}} = M_N \cdots M_2 M_1$. An object plane images sharply onto an output plane when $B = 0$ (with transverse magnification $m = A$), while a thin lens of focal length $f$ gives $1/s_o + 1/s_i = 1/f$ via $M = T(s_i) L(f) T(s_o)$. Common elementary matrices are cataloged in \cref{tab:optics_and_waves:abcd}.
+
+\begin{table}[htbp]
+\centering
+\caption{Elementary paraxial ABCD ray-transfer matrices acting on $(y,\theta)^T$ from left to right. Sign convention: $R > 0$ for a surface convex toward the incoming ray (and $R > 0$ for a concave mirror).}
+\label{tab:optics_and_waves:abcd}
+\renewcommand{\arraystretch}{1.35}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.6cm} c c >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Optical element} & \textbf{ABCD matrix $M$} & $\boldsymbol{\det M}$ & \textbf{Parameters / notes} \\
+\midrule
+Free space / uniform medium & $\begin{pmatrix} 1 & d \\ 0 & 1 \end{pmatrix}$ & $1$ & Propagation distance $d$ (optical length $d/n$ in reduced angle $n\theta$). \\
+Thin lens (focal length $f$) & $\begin{pmatrix} 1 & 0 \\ -1/f & 1 \end{pmatrix}$ & $1$ & $1/f = (n-1)(R_1^{-1}-R_2^{-1})$; $f>0$ converging. \\
+Spherical mirror (radius $R$) & $\begin{pmatrix} 1 & 0 \\ -2/R & 1 \end{pmatrix}$ & $1$ & Equivalent to thin lens with $f = R/2$; $R>0$ concave. \\
+Flat dielectric interface & $\begin{pmatrix} 1 & 0 \\ 0 & n_1/n_2 \end{pmatrix}$ & $n_1/n_2$ & Snell's law in paraxial limit: $n_1\theta_1 = n_2\theta_2$. \\
+Curved dielectric interface & $\begin{pmatrix} 1 & 0 \\ \frac{n_1-n_2}{n_2 R} & \frac{n_1}{n_2} \end{pmatrix}$ & $n_1/n_2$ & $R>0$ convex toward incident medium $n_1$. \\
+GRIN slab ($n^2 = n_0^2(1-\gamma^2 y^2)$) & $\begin{pmatrix} \cos(\gamma d) & \gamma^{-1}\sin(\gamma d) \\ -\gamma\sin(\gamma d) & \cos(\gamma d) \end{pmatrix}$ & $1$ & Harmonic-oscillator ray focusing; pitch $2\pi/\gamma$. \\
+Two-mirror cavity (round trip) & $M_2 T(L) M_1 T(L)$ & $1$ & $\frac{1}{2}\Tr M_{\mathrm{rt}} = 2g_1 g_2 - 1$, $g_i = 1 - L/R_i$. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+For a two-mirror optical resonator of length $L$ and mirror radii $R_1, R_2$, define the dimensionless stability parameters $g_i \equiv 1 - L/R_i$ ($i=1,2$). Multiplying $M_{\mathrm{rt}} = M_2 T(L) M_1 T(L)$ (with $M_i = \bigl(\begin{smallmatrix}1 & 0\\ -2/R_i & 1\end{smallmatrix}\bigr)$) gives $\det M_{\mathrm{rt}} = 1$ and half-trace
+\begin{equation}\label{eq:optics_and_waves:cavity_trace}
+  \frac{1}{2}(A + D) = 1 - \frac{2L}{R_1} - \frac{2L}{R_2} + \frac{2L^2}{R_1 R_2} = 2g_1 g_2 - 1.
+\end{equation}
+After $N$ round trips, Sylvester's matrix identity expresses $M_{\mathrm{rt}}^N$ in terms of Chebyshev polynomials of the eigenvalues $\lambda_\pm = \frac{1}{2}(A+D) \pm \sqrt{\bigl[\frac{1}{2}(A+D)\bigr]^2 - 1}$. Rays remain bounded for all $N$ if and only if $\abs{\lambda_\pm} = 1$, i.e., $\abs{\frac{1}{2}(A+D)} \le 1$, which reduces to the celebrated \emph{resonator stability criterion}\index{Cavity stability}
+\begin{equation}\label{eq:optics_and_waves:cavity_stability}
+  -1 \le 2g_1 g_2 - 1 \le 1 \quad\Longleftrightarrow\quad 0 \le g_1 g_2 \le 1.
+\end{equation}
+The stability region fills two hyperbolic sectors in the $(g_1, g_2)$ plane (\cref{fig:optics_and_waves:gaussian_cavity}b). Boundary geometries—planar-planar $(1,1)$, confocal $(0,0)$, concentric $(-1,-1)$, and hemispherical $(1,0)$—are marginally stable and highly sensitive to misalignment.
+
+\section{Interference, Fabry--P\'erot Cavities, and Coherence}\label{sec:optics_and_waves:interference}
+
+Superposing two quasi-monochromatic scalar fields $U_1, U_2$ with phase difference $\Delta\phi$ produces the total irradiance
+\begin{equation}\label{eq:optics_and_waves:two_beam}
+  I = I_1 + I_2 + 2\sqrt{I_1 I_2}\,\cos\Delta\phi, \qquad \mathcal{V} \equiv \frac{I_{\max} - I_{\min}}{I_{\max} + I_{\min}} = \frac{2\sqrt{I_1 I_2}}{I_1 + I_2},
+\end{equation}
+where $\mathcal{V} \in [0,1]$ is the \emph{fringe visibility} (reaching unity when $I_1 = I_2$ for fully coherent beams). In a \emph{Michelson interferometer}, a beam splitter divides the wavefront into two orthogonal arms of lengths $L_1, L_2$, giving optical path difference $\mathrm{OPD} = 2n(L_2 - L_1)$ and round-trip phase $\Delta\phi = k_0\,\mathrm{OPD}$ (plus a $\pi$ reflection offset at the beam splitter coating). In a \emph{Mach--Zehnder interferometer}, each arm is traversed once ($\mathrm{OPD} = n_2 L_2 - n_1 L_1$), yielding complementary output ports $I_\pm = \frac{1}{2}I_0(1 \pm \cos\Delta\phi)$ that conserve total power $I_+ + I_- = I_0$ and reject common-mode intensity noise in balanced detection \cite{hecht2017,saleh2019}.
+
+\subsection{Multiple-Beam Interference and Fabry--P\'erot Cavities}
+A \emph{Fabry--P\'erot etalon}\index{Fabry--P\'erot cavity} comprises two parallel mirrors separated by distance $L$ in a medium of index $n$, with identical power reflectance $R = r^2$ and transmittance $T_0 = t^2 = 1 - R$ (neglecting absorption/scatter). Summing the geometric series of multiply reflected partial waves separated by round-trip phase $\delta = 2k_0 n L\cos\theta + 2\phi_r$ (where $\theta$ is the internal propagation angle and $\phi_r$ is the mirror reflection phase) gives the complex transmission amplitude and \emph{Airy transmission function}\index{Airy function}
+\begin{equation}\label{eq:optics_and_waves:airy}
+  t_{\mathrm{FP}} = \frac{T_0\,\ee^{\ii\delta/2}}{1 - R\,\ee^{\ii\delta}}, \qquad T(\delta) = \abs{t_{\mathrm{FP}}}^2 = \frac{1}{1 + F\sin^2(\delta/2)}, \qquad F \equiv \frac{4R}{(1 - R)^2},
+\end{equation}
+with complementary reflectance $R_{\mathrm{FP}}(\delta) = 1 - T(\delta) = F\sin^2(\delta/2)\,[1 + F\sin^2(\delta/2)]^{-1}$. Resonant peaks $T = 1$ occur whenever $\delta = 2m\pi$ ($m \in \ZZ$). Key spectral figures of merit follow directly from \cref{eq:optics_and_waves:airy}:
+\begin{equation}\label{eq:optics_and_waves:fp_metrics}
+  \Delta\nu_{\mathrm{FSR}} = \frac{c}{2nL\cos\theta}, \qquad \mathcal{F} \equiv \frac{\Delta\nu_{\mathrm{FSR}}}{\delta\nu_{\mathrm{FWHM}}} = \frac{\pi\sqrt{F}}{2} = \frac{\pi\sqrt{R}}{1 - R}, \qquad \tau_p = \frac{1}{2\pi\,\delta\nu_{\mathrm{FWHM}}}, \qquad Q = \frac{\nu_0}{\delta\nu_{\mathrm{FWHM}}},
+\end{equation}
+where $F$ is the \emph{coefficient of finesse}, $\mathcal{F}$ is the \emph{finesse} (valid for $R$ not too close to $0$; exactly $\mathcal{F} = \pi/[2\arcsin(1/\sqrt{F})]$), $\Delta\nu_{\mathrm{FSR}}$ is the free spectral range, $\delta\nu_{\mathrm{FWHM}}$ is the full-width at half-maximum resonance linewidth, $\tau_p$ is the intracavity photon lifetime, and $Q$ is the quality factor. With internal round-trip loss $\mathcal{L}_{\mathrm{rt}}$ and mirror reflectances $R_1, R_2$, peak transmission drops to $T_{\max} = T_1 T_2 / (1 - \sqrt{R_1 R_2}\,\ee^{-\mathcal{L}_{\mathrm{rt}}/2})^2$ (impedance-matched at $R_1 = R_2$ in the lossless limit).
+
+\subsection{Coherence Theory: Wiener--Khinchin and van Cittert--Zernike Theorems}
+Real optical fields are stochastic processes described by their analytic signal $V(\vb{r},t)$ \cite{born1999optics}. Assuming stationarity and ergodicity, the \emph{mutual coherence function} and its normalized counterpart are
+\begin{equation}\label{eq:optics_and_waves:coherence}
+  \Gamma_{12}(\tau) \equiv \expval{V^*(\vb{r}_1, t)\,V(\vb{r}_2, t+\tau)}, \qquad \gamma_{12}(\tau) \equiv \frac{\Gamma_{12}(\tau)}{\sqrt{I_1 I_2}}, \qquad 0 \le \abs{\gamma_{12}(\tau)} \le 1.
+\end{equation}
+In a two-beam interferometer with time delay $\tau$, the observed fringe pattern generalizes \cref{eq:optics_and_waves:two_beam} to
+\begin{equation}\label{eq:optics_and_waves:coh_interference}
+  I = I_1 + I_2 + 2\sqrt{I_1 I_2}\,\abs{\gamma_{12}(\tau)}\cos\bigl[\arg\gamma_{12}(\tau)\bigr], \qquad \mathcal{V} = \frac{2\sqrt{I_1 I_2}}{I_1 + I_2}\,\abs{\gamma_{12}(\tau)}.
+\end{equation}
+Setting $\vb{r}_1 = \vb{r}_2$ isolates \emph{temporal coherence}, defining the coherence time $\tau_c = \int_{-\infty}^\infty \abs{\gamma(\tau)}^2\,\dd\tau$ and coherence length $\ell_c = c\tau_c \sim \lambda_0^2/\Delta\lambda$ (for bandwidth $\Delta\lambda$). Setting $\tau = 0$ isolates \emph{spatial coherence} $\mu_{12} = \gamma_{12}(0)$.
+
+\begin{theorem}[Wiener--Khinchin and van Cittert--Zernike Theorems]\label{thm:optics_and_waves:coherence}
+For stationary quasi-monochromatic optical fields with center wavenumber $\bar{k} = 2\pi/\bar{\lambda}$:
+\begin{enumerate}[leftmargin=1.6em, itemsep=1pt, topsep=2pt]
+  \item \textbf{Wiener--Khinchin theorem:} The power spectral density $S(\omega)$ and temporal autocorrelation $\Gamma(\tau) = \Gamma_{11}(\tau)$ form a Fourier-transform pair:
+  \begin{equation}\label{eq:optics_and_waves:wk}
+    S(\omega) = \int_{-\infty}^{\infty} \Gamma(\tau)\,\ee^{\ii\omega\tau}\,\dd\tau, \qquad \Gamma(\tau) = \frac{1}{2\pi}\int_{-\infty}^{\infty} S(\omega)\,\ee^{-\ii\omega\tau}\,\dd\omega.
+  \end{equation}
+  \item \textbf{van Cittert--Zernike theorem:} Far from a spatially incoherent, planar quasi-monochromatic source of irradiance $I_s(\boldsymbol{\xi})$ at distance $z$, the equal-time complex degree of spatial coherence between points $\vb{r}_1, \vb{r}_2$ ($\Delta\vb{r} = \vb{r}_1 - \vb{r}_2$) is proportional to the normalized Fourier transform of the source distribution:
+  \begin{equation}\label{eq:optics_and_waves:vcz}
+    \mu_{12} = \frac{\ee^{\ii\psi_{12}}}{\iint I_s(\boldsymbol{\xi})\,\dd^2\xi} \iint I_s(\boldsymbol{\xi})\,\exp\!\left(-\ii\frac{\bar{k}}{z}\,\boldsymbol{\xi}\cdot\Delta\vb{r}\right)\dd^2\xi,
+  \end{equation}
+  where $\psi_{12} = \bar{k}(r_1^2 - r_2^2)/(2z)$ is the paraxial quadratic phase factor.
+\end{enumerate}
+\end{theorem}
+
+By \cref{eq:optics_and_waves:vcz}, a uniform circular incoherent star of angular diameter $\theta_s = D_s/z$ yields $\abs{\mu_{12}} = \abs{2J_1(u)/u}$ with $u = \pi\theta_s d/\bar{\lambda}$ (Michelson stellar interferometry), vanishing at baseline $d = 1.22\,\bar{\lambda}/\theta_s$ and defining the transverse coherence width $\ell_\perp \sim \bar{\lambda}/\theta_s$.
+
+\begin{technique}[Fabry--P\'erot Design and Optical Coherence Budgeting]
+To engineer a spectroscopic cavity or interferometric sensor:
+\begin{enumerate}[leftmargin=1.6em, itemsep=1pt, topsep=2pt]
+  \item Choose cavity length $L$ so $\Delta\nu_{\mathrm{FSR}} = c/(2nL)$ exceeds the source bandwidth $\Delta\nu_{\mathrm{sig}}$ (preventing spectral order overlap).
+  \item Select mirror reflectance $R$ such that the finesse $\mathcal{F} = \pi\sqrt{R}/(1-R)$ yields target resolution $\delta\nu_{\mathrm{FWHM}} = \Delta\nu_{\mathrm{FSR}}/\mathcal{F}$; keep round-trip loss $\mathcal{L}_{\mathrm{rt}} \ll 1 - R$ to avoid killing $T_{\max}$.
+  \item Verify the optical path mismatch satisfies $\abs{\mathrm{OPD}} \ll \ell_c \approx \bar{\lambda}^2/\Delta\lambda$ (for a Fourier-transform spectrometer or white-light interferometer, scan $\mathrm{OPD}$ across $\pm\ell_c$ and recover $S(\omega)$ via \cref{eq:optics_and_waves:wk}).
+\end{enumerate}
+\end{technique}
+
+\section{Diffraction and Fourier Optics}\label{sec:optics_and_waves:diffraction}
+
+Diffraction arises from the mutual interference of unobstructed secondary wavelets across a bounded aperture $\Sigma$ \cite{born1999optics,saleh2019}. Applying Green's theorem to the Helmholtz equation (\cref{eq:optics_and_waves:helmholtz}) with outgoing spherical Green's function $G = \ee^{\ii k r}/(4\pi r)$ and Rayleigh--Sommerfeld boundary conditions yields the \emph{Huygens--Fresnel integral}\index{Huygens--Fresnel principle}
+\begin{equation}\label{eq:optics_and_waves:huygens}
+  U(x,y,z) = \frac{1}{\ii\lambda}\iint_{\Sigma} U(\xi,\eta,0)\,\frac{\ee^{\ii k r}}{r}\,\cos\theta\,\dd\xi\,\dd\eta, \qquad
+  r = \sqrt{(x-\xi)^2 + (y-\eta)^2 + z^2},
+\end{equation}
+where $\cos\theta = z/r$ is the obliquity factor (replacing Kirchhoff's $\frac{1}{2}(1+\cos\theta)$) and the prefactor $-\ii = \ee^{-\ii\pi/2}$ restores the correct phase of secondary sources.
+
+\subsection{Fresnel vs. Fraunhofer Regimes and Canonical Apertures}
+For small angles ($z \gg \abs{x-\xi},\abs{y-\eta}$), expanding $r \approx z + \frac{(x-\xi)^2 + (y-\eta)^2}{2z}$ gives the \emph{Fresnel diffraction integral}\index{Fresnel diffraction}
+\begin{equation}\label{eq:optics_and_waves:fresnel_diff}
+  U(x,y,z) = \frac{\ee^{\ii k z}}{\ii\lambda z}\,\ee^{\ii\frac{k}{2z}(x^2+y^2)}
+  \iint_{\Sigma} \Bigl[U(\xi,\eta,0)\,\ee^{\ii\frac{k}{2z}(\xi^2+\eta^2)}\Bigr]\,\ee^{-\ii 2\pi(f_x\xi + f_y\eta)}\,\dd\xi\,\dd\eta,
+\end{equation}
+with spatial frequencies $f_x = x/(\lambda z)$, $f_y = y/(\lambda z)$. The dimensionless \emph{Fresnel number}\index{Fresnel number} $N_F \equiv a^2/(\lambda z)$ (for characteristic aperture half-width $a$) partitions diffraction into two regimes:
+\begin{itemize}[leftmargin=1.5em, itemsep=1pt, topsep=2pt]
+  \item \textbf{Fresnel (near-field) regime ($N_F \gtrsim 1$):} The quadratic aperture phase $\ee^{\ii\pi N_F(\xi^2+\eta^2)/a^2}$ oscillates appreciably; patterns evolve with $z$ (Fresnel zones, Poisson--Arago bright spot behind an opaque disk).
+  \item \textbf{Fraunhofer (far-field) regime ($N_F \ll 1$, or at the back focal plane of a lens):} The quadratic phase in $\xi,\eta$ is negligible, reducing \cref{eq:optics_and_waves:fresnel_diff} to an exact two-dimensional spatial Fourier transform $\tilde{U}(f_x, f_y)$.
+\end{itemize}
+
+Using the unnormalized $\mathrm{sinc}(u) \equiv \sin u / u$, the canonical Fraunhofer patterns are:
+\begin{align}
+  \text{Single slit ($a$):}\quad I(\theta) &= I_0\,\mathrm{sinc}^2(\beta), & \beta &= (\pi a/\lambda)\sin\theta, \label{eq:optics_and_waves:single_slit}\\
+  \text{Double slit ($d$):}\quad I(\theta) &= I_0\,\mathrm{sinc}^2(\beta)\cos^2(\gamma), & \gamma &= (\pi d/\lambda)\sin\theta, \label{eq:optics_and_waves:double_slit}\\
+  \text{$N$-slit grating:}\quad I(\theta) &= I_0\,\mathrm{sinc}^2(\beta)\!\left[\frac{\sin(N\gamma)}{N\sin\gamma}\right]^2, & d\sin\theta &= m\lambda \;\; (m\in\ZZ), \label{eq:optics_and_waves:grating}\\
+  \text{Circular ($D$):}\quad I(\theta) &= I_0\!\left[\frac{2J_1(u)}{u}\right]^2, & u &= (\pi D/\lambda)\sin\theta. \label{eq:optics_and_waves:airy_disk}
+\end{align}
+The central lobe of \cref{eq:optics_and_waves:airy_disk} is the \emph{Airy disk}\index{Airy disk} (containing $83.8\%$ of total power), whose first zero lies at $u = 3.8317$, setting the \emph{Rayleigh resolution limit} $\theta_R = 1.22\,\lambda/D$. For a grating illuminated across $N$ grooves, the first null next to the $m$-th principal maximum lies at $N\Delta\gamma = \pi$, giving the chromatic resolving power $R = \lambda/\Delta\lambda = mN$. \Cref{fig:optics_and_waves:diffraction_airy} contrasts single- vs.\ double-slit Fraunhofer patterns alongside Fabry--P\'erot Airy transmission peaks, and \cref{tab:optics_and_waves:diffraction} collects key diffraction benchmarks.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \begin{axis}[name=diffax, width=7.0cm, height=5.4cm, trig format plots=rad, domain=-3*pi:3*pi, samples=241,
+    xmin=-3*pi, xmax=3*pi, ymin=0, ymax=1.18, xtick={-9.4248,-6.2832,-3.1416,0,3.1416,6.2832,9.4248},
+    xticklabels={$-3\pi$,$-2\pi$,$-\pi$,$0$,$\pi$,$2\pi$,$3\pi$}, ytick={0,0.25,0.5,0.75,1.0},
+    xlabel={Slit phase parameter $\beta = (\pi a/\lambda)\sin\theta$}, ylabel={Normalized irradiance $I/I_0$},
+    title={\sffamily\small\bfseries\color{PrimaryNavy}(a) Fraunhofer slit diffraction ($d=3a$)},
+    grid=major, legend pos=north east, legend style={font=\scriptsize, inner sep=2pt}]
+    \addplot[PrimaryNavy, line width=1.1pt] {abs(x)<0.005 ? 1 : (sin(x)/x)^2 * (cos(3*x))^2}; \addlegendentry{Double slit}
+    \addplot[LawBurgundy, dashed, line width=0.95pt] {abs(x)<0.005 ? 1 : (sin(x)/x)^2}; \addlegendentry{$\mathrm{sinc}^2(\beta)$}
+  \end{axis}
+  \begin{axis}[at={(diffax.east)}, anchor=west, xshift=1.80cm, width=7.0cm, height=5.4cm, trig format plots=rad,
+    domain=-2*pi:2*pi, samples=401, xmin=-2*pi, xmax=2*pi, ymin=0, ymax=1.18,
+    xtick={-6.2832,-3.1416,0,3.1416,6.2832}, xticklabels={$-2\pi$,$-\pi$,$0$,$\pi$,$2\pi$},
+    ytick={0,0.25,0.5,0.75,1.0}, xlabel={Round-trip phase shift $\delta$ (rad)}, ylabel={Transmittance $T(\delta)$},
+    title={\sffamily\small\bfseries\color{PrimaryNavy}(b) Fabry--P\'erot Airy transmission},
+    grid=major, legend pos=north east, legend style={font=\scriptsize, inner sep=2pt, at={(0.98,0.98)}}]
+    \addplot[WarmGold, line width=1.0pt, dotted] {1/(1 + 1*(sin(x/2))^2)}; \addlegendentry{$F=1\;(\mathcal{F}\approx1.6)$}
+    \addplot[TealDef, line width=1.05pt, dashed] {1/(1 + 10*(sin(x/2))^2)}; \addlegendentry{$F=10\;(\mathcal{F}\approx5.0)$}
+    \addplot[PrimaryNavy, line width=1.15pt] {1/(1 + 50*(sin(x/2))^2)}; \addlegendentry{$F=50\;(\mathcal{F}\approx11.1)$}
+  \end{axis}
+\end{tikzpicture}
+\caption{Physical-optics interference and diffraction profiles (computed in radians via \texttt{trig format plots=rad}). (a) Fraunhofer double-slit intensity ($d = 3a$, solid) modulated by its single-slit $\mathrm{sinc}^2(\beta)$ envelope (dashed); missing orders appear at $\beta = \pm\pi, \pm 2\pi$. (b) Fabry--P\'erot Airy transmission $T(\delta) = [1 + F\sin^2(\delta/2)]^{-1}$ for coefficients of finesse $F = 1, 10, 50$ (corresponding to finesse $\mathcal{F} = \pi\sqrt{F}/2$).}
+\label{fig:optics_and_waves:diffraction_airy}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Canonical diffraction patterns, angular minima, and resolving-power benchmarks.}
+\label{tab:optics_and_waves:diffraction}
+\renewcommand{\arraystretch}{1.28}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{3.3cm} >{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{System / aperture} & \textbf{Irradiance $I/I_0$} & \textbf{First null / condition} & \textbf{Resolution / remark} \\
+\midrule
+Single slit ($a$) & $\mathrm{sinc}^2(\beta)$ & $\sin\theta = \lambda/a$ & Central width $\Delta\theta = 2\lambda/a$ \\
+Double slit ($a, d$) & $\mathrm{sinc}^2(\beta)\cos^2(\gamma)$ & $\sin\theta = \lambda/(2d)$ & Missing order if $d/a \in \ZZ$ \\
+$N$-slit grating ($d$) & $\mathrm{sinc}^2(\beta)\bigl[\frac{\sin(N\gamma)}{N\sin\gamma}\bigr]^2$ & $d\sin\theta = m\lambda$ & $R = \lambda/\Delta\lambda = mN$; FSR $\lambda/m$ \\
+Circular aperture ($D$) & $[2J_1(u)/u]^2$ & $\sin\theta = 1.22\,\lambda/D$ & Rayleigh limit $\theta_R = 1.22\lambda/D$ \\
+Imaging lens ($\mathrm{NA}$) & Airy PSF (incoherent) & $\Delta x_{\mathrm{R}} = 0.61\,\lambda/\mathrm{NA}$ & Abbe coherent cutoff $\lambda/\mathrm{NA}$ \\
+Fresnel zone plate & Focused orders $f_m$ & $r_m = \sqrt{m\lambda f}$ & $f_m = f/m$ ($m$ odd, binary) \\
+Fabry--P\'erot ($L, R$) & $[1+F\sin^2(\delta/2)]^{-1}$ & $2nL\cos\theta = m\lambda$ & $R = m\mathcal{F}$ (exceeds gratings) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Fourier Optics and Spatial Filtering}
+A paraxial thin lens of focal length $f$ imparts the quadratic phase transmission $t_L(\xi,\eta) = \exp\!\bigl[-\ii\frac{k}{2f}(\xi^2+\eta^2)\bigr]$. Placing an input transparency $U_{\mathrm{in}}(\xi,\eta)$ in the front focal plane ($z=0$) cancels the Fresnel quadratic phase factor at the back focal plane ($z=2f$), producing an exact scaled Fourier transform \cite{saleh2019}:
+\begin{equation}\label{eq:optics_and_waves:lens_ft}
+  U_f(x,y) = \frac{1}{\ii\lambda f}\,\tilde{U}_{\mathrm{in}}\!\left(\frac{x}{\lambda f},\,\frac{y}{\lambda f}\right).
+\end{equation}
+Cascading two identical lenses in a $4f$ processor places a spatial filter mask $H(f_x,f_y)$ at the Fourier plane, executing linear shift-invariant convolution $U_{\mathrm{out}} = \mathcal{F}^{-1}\{H\,\tilde{U}_{\mathrm{in}}\}$ (low-pass, high-pass, phase-contrast Zernike imaging). In coherent imaging, the aperture pupil function $P(\xi,\eta)$ defines the amplitude point-spread function (PSF) $h = \mathcal{F}\{P\}$ and coherent transfer function $H_{\mathrm{coh}} = P(-\lambda f_x z_i, -\lambda f_y z_i)$; in incoherent imaging, intensity adds linearly, so the optical transfer function (OTF) is the normalized autocorrelation of the pupil (with $\mathrm{MTF} = \abs{\mathrm{OTF}}$) and its cutoff spatial frequency doubles to $f_c = 2\,\mathrm{NA}/\lambda_0$.
+
+\subsection{Electromagnetic Scattering Regimes: Rayleigh, Mie, and Geometric}\label{sec:optics_and_waves:scattering}
+For a monochromatic wave ($k = 2\pi n_m/\lambda_0 = 2\pi/\lambda$ in a lossless host medium of index $n_m$) incident on a homogeneous sphere of radius $a$ and relative index $m = n_p/n_m$ (complex if absorbing), scattering is classified by the dimensionless \emph{size parameter}\index{Mie scattering}\index{Rayleigh scattering} $x \equiv k a = 2\pi a/\lambda$ \cite{jackson1999,born1999optics}. With efficiencies $Q_j \equiv \sigma_j/(\pi a^2)$ ($Q_{\mathrm{ext}} = Q_s + Q_{\mathrm{abs}}$), exact \emph{Mie theory} expands the incident, internal, and scattered fields in vector spherical harmonics with multipole coefficients $a_n(x,m), b_n(x,m)$ (combinations of Riccati--Bessel functions $\psi_n, \xi_n$):
+\begin{equation}\label{eq:optics_and_waves:mie_rayleigh}
+  \begin{gathered}
+    Q_{\mathrm{ext}} = \frac{2}{x^2}\sum_{n=1}^{\infty}(2n+1)\RePart(a_n + b_n), \qquad
+    Q_s = \frac{2}{x^2}\sum_{n=1}^{\infty}(2n+1)\bigl(\abs{a_n}^2 + \abs{b_n}^2\bigr), \\
+    \sigma_s^{\mathrm{Ray}} = \frac{8\pi}{3}k^4 a^6 \left|\frac{m^2-1}{m^2+2}\right|^2 \qquad (x \ll 1,\;\abs{m}x \ll 1).
+  \end{gathered}
+\end{equation}
+The optical theorem links $\sigma_{\mathrm{ext}}$ directly to the imaginary part of the forward scattering amplitude, unifying the three canonical regimes summarized in \cref{tab:optics_and_waves:scattering}.
+
+\begin{table}[htbp]
+\centering
+\caption{Electromagnetic scattering regimes for a sphere of radius $a$ ($x \equiv ka = 2\pi a/\lambda$, relative index $m = n_p/n_m$) \cite{jackson1999,born1999optics}.}
+\label{tab:optics_and_waves:scattering}
+\renewcommand{\arraystretch}{1.26}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.9cm} c >{\raggedright\arraybackslash}p{3.9cm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Regime} & \textbf{Size parameter} & \textbf{Cross-section / scaling} & \textbf{Angular pattern \& key physics} \\
+\midrule
+Rayleigh (dipole) & $x \ll 1$ ($\abs{m}x \ll 1$) & $\sigma_s \propto a^6/\lambda^4$; $Q_s = \frac{8}{3}x^4\abs{\frac{m^2-1}{m^2+2}}^2$ & Symmetric $\propto (1+\cos^2\theta)$ unpolarized; fully polarized at $90^\circ$ (sky brightness/color). \\
+Mie (multipole) & $x \sim 1$ & \Cref{eq:optics_and_waves:mie_rayleigh}; $Q_{\mathrm{ext}}$ oscillates ($n_{\max} \sim x + 4x^{1/3}$) & Vector spherical harmonics ($a_n, b_n$); strong forward-lobe dominance, morphology resonances. \\
+Geometric (ray + diff.) & $x \gg 1$ & $\sigma_{\mathrm{ext}} \to 2\pi a^2$ ($Q_{\mathrm{ext}} \to 2$) & \emph{Extinction paradox}: half reflection/absorption ($\pi a^2$) + half forward diffraction ($\pi a^2$). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Polarization, Fresnel Equations, and Jones/Stokes--Mueller Calculus}\label{sec:optics_and_waves:polarization}
+
+At a planar boundary between lossless, non-magnetic dielectrics ($n_1, n_2$), enforcing continuity of tangential $\vb{E}$ and $\vb{H}$ (\cref{eq:classical_electromagnetism:fresnel}) separates the reflection and transmission amplitudes into orthogonal $s$ (TE, $\vb{E}\perp$ plane of incidence) and $p$ (TM, $\vb{E}\parallel$ plane of incidence) polarizations \cite{born1999optics,hecht2017,griffiths2013em}:
+\begin{align}
+  r_s &= \frac{n_1\cos\theta_i - n_2\cos\theta_t}{n_1\cos\theta_i + n_2\cos\theta_t} = -\frac{\sin(\theta_i-\theta_t)}{\sin(\theta_i+\theta_t)}, &
+  t_s &= \frac{2n_1\cos\theta_i}{n_1\cos\theta_i + n_2\cos\theta_t}, \label{eq:optics_and_waves:fresnel_s}\\
+  r_p &= \frac{n_2\cos\theta_i - n_1\cos\theta_t}{n_2\cos\theta_i + n_1\cos\theta_t} = \frac{\tan(\theta_i-\theta_t)}{\tan(\theta_i+\theta_t)}, &
+  t_p &= \frac{2n_1\cos\theta_i}{n_2\cos\theta_i + n_1\cos\theta_t}. \label{eq:optics_and_waves:fresnel_p}
+\end{align}
+Power reflectance and transmittance are $R_\alpha = \abs{r_\alpha}^2$ and $T_\alpha = \frac{n_2\cos\theta_t}{n_1\cos\theta_i}\abs{t_\alpha}^2$ ($\alpha \in \{s,p\}$), obeying $R_\alpha + T_\alpha = 1$ below the critical angle. At \emph{Brewster's angle}\index{Brewster's angle}, the reflected and refracted rays are orthogonal ($\theta_B + \theta_t = \pi/2$), forcing $\tan(\theta_B + \theta_t) \to \infty$ and hence $r_p = 0$:
+\begin{equation}\label{eq:optics_and_waves:brewster}
+  \tan\theta_B = \frac{n_2}{n_1} \qquad (\theta_B \approx 56.3^\circ \text{ for air } \to \text{ glass } n=1.50).
+\end{equation}
+\Cref{fig:optics_and_waves:fresnel_poincare}a plots $R_s$ and $R_p$ across $\theta_i \in [0^\circ, 90^\circ]$, illustrating Brewster nulling and grazing reflection. With intrinsic medium impedance $Z_j = \sqrt{\mu_j/\varepsilon_j} \approx \eta_0/n_j$ ($\eta_0 = \sqrt{\mu_0/\varepsilon_0}$), normal-incidence Fresnel reflection $r = (Z_2 - Z_1)/(Z_2 + Z_1)$ (matching $r_s = (n_1-n_2)/(n_1+n_2)$) directly parallels the waveguide/transmission-line reflection coefficient $\Gamma_L = (Z_L - Z_0)/(Z_L + Z_0)$ (\cref{ch:electromagnetic_circuits}), mapping a quarter-wave anti-reflection coating ($d = \lambda_0/(4n_c)$, $n_c = \sqrt{n_1 n_2}$) onto the $\lambda_g/4$ impedance transformer ($Z_{\lambda/4} = \sqrt{Z_0 Z_L}$).
+
+\begin{specialcase}[Limiting Regimes of the Fresnel Equations]
+\begin{itemize}[leftmargin=1.5em, itemsep=1pt, topsep=2pt]
+  \item \textbf{Normal incidence ($\theta_i = \theta_t = 0$):} $R_s = R_p = \bigl(\frac{n_1-n_2}{n_1+n_2}\bigr)^2$ (4\% for air--glass, $n=1.5$); entering a denser medium ($n_2 > n_1$) imposes a $\pi$ phase reversal ($r_s < 0$).
+  \item \textbf{Grazing incidence ($\theta_i \to 90^\circ$):} $R_s \to 1$ and $R_p \to 1$ for any dielectric pair, regardless of index contrast.
+  \item \textbf{Brewster incidence ($\tan\theta_i = n_2/n_1$):} $r_p = 0$; unpolarized light reflects purely $s$-polarized, while $R_s = \bigl(\frac{n_2^2-n_1^2}{n_2^2+n_1^2}\bigr)^2$ ($\approx 14.8\%$ at $n=1.5$).
+  \item \textbf{TIR ($\theta_i > \theta_c$, $n_1 > n_2$):} $\abs{r_s} = \abs{r_p} = 1$, with relative phase $\tan\!\bigl(\frac{\phi_p - \phi_s}{2}\bigr) = \frac{\cos\theta_i\sqrt{\sin^2\theta_i - n^2}}{\sin^2\theta_i}$ ($n = n_2/n_1$), enabling achromatic Fresnel-rhomb retarders.
+\end{itemize}
+\end{specialcase}
+
+\subsection{Birefringence, Jones Calculus, and Stokes--Mueller Formalism}
+In an anisotropic uniaxial crystal, the dielectric tensor has principal indices $(n_o, n_o, n_e)$ along the crystal axes, defining the index ellipsoid $(x^2+y^2)/n_o^2 + z^2/n_e^2 = 1$. Light propagating at angle $\theta$ to the optic axis splits into an \emph{ordinary} (o) wave of index $n_o$ and an \emph{extraordinary} (e) wave with $n_e^{-2}(\theta) = n_o^{-2}\cos^2\theta + n_e^{-2}\sin^2\theta$. A slab of thickness $d$ cut parallel to the optic axis introduces retardance $\Gamma = \frac{2\pi}{\lambda_0}\abs{n_e - n_o}d$: a \emph{quarter-wave plate} (QWP, $\Gamma = \pi/2$) converts linear light at $45^\circ$ to circular, while a \emph{half-wave plate} (HWP, $\Gamma = \pi$) reflects a linear polarization angle across its fast axis ($\alpha \mapsto 2\phi - \alpha$).
+
+Fully polarized monochromatic plane waves are represented by two-component \emph{Jones vectors}\index{Jones calculus} $\vb{J} = (E_x, E_y)^T \in \CC^2$, transformed by $2\times 2$ Jones matrices $\vb{J}' = \vb{M}_J \vb{J}$ (unitary for lossless retarders/rotators, Hermitian projectors for ideal polarizers). Partially polarized or incoherent light requires the four real \emph{Stokes parameters}\index{Stokes parameters}:
+\begin{equation}\label{eq:optics_and_waves:stokes}
+  S_0 = \expval{\abs{E_x}^2} + \expval{\abs{E_y}^2}, \quad S_1 = \expval{\abs{E_x}^2} - \expval{\abs{E_y}^2}, \quad S_2 = 2\RePart\expval{E_x E_y^*}, \quad S_3 = 2\ImPart\expval{E_x^* E_y},
+\end{equation}
+satisfying $S_1^2 + S_2^2 + S_3^2 \le S_0^2$ and defining the \emph{degree of polarization} $\mathcal{P} = \sqrt{S_1^2 + S_2^2 + S_3^2}/S_0 \in [0,1]$. General linear elements (including depolarizers) act as $4\times 4$ real \emph{Mueller matrices} $\vb{S}' = \vb{M}_M \vb{S}$. Normalized vectors $(S_1, S_2, S_3)/S_0$ map every pure state onto the surface of the \emph{Poincar\'e sphere} (\cref{fig:optics_and_waves:fresnel_poincare}b), where azimuth $2\psi$ encodes orientation and latitude $2\chi$ encodes ellipticity ($S_3 = S_0\sin 2\chi$; $+S_3$ denotes right-hand circular R under the source-facing convention). Representative states and Jones elements appear in \cref{tab:optics_and_waves:polarization}.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \begin{axis}[name=fresax, width=7.2cm, height=5.55cm, domain=0:89.9, samples=180,
+    xmin=0, xmax=90, ymin=0, ymax=1.05, xtick={0,15,30,45,60,75,90}, ytick={0,0.2,0.4,0.6,0.8,1.0},
+    xlabel={Incidence angle $\theta_i$ (deg)}, ylabel={Power reflectance $R_s, R_p$},
+    title={\sffamily\small\bfseries\color{PrimaryNavy}(a) Fresnel reflectance ($n_1=1 \to n_2=1.5$)},
+    grid=major, legend pos=north west, legend style={font=\scriptsize, inner sep=2pt},
+    declare function={ct(\x)=cos(asin(sin(\x)/1.5)); rs(\x)=((cos(\x)-1.5*ct(\x))/(cos(\x)+1.5*ct(\x)))^2;
+      rp(\x)=((1.5*cos(\x)-ct(\x))/(1.5*cos(\x)+ct(\x)))^2;}]
+    \addplot[PrimaryNavy, line width=1.2pt] {rs(x)}; \addlegendentry{$R_s$ (TE)}
+    \addplot[LawBurgundy, line width=1.2pt, dashed] {rp(x)}; \addlegendentry{$R_p$ (TM)}
+    \draw[TealDef, densely dashed, line width=0.85pt] (axis cs:56.31,0) -- (axis cs:56.31,0.48);
+    \fill[TealDef] (axis cs:56.31,0) circle (2.2pt);
+    \node[above=2pt, font=\scriptsize, color=TealDef, fill=white, inner sep=1pt] at (axis cs:53.5,0.48) {$\theta_B = 56.3^\circ$};
+    \fill[InkDark] (axis cs:0,0.04) circle (1.8pt);
+    \node[right=3pt, font=\scriptsize, color=InkDark, fill=white, inner sep=0.8pt] at (axis cs:2.5,0.11) {$R_0 = 0.04$};
+  \end{axis}
+  % Panel (b): Poincare sphere (orthographic: azimuth theta=40 deg, elevation phi=20 deg)
+  \begin{scope}[shift={(11.35,2.45)}, scale=1.95]
+    \pgfmathsetmacro{\exx}{-sin(40)}\pgfmathsetmacro{\exy}{-cos(40)*sin(20)}
+    \pgfmathsetmacro{\eyx}{cos(40)}\pgfmathsetmacro{\eyy}{-sin(40)*sin(20)}
+    \pgfmathsetmacro{\ezy}{cos(20)}
+    \node[font=\sffamily\small\bfseries, text=PrimaryNavy] at (0,1.52) {(b) Poincar\'e sphere};
+    \shade[ball color=NavyTint!80!PageBg, opacity=0.88] (0,0) circle (1.0);
+    \draw[PrimaryNavy, line width=0.85pt] (0,0) circle (1.0);
+    \draw[MutedGray, dashed, line width=0.65pt] plot[domain=130:310, samples=50] ({\exx*cos(\x)+\eyx*sin(\x)},{\exy*cos(\x)+\eyy*sin(\x)});
+    \draw[PrimaryNavy!85!PageBg, line width=0.8pt] plot[domain=-50:130, samples=50] ({\exx*cos(\x)+\eyx*sin(\x)},{\exy*cos(\x)+\eyy*sin(\x)});
+    \draw[axisline, line width=0.7pt] (0,0) -- ({1.28*\exx},{1.28*\exy}) node[below left=0pt, font=\scriptsize] {$S_1$};
+    \draw[guideline, line width=0.55pt] (0,0) -- ({-\exx},{-\exy});
+    \draw[axisline, line width=0.7pt] (0,0) -- ({1.25*\eyx},{1.25*\eyy}) node[below right=-1pt, font=\scriptsize] {$S_2$};
+    \draw[guideline, line width=0.55pt] (0,0) -- ({-\eyx},{-\eyy});
+    \draw[axisline, line width=0.7pt] (0,0) -- (0,{1.23*\ezy}) node[above, font=\scriptsize] {$S_3$};
+    \draw[guideline, line width=0.55pt] (0,0) -- (0,{-\ezy});
+    % Sample elliptical state P: azimuth 2*psi=48 deg, latitude 2*chi=44 deg
+    \pgfmathsetmacro{\al}{48}\pgfmathsetmacro{\el}{44}
+    \pgfmathsetmacro{\qx}{\exx*cos(\al)+\eyx*sin(\al)}\pgfmathsetmacro{\qy}{\exy*cos(\al)+\eyy*sin(\al)}
+    \pgfmathsetmacro{\px}{cos(\el)*\qx}\pgfmathsetmacro{\py}{cos(\el)*\qy + sin(\el)*\ezy}
+    \draw[LawBurgundy, dashed, line width=0.75pt] plot[domain=0:\el, samples=25] ({cos(\x)*\qx},{cos(\x)*\qy + sin(\x)*\ezy});
+    \draw[accentarrow, line width=0.95pt] (0,0) -- (\px,\py);
+    \draw[TealDef, line width=0.75pt] (0,0) -- (\qx,\qy);
+    \draw[TealDef, line width=0.7pt] plot[domain=0:\al, samples=20] ({0.44*(\exx*cos(\x)+\eyx*sin(\x))},{0.44*(\exy*cos(\x)+\eyy*sin(\x))});
+    \node[font=\scriptsize, text=TealDef, fill=white, fill opacity=0.82, text opacity=1, inner sep=0.6pt] at ({0.60*(\exx*cos(22)+\eyx*sin(22))},{0.60*(\exy*cos(22)+\eyy*sin(22))-0.04}) {$2\psi$};
+    \draw[LawBurgundy, line width=0.7pt] plot[domain=0:\el, samples=20] ({0.46*cos(\x)*\qx},{0.46*(cos(\x)*\qy + sin(\x)*\ezy)});
+    \node[right=3pt, font=\scriptsize, text=LawBurgundy, fill=white, fill opacity=0.85, text opacity=1, inner sep=0.6pt] at ({0.56*cos(22)*\qx},{0.56*(cos(22)*\qy + sin(22)*\ezy)}) {$2\chi$};
+    \fill[PrimaryNavy] (\exx,\exy) circle (1.25pt); \node[above=2pt, font=\scriptsize\bfseries, text=PrimaryNavy, fill=white, fill opacity=0.8, text opacity=1, inner sep=0.5pt] at (\exx,\exy) {H};
+    \fill[PrimaryNavy!70!PageBg] ({-\exx},{-\exy}) circle (1.1pt); \node[above right=1pt, font=\scriptsize\bfseries, text=PrimaryNavy!75!PageBg, fill=white, fill opacity=0.82, text opacity=1, inner sep=0.5pt] at ({-\exx},{-\exy}) {V};
+    \fill[PrimaryNavy] (\eyx,\eyy) circle (1.25pt); \node[above right=1pt, font=\scriptsize\bfseries, text=PrimaryNavy, fill=white, fill opacity=0.8, text opacity=1, inner sep=0.5pt] at (\eyx,\eyy) {D};
+    \fill[PrimaryNavy!70!PageBg] ({-\eyx},{-\eyy}) circle (1.1pt); \node[above left=1pt, font=\scriptsize\bfseries, text=PrimaryNavy!75!PageBg, fill=white, fill opacity=0.82, text opacity=1, inner sep=0.5pt] at ({-\eyx},{-\eyy}) {A};
+    \fill[PrimaryNavy] (0,\ezy) circle (1.25pt); \node[right=3pt, font=\scriptsize\bfseries, text=PrimaryNavy] at (0,\ezy) {R};
+    \fill[PrimaryNavy] (0,{-\ezy}) circle (1.25pt); \node[below=2pt, font=\scriptsize\bfseries, text=PrimaryNavy] at (0,{-\ezy}) {L};
+    \fill[LawBurgundy] (\px,\py) circle (1.35pt); \node[above right=1pt, font=\scriptsize\bfseries, text=LawBurgundy, fill=white, fill opacity=0.8, text opacity=1, inner sep=0.5pt] at (\px,\py) {$\vb{S}/S_0$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Boundary reflection and polarization geometry. (a) Exact Fresnel power reflectances $R_s$ and $R_p$ from air ($n_1=1$) into glass ($n_2=1.5$), showing normal-incidence reflectance $R_0 = 0.04$ and Brewster's null $R_p(\theta_B) = 0$ at $\theta_B = \arctan(1.5) \approx 56.3^\circ$. (b) Poincar\'e sphere mapping pure polarization states via $(S_1, S_2, S_3)/S_0 = (\cos 2\chi\cos 2\psi,\,\cos 2\chi\sin 2\psi,\,\sin 2\chi)$: linear states H, V, D, A lie on the equator, while circular states R, L occupy the poles.}
+\label{fig:optics_and_waves:fresnel_poincare}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Canonical polarization states (normalized Jones and Stokes vectors) and Jones matrices of ideal optical elements.}
+\label{tab:optics_and_waves:polarization}
+\renewcommand{\arraystretch}{1.28}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.8cm} c c >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{State / optical element} & \textbf{Jones vector / matrix} & \textbf{Stokes vector $\vb{S}/S_0$} & \textbf{Poincar\'e position / action} \\
+\midrule
+Horizontal (H) / Vertical (V) & $\binom{1}{0}$,\; $\binom{0}{1}$ & $(1,\pm 1,0,0)^T$ & Equator, $+S_1 / -S_1$ \\
+Diagonal (D, $+45^\circ$) / Anti (A) & $\frac{1}{\sqrt{2}}\binom{1}{\pm 1}$ & $(1,0,\pm 1,0)^T$ & Equator, $+S_2 / -S_2$ \\
+Right (R) / Left (L) circular & $\frac{1}{\sqrt{2}}\binom{1}{\pm\ii}$ & $(1,0,0,\pm 1)^T$ & Poles, $+S_3 / -S_3$ \\
+Unpolarized light & \emph{no pure Jones vector} & $(1,0,0,0)^T$ & Origin ($\mathcal{P}=0$) \\
+Linear polarizer ($\vu{x}$-axis) & $\bigl(\begin{smallmatrix}1&0\\0&0\end{smallmatrix}\bigr)$ & projects to H & Malus's law $I = I_0\cos^2\theta$ \\
+QWP (fast axis horizontal) & $\ee^{-\ii\pi/4}\bigl(\begin{smallmatrix}1&0\\0&\ii\end{smallmatrix}\bigr)$ & $\pi/2$ rot.\ about $S_1$ & Converts D/A $\leftrightarrow$ R/L \\
+HWP (fast axis at angle $\phi$) & $\bigl(\begin{smallmatrix}\cos 2\phi & \sin 2\phi\\ \sin 2\phi & -\cos 2\phi\end{smallmatrix}\bigr)$ & $\pi$ rot.\ in $S_1 S_2$ & Rotates linear angle $\alpha\mapsto 2\phi-\alpha$ \\
+Optical rotator (angle $\theta$) & $\bigl(\begin{smallmatrix}\cos\theta & -\sin\theta\\ \sin\theta & \cos\theta\end{smallmatrix}\bigr)$ & $2\theta$ rot.\ about $S_3$ & Rotates polarization by $+\theta$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Gaussian Beams, Waveguides, and Nonlinear Optics}\label{sec:optics_and_waves:gaussian_nlo}
+
+For a paraxial monochromatic wave $U(\vb{r}) = \psi(\vb{r})\,\ee^{\ii k z}$ propagating along $\vu{z}$ with slowly varying envelope ($\abs{\partial_z^2\psi} \ll 2k\abs{\partial_z\psi}$), the Helmholtz equation (\cref{eq:optics_and_waves:helmholtz}) reduces to the \emph{paraxial Helmholtz equation}\index{Paraxial Helmholtz equation}
+\begin{equation}\label{eq:optics_and_waves:paraxial}
+  \left(\lapl_\perp + 2\ii k\,\pdv{}{z}\right)\psi(x,y,z) = 0, \qquad \lapl_\perp \equiv \pdv[2]{}{x} + \pdv[2]{}{y}.
+\end{equation}
+The fundamental axially symmetric solution is the $\mathrm{TEM}_{00}$ \emph{Gaussian beam}\index{Gaussian beam} \cite{saleh2019}:
+\begin{equation}\label{eq:optics_and_waves:gaussian}
+  \psi(r,z) = \psi_0\,\frac{w_0}{w(z)}\exp\!\left[-\frac{r^2}{w^2(z)}\right]\exp\!\left[\ii k\frac{r^2}{2R(z)} - \ii\zeta(z)\right],
+\end{equation}
+governed by the waist radius $w_0$, Rayleigh range $z_R$, beam spot size $w(z)$, wavefront radius of curvature $R(z)$, Gouy phase shift $\zeta(z)$, and far-field half-angle divergence $\theta_0$:
+\begin{equation}\label{eq:optics_and_waves:gaussian_params}
+  z_R = \frac{\pi w_0^2 n}{\lambda_0}, \quad w(z) = w_0\sqrt{1 + \left(\frac{z}{z_R}\right)^2}, \quad R(z) = z\!\left[1 + \left(\frac{z_R}{z}\right)^2\right], \quad \zeta(z) = \arctan\!\left(\frac{z}{z_R}\right), \quad \theta_0 = \frac{\lambda_0}{\pi n w_0}.
+\end{equation}
+The \emph{Gouy phase} $\zeta(z)$ advances by $\pi$ as the beam passes through its focus ($-\infty \to +\infty$), slightly lowering the effective phase velocity near the waist. Introducing the complex beam parameter $q(z) \equiv z - \ii z_R$ (consistent with $\ee^{-\ii\omega t}$, so $1/q(z) = 1/R(z) + \ii\lambda_0/[\pi n w^2(z)]$), any paraxial ABCD system (\cref{tab:optics_and_waves:abcd}) transforms Gaussian beams via Kogelnik's bilinear law $q_2 = (Aq_1 + B)/(Cq_1 + D)$, and self-consistent modes of stable cavities ($q_2 = q_1$, \cref{eq:optics_and_waves:cavity_stability}) yield resonant frequencies
+\begin{equation}\label{eq:optics_and_waves:cavity_modes}
+  \nu_{qmn} = \frac{c}{2nL}\!\left[q + \frac{m+n+1}{\pi}\arccos\!\bigl(\pm\sqrt{g_1 g_2}\bigr)\right],
+\end{equation}
+($+$ for $g_1,g_2>0$, $-$ for $g_1,g_2<0$) for higher-order Hermite--Gaussian $\mathrm{HG}_{mn}$ (or Laguerre--Gaussian $\mathrm{LG}_p^\ell$, with $m+n = 2p+\abs{\ell}$ carrying orbital angular momentum $\ell\hbar$ per photon) transverse modes. \Cref{fig:optics_and_waves:gaussian_cavity} displays the Gaussian waist envelope with exact spherical-cap wavefronts alongside the $(g_1, g_2)$ resonator stability map.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  % Panel (a): Gaussian beam waist, Rayleigh range, exact spherical-cap wavefronts
+  \begin{scope}[shift={(0,0)}]
+    \node[font=\sffamily\small\bfseries, text=PrimaryNavy] at (0,2.20) {(a) $\mathrm{TEM}_{00}$ Gaussian beam envelope};
+    \pgfmathsetmacro{\wzero}{0.52}\pgfmathsetmacro{\zr}{1.45}\pgfmathsetmacro{\xmax}{2.75}\pgfmathsetmacro{\th}{\wzero/\zr}
+    \fill[NavyTint!75!PageBg] plot[domain=-\xmax:\xmax, samples=60] (\x,{\wzero*sqrt(1+(\x/\zr)^2)}) --
+      plot[domain=\xmax:-\xmax, samples=60] (\x,{-\wzero*sqrt(1+(\x/\zr)^2)}) -- cycle;
+    \draw[axisline, line width=0.7pt] (-\xmax-0.2,0) -- (\xmax+0.35,0) node[right, font=\scriptsize] {$z$};
+    \draw[MutedGray, densely dashed, line width=0.6pt] (-\xmax,-\xmax*\th) -- (\xmax,\xmax*\th);
+    \draw[MutedGray, densely dashed, line width=0.6pt] (-\xmax,\xmax*\th) -- (\xmax,-\xmax*\th);
+    \draw[PrimaryNavy, line width=1.2pt] plot[domain=-\xmax:\xmax, samples=65] (\x,{\wzero*sqrt(1+(\x/\zr)^2)});
+    \draw[PrimaryNavy, line width=1.2pt] plot[domain=-\xmax:\xmax, samples=65] (\x,{-\wzero*sqrt(1+(\x/\zr)^2)});
+    \draw[TealDef, line width=0.95pt] (0,-\wzero) -- (0,\wzero);
+    \foreach \zz in {1.45, 2.35} {
+      \pgfmathsetmacro{\ww}{\wzero*sqrt(1+(\zz/\zr)^2)}\pgfmathsetmacro{\RR}{\zz*(1+(\zr/\zz)^2)}
+      \pgfmathsetmacro{\zc}{\zz-\RR}\pgfmathsetmacro{\ang}{asin(\ww/\RR)}
+      \draw[TealDef, line width=0.9pt] ({\zc+\RR*cos(-\ang)},{\RR*sin(-\ang)}) arc[start angle=-\ang, end angle=\ang, radius=\RR];
+      \draw[TealDef, line width=0.9pt] ({-\zc-\RR*cos(\ang)},{\RR*sin(\ang)}) arc[start angle=180-\ang, end angle=180+\ang, radius=\RR];
+    }
+    \draw[guideline, line width=0.65pt] (\zr,{-{\wzero*sqrt(2)}}) -- (\zr,{\wzero*sqrt(2)});
+    \draw[guideline, line width=0.65pt] (-\zr,{-{\wzero*sqrt(2)}}) -- (-\zr,{\wzero*sqrt(2)});
+    \draw[<->, LawBurgundy, line width=0.8pt] (0,0) -- (0,\wzero) node[midway, left=1pt, font=\scriptsize, fill=NavyTint!75!PageBg, inner sep=0.6pt] {$w_0$};
+    \draw[<->, WarmGold, line width=0.8pt] (\zr,0) -- (\zr,{\wzero*sqrt(2)}) node[midway, left=2pt, font=\scriptsize, fill=NavyTint!75!PageBg, inner sep=0.6pt] {$\sqrt{2}\,w_0$};
+    \draw[<->, AccentSlate, line width=0.65pt] (-\zr,-1.36) -- (\zr,-1.36) node[midway, below=1pt, font=\scriptsize] {confocal parameter $b = 2z_R$};
+    \node[below=2pt, font=\scriptsize, text=MutedGray, fill=white, inner sep=0.5pt] at (-\zr,-0.78) {$-z_R$};
+    \node[below=2pt, font=\scriptsize, text=MutedGray, fill=white, inner sep=0.5pt] at (\zr,-0.78) {$+z_R$};
+    \node[above=1pt, font=\scriptsize, text=TealDef] at (0,0.58) {$R=\infty$};
+    \node[above=1pt, font=\scriptsize, text=TealDef] at (2.15,1.18) {$R(z)$};
+    \draw[AccentSlate, line width=0.65pt] (2.15,0) arc[start angle=0, end angle=19.7, radius=2.15];
+    \node[right=1pt, font=\scriptsize, text=AccentSlate, fill=NavyTint!75!PageBg, inner sep=0.4pt] at (2.15,0.38) {$\theta_0$};
+    \node[font=\scriptsize, text=PrimaryNavy] at (0,1.62) {$w(z) = w_0\sqrt{1+(z/z_R)^2}$};
+  \end{scope}
+  % Panel (b): Two-mirror cavity stability diagram
+  \begin{axis}[at={(4.70cm,-2.05cm)}, anchor=south west, width=6.1cm, height=5.9cm,
+    xmin=-1.8, xmax=1.8, ymin=-1.8, ymax=1.8, axis lines=middle, axis on top,
+    axis line style={->, AccentSlate, line width=0.75pt}, xtick={-1,1}, ytick={-1,1},
+    xlabel={$g_1 = 1 - L/R_1$}, ylabel={$g_2 = 1 - L/R_2$},
+    xlabel style={at={(ticklabel* cs:1.0)}, anchor=west, font=\scriptsize},
+    ylabel style={at={(ticklabel* cs:1.0)}, anchor=south, font=\scriptsize},
+    title={\sffamily\small\bfseries\color{PrimaryNavy}(b) Cavity stability ($0 \le g_1 g_2 \le 1$)},
+    title style={yshift=6pt}, clip=true]
+    \fill[TealTint!90!PageBg] (axis cs:0,0) -- (axis cs:0,1.8) -- (axis cs:0.5556,1.8) -- plot[domain=0.5556:1.8, samples=45] (\x,{1/\x}) -- (axis cs:1.8,0) -- cycle;
+    \fill[TealTint!90!PageBg] (axis cs:0,0) -- (axis cs:-1.8,0) -- plot[domain=-1.8:-0.5556, samples=45] (\x,{1/\x}) -- (axis cs:-0.5556,-1.8) -- (axis cs:0,-1.8) -- cycle;
+    \addplot[PrimaryNavy, line width=1.1pt, domain=0.5556:1.8, samples=50] {1/x};
+    \addplot[PrimaryNavy, line width=1.1pt, domain=-1.8:-0.5556, samples=50] {1/x};
+    \node[font=\scriptsize, text=PrimaryNavy] at (axis cs:1.25,1.45) {$g_1 g_2 = 1$};
+    \node[font=\scriptsize, text=TealDef] at (axis cs:-0.86,-0.66) {stable};
+    \node[font=\scriptsize, text=TealDef] at (axis cs:0.80,0.42) {stable};
+    \node[font=\scriptsize, text=MutedGray] at (axis cs:-0.92,0.92) {unstable};
+    \node[font=\scriptsize, text=MutedGray] at (axis cs:0.92,-0.92) {unstable};
+    \fill[LawBurgundy] (axis cs:1,1) circle (2.2pt);
+    \node[right=2pt, font=\scriptsize, text=LawBurgundy, fill=white, inner sep=0.5pt] at (axis cs:1.0,0.96) {planar};
+    \fill[LawBurgundy] (axis cs:0,0) circle (2.2pt);
+    \node[above left=2pt, font=\scriptsize, text=LawBurgundy, fill=white, inner sep=0.5pt] at (axis cs:0,0) {confocal};
+    \fill[LawBurgundy] (axis cs:-1,-1) circle (2.2pt);
+    \node[below=4pt, font=\scriptsize, text=LawBurgundy, fill=white, inner sep=0.5pt] at (axis cs:-1.05,-1.08) {concentric};
+    \fill[WarmGold] (axis cs:1,0) circle (2.0pt);
+    \node[above=3pt, font=\scriptsize, text=WarmGold, fill=TealTint!90!PageBg, inner sep=0.6pt] at (axis cs:1.08,0.03) {hemi.};
+    \fill[WarmGold] (axis cs:0,1) circle (2.0pt);
+  \end{axis}
+\end{tikzpicture}
+\caption{Gaussian beam propagation and resonator stability. (a) Fundamental $\mathrm{TEM}_{00}$ waist profile $w(z)$ (navy) with confocal parameter $b = 2z_R$, Rayleigh-range width $\sqrt{2}\,w_0$, asymptotic divergence angle $\theta_0 = \lambda_0/(\pi n w_0)$, and exact spherical-cap wavefronts (teal) of radius $R(z)$. (b) Stability diagram for a two-mirror optical cavity in the $(g_1, g_2)$ plane; shaded sectors satisfy $0 \le g_1 g_2 \le 1$, with marginal geometries marked.}
+\label{fig:optics_and_waves:gaussian_cavity}
+\end{figure}
+
+\subsection{Dielectric Waveguides and Optical Fibers}
+Guiding light in a step-index cylindrical optical fiber (core radius $a$, index $n_1$; cladding index $n_2 < n_1$) relies on TIR at the core--cladding interface (\cref{eq:optics_and_waves:snell_tir}) and the transverse modal equations \cref{eq:classical_electromagnetism:waveguide_perp}. The acceptance cone and dimensionless \emph{normalized frequency ($V$-number)}\index{Optical fiber} are
+\begin{equation}\label{eq:optics_and_waves:fiber_v}
+  \mathrm{NA} = \sin\theta_{\max} = \sqrt{n_1^2 - n_2^2}, \qquad
+  V \equiv \frac{2\pi a}{\lambda_0}\sqrt{n_1^2 - n_2^2} = \frac{2\pi a}{\lambda_0}\,\mathrm{NA}.
+\end{equation}
+Solving Bessel-function continuity at $r = a$ yields weakly guiding linearly polarized ($\mathrm{LP}_{\ell m}$) modes bounded between $n_2 k_0 < \beta < n_1 k_0$. The fundamental $\mathrm{LP}_{01}$ ($\mathrm{HE}_{11}$) mode has zero cutoff; the next higher mode ($\mathrm{LP}_{11}$) cuts off at the first zero of $J_0$, giving the \emph{single-mode condition} $V < 2.4048$. For multimode fibers ($V \gg 1$), the approximate mode count is $M \approx V^2/2$, and intermodal pulse broadening exceeds material/waveguide chromatic dispersion ($\beta_2$).
+
+\subsection{Nonlinear Optics: $\chi^{(2)}$ Processes, Kerr Effect, and Solitons}
+At high optical intensities (laser fields comparable to atomic binding fields $E_{\mathrm{at}} \sim 10^{11}\,\mathrm{V\,m^{-1}}$), the dielectric polarization expands as a power series in the electric field \cite{boyd2020nlo}:
+\begin{equation}\label{eq:optics_and_waves:nl_pol}
+  P_i = \varepsilon_0\!\left(\chi_{ij}^{(1)} E_j + \chi_{ijk}^{(2)} E_j E_k + \chi_{ijkl}^{(3)} E_j E_k E_l + \cdots\right).
+\end{equation}
+Under spatial inversion ($\vb{r}\to-\vb{r}$), both $\vb{P}$ and $\vb{E}$ flip sign, so all even-order susceptibilities ($\chi^{(2)}, \chi^{(4)},\ldots$) vanish identically in \emph{centrosymmetric} media (gases, liquids, glasses, cubic crystals); second-order effects require non-centrosymmetric crystals (e.g., BBO, KTP, $\mathrm{LiNbO}_3$).
+
+Driving the wave equation with the nonlinear source $\mu_0\partial_t^2\vb{P}^{\mathrm{NL}}$ yields coupled slowly varying amplitude equations. For three-wave mixing ($\omega_3 = \omega_1 + \omega_2$, including \emph{second-harmonic generation} SHG at $\omega_1 = \omega_2$), efficient energy conversion requires the \emph{phase-matching condition}\index{Phase matching}
+\begin{equation}\label{eq:optics_and_waves:phase_match}
+  \Delta k \equiv k_3 - k_1 - k_2 = 0, \qquad
+  I_{2\omega}(L) \propto \chi_{\mathrm{eff}}^{(2)\,2}\,I_\omega^2 L^2\,\mathrm{sinc}^2\!\left(\frac{\Delta k\,L}{2}\right),
+\end{equation}
+achieved either via birefringent angle/temperature tuning or periodic poling (\emph{quasi-phase-matching}, $\Delta k = 2\pi/\Lambda$, domain period $\Lambda$). Photon-flux conservation is enforced by the Manley--Rowe relations.
+
+The leading universal nonlinearity in centrosymmetric media (including silica fibers) is the \emph{optical Kerr effect}\index{Kerr effect}, arising from $\chi^{(3)}(-\omega;\omega,-\omega,\omega)$:
+\begin{equation}\label{eq:optics_and_waves:kerr}
+  n(I) = n_0 + n_2 I, \qquad n_2 = \frac{3\,\RePart\chi^{(3)}}{4\varepsilon_0 c n_0^2} \;\; (\mathrm{m^2\,W^{-1}}).
+\end{equation}
+Spatially, a Gaussian intensity profile induces a positive lens ($n_2 > 0$) driving \emph{self-focusing} above the critical power $P_{\mathrm{cr}} \approx 1.86\,\lambda_0^2/(4\pi n_0 n_2)$ (Townes profile). Temporally, the intensity-dependent phase $\phi_{\mathrm{NL}}(t) = \gamma P(t) z$ (with fiber nonlinear coefficient $\gamma = n_2\omega_0/(c A_{\mathrm{eff}})$) produces \emph{self-phase modulation} (SPM) and spectral broadening. Combining GVD (\cref{eq:optics_and_waves:pulse_broadening}) and SPM yields the \emph{nonlinear Schr\"odinger equation} (NLSE)
+\begin{equation}\label{eq:optics_and_waves:nlse}
+  \ii\,\pdv{A}{z} - \frac{\beta_2}{2}\pdv[2]{A}{t'} + \gamma\abs{A}^2 A = 0, \qquad
+  A_{\mathrm{sol}}(z,t') = \sqrt{P_0}\,\operatorname{sech}\!\left(\frac{t'}{T_0}\right)\ee^{\ii z/(2L_D)},
+\end{equation}
+whose fundamental bright temporal \emph{soliton}\index{Optical soliton} requires anomalous GVD ($\beta_2 < 0$) and exact balance between dispersive broadening ($L_D = T_0^2/\abs{\beta_2}$) and nonlinear chirping ($L_{\mathrm{NL}} = (\gamma P_0)^{-1}$), i.e., soliton number $N^2 \equiv L_D/L_{\mathrm{NL}} = \gamma P_0 T_0^2/\abs{\beta_2} = 1$. \Cref{tab:optics_and_waves:nonlinear} summarizes the principal $\chi^{(2)}$ and $\chi^{(3)}$ processes.
+
+\begin{table}[htbp]
+\centering
+\caption{Principal second-order ($\chi^{(2)}$) and third-order ($\chi^{(3)}$) nonlinear optical processes \cite{boyd2020nlo}.}
+\label{tab:optics_and_waves:nonlinear}
+\renewcommand{\arraystretch}{1.28}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.1cm} c >{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}p{2.9cm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Process} & \textbf{Order} & \textbf{Frequency relation} & \textbf{Symmetry / condition} & \textbf{Primary application} \\
+\midrule
+SHG (freq.\ doubling) & $\chi^{(2)}$ & $2\omega = \omega + \omega$ & Non-centrosym.; $\Delta k = 0$ & Green/UV lasers (Nd:YAG) \\
+SFG / DFG & $\chi^{(2)}$ & $\omega_3 = \omega_1 \pm \omega_2$ & Non-centrosym.; QPM/biref. & Tunable IR, OPO/OPA \\
+Pockels effect & $\chi^{(2)}$ & $\omega = \omega + 0$ & Non-centrosym.; $\Delta n \propto E_{\mathrm{dc}}$ & Electro-optic modulators \\
+Optical Kerr / SPM & $\chi^{(3)}$ & $\omega = \omega - \omega + \omega$ & All media; $n = n_0 + n_2 I$ & Supercontinuum, mode-locking \\
+Self-focusing & $\chi^{(3)}$ & spatial Kerr lensing & $n_2 > 0$, $P > P_{\mathrm{cr}}$ & Filamentation, Kerr-lens ML \\
+Four-wave mixing & $\chi^{(3)}$ & $\omega_4 = \omega_1+\omega_2-\omega_3$ & All media; $\Delta k_{\mathrm{NL}} = 0$ & Optical combs, phase conj. \\
+THG & $\chi^{(3)}$ & $3\omega = \omega + \omega + \omega$ & All media; $\Delta k = 0$ & Deep-UV, interface microscopy \\
+Optical soliton & $\chi^{(3)}$ & GVD + SPM balance & $\beta_2 < 0$, $\gamma P_0 T_0^2 = \abs{\beta_2}$ & Long-haul fiber/microcombs \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{summarybox}[Chapter Summary and Key Equations]
+\begin{itemize}[leftmargin=1.4em, itemsep=2pt, topsep=2pt]
+  \item \textbf{Waves, dispersion, and causality:} $(\lapl + k^2)U = 0$ with $v_p = \omega/k$, $v_g = \dv{\omega}{k}$, $v_f = c$, GVD $\beta_2 = \dv[2]{k}{\omega}$, evanescent decay $\delta_p = (k_\perp^2 - k^2)^{-1/2}$, and Kramers--Kronig coupling (\cref{eq:introduction:kk}).
+  \item \textbf{Geometric optics and resonators:} Eikonal $(\grad S)^2 = n^2$, ray equation $\dv{}{s}(n\,\dv{\vb{r}}{s}) = \grad n$, paraxial ABCD law $\det M = n_1/n_2$, and cavity stability $0 \le g_1 g_2 \le 1$ ($g_i = 1 - L/R_i$).
+  \item \textbf{Interference and coherence:} Fabry--P\'erot Airy law $T(\delta) = [1 + F\sin^2(\delta/2)]^{-1}$ with $F = 4R/(1-R)^2$, $\mathcal{F} = \pi\sqrt{R}/(1-R)$, and $\Delta\nu_{\mathrm{FSR}} = c/(2nL)$; Wiener--Khinchin ($S \leftrightarrow \Gamma$) and van Cittert--Zernike ($\mu_{12} \leftrightarrow I_s$).
+  \item \textbf{Diffraction and Fourier optics:} Fresnel number $N_F = a^2/(\lambda z)$, Fraunhofer Fourier transform, Airy Rayleigh limit $\theta_R = 1.22\,\lambda/D$, grating resolving power $R = mN$, $4f$ spatial filtering, and scattering ($x=ka$: Rayleigh $\sigma_s\propto a^6/\lambda^4$, Mie series, extinction paradox $\sigma_{\mathrm{ext}}\to 2\pi a^2$).
+  \item \textbf{Polarization:} Exact Fresnel $r_s, r_p, t_s, t_p$, Brewster null $\tan\theta_B = n_2/n_1$, birefringent retarders, Jones calculus ($\vb{J} \in \CC^2$), Stokes parameters ($\mathcal{P} = \sqrt{S_1^2+S_2^2+S_3^2}/S_0$), and Poincar\'e sphere mapping.
+  \item \textbf{Beams, fibers, and nonlinear optics:} Gaussian beam $w(z) = w_0\sqrt{1+(z/z_R)^2}$ with $z_R = \pi w_0^2 n/\lambda_0$ and Gouy shift $\arctan(z/z_R)$; fiber $V$-number $V = \frac{2\pi a}{\lambda_0}\mathrm{NA} < 2.405$; $\chi^{(2)}$ phase-matching $\Delta k = 0$, Kerr index $n = n_0 + n_2 I$, and NLSE soliton balance $\gamma P_0 T_0^2 = \abs{\beta_2}$.
+\end{itemize}
+\end{summarybox}

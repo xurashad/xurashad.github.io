@@ -1,0 +1,618 @@
+\chapter{Introduction to Mathematical Physics}
+\label{ch:introduction}
+
+Physical theories gain predictive power by embedding empirical laws in rigid mathematical structures: vector spaces enforce superposition, differential geometry encodes locality and covariance, Lie theory classifies symmetry, and functional analysis governs spectra and singularities. This chapter fixes the unified conventions and core analytical tools used throughout the book---dimensional scaling, asymptotic expansions and resummation, complex contour methods and dispersion relations, saddle-point asymptotics, distributional calculus, and the variational formalism---before mapping the twelve remaining chapters of Part~I (\cref{ch:calculus_trig_series,ch:algebraic_structures,ch:linear_algebra,ch:vector_calculus,ch:differential_equations,ch:special_functions,ch:lie_groups,ch:lie_algebras,ch:symmetric_spaces,ch:topology_and_bundles,ch:probability_theory,ch:fractional_calculus}).
+
+% =============================================================================
+\section{Mathematical Structure and Unified Conventions}
+\label{sec:introduction:math_structure}
+% =============================================================================
+
+Linearity, locality, causality, and symmetry invariance narrow admissible equations of motion to a small set of canonical forms~\cite{nakahara2003,hassani2013,riley2006}. To prevent sign and factor drift across classical, quantum, relativistic, and field-theoretic chapters, this treatise enforces the conventions in \cref{tab:introduction:conventions}.
+
+\begin{table}[htbp]
+\centering
+\caption{Unified sign, metric, and algebraic conventions for Part~III, Ch.~26 of Part~IV, and Parts~VI--VII (natural Heaviside--Lorentz units $\hbar = c = \kB = \varepsilon_0 = 1$).}
+\label{tab:introduction:conventions}
+\renewcommand{\arraystretch}{1.22}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.25\textwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Sector} & \textbf{Canonical Convention} \\
+\midrule
+Minkowski metric & $\eta_{\mu\nu} = \diag(-1,+1,+1,+1)$ (mostly-plus signature) \\
+Coordinates \& momentum & $x^\mu = (t,\vb{x})$, $p^\mu = (E,\vb{p})$, $p_\mu = (-E,\vb{p})$, on-shell $p^2 = -m^2$ \\
+Differential operators & $\partial_\mu = (\partial_t,\grad)$, $\dalemb = \partial_\mu\partial^\mu = -\partial_t^2 + \lapl$, $\op{p}_\mu = -\ii\partial_\mu$ \\
+Clifford / Dirac algebra & $\acomm{\gamma^\mu}{\gamma^\nu} = -2\eta^{\mu\nu}\1$, $(\gamma^0)^2 = +\1$, $(\gamma^i)^2 = -\1$, $\gamma^5 = \ii\gamma^0\gamma^1\gamma^2\gamma^3$, $\bar{\psi} = \psi^\adj\gamma^0$, $\fsl{a} = \gamma^\mu a_\mu$ \\
+Real scalar field & $\Lagr = -\tfrac{1}{2}(\partial_\mu\phi)(\partial^\mu\phi) - \tfrac{1}{2}m^2\phi^2 - V(\phi)$ \\
+Dirac \& gauge coupling & $\Lagr = \bar{\psi}(\ii\fsl{D} - m)\psi$, $D_\mu = \partial_\mu - \ii q A_\mu$ (electron: $q = -e$) \\
+$\UU(1)$ gauge transform & $\psi \to \ee^{\ii q\chi}\psi$, $A_\mu \to A_\mu + \partial_\mu\chi$ \\
+Maxwell electrodynamics & $\Lagr = -\tfrac{1}{4}F_{\mu\nu}F^{\mu\nu} + J^\mu A_\mu$, $F_{\mu\nu} = \partial_\mu A_\nu - \partial_\nu A_\mu$, $A^\mu = (\Phi,\vb{A})$, $J^\mu = (\rho,\vb{J})$, $\partial_\mu F^{\mu\nu} = -J^\nu$ \\
+Levi-Civita symbol & $\varepsilon_{0123} = +1$, $\varepsilon^{0123} = -1$ \\
+Curvature \& gravity & $R^\rho{}_{\sigma\mu\nu} = \partial_\mu\Gamma^\rho_{\nu\sigma} - \partial_\nu\Gamma^\rho_{\mu\sigma} + \Gamma^\rho_{\mu\lambda}\Gamma^\lambda_{\nu\sigma} - \Gamma^\rho_{\nu\lambda}\Gamma^\lambda_{\mu\sigma}$, $R_{\mu\nu} = R^\rho{}_{\mu\rho\nu}$, $G_{\mu\nu} + \Lambda g_{\mu\nu} = 8\pi G T_{\mu\nu}$, $\MPl = (8\pi G)^{-1/2}$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{physlaw}[Dimensional Homogeneity and Natural Units]
+Physical laws are invariant under independent unit rescalings and covariant under their symmetry groups. Part~II (Chs.~14--18) and Chs.~27--28 of Part~V use SI units; Chs.~23--25 of Part~IV and Chs.~29--31 of Part~V keep $\hbar$ and $\kB$ explicit; Part~III (Chs.~19--22), Ch.~26 of Part~IV, and Parts~VI--VII (Chs.~32--45) adopt \emph{natural Heaviside--Lorentz units}\index{natural units} ($\hbar = c = \kB = \varepsilon_0 = \mu_0 = 1$), reducing all dimensions to powers of mass $[M]$:
+\begin{equation}
+\label{eq:introduction:natural_dims}
+[E] = [p] = [T] = [M], \qquad [L] = [t] = [M]^{-1}, \qquad [\Act] = [q] = [\alpha] = [M]^0,
+\end{equation}
+with $\alpha = e^2/(4\pi) \approx 1/137.036$. SI units restore uniquely via $\hbar \approx 1.0546 \times 10^{-34}\,\mathrm{J\cdot s}$, $c \approx 2.9979 \times 10^{8}\,\mathrm{m\,s^{-1}}$, and $\hbar c \approx 197.33\,\mathrm{MeV\cdot fm}$.
+\end{physlaw}
+
+% =============================================================================
+\section{Dimensional Analysis, Asymptotics, and Resummation}
+\label{sec:introduction:dimensional}
+% =============================================================================
+
+\subsection{Dimensional Analysis and Asymptotic Expansions}
+\label{sec:introduction:buckingham}
+
+Let $f(q_1,\dots,q_n) = 0$ relate $n$ positive quantities carrying $k$ independent fundamental dimensions $D_1,\dots,D_k$. Writing $[q_j] = \prod_{i=1}^k D_i^{a_{ij}}$ defines the dimensional matrix $A = (a_{ij}) \in \QQ^{k\times n}$.
+
+\begin{theorem}[Buckingham $\Pi$ Theorem]\label{thm:introduction:buckingham}
+If $f(q_1,\dots,q_n) = 0$ is dimensionally homogeneous with $\rank(A) = r$\index{Buckingham $\Pi$ theorem}, there exist $p = n - r$ algebraically independent dimensionless groups
+\begin{equation}
+\label{eq:introduction:pi_groups}
+\Pi_a = \prod_{j=1}^{n} q_j^{v_j^{(a)}} \qquad (a = 1,\dots,p),
+\end{equation}
+where $\{v^{(1)},\dots,v^{(p)}\}$ spans $\ker(A)$, and an equivalent law $F(\Pi_1,\dots,\Pi_p) = 0$.
+\end{theorem}
+
+\begin{proof}
+A monomial $\prod_j q_j^{v_j}$ is invariant under $D_i \mapsto \lambda_i D_i$ ($\lambda_i > 0$) iff $Av = 0$. Rank--nullity gives $\dim\ker(A) = n - r = p$. Reordering variables and dimensions so the leading $r\times r$ minor of $A$ is invertible, choose $\lambda_1,\dots,\lambda_r$ to rescale the first $r$ variables to $1$; the remaining $p$ rescaled variables form a dimensionless basis $\Pi_1,\dots,\Pi_p$, giving $F(\Pi_1,\dots,\Pi_p) \equiv f(1,\dots,1,\Pi_1,\dots,\Pi_p) = 0$.
+\end{proof}
+
+The basis is unique up to monomial maps $\Pi_a \mapsto \prod_b \Pi_b^{M_{ab}}$ with $M \in \GL(p,\QQ)$. Paired with dominant balance ($\dv{}{x} \sim L^{-1}$), this fixes the benchmark scales in \cref{tab:introduction:scales}.
+
+\begin{table}[htbp]
+\centering
+\caption{Canonical scaling laws and fundamental benchmark scales from dimensional analysis and dominant balance.}
+\label{tab:introduction:scales}
+\renewcommand{\arraystretch}{1.22}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.24\textwidth}>{\raggedright\arraybackslash}p{0.27\textwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{System / Scale} & \textbf{Variables ($p = n-r$)} & \textbf{Scaling Result / Value} \\
+\midrule
+Kolmogorov $K41$ & $E(k),\varepsilon,k,\nu$ ($L,T$; $p=2$) & $E(k) = \varepsilon^{2/3}k^{-5/3}\Phi(k\eta_{\mathrm{K}}) \xrightarrow{k\eta_{\mathrm{K}}\ll 1} C_{\mathrm{K}}\varepsilon^{2/3}k^{-5/3}$, $\eta_{\mathrm{K}} = (\nu^3/\varepsilon)^{1/4}$ \\
+Taylor--Sedov blast & $R,E,t,\rho_0$ ($M,L,T$; $p=1$) & $R(t) = C\,(Et^2/\rho_0)^{1/5}$ \\
+Bohr atom (balance) & $\hbar,m_e,e^2/(4\pi\varepsilon_0)$ & $a_0 = \hbar/(m_e c\alpha)$, $\abs{E_0} = \tfrac{1}{2}m_e c^2\alpha^2$ \\
+Planck length \& time & $G,\hbar,c$ ($M,L,T$; $p=0$) & $\ell_{\mathrm{P}} = \sqrt{\hbar G/c^3} \approx 1.616\times 10^{-35}\,\mathrm{m}$, $t_{\mathrm{P}} = \ell_{\mathrm{P}}/c \approx 5.391\times 10^{-44}\,\mathrm{s}$ \\
+Planck \& reduced mass & $G,\hbar,c$ ($M,L,T$; $p=0$) & $m_{\mathrm{P}} = \sqrt{\hbar c/G} \approx 2.176\times 10^{-8}\,\mathrm{kg}$, $\MPl = (8\pi G)^{-1/2} \approx 2.435\times 10^{18}\,\mathrm{GeV}$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+As $z \to z_0$, we write $f = \Order(g)$ if $\abs{f} \le C\abs{g}$, $f = o(g)$ if $f/g \to 0$, and $f \sim g$ if $f/g \to 1$. Given a gauge sequence $\phi_{n+1} = o(\phi_n)$, a formal series is a \emph{Poincar\'e asymptotic expansion}\index{asymptotic expansion}, $f(z) \sim \sum_{n=0}^\infty a_n\phi_n(z)$, if for every fixed $N \ge 0$~\cite{bender1999,boas2006},
+\begin{equation}
+\label{eq:introduction:poincare_asymp}
+f(z) - \sum_{n=0}^{N} a_n \phi_n(z) = o\big(\phi_N(z)\big) \qquad (z \to z_0).
+\end{equation}
+Unlike convergent Taylor series, asymptotic expansions routinely diverge at fixed $z$ as $N \to \infty$ (in QFT, $a_n \sim n!$).
+
+\begin{technique}[Asymptotic Expansion and Optimal Truncation]
+\begin{enumerate}[label=(\arabic*), leftmargin=1.8em, itemsep=2pt]
+  \item \textbf{Integration by parts~\cite{boas2006}:} Factor out a derivative of the decaying kernel. For $\operatorname{erfc}(x) = \frac{2}{\sqrt{\pi}}\int_x^\infty \ee^{-t^2}\,\dd t$, writing $\ee^{-t^2} = \frac{1}{t}\dv{}{t}(-\frac{1}{2}\ee^{-t^2})$ and iterating yields
+  \begin{equation}
+  \label{eq:introduction:erfc_asymp}
+  \operatorname{erfc}(x) \sim \frac{\ee^{-x^2}}{x\sqrt{\pi}}\left(1 - \frac{1}{2x^2} + \frac{1\cdot 3}{(2x^2)^2} - \frac{1\cdot 3\cdot 5}{(2x^2)^3} + \cdots\right) \qquad (\abs{x} \gg 1).
+  \end{equation}
+  \item \textbf{Optimal truncation (superasymptotics):} For $a_n \epsilon^n \sim n!\,\epsilon^n$, truncate at the smallest term $N_* \sim 1/\abs{\epsilon}$ (e.g., $N_* \sim 1/\alpha$ in QED); Stirling's bound leaves an exponentially small remainder $\Order(\ee^{-c/\abs{\epsilon}})$.
+  \item \textbf{Telescoping sums~\cite{riley2006}:} Writing $u_n = f(n) - f(n-m)$ via partial fractions collapses interior terms: $\sum_{n=1}^N u_n = \sum_{k=1}^m [f(N-k+1) - f(1-k)]$, e.g., $\sum_{n=1}^N \frac{1}{n(n+2)} = \frac{3}{4} - \frac{1}{2}\!\left(\frac{1}{N+1} + \frac{1}{N+2}\right)$.
+\end{enumerate}
+\end{technique}
+
+\subsection{Pad\'e Approximants, Borel Resummation, and Summation Formulas}
+\label{sec:introduction:resummation}
+
+Because perturbative expansions in quantum mechanics and QFT typically have zero radius of convergence (Dyson's argument: flipping the coupling sign destabilizes the vacuum), extracting accurate results at finite coupling requires \emph{resummation}~\cite{bender1999}.
+
+\begin{definition}[Pad\'e Approximant]\label{def:introduction:pade}
+For a formal series $f(z) \sim \sum_{n=0}^\infty a_n z^n$, the $[L/M]$ \emph{Pad\'e approximant}\index{Pad\'e approximant} is the rational function
+\begin{equation}
+\label{eq:introduction:pade}
+[L/M]_f(z) \equiv \frac{\sum_{j=0}^{L} p_j z^j}{1 + \sum_{k=1}^{M} q_k z^k} \qquad \text{with} \qquad f(z) - [L/M]_f(z) = \Order(z^{L+M+1}).
+\end{equation}
+Multiplying by the denominator yields the linear system $\sum_{k=1}^{M} q_k a_{L+j-k} = -a_{L+j}$ ($j=1,\dots,M$, setting $a_n \equiv 0$ for $n<0$), followed by $p_j = a_j + \sum_{k=1}^{\min(j,M)} q_k a_{j-k}$ ($0 \le j \le L$).
+\end{definition}
+
+Diagonal $[N/N]$ Pad\'e approximants reproduce poles and mimic branch cuts through interlacing poles and zeros, often converging for Stieltjes series well beyond the radius of convergence. For Euler's divergent series $f(x) \sim \sum_{n=0}^\infty (-1)^n n!\,x^n$ ($x>0$), the $[1/1]$ approximant gives $[1/1]_f(x) = \frac{1+x}{1+2x}$: at $x=1$ it yields $2/3 \approx 0.667$ (exact Borel sum $\ee E_1(1) \approx 0.596$), whereas partial sums oscillate wildly ($1,0,2,-4,20,\dots$).
+
+\begin{definition}[Borel Transform and Borel Resummation]\label{def:introduction:borel}
+Let $f(g) \sim \sum_{n=0}^\infty a_n g^n$ be a Gevrey-1 series ($\abs{a_n} \le C A^n n!$). Its \emph{Borel transform} $\mathcal{B}f(t) \equiv \sum_{n=0}^\infty \frac{a_n}{n!} t^n$ converges for $\abs{t} < 1/A$. If $\mathcal{B}f(t)$ admits an analytic continuation to a neighborhood of $[0,\infty)$ of at most exponential growth, the \emph{Borel sum}\index{Borel resummation} is
+\begin{equation}
+\label{eq:introduction:borel}
+f_{\mathrm{B}}(g) = \frac{1}{g}\int_0^\infty \ee^{-t/g}\,\mathcal{B}f(t)\,\dd t = \int_0^\infty \ee^{-s}\,\mathcal{B}f(gs)\,\dd s \qquad (g > 0).
+\end{equation}
+\end{definition}
+
+Term-by-term integration recovers $\sum_n a_n g^n$ via $\int_0^\infty s^n\ee^{-s}\,\dd s = n!$. For Euler's alternating series $a_n = (-1)^n n!$, $\mathcal{B}f(t) = (1+t)^{-1}$ has its pole at $t = -1$ (off $\RR_+$), giving the unambiguous sum $f_{\mathrm{B}}(g) = \int_0^\infty \frac{\ee^{-s}}{1+gs}\,\dd s$. By contrast, same-sign factorial growth $a_n = c\,n!\,A^{-n}$ ($c,A>0$) produces a Borel pole $\mathcal{B}f(t) = \frac{c}{1-t/A}$ on the integration ray $\RR_+$. Deforming $t \to t \pm \ii 0^+$ invokes Sokhotski--Plemelj (\cref{eq:introduction:sokhotski}), producing an ambiguous nonperturbative imaginary part:
+\begin{equation}
+\label{eq:introduction:borel_amb}
+f_{\mathrm{B}}(g + \ii 0^+) - f_{\mathrm{B}}(g - \ii 0^+) = \frac{2\pi\ii c A}{g}\,\ee^{-A/g}, \qquad \ImPart f_{\mathrm{B}}(g \pm \ii 0^+) = \pm\frac{\pi c A}{g}\,\ee^{-A/g}.
+\end{equation}
+In QFT, such $\Order(\ee^{-A/g})$ discontinuities correspond to \emph{instantons} and \emph{renormalons}, canceled by transseries corrections in resurgence (\cref{ch:eft_and_nonperturbative}). Numerically, \emph{Pad\'e--Borel resummation} approximates the analytic continuation of $\mathcal{B}f(t)$ by a Pad\'e rational function before evaluating \cref{eq:introduction:borel}.
+
+Discrete mode sums in statistical mechanics, finite-temperature QFT, and Casimir problems are converted to integrals or rapidly convergent dual sums by two identities~\cite{boas2006,olver2010}:
+
+\begin{proposition}[Euler--Maclaurin and Poisson Summation Formulas]\label{prop:introduction:summation}
+\begin{enumerate}[label=(\alph*), leftmargin=1.8em, itemsep=3pt]
+  \item \textbf{Euler--Maclaurin formula\index{Euler--Maclaurin formula}:} For $f \in C^{2p}[a,b]$ ($a,b \in \ZZ$, $a < b$),
+  \begin{equation}
+  \label{eq:introduction:euler_maclaurin}
+  \sum_{n=a}^{b} f(n) = \int_a^b f(x)\,\dd x + \frac{f(a)+f(b)}{2} + \sum_{k=1}^{p}\frac{B_{2k}}{(2k)!}\Big[f^{(2k-1)}(b) - f^{(2k-1)}(a)\Big] + R_p,
+  \end{equation}
+  with Bernoulli numbers $B_2 = \frac{1}{6}$, $B_4 = -\frac{1}{30}$, $B_6 = \frac{1}{42}$, periodized Bernoulli polynomial $\widetilde{B}_{2p}(x) = B_{2p}(x-\lfloor x\rfloor)$, and remainder $R_p = -\int_a^b \frac{\widetilde{B}_{2p}(x)}{(2p)!}f^{(2p)}(x)\,\dd x$.
+  \item \textbf{Poisson summation formula\index{Poisson summation}:} For $f \in \mathcal{S}(\RR)$ and lattice spacing $a > 0$, using the Fourier convention \cref{eq:introduction:fourier_conv},
+  \begin{equation}
+  \label{eq:introduction:poisson}
+  \sum_{n=-\infty}^{\infty} f(na) = \frac{1}{a}\sum_{m=-\infty}^{\infty} \widehat{f}\!\left(\frac{2\pi m}{a}\right) \quad \Longleftrightarrow \quad \sum_{n\in\ZZ}\delta(x-na) = \frac{1}{a}\sum_{m\in\ZZ}\ee^{2\pi\ii m x/a}.
+  \end{equation}
+\end{enumerate}
+\end{proposition}
+
+Applying \cref{eq:introduction:euler_maclaurin} to $f(x)=\ln x$ reproduces Stirling's asymptotic expansion (\cref{ex:introduction:stirling}), while applying \cref{eq:introduction:poisson} to $f(x)=\ee^{-\pi t x^2}$ ($t>0$, $a=1$) gives the Jacobi theta duality $\sum_{n\in\ZZ}\ee^{-\pi t n^2} = t^{-1/2}\sum_{m\in\ZZ}\ee^{-\pi m^2/t}$, trading slow small-$t$ (high-$T$) sums for exponentially convergent dual sums.
+
+% =============================================================================
+\section{Complex Analysis and Dispersion Relations}
+\label{sec:introduction:complex}
+% =============================================================================
+
+Complex differentiability imposes global rigidity that converts real integrals, sums, and causal response functions into singularity algebra~\cite{arfken2013,whittaker1996,olver2010}.
+
+\subsection{Holomorphicity, Cauchy Theorems, and Residues}
+\label{sec:introduction:cauchy}
+
+For $z = x + \ii y$ and $f(z) = u(x,y) + \ii v(x,y)$ on an open set $\Omega \subset \CC$:
+
+\begin{definition}[Holomorphic Function and Cauchy--Riemann Equations]\label{def:introduction:holomorphic}
+A function $f : \Omega \to \CC$ is \emph{holomorphic} on $\Omega$ if $f'(z) = \lim_{h\to 0}\frac{f(z+h)-f(z)}{h}$ exists independently of the direction of $h \in \CC$. For $u,v \in C^1(\Omega)$, this holds iff the \emph{Cauchy--Riemann equations}\index{Cauchy--Riemann equations} hold:
+\begin{equation}
+\label{eq:introduction:cauchy_riemann}
+\pdv{u}{x} = \pdv{v}{y}, \qquad \pdv{u}{y} = -\pdv{v}{x} \quad \Longleftrightarrow \quad \pdv{f}{\bar{z}} \equiv \frac{1}{2}\!\left(\pdv{}{x} + \ii\pdv{}{y}\right)f = 0.
+\end{equation}
+\end{definition}
+
+Differentiating \cref{eq:introduction:cauchy_riemann} gives $\lapl u = \lapl v = 0$ and $\grad u \cdot \grad v = 0$: level curves of $u$ and $v$ form orthogonal harmonic potentials and streamlines (e.g., $f(z) = -\frac{\lambda}{2\pi\varepsilon_0}\ln z$ for a 2D line charge), underpinning 2D electrostatics and CFT (\cref{ch:conformal_field_theory}).
+
+\begin{theorem}[Cauchy's Theorem, Integral Formula, and Laurent Series]\label{thm:introduction:cauchy}
+Let $f$ be holomorphic on a simply connected domain $\Omega$ and $\gamma \subset \Omega$ be a positively oriented, piecewise smooth simple closed contour\index{Cauchy's integral theorem}. Then for every $z_0$ strictly inside $\gamma$ and $n \in \NN_0$,
+\begin{equation}
+\label{eq:introduction:cauchy_formula}
+\oint_\gamma f(z)\,\dd z = 0, \qquad f^{(n)}(z_0) = \frac{n!}{2\pi\ii}\oint_\gamma \frac{f(z)}{(z-z_0)^{n+1}}\,\dd z.
+\end{equation}
+On an annulus $r_1 < \abs{z-z_0} < r_2$ where $f$ is holomorphic, $f$ has a unique \emph{Laurent series}\index{Laurent series} $f(z) = \sum_{n=-\infty}^\infty c_n(z-z_0)^n$ with $c_n = \frac{1}{2\pi\ii}\oint_{\abs{\zeta-z_0}=\rho} \frac{f(\zeta)}{(\zeta-z_0)^{n+1}}\,\dd\zeta$ ($r_1 < \rho < r_2$).
+\end{theorem}
+
+The principal part $\sum_{n<0} c_n(z-z_0)^n$ classifies isolated singularities as \emph{removable} (empty), an \emph{order-$m$ pole} (terminating at $c_{-m} \neq 0$), or \emph{essential} (infinitely many negative powers). The residue $c_{-1} \equiv \Res_{z=z_0} f(z)$ at an order-$m$ pole is
+\begin{equation}
+\label{eq:introduction:residue_pole}
+\Res_{z=z_0} f(z) = \frac{1}{(m-1)!}\lim_{z\to z_0}\dv[m-1]{}{z}\!\left[(z-z_0)^m f(z)\right].
+\end{equation}
+
+\begin{theorem}[Residue Theorem and Jordan's Lemma]\label{thm:introduction:residue}
+If $f$ is meromorphic inside and on a positively oriented simple closed contour $\gamma$ with no poles on $\gamma$, then\index{residue theorem}
+\begin{equation}
+\label{eq:introduction:residue_thm}
+\oint_\gamma f(z)\,\dd z = 2\pi\ii \sum_{z_k \in \operatorname{int}(\gamma)} \Res_{z=z_k} f(z).
+\end{equation}
+If $\max_{\theta\in[0,\pi]}\abs{g(R\ee^{\ii\theta})} \to 0$ as $R \to \infty$ and $\omega > 0$, then on $C_R^+ = \{R\ee^{\ii\theta} : 0 \le \theta \le \pi\}$, $\lim_{R\to\infty}\int_{C_R^+} \ee^{\ii\omega z}g(z)\,\dd z = 0$ (\emph{Jordan's lemma}\index{Jordan's lemma}).
+\end{theorem}
+
+Multi-valued functions such as $\ln z$ and $z^\alpha = \ee^{\alpha\ln z}$ ($\alpha \notin \ZZ$) require a branch cut. For integrals $\int_0^\infty x^{\alpha-1}R(x)\,\dd x$ with a real-axis pole $x_0 > 0$, the keyhole contour in \cref{fig:introduction:keyhole} encloses all complex poles while bypassing $z=0$ and $z=x_0$.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=1.0]
+  \draw[axisline] (-3.1,0) -- (3.75,0) node[right, font=\footnotesize] {$\RePart z$};
+  \draw[axisline] (0,-2.8) -- (0,2.8) node[above, font=\footnotesize] {$\ImPart z$};
+  \draw[LawBurgundy, line width=1.15pt, decorate, decoration={zigzag, amplitude=1.3pt, segment length=4.5pt}]
+    (0,0) -- (3.45,0);
+  \node[LawBurgundy, font=\scriptsize, fill=white, inner sep=1pt, anchor=north west] at (2.48,-0.22) {branch cut};
+
+  \pgfmathsetmacro{\R}{2.38}
+  \pgfmathsetmacro{\r}{0.42}
+  \pgfmathsetmacro{\h}{0.21}
+  \pgfmathsetmacro{\xzero}{1.22}
+  \pgfmathsetmacro{\rho}{0.27}
+  \pgfmathsetmacro{\angR}{asin(\h/\R)}
+  \pgfmathsetmacro{\angr}{asin(\h/\r)}
+  \pgfmathsetmacro{\xstart}{sqrt(\r*\r - \h*\h)}
+  \pgfmathsetmacro{\xend}{sqrt(\R*\R - \h*\h)}
+
+  \draw[PrimaryNavy, line width=1.1pt, postaction={decorate}, decoration={markings, mark=at position 0.22 with {\arrow{Stealth[scale=0.95]}}, mark=at position 0.72 with {\arrow{Stealth[scale=0.95]}}}] (\angR:\R) arc (\angR:{360-\angR}:\R);
+  \node[PrimaryNavy, font=\small, fill=white, inner sep=1pt] at (132:\R+0.36) {$C_R$};
+  \draw[PrimaryNavy, line width=1.1pt, postaction={decorate}, decoration={markings, mark=at position 0.20 with {\arrow{Stealth[scale=0.85]}}, mark=at position 0.86 with {\arrow{Stealth[scale=0.85]}}}] (\xend,\h) -- (\xzero+\rho,\h) arc (0:180:\rho cm and \rho cm) -- (\xstart,\h);
+  \node[PrimaryNavy, font=\scriptsize, fill=white, inner sep=1pt, above] at (1.76,0.68) {$\gamma_+$};
+  \draw[PrimaryNavy, line width=0.45pt, ->] (1.76,0.65) -- (1.80,0.25);
+  \draw[PrimaryNavy, line width=1.1pt, postaction={decorate}, decoration={markings, mark=at position 0.50 with {\arrow{Stealth[scale=0.85]}}}] (\angr:\r) arc (\angr:{360-\angr}:\r);
+  \node[PrimaryNavy, font=\scriptsize, fill=white, inner sep=1pt, left] at (-0.48,0.28) {$C_\epsilon$};
+  \draw[PrimaryNavy, line width=1.1pt, postaction={decorate}, decoration={markings, mark=at position 0.20 with {\arrow{Stealth[scale=0.85]}}, mark=at position 0.86 with {\arrow{Stealth[scale=0.85]}}}] (\xstart,-\h) -- (\xzero-\rho,-\h) arc (180:360:\rho cm and \rho cm) -- (\xend,-\h);
+  \node[PrimaryNavy, font=\scriptsize, fill=white, inner sep=1pt, below] at (1.76,-0.68) {$\gamma_-$};
+  \draw[PrimaryNavy, line width=0.45pt, ->] (1.76,-0.65) -- (1.80,-0.25);
+
+  \fill[LawBurgundy] (0,0) circle (2.0pt);
+  \fill[TealDef] (\xzero,0) circle (2.0pt);
+  \node[TealDef, font=\scriptsize, fill=white, inner sep=1pt, above] at (0.98,1.08) {$x_0$ (indented)};
+  \draw[TealDef, line width=0.45pt, ->] (1.06,1.03) -- (\xzero-0.02,0.08);
+
+  \foreach \px/\py/\plab in {-1.22/1.02/$z_1$, -0.90/-1.22/$z_2$} {
+    \draw[LawBurgundy, line width=1.1pt] (\px-0.08,\py-0.08) -- (\px+0.08,\py+0.08);
+    \draw[LawBurgundy, line width=1.1pt] (\px-0.08,\py+0.08) -- (\px+0.08,\py-0.08);
+    \node[LawBurgundy, font=\scriptsize, fill=white, inner sep=1pt, right] at (\px+0.13,\py) {\plab};
+  }
+\end{tikzpicture}
+\caption{Keyhole contour avoiding a branch cut along $[0,\infty)$ (zigzag) and indenting around a real-axis pole $x_0 > 0$ on $\gamma_+$ ($z = x + \ii 0^+$) and $\gamma_-$ ($z = x - \ii 0^+$); $C_\epsilon$ is clockwise.}
+\label{fig:introduction:keyhole}
+\end{figure}
+
+\subsection{Sokhotski--Plemelj Formula and Kramers--Kronig Relations}
+\label{sec:introduction:kk}
+
+Causal boundary values push poles infinitesimally off the real axis, governed distributionally by the Sokhotski--Plemelj identity\index{Sokhotski--Plemelj formula}:
+
+\begin{theorem}[Sokhotski--Plemelj Formula]\label{thm:introduction:sokhotski}
+For any Schwartz test function $\varphi \in \mathcal{S}(\RR)$ and $x_0 \in \RR$,
+\begin{equation}
+\label{eq:introduction:sokhotski}
+\lim_{\epsilon\to 0^+} \frac{1}{x - x_0 \mp \ii\epsilon} = \mathcal{P}\frac{1}{x - x_0} \pm \ii\pi\,\delta(x - x_0),
+\end{equation}
+where $\mathcal{P}\!\int_{-\infty}^\infty \frac{\varphi(x)}{x-x_0}\,\dd x = \lim_{\eta\to 0^+}\int_{\abs{x-x_0}>\eta}\frac{\varphi(x)}{x-x_0}\,\dd x$ is the Cauchy principal value\index{Cauchy principal value}.
+\end{theorem}
+
+\begin{proof}
+Write $(x - x_0 \mp \ii\epsilon)^{-1} = \frac{x-x_0}{(x-x_0)^2+\epsilon^2} \pm \ii\frac{\epsilon}{(x-x_0)^2+\epsilon^2}$. As $\epsilon \to 0^+$, the normalized Lorentzian $\frac{1}{\pi}\frac{\epsilon}{(x-x_0)^2+\epsilon^2}$ concentrates unit mass at $x_0$, converging in $\mathcal{S}'(\RR)$ to $\delta(x-x_0)$, while the odd real part approaches $\mathcal{P}(x-x_0)^{-1}$.
+\end{proof}
+
+In QFT (\cref{ch:introductory_field_theory}), mostly-plus Feynman propagators obey $(p^2 + m^2 - \ii\epsilon)^{-1} = \mathcal{P}(p^2+m^2)^{-1} + \ii\pi\,\delta(p^2+m^2)$, separating off-shell exchange from on-shell propagation ($p^2 = -m^2$).
+
+\begin{physlaw}[Causality and Kramers--Kronig Dispersion Relations]
+If a real response function satisfies causality, $\chi(t) = 0$ for $t < 0$, then $\chi(\omega) = \int_0^\infty \chi(t)\,\ee^{\ii\omega t}\,\dd t$ is holomorphic in $\ImPart\omega > 0$ and obeys $\chi(-\omega^*) = \chi^*(\omega)$. Assuming $\abs{\chi(\omega)} \to 0$ as $\abs{\omega} \to \infty$ in $\ImPart\omega > 0$ (else subtract $\chi_\infty$), Cauchy's formula on $\frac{\chi(\omega')}{\omega'-\omega-\ii\epsilon}$ over the upper semicircle plus \cref{eq:introduction:sokhotski} yields the \emph{Kramers--Kronig relations}\index{Kramers--Kronig relations}:
+\begin{align}
+\label{eq:introduction:kk}
+\RePart\chi(\omega) &= \frac{1}{\pi}\,\mathcal{P}\!\int_{-\infty}^\infty \frac{\ImPart\chi(\omega')}{\omega'-\omega}\,\dd\omega' = \frac{2}{\pi}\,\mathcal{P}\!\int_0^\infty \frac{\omega'\,\ImPart\chi(\omega')}{\omega'^2-\omega^2}\,\dd\omega', \\
+\label{eq:introduction:kk_pos}
+\ImPart\chi(\omega) &= -\frac{1}{\pi}\,\mathcal{P}\!\int_{-\infty}^\infty \frac{\RePart\chi(\omega')}{\omega'-\omega}\,\dd\omega' = -\frac{2\omega}{\pi}\,\mathcal{P}\!\int_0^\infty \frac{\RePart\chi(\omega')}{\omega'^2-\omega^2}\,\dd\omega'.
+\end{align}
+\end{physlaw}
+
+The folded forms use the evenness of $\RePart\chi(\omega)$ and oddness of $\ImPart\chi(\omega)$: reactive and dissipative parts are Hilbert transforms of each other.
+
+\begin{technique}[Definite-Integral Toolkit]
+\begin{enumerate}[label=(\arabic*), leftmargin=1.8em, itemsep=2.2pt]
+  \item \textbf{Contour templates~\cite{boas2006,riley2006}:}
+  \begin{itemize}[leftmargin=1.2em, itemsep=1pt]
+    \item \emph{Trig on $[0,2\pi]$:} Set $z = \ee^{\ii\theta}$, $\dd\theta = \frac{\dd z}{\ii z}$, $\cos\theta = \frac{z+z^{-1}}{2}$, $\sin\theta = \frac{z-z^{-1}}{2\ii}$ on $\abs{z}=1$.
+    \item \emph{Fourier integrals:} Close $\int_{-\infty}^\infty R(x)\ee^{\ii\omega x}\,\dd x$ in $\ImPart z > 0$ ($\omega>0$) or $<0$ ($\omega<0$) via Jordan's lemma; indented simple poles on $\RR$ give $+\ii\pi\Res$ (CCW below) or $-\ii\pi\Res$ (above).
+    \item \emph{Keyhole ($x^{\alpha-1}R(x)$):} Take $\arg z \in [0,2\pi)$; $(1 - \ee^{2\pi\ii\alpha})I = 2\pi\ii\sum\Res$. Benchmark: $\int_0^\infty \frac{x^{\alpha-1}}{1+x}\,\dd x = \frac{\pi}{\sin(\pi\alpha)} = \Gamma(\alpha)\Gamma(1-\alpha)$ ($0<\alpha<1$).
+  \end{itemize}
+  \item \textbf{Feynman's trick \& parameterization\index{Feynman parameterization}:} Differentiate with respect to an auxiliary parameter (e.g., $I(\alpha) = \int_0^\infty \frac{\sin x}{x}\ee^{-\alpha x}\,\dd x \implies I'(\alpha) = -\frac{1}{1+\alpha^2} \implies I(0) = \frac{\pi}{2}$). For loop propagators,
+  \begin{equation}
+  \label{eq:introduction:feynman_param}
+  \frac{1}{A_1\cdots A_n} = (n-1)!\int_0^1 \!\dd x_1\cdots\dd x_n\;\frac{\delta\!\left(1 - \sum_{i=1}^n x_i\right)}{\left(\sum_{i=1}^n x_i A_i\right)^n}, \qquad \frac{1}{AB} = \int_0^1 \frac{\dd x}{[xA + (1-x)B]^2}.
+  \end{equation}
+  \item \textbf{Schwinger proper time:} For $\RePart A > 0$, $\RePart\nu > 0$, $A^{-\nu} = \frac{1}{\Gamma(\nu)}\int_0^\infty s^{\nu-1}\ee^{-sA}\,\dd s$ converts rational integrands into Gaussians (heat kernels, QED effective actions).
+  \item \textbf{Steepest descent:} Deform to constant-phase contours through saddles $f'(z_0)=0$ and apply \cref{eq:introduction:saddle_formula}.
+\end{enumerate}
+\end{technique}
+
+% =============================================================================
+\section{Steepest Descent and Saddle-Point Asymptotics}
+\label{sec:introduction:steepest_descent}
+% =============================================================================
+
+Special functions (\cref{ch:special_functions}), partition functions (\cref{ch:classical_statistical_mechanics}), and semiclassical path integrals frequently take the form
+\begin{equation}
+\label{eq:introduction:laplace_contour}
+I(\lambda) = \int_{\mathcal{C}} g(z)\,\ee^{\lambda f(z)}\,\dd z \qquad (\lambda \to +\infty),
+\end{equation}
+with $f = u + \ii v$ and $g$ holomorphic. Deform $\mathcal{C}$ to a \emph{steepest-descent contour}\index{steepest descent} $\Gamma_{\mathrm{SD}}$ crossing a saddle $z_0$ ($f'(z_0)=0$) with constant phase $v = v(z_0)$ and $u < u(z_0)$ away from $z_0$. By Cauchy--Riemann, $\grad u\cdot\grad v = 0$, so constant-$v$ curves follow $\pm\grad u$; the maximum principle rules out local extrema of $u$, giving two valleys and two hills at every simple saddle $f''(z_0) = \abs{f''(z_0)}\ee^{\ii\phi} \neq 0$ (\cref{fig:introduction:saddle}).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.98]
+  % Exact orthogonal saddle geometry centered on theta_0 = -15 deg:
+  % Valleys (u < u_0): [-60, +30] and [120, 210]; Hills (u > u_0): [30, 120] and [210, 300]
+  \fill[NavyTint] (0,0) -- (120:2.62) arc (120:210:2.62) -- cycle;
+  \fill[NavyTint] (0,0) -- (-60:2.62) arc (-60:30:2.62) -- cycle;
+  \fill[LawTint]  (0,0) -- (30:2.62)  arc (30:120:2.62)  -- cycle;
+  \fill[LawTint]  (0,0) -- (210:2.62) arc (210:300:2.62) -- cycle;
+
+  \draw[axisline] (-3.05,0) -- (3.15,0) node[right, font=\footnotesize] {$\RePart(z-z_0)$};
+  \draw[axisline] (0,-2.72) -- (0,2.78) node[above, font=\footnotesize] {$\ImPart(z-z_0)$};
+  % Level lines u = u_0 along -60/120 and 30/210 deg
+  \draw[guideline] (120:2.62) -- (-60:2.62);
+  \draw[guideline] (210:2.62) -- (30:2.62);
+
+  % Steepest descent Gamma_SD along theta = -15 deg
+  \draw[PrimaryNavy, line width=1.35pt,
+    postaction={decorate},
+    decoration={markings, mark=at position 0.23 with {\arrow{Stealth[scale=1.0]}},
+                          mark=at position 0.78 with {\arrow{Stealth[scale=1.0]}}}]
+    (165:2.55) .. controls (165:1.10) .. (0,0) .. controls (-15:1.10) .. (-15:2.55);
+  \node[PrimaryNavy, font=\small\bfseries, fill=NavyTint, inner sep=1pt, above] at (-1.75,0.58) {$\Gamma_{\mathrm{SD}}$};
+
+  % Steepest ascent Gamma_SA along theta + 90 = +75 deg
+  \draw[LawBurgundy, line width=1.0pt, dashed]
+    (255:2.40) .. controls (255:1.05) .. (0,0) .. controls (75:1.05) .. (75:2.40);
+  \node[LawBurgundy, font=\footnotesize, fill=LawTint, inner sep=1pt, left] at (0.48,2.08) {$\Gamma_{\mathrm{SA}}$};
+
+  % Angle arc theta
+  \draw[TealDef, line width=0.85pt] (0.95,0) arc (0:-15:0.95);
+  \node[TealDef, font=\footnotesize, fill=NavyTint, inner sep=0.6pt, right] at (0.98,-0.11) {$\theta$};
+
+  % Sector labels placed well clear of curves, axes, and level lines
+  \node[PrimaryNavy, font=\scriptsize, align=center] at (2.02,0.46) {valley\\($u < u_0$)};
+  \node[PrimaryNavy, font=\scriptsize, align=center] at (-2.02,-0.46) {valley\\($u < u_0$)};
+  \node[LawBurgundy, font=\scriptsize, align=center] at (1.02,1.46) {hill\\($u > u_0$)};
+  \node[LawBurgundy, font=\scriptsize, align=center] at (-1.02,-1.46) {hill\\($u > u_0$)};
+
+  \fill[InkDark] (0,0) circle (2.2pt);
+  \node[InkDark, font=\footnotesize\bfseries, fill=white, inner sep=0.7pt, above right] at (0.09,0.09) {$z_0$};
+\end{tikzpicture}
+\caption{Local geometry at a simple saddle $z_0$ with $f''(z_0) = \abs{f''(z_0)}\ee^{\ii\phi} \neq 0$. The steepest-descent path $\Gamma_{\mathrm{SD}}$ leaves along $\theta = (\pi-\phi)/2 \pmod{\pi}$ into the valleys ($u < u_0$), orthogonal to $\Gamma_{\mathrm{SA}}$.}
+\label{fig:introduction:saddle}
+\end{figure}
+
+Setting $z - z_0 = s\,\ee^{\ii\theta}$ ($s\in\RR$) gives $\lambda f(z) = \lambda f(z_0) + \frac{\lambda}{2}\abs{f''(z_0)}s^2\ee^{\ii(\phi+2\theta)} + \Order(\lambda s^3)$. Choosing $\ee^{\ii(\phi+2\theta)} = -1$ and performing the Gaussian integral yields~\cite{bender1999,riley2006}:
+
+\begin{proposition}[Leading Saddle-Point Approximation]\label{prop:introduction:saddle}
+If $z_0$ is the unique dominant simple saddle on $\Gamma_{\mathrm{SD}}$, with $g(z_0) \neq 0$ and $f''(z_0) = \abs{f''(z_0)}\ee^{\ii\phi} \neq 0$, then as $\lambda \to +\infty$,
+\begin{equation}
+\label{eq:introduction:saddle_formula}
+\int_{\mathcal{C}} g(z)\,\ee^{\lambda f(z)}\,\dd z \sim \sqrt{\frac{2\pi}{\lambda\,\abs{f''(z_0)}}}\;g(z_0)\,\ee^{\lambda f(z_0)+\ii\theta},
+\end{equation}
+where $\theta = \frac{\pi-\phi}{2} \pmod{\pi}$ aligns $\ee^{\ii\theta}$ with $\Gamma_{\mathrm{SD}}$ at $z_0$. (For a real maximum with $f''(z_0)<0$, $\phi = \pi$ and $\theta = 0$, recovering Laplace's method.)
+\end{proposition}
+
+\begin{example}[Stirling's Formula]\label{ex:introduction:stirling}
+Substituting $t = \lambda x$ in $\Gamma(\lambda+1) = \int_0^\infty t^\lambda\ee^{-t}\,\dd t$ yields $\lambda^{\lambda+1}\int_0^\infty \ee^{\lambda(\ln x - x)}\,\dd x$. Here $f(x) = \ln x - x$ peaks at $x_0 = 1$ with $f(1) = -1$, $f''(1) = -1$, and $\theta = 0$, so \cref{eq:introduction:saddle_formula} gives \emph{Stirling's formula}\index{Stirling's formula}:
+\begin{equation}
+\label{eq:introduction:stirling}
+\Gamma(\lambda + 1) \sim \sqrt{2\pi\lambda}\left(\frac{\lambda}{\ee}\right)^{\!\lambda}\left(1 + \frac{1}{12\lambda} + \frac{1}{288\lambda^2} + \Order(\lambda^{-3})\right) \qquad (\abs{\arg\lambda} < \pi),
+\end{equation}
+with subleading terms from expanding $\exp\!\big[\lambda(\frac{s^3}{3} - \frac{s^4}{4} + \cdots)\big]$ against $\ee^{-\lambda s^2/2}$.
+\end{example}
+
+\begin{remark}[Stationary Phase and Path Integrals]
+For oscillatory integrals $\int_\RR g(x)\,\ee^{\ii\lambda\varphi(x)}\,\dd x$ ($\varphi$ real), critical points $\varphi'(x_0) = 0$ give $\phi = \frac{\pi}{2}\sgn\varphi''(x_0)$ and phase $\ee^{\ii\frac{\pi}{4}\sgn\varphi''(x_0)}$ (\emph{stationary phase}\index{stationary phase}). In Feynman's path integral $\int\DD q\,\ee^{\ii\Act[q]/\hbar}$, $\hbar\to 0$ isolates classical extrema $\delta\Act = 0$ (\cref{sec:introduction:variations}), while Gaussian fluctuations yield the one-loop determinant.
+\end{remark}
+
+% =============================================================================
+\section{Distributions and Generalized Functions}
+\label{sec:introduction:distributions}
+% =============================================================================
+
+Point sources, impulses, and propagators are formalized as continuous linear functionals on smooth test functions~\cite{reed1980,stakgold2011,evans2010}.
+
+\begin{definition}[Tempered Distributions and Distributional Derivative]\label{def:introduction:distributions}
+Let $\mathcal{S}(\RR^n)$ be the Schwartz space of smooth functions satisfying $\sup_x \abs{x^\alpha\partial^\beta\varphi(x)} < \infty$ for all multi-indices $\alpha,\beta$. A \emph{tempered distribution}\index{distribution!tempered} $T \in \mathcal{S}'(\RR^n)$ is a continuous linear functional $\varphi \mapsto \langle T,\varphi\rangle \in \CC$ (polynomial-growth functions act via $\langle T_f,\varphi\rangle = \int f\varphi\,\dd^n x$). Derivatives and Fourier transforms act by duality:
+\begin{equation}
+\label{eq:introduction:dist_deriv}
+\langle \partial^\alpha T, \varphi \rangle \equiv (-1)^{\abs{\alpha}}\langle T, \partial^\alpha\varphi\rangle, \qquad \langle \widehat{T}, \varphi \rangle \equiv \langle T, \widehat{\varphi} \rangle.
+\end{equation}
+\end{definition}
+
+Under the physics Fourier convention
+\begin{equation}
+\label{eq:introduction:fourier_conv}
+\widehat{\varphi}(k) = \int_{-\infty}^\infty \varphi(x)\,\ee^{-\ii kx}\,\dd x, \qquad \varphi(x) = \int_{-\infty}^\infty \widehat{\varphi}(k)\,\ee^{\ii kx}\,\frac{\dd k}{2\pi},
+\end{equation}
+\cref{tab:introduction:distributions} collects the fundamental tempered distributions on $\RR$.
+
+\begin{table}[htbp]
+\centering
+\caption{Core tempered distributions on $\RR$, derivatives, and Fourier transforms under convention \cref{eq:introduction:fourier_conv}.}
+\label{tab:introduction:distributions}
+\renewcommand{\arraystretch}{1.26}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.18\textwidth}>{\raggedright\arraybackslash}p{0.31\textwidth}>{\raggedright\arraybackslash}p{0.24\textwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Distribution $T(x)$} & \textbf{Defining Action / Identity} & \textbf{Fourier Transform $\widehat{T}(k)$} & \textbf{Derivative $T'(x)$} \\
+\midrule
+$\delta(x)$ & $\langle\delta,\varphi\rangle = \varphi(0)$;\; $\delta(ax) = \abs{a}^{-1}\delta(x)$ & $1$ & $\delta'(x)$ \\
+$1$ & $\int \varphi(x)\,\dd x$ & $2\pi\,\delta(k)$ & $0$ \\
+$\delta^{(n)}(x)$ & $(-1)^n\varphi^{(n)}(0)$ & $(\ii k)^n$ & $\delta^{(n+1)}(x)$ \\
+$x^n$ & $\int x^n\varphi(x)\,\dd x$ & $2\pi\,\ii^n\,\delta^{(n)}(k)$ & $nx^{n-1}$ \\
+$\Theta(x)$ & $1$ ($x>0$), $0$ ($x<0$) & $\pi\,\delta(k) - \ii\,\mathcal{P}\frac{1}{k}$ & $\delta(x)$ \\
+$\sgn(x) = 2\Theta - 1$ & $+1$ ($x>0$), $-1$ ($x<0$) & $-2\ii\,\mathcal{P}\frac{1}{k}$ & $2\,\delta(x)$ \\
+$\mathcal{P}\frac{1}{x}$ & $\lim_{\eta\to 0^+}\int_{\abs{x}>\eta}\frac{\varphi(x)}{x}\,\dd x$ & $-\ii\pi\,\sgn(k)$ & $-\mathcal{P}\frac{1}{x^2}$ (f.p.) \\
+$\ee^{-\alpha\abs{x}}$ ($\alpha>0$) & regular, $L^1(\RR)$ & $\dfrac{2\alpha}{k^2+\alpha^2}$ & $-\alpha\sgn(x)\ee^{-\alpha\abs{x}}$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Regulating $\Theta_\epsilon(x) = \Theta(x)\ee^{-\epsilon x}$ yields $\widehat{\Theta_\epsilon}(k) = \frac{-\ii}{k-\ii\epsilon} \to \pi\delta(k) - \ii\mathcal{P}\frac{1}{k}$ via \cref{eq:introduction:sokhotski}; consistently, $\widehat{\Theta'}(k) = \ii k\widehat{\Theta}(k) = k\mathcal{P}\frac{1}{k} = 1 = \widehat{\delta}(k)$. For smooth $g$ with simple real zeros ($g'(x_k)\neq 0$), the Dirac delta\index{Dirac delta} satisfies $\delta(g(x)) = \sum_{g(x_k)=0} \delta(x-x_k)/\abs{g'(x_k)}$.
+
+\begin{specialcase}[Canonical Distributional Limits and Green's Functions]
+\begin{itemize}[leftmargin=1.6em, itemsep=2.2pt]
+  \item \textbf{Delta sequences} ($\epsilon \to 0^+$ or $\Lambda \to \infty$):
+  \begin{equation}
+  \label{eq:introduction:delta_seqs}
+  \delta(x) = \lim_{\epsilon\to 0^+}\frac{1}{\pi}\frac{\epsilon}{x^2+\epsilon^2} = \lim_{\epsilon\to 0^+}\frac{1}{\sqrt{2\pi}\epsilon}\ee^{-x^2/(2\epsilon^2)} = \lim_{\Lambda\to\infty}\frac{\sin(\Lambda x)}{\pi x}.
+  \end{equation}
+  \item \textbf{Logarithmic boundary value:} $\dv{}{x}\ln\abs{x} = \mathcal{P}\frac{1}{x}$, and $\dv{}{x}\ln(x \pm \ii 0^+) = (x \pm \ii 0^+)^{-1} = \mathcal{P}\frac{1}{x} \mp \ii\pi\,\delta(x)$ in $\mathcal{D}'(\RR)$.
+  \item \textbf{Laplacian fundamental solutions} (divergence theorem on $\abs{\vb{x}} > \epsilon$, $\epsilon\to 0^+$):
+  \begin{equation}
+  \label{eq:introduction:lapl_green}
+  \lapl\!\left(\frac{1}{4\pi r}\right) = -\delta^{(3)}(\vb{x}) \quad (d=3), \qquad \lapl\!\left(\frac{1}{2\pi}\ln r\right) = \delta^{(2)}(\vb{x}) \quad (d=2).
+  \end{equation}
+\end{itemize}
+\end{specialcase}
+
+Linear operations extend freely to $\mathcal{S}'(\RR^n)$, whereas pointwise products of singular distributions ($\delta(x)^2$, $\Theta(x)\delta(x)$) are ill-defined. QFT UV divergences (\cref{ch:introductory_field_theory,ch:quantum_electrodynamics}) arise precisely from multiplying propagators at coinciding points; regularization and renormalization construct their finite extensions.
+
+% =============================================================================
+\section{Elements of the Calculus of Variations}
+\label{sec:introduction:variations}
+% =============================================================================
+
+Classical mechanics (\cref{ch:classical_mechanics}), general relativity (\cref{ch:general_relativity}), and the Standard Model (\cref{ch:standard_model}) encode dynamics as stationarity of an action functional\index{calculus of variations}~\cite{courant1989,boas2006,riley2006}:
+\begin{equation}
+\label{eq:introduction:action_functional}
+\Act[\phi] = \int_\Omega \Lagr\big(\phi(x), \partial_\mu\phi(x), x\big)\,\dd^d x.
+\end{equation}
+The G\^ateaux variation along $\eta$ vanishing on $\partial\Omega$ defines the \emph{functional derivative}\index{functional derivative}:
+\begin{equation}
+\label{eq:introduction:func_deriv_def}
+\delta\Act[\phi;\eta] \equiv \left.\dv{}{\epsilon}\Act[\phi+\epsilon\eta]\right|_{\epsilon=0} = \int_\Omega \fdv{\Act}{\phi(x)}\,\eta(x)\,\dd^d x, \qquad \fdv{\phi(y)}{\phi(x)} = \delta^{(d)}(y-x),
+\end{equation}
+obeying standard linearity, Leibniz, and chain rules.
+
+\begin{theorem}[Euler--Lagrange Equations]\label{thm:introduction:euler_lagrange}
+For $\Lagr \in C^2$ and $\phi \in C^2(\overline{\Omega})$, $\delta\Act[\phi;\eta] = 0$ for all smooth $\eta$ with $\eta|_{\partial\Omega} = 0$ iff $\phi$ satisfies the \emph{Euler--Lagrange equations}\index{Euler--Lagrange equations}:
+\begin{equation}
+\label{eq:introduction:el_field}
+\fdv{\Act}{\phi(x)} = \pdv{\Lagr}{\phi} - \partial_\mu\!\left(\pdv{\Lagr}{(\partial_\mu\phi)}\right) = 0 \qquad (x \in \Omega).
+\end{equation}
+For $\Act[y] = \int_{x_1}^{x_2} L(y,y',x)\,\dd x$ with fixed endpoints, $\pdv{L}{y} - \dv{}{x}\!\left(\pdv{L}{y'}\right) = 0$.
+\end{theorem}
+
+\begin{proof}
+Integrating the derivative term by parts gives
+\begin{equation}
+\delta\Act[\phi;\eta] = \int_\Omega \left[\pdv{\Lagr}{\phi} - \partial_\mu\!\left(\pdv{\Lagr}{(\partial_\mu\phi)}\right)\right]\eta\,\dd^d x + \oint_{\partial\Omega}\eta\,\pdv{\Lagr}{(\partial_\mu\phi)}\,\dd\Sigma_\mu.
+\end{equation}
+The boundary term vanishes since $\eta|_{\partial\Omega}=0$, and the fundamental lemma of the calculus of variations yields \cref{eq:introduction:el_field}.
+\end{proof}
+
+\begin{specialcase}[First Integrals and the Beltrami Identity]
+For $\Act[y] = \int L(y,y',x)\,\dd x$~\cite{boas2006,riley2006}:
+\begin{enumerate}[label=(\roman*), leftmargin=2.0em, itemsep=2.2pt]
+  \item \textbf{Cyclic variable ($\pdv{L}{y} = 0$):} Gives $\pdv{L}{y'} = \mathrm{const}$ (canonical momentum conservation).
+  \item \textbf{Beltrami identity ($\pdv{L}{x} = 0$)\index{Beltrami identity}:} Since $\dv{}{x}\!\left(y'\pdv{L}{y'} - L\right) = y'\!\left(\dv{}{x}\pdv{L}{y'} - \pdv{L}{y}\right) - \pdv{L}{x} = 0$,
+  \begin{equation}
+  \label{eq:introduction:beltrami}
+  L - y'\pdv{L}{y'} = C \quad (\mathrm{const}).
+  \end{equation}
+  In mechanics ($x=t$), $-C = E$ is conserved energy; for $L = y\sqrt{1+y'^2}$, \cref{eq:introduction:beltrami} gives the catenary $y(x) = c_1\cosh\!\big(\frac{x-c_2}{c_1}\big)$.
+  \item \textbf{Algebraic constraint ($\pdv{L}{y'} = 0$):} Reduces to $\pdv{L}{y} = 0$ (Lagrange multipliers, auxiliary fields).
+\end{enumerate}
+\end{specialcase}
+
+\begin{example}[Scalar and Maxwell Field Equations]\label{ex:introduction:field_el}
+In mostly-plus signature $\eta_{\mu\nu} = \diag(-1,+1,+1,+1)$:
+\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+  \item \emph{Real scalar:} $\Lagr = -\frac{1}{2}(\partial_\mu\phi)(\partial^\mu\phi) - \frac{1}{2}m^2\phi^2 - V(\phi)$ yields $(\dalemb - m^2)\phi - V'(\phi) = 0$ ($\dalemb = -\partial_t^2 + \lapl$). Free waves $\ee^{\ii p\cdot x}$ obey $p^2 = -m^2 \Leftrightarrow E^2 = \vb{p}^2 + m^2$.
+  \item \emph{Maxwell field:} $\Lagr = -\frac{1}{4}F_{\mu\nu}F^{\mu\nu} + J^\mu A_\mu$ yields $\partial_\mu F^{\mu\nu} = -J^\nu$; antisymmetry of $F^{\mu\nu}$ enforces $\partial_\nu J^\nu = -\partial_\nu\partial_\mu F^{\mu\nu} = 0$.
+\end{itemize}
+\end{example}
+
+Continuous symmetries leaving $\Act[\phi]$ invariant up to a boundary term produce conserved currents via Noether's theorem (\cref{ch:classical_mechanics,ch:classical_field_theory}).
+
+% =============================================================================
+\section{Roadmap of Part I}
+\label{sec:introduction:roadmap}
+% =============================================================================
+
+The thirteen chapters of Part~I form the mathematical backbone for Parts~II--VII. \Cref{fig:introduction:roadmap} maps their logical dependencies, and \cref{tab:introduction:roadmap} summarizes each chapter's scope and primary physics targets.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.92, transform shape]
+  % Row 0: Entry foundations (3 nodes, clean even spacing)
+  \node[flowboxlaw, minimum width=2.85cm] (intro) at (-4.10, 0.00) {Ch.\,1: Intro.\\[1pt]\scriptsize Analysis \& Vars.};
+  \node[flowboxlaw, minimum width=3.15cm] (calc)  at ( 0.00, 0.00) {Ch.\,2: Trig., Calc.\\[1pt]\scriptsize \& Series};
+  \node[flowboxlaw, minimum width=2.85cm] (alg)   at ( 4.10, 0.00) {Ch.\,3: Algebraic\\Structures};
+
+  % Row 1: Core mathematical engines
+  \node[flowbox, minimum width=2.45cm] (linalg)  at (-5.10,-1.72) {Ch.\,4: Linear\\Algebra};
+  \node[flowbox, minimum width=2.45cm] (veccalc) at (-1.70,-1.72) {Ch.\,5: Vector \&\\Tensor Calc.};
+  \node[flowbox, minimum width=2.45cm] (diff)    at ( 1.70,-1.72) {Ch.\,6: Diff.\\Equations};
+  \node[flowbox, minimum width=2.45cm] (prob)    at ( 5.10,-1.72) {Ch.\,12: Prob.\\\& Stochastics};
+
+  % Row 2: Symmetry, special functions & fractional operators
+  \node[flowboxalt, minimum width=2.45cm] (lieg) at (-5.10,-3.38) {Ch.\,8: Lie\\Groups};
+  \node[flowboxalt, minimum width=2.45cm] (liea) at (-1.70,-3.38) {Ch.\,9: Lie\\Algebras};
+  \node[flowboxalt, minimum width=2.45cm] (spec) at ( 1.70,-3.38) {Ch.\,7: Special\\Functions};
+  \node[flowboxalt, minimum width=2.45cm] (frac) at ( 5.10,-3.38) {Ch.\,13: Fractional\\Calculus};
+
+  % Row 3: Advanced geometry & topology
+  \node[flowboxalt, minimum width=2.60cm] (sym) at (-3.40,-5.00) {Ch.\,10: Symmetric\\Spaces};
+  \node[flowboxalt, minimum width=2.80cm] (top) at ( 0.00,-5.00) {Ch.\,11: Topology \&\\Fiber Bundles};
+
+  % Row 4: Physics targets (sized with generous padding and clear gaps)
+  \node[flowboxlaw, font=\sffamily\scriptsize\bfseries, inner xsep=6pt, minimum width=3.02cm] (qm)    at (-5.10,-6.72) {Parts IV--V:\\Quantum, Optics \& CM};
+  \node[flowboxlaw, font=\sffamily\scriptsize\bfseries, inner xsep=6pt, minimum width=3.02cm] (qft)   at (-1.70,-6.72) {Parts VI--VII:\\QFT, Nucl., SM, QG};
+  \node[flowboxlaw, font=\sffamily\scriptsize\bfseries, inner xsep=6pt, minimum width=3.02cm] (gr)    at ( 1.70,-6.72) {Part III:\\Relativity \& Cosmology};
+  \node[flowboxlaw, font=\sffamily\scriptsize\bfseries, inner xsep=6pt, minimum width=3.02cm] (class) at ( 5.10,-6.72) {Parts II \& V:\\Classical \& Stat.\ Mech.};
+
+  % Solid Part I dependency arrows
+  \draw[axisline] (intro.east) -- (calc.west);
+  \draw[axisline] (calc.east) -- (alg.west);
+  \draw[axisline] (calc.south) -- ++(0,-0.28) -| (linalg.north);
+  \draw[axisline] (calc.south) -- ++(0,-0.28) -| (veccalc.north);
+  \draw[axisline] (calc.south) -- ++(0,-0.28) -| (diff.north);
+  \draw[axisline] (alg.south) -- ++(0,-0.28) -| (prob.north);
+
+  \draw[axisline] (linalg.south) -- (lieg.north);
+  \draw[axisline] (linalg.south east) -- (liea.north west);
+  \draw[axisline] (lieg.east) -- (liea.west);
+  \draw[axisline] (diff.south) -- (spec.north);
+  \draw[axisline] (diff.south east) -- (frac.north west);
+  \draw[axisline] (prob.south) -- (frac.north);
+
+  % Clean center corridor (x=0) from Ch.5 Vector Calc -> Ch.11 Topology & Fiber Bundles
+  \draw[axisline] (veccalc.south east) -- (0.00,-2.52) -- (top.north);
+  \draw[axisline] (lieg.south) -- (sym.north west);
+  \draw[axisline] (liea.south) -- (sym.north east);
+  \draw[axisline] (liea.south east) -- (top.north west);
+
+  % Dashed links to Physics Parts
+  \draw[guideline, ->] (linalg.west) to[out=195, in=108] (-6.78,-4.15) to[out=-72, in=135] (qm.north west);
+  \draw[guideline, ->] (lieg.south west) to[out=-110, in=78] (qm.north);
+  \draw[guideline, ->] (sym.south) -- (qft.north west);
+  \draw[guideline, ->] (top.south west) -- (qft.north);
+  \draw[guideline, ->] (top.south east) -- (gr.north west);
+  \draw[guideline, ->] (spec.south) -- (gr.north);
+  \draw[guideline, ->] (frac.south) -- (class.north);
+  \draw[guideline, ->] (prob.east) to[out=-15, in=72] (6.78,-4.15) to[out=-108, in=45] (class.north east);
+\end{tikzpicture}
+\caption{Dependency architecture linking all thirteen Part~I chapters (solid arrows) to Parts~II--VII physical theories (dashed arrows).}
+\label{fig:introduction:roadmap}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Overview of all thirteen chapters in Part~I (Mathematical Physics).}
+\label{tab:introduction:roadmap}
+\renewcommand{\arraystretch}{1.14}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.24\textwidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\textwidth}>{\raggedright\arraybackslash}p{0.15\textwidth}@{}}
+\toprule
+\textbf{Chapter} & \textbf{Core Topics \& Methods} & \textbf{Primary Targets} & \textbf{Key Refs.} \\
+\midrule
+Ch.\,1: Introduction & Conventions, $\Pi$-theorem, Pad\'e/Borel, summation, complex/saddle, distributions, variations & All parts & \cite{boas2006,riley2006} \\
+Ch.\,2: Trig., Calc.\ \& Series & Trig., calculus, named series, real analysis, $L^p$/Sobolev, Taylor/Fourier & All parts & \cite{boas2006,rudin1976} \\
+Ch.\,3: Algebraic Structures & Groups, fields, hypercomplex \& Clifford algebras, special matrices & Spinors, gauge, QM & \cite{dummit2004,lounesto2001} \\
+Ch.\,4: Linear Algebra & Hilbert spaces, spectral theorems, SVD, tensor products & QM, QI, modes & \cite{axler2024,horn2013} \\
+Ch.\,5: Vector Calculus & Differential forms, Hodge star, Stokes, curved-space tensors & EM, GR, CFT & \cite{flanders1989,lee2013} \\
+Ch.\,6: Differential Equations & Sturm--Liouville, Green's functions, PDEs, integral transforms & Waves, diffusion, QFT & \cite{evans2010,stakgold2011} \\
+Ch.\,7: Special Functions & Gamma/Beta, Bessel, Legendre, hypergeometric, orthogonal polys. & Bound states, multipoles & \cite{olver2010,whittaker1996} \\
+Ch.\,8: Lie Groups & Matrix groups, exponential map, Haar measure, Poincar\'e/Lorentz & Angular mom., gauge & \cite{hall2015,gilmore2008} \\
+Ch.\,9: Lie Algebras & Roots, weights, Dynkin diagrams, Cartan classification, reps. & SM, GUT, SUSY & \cite{georgi1999,humphreys1972} \\
+Ch.\,10: Symmetric Spaces & Cosets $G/H$, Cartan involutions, curvature, moduli manifolds & SUGRA, $\sigma$-models & \cite{helgason1978,gilmore2008} \\
+Ch.\,11: Topology \& Bundles & Homotopy, de~Rham cohomology, fiber bundles, connections, Chern classes & Gauge, anomalies, CM & \cite{nakahara2003,bott1982} \\
+Ch.\,12: Probability Theory & Measure, characteristic funcs., SDEs, Bayesian inference & Stat.\ mech., stochastics & \cite{durrett2019,jaynes2003} \\
+Ch.\,13: Fractional Calculus & Riemann--Liouville/Caputo ops., Mittag-Leffler, anomalous transport & Memory, nonlocality & \cite{podlubny1999,metzler2000} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{summarybox}[Chapter Summary and Key Equations]
+\footnotesize
+\begin{align*}
+\text{Buckingham }\Pi: &\quad F(\Pi_1,\dots,\Pi_p) = 0, \quad p = n - \rank(A), \quad \Pi_a = \prod_{j=1}^n q_j^{v_j^{(a)}}, \; Av^{(a)} = 0. \\
+\text{Pad\'e / Borel}: &\quad f(z) - [L/M]_f(z) = \Order(z^{L+M+1}), \qquad f_{\mathrm{B}}(g) = \frac{1}{g}\int_0^\infty \ee^{-t/g}\,\mathcal{B}f(t)\,\dd t. \\
+\text{Poisson / E--M}: &\quad \sum_{n\in\ZZ} f(na) = \frac{1}{a}\sum_{m\in\ZZ}\widehat{f}\!\left(\frac{2\pi m}{a}\right), \quad \sum_{n=a}^b f(n) = \int_a^b f + \frac{f(a)+f(b)}{2} + \sum_{k=1}^p \frac{B_{2k}}{(2k)!}\Delta f^{(2k-1)} + R_p. \\
+\text{Cauchy / Residue}: &\quad f^{(n)}(z_0) = \frac{n!}{2\pi\ii}\oint_\gamma \frac{f(z)}{(z-z_0)^{n+1}}\,\dd z, \qquad \oint_\gamma f(z)\,\dd z = 2\pi\ii\sum_{z_k}\Res_{z=z_k} f(z). \\
+\text{Sokhotski / K--K}: &\quad \frac{1}{x-x_0\mp\ii 0^+} = \mathcal{P}\frac{1}{x-x_0}\pm\ii\pi\,\delta(x-x_0), \quad \RePart\chi(\omega) = \frac{2}{\pi}\mathcal{P}\!\int_0^\infty \frac{\omega'\ImPart\chi(\omega')}{\omega'^2-\omega^2}\,\dd\omega'. \\
+\text{Steepest Descent}: &\quad \int_{\mathcal{C}} g(z)\,\ee^{\lambda f(z)}\,\dd z \sim \sqrt{\frac{2\pi}{\lambda\abs{f''(z_0)}}}\,g(z_0)\,\ee^{\lambda f(z_0)+\ii\theta} \quad \big(f'(z_0)=0,\; \theta = \tfrac{\pi-\phi}{2}\big). \\
+\text{Distributions}: &\quad \langle\partial^\alpha T,\varphi\rangle = (-1)^{\abs{\alpha}}\langle T,\partial^\alpha\varphi\rangle, \quad \widehat{\Theta}(k) = \pi\delta(k) - \ii\mathcal{P}\frac{1}{k}, \quad \lapl\!\left(\frac{1}{4\pi r}\right) = -\delta^{(3)}(\vb{x}). \\
+\text{Euler--Lagrange}: &\quad \fdv{\Act}{\phi(x)} = \pdv{\Lagr}{\phi} - \partial_\mu\!\left(\pdv{\Lagr}{(\partial_\mu\phi)}\right) = 0; \qquad \pdv{L}{x}=0 \;\Longrightarrow\; L - y'\pdv{L}{y'} = C.
+\end{align*}
+\end{summarybox}

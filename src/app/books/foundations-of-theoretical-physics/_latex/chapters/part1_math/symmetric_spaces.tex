@@ -1,0 +1,572 @@
+\chapter{Symmetric Spaces}
+\label{ch:symmetric_spaces}
+
+Symmetric spaces have covariantly constant curvature, yet their geodesics, parallel transport, curvature, and global topology follow algebraically from a $\ZZ_2$-grading of a Lie algebra. Building on \cref{ch:lie_groups,ch:lie_algebras,ch:topology_and_bundles}, we develop homogeneous and reductive quotients, geodesic involutions, the Maurer--Cartan calculus, Cartan duality, the Iwasawa decomposition, and Cartan's classification. We conclude with canonical geometries, nonlinear sigma models and the CCWZ construction (\cref{ch:quantum_chromodynamics,ch:supersymmetry,ch:string_theory}), $\mathrm{dS}_n/\mathrm{AdS}_n$ spacetimes (\cref{ch:general_relativity,ch:cosmology}), and the Altland--Zirnbauer tenfold way.
+
+% =============================================================================
+\section{Homogeneous Spaces and Reductive Decompositions}
+\label{sec:symmetric_spaces:homogeneous}
+% =============================================================================
+
+Let a Lie group $G$ act smoothly and transitively on the left on a manifold $M$ via $L_g(p) = g\cdot p$.\index{homogeneous space} Fixing $o \in M$ with closed \emph{isotropy subgroup} $H = G_o = \{g \in G : g\cdot o = o\}$,\index{isotropy subgroup} the orbit map $\pi: G \to M$, $\pi(g) = g\cdot o$, defines a principal $H$-bundle $G \xrightarrow{\pi} G/H$ (\cref{ch:topology_and_bundles}) and a $G$-equivariant diffeomorphism~\cite{lee2013,nakahara2003}
+\begin{equation}
+  \label{eq:symmetric_spaces:coset_iso}
+  M \cong G/H, \qquad g\cdot o \longleftrightarrow gH,
+\end{equation}
+with canonical tangent identification $T_o M \cong \lie{g}/\lie{h}$ ($\ker\dd\pi_e = \lie{h}$), under which the isotropy representation $h \mapsto (\dd L_h)_o$ becomes $\Ad(h)$ on $\lie{g}/\lie{h}$.
+
+\begin{definition}[Reductive Homogeneous Space]
+  \label{def:symmetric_spaces:reductive}
+  $M = G/H$ is \emph{reductive}\index{reductive decomposition} if there exists a complement $\lie{m} \subset \lie{g}$ satisfying
+\begin{equation}
+  \label{eq:symmetric_spaces:reductive_split}
+  \lie{g} = \lie{h} \oplus \lie{m} \qquad\text{and}\qquad \Ad(h)\lie{m} \subset \lie{m} \quad \forall\, h \in H.
+\end{equation}
+  Infinitesimally, $\comm{\lie{h}}{\lie{m}} \subset \lie{m}$, equivalent to \cref{eq:symmetric_spaces:reductive_split} for connected $H$.
+\end{definition}
+
+Then $\dd\pi_e|_{\lie{m}}: \lie{m} \xrightarrow{\sim} T_o M$ intertwines $\Ad|_H$ with the isotropy representation. A reductive split exists when $H$ is compact (Haar averaging) or $G$ is semisimple with nondegenerate Killing form $B|_{\lie{h}}$ ($\lie{m} = \lie{h}^\perp$).
+
+\begin{proposition}[$G$-Invariant Metrics]
+  \label{prop:symmetric_spaces:invariant_metric}
+  $G$-invariant pseudo-Riemannian (resp.\ Riemannian) metrics $g$ on $M = G/H$ correspond bijectively to $\Ad(H)$-invariant nondegenerate (resp.\ positive-definite) symmetric bilinear forms $\langle\cdot,\cdot\rangle$ on $\lie{g}/\lie{h}$ (or on $\lie{m}$ in a reductive split).
+\end{proposition}
+\begin{proof}
+  Setting $\langle X,Y\rangle = g_o(\dd\pi_e X,\dd\pi_e Y)$ gives an $\Ad(H)$-invariant form since each $L_h$ is an isometry fixing $o$. Conversely, $g_{a\cdot o}(\dd L_a v,\dd L_a w) = \langle v,w\rangle$ is well-defined because $a\cdot o = b\cdot o \implies a^{-1}b \in H$.
+\end{proof}
+
+A reductive metric is \emph{naturally reductive}\index{naturally reductive space} if $\langle\comm{X}{Y}_{\lie{m}}, Z\rangle + \langle Y, \comm{X}{Z}_{\lie{m}}\rangle = 0$ for all $X, Y, Z \in \lie{m}$ ($(\cdot)_{\lie{m}}$ projecting along $\lie{h}$), making geodesics through $o$ one-parameter orbits $\gamma(t) = \exp(tX)\cdot o$~\cite{nakahara2003,lee2013}.
+
+% =============================================================================
+\section{Geodesic Involutions and Symmetric Lie Algebras}
+\label{sec:symmetric_spaces:involutions}
+% =============================================================================
+
+Requiring point-reflection symmetry eliminates $\comm{\lie{m}}{\lie{m}}_{\lie{m}}$ altogether and forces a $\ZZ_2$-grading on $\lie{g}$.
+
+\begin{definition}[Locally and Globally Symmetric Spaces]
+  \label{def:symmetric_spaces:sym_space}
+  Let $(M, g)$ be a connected pseudo-Riemannian manifold.
+  \begin{enumerate}[label=(\roman*), leftmargin=2.0em, itemsep=1.5pt]
+    \item $M$ is \emph{locally symmetric}\index{symmetric space!locally symmetric} if around every $p \in M$ there is a normal neighborhood $U_p$ on which the \emph{geodesic involution}\index{geodesic involution} $s_p(\exp_p v) = \exp_p(-v)$ (equivalently, $s_p(p) = p$, $(\dd s_p)_p = -\Id_{T_p M}$, $s_p^2 = \Id$) is an isometry.
+    \item $M$ is \emph{globally symmetric}\index{symmetric space!globally symmetric} (a \emph{symmetric space}) if each $s_p$ extends to a global isometry $s_p \in \mathrm{Isom}(M, g)$.
+  \end{enumerate}
+\end{definition}
+
+Every globally symmetric space is geodesically complete (reflect geodesics about endpoints) and homogeneous (reflect along midpoint chains).
+
+\begin{theorem}[Cartan's Criterion]
+  \label{thm:symmetric_spaces:nablaR}
+  A pseudo-Riemannian manifold $(M, g)$ is locally symmetric if and only if $\nabla R = 0$. If $(M, g)$ is connected, simply connected, and geodesically complete with $\nabla R = 0$, then it is globally symmetric.
+\end{theorem}
+\begin{proof}[Proof sketch]
+  The isometry $s_p$ fixes $\nabla R$, a $(1,4)$-tensor of odd rank $5$, while $(\dd s_p)_p = -\Id_{T_p M}$ multiplies it by $(-1)^5 = -1$; thus $\nabla R = 0$. Conversely, $\nabla R = 0$ makes the Jacobi equation constant-coefficient in a parallel frame along any geodesic, so $s_p$ is an isometry by the Cartan--Ambrose--Hicks theorem~\cite{helgason1978,lee2013}.
+\end{proof}
+
+For a globally symmetric space $M = G/H$ with connected transitive isometry group $G$ and stabilizer $H = G_o$, conjugation by $s_o$ defines an involutive automorphism $\sigma: G \to G$, $\sigma(g) = s_o g s_o^{-1}$ ($\sigma^2 = \Id_G$). Because $(\dd(s_o h s_o^{-1}))_o = (\dd h)_o$ for $h \in H$, the triple $(G, H, \sigma)$ obeys the sandwich condition
+\begin{equation}
+  \label{eq:symmetric_spaces:sandwich}
+  (G^\sigma)_0 \subset H \subset G^\sigma, \qquad G^\sigma = \{g \in G : \sigma(g) = g\}.
+\end{equation}
+Passing to the Lie algebra, $\theta = \dd\sigma_e \in \Aut(\lie{g})$ satisfies $\theta^2 = \Id_{\lie{g}}$ and splits $\lie{g}$ into its $\pm 1$ eigenspaces:
+\begin{equation}
+  \label{eq:symmetric_spaces:cartan_split}
+  \lie{g} = \lie{h} \oplus \lie{m}, \qquad \lie{h} = \{X \in \lie{g} : \theta(X) = +X\}, \qquad \lie{m} = \{X \in \lie{g} : \theta(X) = -X\}.
+\end{equation}
+
+\begin{physlaw}[Symmetric Lie Algebra and $\ZZ_2$-Grading]
+  A \emph{symmetric Lie algebra}\index{symmetric Lie algebra}\index{Cartan involution} $(\lie{g}, \lie{h}, \theta)$ consists of a real Lie algebra $\lie{g}$ and an involution $\theta \in \Aut(\lie{g})$ ($\theta^2 = \Id$) with $+1$ eigenspace $\lie{h}$ and $-1$ eigenspace $\lie{m}$. Since $\theta(\comm{X}{Y}) = \comm{\theta X}{\theta Y}$,
+  \begin{equation}
+    \label{eq:symmetric_spaces:z2_brackets}
+    \comm{\lie{h}}{\lie{h}} \subset \lie{h}, \qquad \comm{\lie{h}}{\lie{m}} \subset \lie{m}, \qquad \comm{\lie{m}}{\lie{m}} \subset \lie{h}.
+  \end{equation}
+  It is \emph{effective} if $\lie{h}$ contains no nonzero ideal of $\lie{g}$, and \emph{orthogonal} (Riemannian) if $\Ad_{\lie{g}}(\lie{h})$ is compact, guaranteeing an $\Ad(H)$-invariant positive-definite inner product on $\lie{m}$.
+\end{physlaw}
+
+\begin{remark}[Symmetric vs.\ Strict Cartan Involution]
+  Following~\cite{helgason1978,gilmore2008}, $\theta$ is commonly called a \emph{Cartan involution}. Strictly, for real semisimple $\lie{g}$ with Killing form $B$, $\theta$ is a Cartan involution in the narrow sense when $B_\theta(X, Y) = -B(X, \theta Y)$ is positive-definite on all of $\lie{g}$ (uniquely selecting maximal compact $K \subset G$ in \cref{sec:symmetric_spaces:iwasawa}).
+\end{remark}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.92]
+    \begin{scope}[shift={(-3.85,0)}]
+      \node[font=\sffamily\bfseries\small, PrimaryNavy] at (0, 2.65) {(a) Geodesic Involution $s_p$ on $M$};
+      % Curved manifold sheet
+      \path[fill=NavyTint!85!PageBg, draw=PrimaryNavy, line width=0.8pt]
+        (-2.85,-0.92) to[out=22,in=175] (0.0,-0.46) to[out=-5,in=160] (2.75,-1.05)
+        to[out=72,in=-82] (3.02,0.72) to[out=162,in=10] (0.2,1.32)
+        to[out=190,in=22] (-2.55,0.88) to[out=-108,in=68] cycle;
+      % Subtle coordinate grid lines
+      \draw[RuleGray, line width=0.45pt] (-2.68,-0.02) to[out=20,in=175] (0.12,0.40) to[out=-5,in=162] (2.86,-0.18);
+      \draw[RuleGray, line width=0.45pt] (-1.35,-0.66) to[out=72,in=-105] (-1.08,1.12);
+      \draw[RuleGray, line width=0.45pt] (1.35,-0.78) to[out=75,in=-105] (1.60,1.06);
+      % Tangent plane parallelogram
+      \path[fill=TealTint!70!PageBg, fill opacity=0.68, draw=TealDef, line width=0.65pt, dashed]
+        (-1.32,-0.12) -- (0.88,-0.12) -- (1.46,0.88) -- (-0.74,0.88) -- cycle;
+      \node[font=\scriptsize, TealDef, fill=white, fill opacity=0.88, text opacity=1, inner sep=1pt, anchor=south west] at (0.35, 1.38) {$T_p M \cong \lie{m}$};
+      \draw[TealDef!70!PageBg, thin, densely dotted] (1.12, 0.88) -- (0.98, 1.36);
+      % Geodesics through p
+      \draw[LawBurgundy, line width=1.2pt, postaction={decorate}, decoration={markings, mark=at position 0.78 with {\arrow{Stealth[scale=0.85]}}}]
+        (0.05,0.34) to[out=24,in=155] (1.88,-0.08);
+      \draw[PrimaryNavy, line width=1.2pt, postaction={decorate}, decoration={markings, mark=at position 0.78 with {\arrow{Stealth[scale=0.85]}}}]
+        (0.05,0.34) to[out=204,in=22] (-1.75,-0.12);
+      % Tangent vectors v and -v
+      \draw[accentarrow] (0.05,0.34) -- (0.92,0.72);
+      \node[font=\footnotesize, LawBurgundy, fill=TealTint!75!PageBg, inner sep=0.8pt, anchor=west] at (0.98,0.68) {$v$};
+      \draw[vecarrow] (0.05,0.34) -- (-0.82,-0.04);
+      \node[font=\footnotesize, PrimaryNavy, fill=NavyTint!85!PageBg, inner sep=0.8pt, anchor=north west] at (-0.98,-0.22) {$-v$};
+      % Points p, q, s_p(q)
+      \fill[InkDark] (0.05,0.34) circle (2.1pt);
+      \node[font=\footnotesize, InkDark, fill=TealTint!80!PageBg, inner sep=0.8pt, anchor=south] at (0.02,0.48) {$p$};
+      \fill[LawBurgundy] (1.88,-0.08) circle (2.0pt);
+      \node[font=\footnotesize, LawBurgundy, anchor=west] at (1.98,-0.08) {$q$};
+      \fill[PrimaryNavy] (-1.75,-0.12) circle (2.0pt);
+      \node[font=\footnotesize, PrimaryNavy, fill=NavyTint!85!PageBg, inner sep=0.8pt, anchor=south] at (-1.82,0.04) {$s_p(q)$};
+      % Geodesic label cleanly above curve
+      \node[font=\scriptsize, LawBurgundy, fill=NavyTint!85!PageBg, inner sep=0.8pt] at (1.68,0.44) {$\gamma(t)$};
+      % Involution arc cleanly below manifold sheet
+      \draw[->, WarmGold, line width=0.95pt] (1.88,-1.06) to[bend left=24]
+        node[below=2pt, font=\scriptsize, color=InkDark, fill=white, inner sep=1pt] {$s_p\bigl(\exp_p(tv)\bigr) = \exp_p(-tv)$} (-1.75,-0.92);
+    \end{scope}
+    \begin{scope}[shift={(3.75,0)}]
+      \node[font=\sffamily\bfseries\small, PrimaryNavy] at (0, 2.65) {(b) Cartan Splitting $\lie{g} = \lie{h} \oplus \lie{m}$};
+      % Outer g container with generous vertical padding
+      \draw[draw=AccentSlate, fill=SlateTint!45!PageBg, rounded corners=4pt, line width=0.8pt] (-3.0,-1.72) rectangle (3.0,2.24);
+      \node[font=\footnotesize\bfseries, AccentSlate, anchor=north west] at (-2.84,2.14) {$\lie{g}$};
+      % Subspace boxes h and m
+      \draw[draw=PrimaryNavy, fill=NavyTint, rounded corners=3pt, line width=1.0pt] (-2.55,-0.68) rectangle (-0.34,1.02);
+      \node[font=\small\bfseries, PrimaryNavy] at (-1.445,0.62) {$\lie{h}$};
+      \node[font=\scriptsize, PrimaryNavy] at (-1.445,0.20) {$\theta = +\Id$};
+      \node[font=\scriptsize, MutedGray, align=center] at (-1.445,-0.26) {isotropy\\subalgebra};
+      \draw[draw=TealDef, fill=TealTint, rounded corners=3pt, line width=1.0pt] (0.34,-0.68) rectangle (2.55,1.02);
+      \node[font=\small\bfseries, TealDef] at (1.445,0.62) {$\lie{m}$};
+      \node[font=\scriptsize, TealDef] at (1.445,0.20) {$\theta = -\Id$};
+      \node[font=\scriptsize, MutedGray, align=center] at (1.445,-0.26) {tangent space\\$T_o(G/H)$};
+      \node[font=\large\bfseries, InkDark] at (0.0,0.17) {$\oplus$};
+      % Bracket arrows with ample clearance
+      \draw[->, PrimaryNavy, line width=0.85pt, loop above, looseness=4.5, min distance=6.8mm]
+        (-1.62,1.02) to node[above=2pt, font=\scriptsize, fill=SlateTint!55!PageBg, inner sep=1pt] {$\comm{\lie{h}}{\lie{h}} \subset \lie{h}$} (-1.62,1.02);
+      \draw[->, ForestProp, line width=0.9pt, bend left=28]
+        (-0.56,1.04) to node[above=2pt, font=\scriptsize, fill=SlateTint!65!PageBg, inner sep=1.2pt] {$\comm{\lie{h}}{\lie{m}} \subset \lie{m}$} (0.85,1.04);
+      \draw[->, LawBurgundy, line width=0.9pt, bend left=22]
+        (1.445,-0.70) to node[below=2.5pt, font=\scriptsize, fill=SlateTint!55!PageBg, inner sep=1pt] {$\comm{\lie{m}}{\lie{m}} \subset \lie{h}$} (-1.445,-0.70);
+    \end{scope}
+  \end{tikzpicture}
+  \caption{(a) Geodesic symmetry $s_p$ reverses tangent vectors $v \mapsto -v$ and reflects every geodesic through $p$. (b) Its differential $\theta = \dd\sigma_e$ splits $\lie{g} = \lie{h} \oplus \lie{m}$ with $\ZZ_2$-graded brackets \cref{eq:symmetric_spaces:z2_brackets}.}
+  \label{fig:symmetric_spaces:involution}
+\end{figure}
+
+% =============================================================================
+\section{Curvature, Geodesics, and the Maurer--Cartan Form}
+\label{sec:symmetric_spaces:curvature}
+% =============================================================================
+
+The left-invariant Maurer--Cartan 1-form\index{Maurer--Cartan form} $\omega = g^{-1}\dd g \in \Omega^1(G, \lie{g})$ obeys $\dd\omega + \frac{1}{2}\comm{\omega}{\omega} = 0$, where $\comm{\alpha}{\beta}(X,Y) = \comm{\alpha(X)}{\beta(Y)} - \comm{\alpha(Y)}{\beta(X)}$ (so $\frac{1}{2}\comm{\omega}{\omega} = \omega\wedge\omega$ for matrix groups). Splitting $\omega = \omega_{\lie{h}} + \omega_{\lie{m}}$ under \cref{eq:symmetric_spaces:cartan_split} and applying \cref{eq:symmetric_spaces:z2_brackets} gives the Cartan structure equations:
+\begin{align}
+  \dd\omega_{\lie{m}} + \comm{\omega_{\lie{h}}}{\omega_{\lie{m}}} &= 0, \label{eq:symmetric_spaces:mc_torsion} \\
+  \dd\omega_{\lie{h}} + \frac{1}{2}\comm{\omega_{\lie{h}}}{\omega_{\lie{h}}} &= -\frac{1}{2}\comm{\omega_{\lie{m}}}{\omega_{\lie{m}}}. \label{eq:symmetric_spaces:mc_curv}
+\end{align}
+Under a local right $H$-transformation $g(x) \mapsto g(x)h(x)$, the components transform as
+\begin{equation}
+  \label{eq:symmetric_spaces:gauge_transform}
+  \omega_{\lie{m}} \longmapsto \Ad(h^{-1})\omega_{\lie{m}}, \qquad \omega_{\lie{h}} \longmapsto \Ad(h^{-1})\omega_{\lie{h}} + h^{-1}\dd h,
+\end{equation}
+identifying $\omega_{\lie{m}}$ as the coframe (vielbein) on $G/H$ and $\omega_{\lie{h}}$ as a torsion-free, metric-compatible principal $H$-connection (\cref{ch:topology_and_bundles}) by \cref{eq:symmetric_spaces:mc_torsion}---the Levi-Civita spin connection.
+
+\begin{theorem}[Curvature, Geodesics, and Ricci Tensor]
+  \label{thm:symmetric_spaces:curvature}
+  Let $(M = G/H, g)$ be a symmetric space with $\lie{g} = \lie{h} \oplus \lie{m}$ and $T_o M \cong \lie{m}$. With $R(X,Y)Z = \nabla_X\nabla_Y Z - \nabla_Y\nabla_X Z - \nabla_{\comm{X}{Y}}Z$ (matching $R^\rho{}_{\sigma\mu\nu} = \partial_\mu\Gamma^\rho_{\nu\sigma} - \partial_\nu\Gamma^\rho_{\mu\sigma} + \Gamma^\rho_{\mu\lambda}\Gamma^\lambda_{\nu\sigma} - \Gamma^\rho_{\nu\lambda}\Gamma^\lambda_{\mu\sigma}$ and $R_{\mu\nu} = R^\rho{}_{\mu\rho\nu}$):
+  \begin{enumerate}[label=(\roman*), leftmargin=2.0em, itemsep=2pt]
+    \item \emph{Riemann tensor:}\index{curvature tensor!symmetric space} For all $X, Y, Z \in \lie{m}$,
+    \begin{equation}
+      \label{eq:symmetric_spaces:riemann_triple}
+      R_o(X, Y)Z = -\comm{\comm{X}{Y}}{Z}.
+    \end{equation}
+    \item \emph{Geodesics and parallel transport:} Geodesics through $o$ are $\gamma(t) = \exp(tX)\cdot o$ ($X \in \lie{m}$), with parallel transport $\tau_t = (\dd L_{\exp(tX)})_o: T_o M \to T_{\gamma(t)} M$.
+    \item \emph{Sectional curvature:}\index{sectional curvature} For orthonormal $X, Y \in \lie{m}$,
+    \begin{equation}
+      K(X,Y) = g_o(R_o(X,Y)Y, X) = -g_o(\comm{\comm{X}{Y}}{Y}, X).
+      \label{eq:symmetric_spaces:sectional}
+    \end{equation}
+    \item \emph{Ricci tensor:} If $\lie{g}$ is semisimple with Killing form $B(X,Y) = \Tr_{\lie{g}}(\ad X\,\ad Y)$, then
+    \begin{equation}
+      \label{eq:symmetric_spaces:ricci_killing}
+      \operatorname{Ric}_o(Y, Z) = -\frac{1}{2} B(Y, Z), \qquad Y, Z \in \lie{m}.
+    \end{equation}
+  \end{enumerate}
+\end{theorem}
+\begin{proof}
+  (i) By \cref{eq:symmetric_spaces:mc_curv}, the curvature 2-form is $\Omega = -\frac{1}{2}\comm{\omega_{\lie{m}}}{\omega_{\lie{m}}} \in \Omega^2(G, \lie{h})$, so $\Omega_e(X,Y) = -\comm{X}{Y}$. Acting via the isotropy representation $\ad_{\lie{h}}|_{\lie{m}}$ yields $R_o(X,Y)Z = \comm{\Omega_e(X,Y)}{Z} = -\comm{\comm{X}{Y}}{Z}$.
+  (ii) Along $\sigma(t) = \exp(tX)$, $\omega(\dot\sigma) = X \in \lie{m}$, so $\omega_{\lie{h}}(\dot\sigma) = 0$; hence $\sigma$ is a horizontal lift, constant vectors in $\lie{m}$ are parallel along $\gamma = \pi\circ\sigma$, and $\dot\gamma(t) = (\dd L_{\exp(tX)})_o X$ is parallel.
+  (iii) Immediate from (i).
+  (iv) Contracting (i) gives $\operatorname{Ric}_o(Y,Z) = -\Tr_{\lie{m}}(\ad Z\,\ad Y)$. Since $\ad Y$ and $\ad Z$ swap $\lie{h}$ and $\lie{m}$, cyclicity of the trace gives $\Tr_{\lie{h}}(\ad Z\,\ad Y) = \Tr_{\lie{m}}(\ad Y\,\ad Z) = \Tr_{\lie{m}}(\ad Z\,\ad Y)$ (by symmetry of $\operatorname{Ric}$), so $B(Y,Z) = 2\Tr_{\lie{m}}(\ad Z\,\ad Y)$ and $\operatorname{Ric}_o = -\frac{1}{2}B|_{\lie{m}}$.
+\end{proof}
+
+\begin{corollary}[Einstein Condition]
+  \label{cor:symmetric_spaces:einstein}
+  Every irreducible Riemannian symmetric space is an Einstein manifold:\index{Einstein manifold} $\operatorname{Ric} = \lambda g$ for a constant $\lambda \in \RR$.
+\end{corollary}
+\begin{proof}
+  The self-adjoint operator $A \in \End(\lie{m})$ defined by $\operatorname{Ric}_o(X,Y) = g_o(AX,Y)$ commutes with the irreducible isotropy representation $\Ad(H)$ and has a real eigenvalue $\lambda$; its eigenspace equals $\lie{m}$ by Schur's lemma, and $G$-invariance extends $\operatorname{Ric} = \lambda g$ globally.
+\end{proof}
+
+\begin{technique}[Geometry of $G/H$ from Maurer--Cartan Forms]
+  To obtain the geometry of $G/H$ in coordinates $x^\mu$ without computing Christoffel symbols:
+  \begin{enumerate}[label=\arabic*., leftmargin=1.6em, itemsep=1.5pt]
+    \item \emph{Coset section:} Choose a local representative $g(x) \in G$ (e.g., Iwasawa $g = n(x)a(y)$ or $g = \exp(x^a T_a)$ with $T_a \in \lie{m}$).
+    \item \emph{Split $\omega = g^{-1}\dd g$:} Project via $\theta$: $\omega_{\lie{h}} = \frac{1}{2}(\omega + \theta\omega)$, $\omega_{\lie{m}} = \frac{1}{2}(\omega - \theta\omega)$.
+    \item \emph{Metric:} Expand $\omega_{\lie{m}} = e^a(x) T_a$ with $\Ad(H)$-invariant $\eta_{ab} = \langle T_a, T_b\rangle$ (typically $c\Tr(XY)$), giving $\dd s^2 = \eta_{ab}\, e^a e^b$.
+    \item \emph{Spin connection:} Expand $\omega_{\lie{h}} = \omega^\alpha T_\alpha$ and read $\omega^a{}_b = f^a{}_{\alpha b}\,\omega^\alpha$ from $\comm{T_\alpha}{T_b} = f^a{}_{\alpha b} T_a$; verify $\dd e^a + \omega^a{}_b \wedge e^b = 0$ and $\omega_{ab} = -\omega_{ba}$.
+    \item \emph{Curvature:} From $\Omega = -\frac{1}{2}\comm{\omega_{\lie{m}}}{\omega_{\lie{m}}} = -\frac{1}{2} f^\alpha{}_{cd}\, e^c \wedge e^d\, T_\alpha$, read $R^a{}_{bcd} = -f^a{}_{\alpha b} f^\alpha{}_{cd}$ and (semisimple $\lie{g}$) $\operatorname{Ric}_{bd} = -\frac{1}{2}B(T_b, T_d)$.
+  \end{enumerate}
+  Changing gauge $g \mapsto gh$ rotates $e^a$ and shifts $\omega_{\lie{h}}$ by $h^{-1}\dd h$, leaving $\dd s^2$ and scalar invariants fixed.
+\end{technique}
+
+% =============================================================================
+\section{The Three Types and Cartan Duality}
+\label{sec:symmetric_spaces:duality}
+% =============================================================================
+
+Every effective orthogonal symmetric Lie algebra splits uniquely into three mutually commuting, $\theta$-invariant ideals~\cite{helgason1978,gilmore2008,hall2015}: $\lie{g} = \lie{g}_0 \oplus \lie{g}_+ \oplus \lie{g}_-$. Correspondingly, by de Rham decomposition, every simply connected Riemannian symmetric space splits isometrically as $M \cong M_0 \times M_+ \times M_-$ into Euclidean, compact, and non-compact factors (\cref{tab:symmetric_spaces:types}).
+
+For compact type with $g_o = -cB|_{\lie{m}_+}$ ($c>0$), ad-invariance gives $B(\comm{\comm{X}{Y}}{Y}, X) = -B(\comm{X}{Y}, \comm{X}{Y})$, so \cref{eq:symmetric_spaces:sectional,eq:symmetric_spaces:ricci_killing} yield $K(X,Y) = -c B(\comm{X}{Y}, \comm{X}{Y}) \ge 0$ and $\operatorname{Ric}_o = +\frac{1}{2c}g_o > 0$. For non-compact type with $g_o = +cB|_{\lie{m}_-}$ ($c>0$), both signs reverse: $K(X,Y) = +c B(\comm{X}{Y}, \comm{X}{Y}) \le 0$ and $\operatorname{Ric}_o = -\frac{1}{2c}g_o < 0$.
+
+\begin{table}[htbp]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{4.2pt}
+  \caption{Fundamental types of symmetric spaces, Killing-form signatures on $\lie{g} = \lie{h} \oplus \lie{m}$, curvature signs, and global topology.}
+  \label{tab:symmetric_spaces:types}
+  \renewcommand{\arraystretch}{1.24}
+  \begin{tabularx}{\textwidth}{@{}l l c c l X@{}}
+    \toprule
+    \textbf{Type} & \textbf{Structure of $\lie{g}$} & $B|_{\lie{h}} / B|_{\lie{m}}$ & $K,\;\operatorname{Ric}$ & \textbf{Topology} & \textbf{Prototype \& dual} \\
+    \midrule
+    Euclidean & $\comm{\lie{m}}{\lie{m}} = 0$ ($\lie{m}$ abelian) & $\le 0 / 0$ & $0,\;0$ & $\RR^n$ (simply conn.) & $\RR^n = \ISO(n)/\SO(n)$ (self-dual) \\
+    Compact & Compact semisimple & $- / -$ & $\ge 0,\;> 0$ & Compact, finite $\pi_1$ & $S^n = \SO(n+1)/\SO(n) \leftrightarrow \HH^n$ \\
+    Non-compact & Non-compact semisimple & $- / +$ & $\le 0,\;< 0$ & $\cong \RR^{\dim M}$ & $\HH^n = \SO_0(1,n)/\SO(n) \leftrightarrow S^n$ \\
+    Lorentzian$^\dagger$ & $\lie{so}(1,n)$, $\lie{so}(2,n-1)$ & indef. & const.\ $\pm L^{-2}$ & $\RR\times S^{n-1}$, $\widetilde{\mathrm{AdS}}_n$ & $\mathrm{dS}_n,\;\mathrm{AdS}_n$ ($L\to\ii L$) \\
+    \bottomrule
+  \end{tabularx}
+  \par\smallskip
+  \raggedright\scriptsize $^\dagger$Pseudo-Riemannian maximally symmetric spaces (\cref{sec:symmetric_spaces:physics}); Euclidean continuation sends $\mathrm{dS}_n \to S^n$ and $\mathrm{AdS}_n \to \HH^n$.
+\end{table}
+
+\begin{theorem}[Cartan Duality]
+  \label{thm:symmetric_spaces:duality}
+  Given an effective orthogonal symmetric Lie algebra $(\lie{g}, \lie{h}, \theta)$ with $\lie{g} = \lie{h} \oplus \lie{m}$, define its \emph{dual real form}\index{Cartan duality} inside $\lie{g}^\CC = \lie{g}\otimes_\RR\CC$ by
+  \begin{equation}
+    \label{eq:symmetric_spaces:dual_algebra}
+    \lie{g}^* = \lie{h} \oplus \ii\lie{m} \subset \lie{g}^\CC,
+  \end{equation}
+  with involution $\theta^*(X + \ii Y) = X - \ii Y$ ($X\in\lie{h}, Y\in\lie{m}$) and metric $g_o^*(\ii X, \ii Y) = g_o(X, Y)$. Then $(\lie{g}^*, \lie{h}, \theta^*)$ is an orthogonal symmetric Lie algebra that exchanges compact and non-compact types (leaving Euclidean type self-dual) and reverses curvature:
+  \begin{equation}
+    \label{eq:symmetric_spaces:dual_curvature}
+    K^*(\ii X, \ii Y) = -K(X, Y), \qquad \operatorname{Ric}^*(\ii Y, \ii Z) = -\operatorname{Ric}(Y, Z).
+  \end{equation}
+\end{theorem}
+\begin{proof}
+  By \cref{eq:symmetric_spaces:z2_brackets}, $\comm{\lie{h}}{\ii\lie{m}} \subset \ii\lie{m}$ and $\comm{\ii\lie{m}}{\ii\lie{m}} = -\comm{\lie{m}}{\lie{m}} \subset \lie{h}$, so $\lie{g}^*$ is a real Lie algebra. Restricting the complex Killing form yields $B_{\lie{g}^*}|_{\lie{h}} = B_{\lie{g}}|_{\lie{h}}$ and $B_{\lie{g}^*}(\ii X,\ii Y) = -B_{\lie{g}}(X,Y)$, swapping compact and non-compact types. From \cref{eq:symmetric_spaces:riemann_triple}, $R_o^*(\ii X,\ii Y)(\ii Z) = -\comm{\comm{\ii X}{\ii Y}}{\ii Z} = -\ii R_o(X,Y)Z$, giving $K^*(\ii X,\ii Y) = g_o^*(-\ii R_o(X,Y)Y,\ii X) = -K(X,Y)$ and $\operatorname{Ric}^* = -\operatorname{Ric}$.
+\end{proof}
+
+Applying this ``Weyl unitary trick'' pairs $S^n \leftrightarrow \HH^n$, $\CC P^n \leftrightarrow \CC H^n$, and compact groups $K \cong (K\times K)/\Delta K \leftrightarrow K^\CC/K$. \Cref{fig:symmetric_spaces:duality} illustrates the three canonical two-dimensional geometries.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.98]
+    \begin{scope}[shift={(-4.8,0)}]
+      \def\R{1.5}\def\ca{0.9539}\def\sa{0.30}
+      \shade[ball color=NavyTint!75!PageBg, opacity=0.72] (0,0) circle (\R);
+      \draw[PrimaryNavy, line width=0.85pt] (0,0) circle (\R);
+      \draw[PrimaryNavy!55!PageBg, dashed, line width=0.55pt] plot[domain=0:180, samples=36] ({\R*cos(\x)}, {\R*\sa*sin(\x)});
+      \draw[PrimaryNavy, line width=0.75pt] plot[domain=180:360, samples=36] ({\R*cos(\x)}, {\R*\sa*sin(\x)});
+      \path[fill=LawBurgundy!18!PageBg] plot[domain=0:90, samples=30] ({\R*cos(\x)*cos(-115)}, {\R*(sin(\x)*\ca + cos(\x)*sin(-115)*\sa)}) -- plot[domain=90:0, samples=30] ({\R*cos(\x)*cos(-55)}, {\R*(sin(\x)*\ca + cos(\x)*sin(-55)*\sa)}) -- plot[domain=-55:-115, samples=25] ({\R*cos(\x)}, {\R*\sa*sin(\x)}) -- cycle;
+      \draw[LawBurgundy, line width=1.1pt] plot[domain=0:90, samples=35] ({\R*cos(\x)*cos(-115)}, {\R*(sin(\x)*\ca + cos(\x)*sin(-115)*\sa)});
+      \draw[LawBurgundy, line width=1.1pt] plot[domain=0:90, samples=35] ({\R*cos(\x)*cos(-55)}, {\R*(sin(\x)*\ca + cos(\x)*sin(-55)*\sa)});
+      \draw[LawBurgundy, line width=1.1pt] plot[domain=-115:-55, samples=25] ({\R*cos(\x)}, {\R*\sa*sin(\x)});
+      \draw[TealDef!70!PageBg, line width=0.65pt] plot[domain=0:90, samples=30] ({\R*cos(\x)*cos(-150)}, {\R*(sin(\x)*\ca + cos(\x)*sin(-150)*\sa)});
+      \draw[TealDef!70!PageBg, line width=0.65pt] plot[domain=0:90, samples=30] ({\R*cos(\x)*cos(-20)}, {\R*(sin(\x)*\ca + cos(\x)*sin(-20)*\sa)});
+      \fill[LawBurgundy] (0, {\R*\ca}) circle (1.8pt);
+      \fill[LawBurgundy] ({\R*cos(-115)}, {\R*\sa*sin(-115)}) circle (1.8pt);
+      \fill[LawBurgundy] ({\R*cos(-55)}, {\R*\sa*sin(-55)}) circle (1.8pt);
+      \node[font=\sffamily\bfseries\small, PrimaryNavy] at (0, 1.92) {(a) Compact: $S^2$};
+      \node[font=\footnotesize, InkDark] at (0, -1.85) {$K > 0$,\; $\alpha+\beta+\gamma > \pi$};
+      \node[font=\scriptsize, MutedGray] at (0, -2.18) {$\SO(3)/\SO(2)$};
+    \end{scope}
+    \begin{scope}[shift={(0,0)}]
+      \def\R{1.5}
+      \fill[SlateTint!65!PageBg] (0,0) circle (\R);
+      \begin{scope}\clip (0,0) circle (\R);
+        \draw[RuleGray, line width=0.45pt] (-1.6,-1.6) grid[step=0.5] (1.6,1.6);
+        \draw[TealDef!75!PageBg, line width=0.65pt] (-1.6,0.9) -- (1.6,0.9);
+        \draw[TealDef!75!PageBg, line width=0.65pt] (-1.6,-0.95) -- (1.6,-0.95);
+      \end{scope}
+      \draw[AccentSlate, line width=0.85pt] (0,0) circle (\R);
+      \coordinate (A) at (-0.8,-0.52); \coordinate (B) at (0.85,-0.52); \coordinate (C) at (-0.05,0.85);
+      \fill[LawBurgundy!18!PageBg] (A) -- (B) -- (C) -- cycle;
+      \draw[LawBurgundy, line width=1.1pt] (A) -- (B) -- (C) -- cycle;
+      \fill[LawBurgundy] (A) circle (1.8pt); \fill[LawBurgundy] (B) circle (1.8pt); \fill[LawBurgundy] (C) circle (1.8pt);
+      \node[font=\sffamily\bfseries\small, AccentSlate] at (0, 1.92) {(b) Euclidean: $\RR^2$};
+      \node[font=\footnotesize, InkDark] at (0, -1.85) {$K = 0$,\; $\alpha+\beta+\gamma = \pi$};
+      \node[font=\scriptsize, MutedGray] at (0, -2.18) {$\ISO(2)/\SO(2)$};
+    \end{scope}
+    \begin{scope}[shift={(4.8,0)}]
+      \def\R{1.5}\def\darc{3.4217}\def\rarc{3.0755}\def\rhoV{0.8880}
+      \fill[ForestTint!65!PageBg] (0,0) circle (\R);
+      \begin{scope}\clip (0,0) circle (\R);
+        \fill[LawBurgundy!18!PageBg] (0,0) circle (\R);
+        \fill[ForestTint!65!PageBg] (90:\darc) circle (\rarc);
+        \fill[ForestTint!65!PageBg] (210:\darc) circle (\rarc);
+        \fill[ForestTint!65!PageBg] (330:\darc) circle (\rarc);
+        \draw[TealDef!75!PageBg, line width=0.65pt] (150:1.8541) circle (1.0898);
+        \draw[TealDef!75!PageBg, line width=0.65pt] (30:1.8541) circle (1.0898);
+        \draw[TealDef!45!PageBg, dashed, line width=0.55pt] (0,-\R) -- (0,\R);
+        \draw[LawBurgundy, line width=1.1pt] (90:\darc) circle (\rarc);
+        \draw[LawBurgundy, line width=1.1pt] (210:\darc) circle (\rarc);
+        \draw[LawBurgundy, line width=1.1pt] (330:\darc) circle (\rarc);
+      \end{scope}
+      \draw[ForestProp, line width=0.9pt] (0,0) circle (\R);
+      \fill[LawBurgundy] (150:\rhoV) circle (1.8pt); \fill[LawBurgundy] (30:\rhoV) circle (1.8pt); \fill[LawBurgundy] (270:\rhoV) circle (1.8pt);
+      \node[font=\sffamily\bfseries\small, ForestProp] at (0, 1.92) {(c) Non-compact: $\HH^2$};
+      \node[font=\footnotesize, InkDark] at (0, -1.85) {$K < 0$,\; $\alpha+\beta+\gamma < \pi$};
+      \node[font=\scriptsize, MutedGray] at (0, -2.18) {$\SO_0(2,1)/\SO(2)$};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{The three two-dimensional symmetric spaces with geodesics (teal) and geodesic triangles (burgundy): (a) compact $S^2$ (angle excess), (b) self-dual $\RR^2$ (flat), and (c) non-compact Cartan dual $\HH^2$ in the Poincar\'e disk $\abs{w}<1$ (angle defect).}
+  \label{fig:symmetric_spaces:duality}
+\end{figure}
+
+% =============================================================================
+\section{Iwasawa Decomposition, Maximal Flats, and Rank}
+\label{sec:symmetric_spaces:iwasawa}
+% =============================================================================
+
+Let $G$ be a connected non-compact semisimple Lie group with finite center and strict Cartan involution $\theta$, giving $\lie{g} = \lie{k} \oplus \lie{p}$ with $B_\theta(X,Y) = -B(X,\theta Y)$ positive-definite and $K \subset G$ maximal compact. Pick a \emph{maximal abelian subspace} $\lie{a} \subset \lie{p}$. Because $\theta H = -H$, the commuting family $\{\ad H : H \in \lie{a}\}$ is $B_\theta$-symmetric, hence simultaneously diagonalizable over $\RR$, yielding the \emph{restricted root space decomposition}\index{restricted root system}:
+\begin{equation}
+  \label{eq:symmetric_spaces:restricted_roots}
+  \lie{g} = \lie{m}_{\lie{a}} \oplus \lie{a} \oplus \bigoplus_{\alpha \in \Sigma} \lie{g}_\alpha, \qquad
+  \lie{g}_\alpha = \{X \in \lie{g} : \comm{H}{X} = \alpha(H)X \;\forall\, H \in \lie{a}\},
+\end{equation}
+where $\lie{m}_{\lie{a}} = Z_{\lie{k}}(\lie{a})$ and $\theta(\lie{g}_\alpha) = \lie{g}_{-\alpha}$. Choosing a positive half-space partitions $\Sigma = \Sigma^+ \sqcup (-\Sigma^+)$ (multiplicities $m_\alpha = \dim\lie{g}_\alpha$ may exceed $1$, and non-reduced $BC_r$ systems occur when both $\alpha, 2\alpha \in \Sigma$). Since $\comm{\lie{g}_\alpha}{\lie{g}_\beta} \subset \lie{g}_{\alpha+\beta}$, the sum $\lie{n} = \bigoplus_{\alpha \in \Sigma^+} \lie{g}_\alpha$ is a nilpotent subalgebra normalized by $\lie{a}$.
+
+\begin{theorem}[Iwasawa and $KAK$ Decompositions]
+  \label{thm:symmetric_spaces:iwasawa}
+  Let $A = \exp(\lie{a})$ and $N = \exp(\lie{n})$.
+  \begin{enumerate}[label=(\roman*), leftmargin=2.0em, itemsep=1.5pt]
+    \item \emph{Iwasawa decomposition:}\index{Iwasawa decomposition} $\lie{g} = \lie{k} \oplus \lie{a} \oplus \lie{n}$ as a vector-space direct sum, and multiplication $K \times A \times N \to G$, $(k,a,n) \mapsto kan$, is a real-analytic diffeomorphism ($G = KAN$, or $G = NAK$ by inversion).
+    \item \emph{Cartan ($KAK$) decomposition:} Every $g \in G$ factors as $g = k_1 a k_2$ ($k_1, k_2 \in K$) with $a \in \overline{A^+}$ unique in the closed positive Weyl chamber.
+  \end{enumerate}
+\end{theorem}
+\begin{proof}[Proof sketch for (i)]
+  Writing $X_\alpha = (X_\alpha + \theta X_\alpha) - \theta X_\alpha \in \lie{k} \oplus \lie{g}_{-\alpha}$ for $\alpha \in \Sigma^+$ shows $\lie{g} = \lie{k} + \lie{a} + \lie{n}$. If $K_0 + A_0 + N_0 = 0$, applying $\theta$ and subtracting gives $2A_0 + N_0 - \theta N_0 = 0$; since its three terms sit in distinct $\ad(\lie{a})$ eigenspaces ($0$, $\Sigma^+$, $-\Sigma^+$), each vanishes, forcing $K_0 = A_0 = N_0 = 0$.
+\end{proof}
+
+\begin{definition}[Maximal Flats and Rank]
+  \label{def:symmetric_spaces:rank}
+  For a Riemannian symmetric space $M = G/H$, a submanifold $F = \exp(\lie{a})\cdot o$ with $\lie{a} \subset \lie{m}$ maximal abelian is a \emph{maximal flat}\index{maximal flat} (totally geodesic, with $R = 0$ since $\comm{\lie{a}}{\lie{a}} = 0$; isometric to $\RR^r$ for non-compact and $T^r$ for compact type). All maximal abelian subspaces of $\lie{m}$ are $\Ad(H)$-conjugate, defining the \emph{rank}\index{rank!of a symmetric space}
+  \begin{equation}
+    \label{eq:symmetric_spaces:rank}
+    \rank(M) = \dim\lie{a} = \rank(M^*).
+  \end{equation}
+\end{definition}
+
+Rank-one spaces are precisely those of strictly signed sectional curvature: $S^n$, $\CC P^n$, $\HH P^n$, $\mathbb{O}P^2$, and their hyperbolic duals~\cite{helgason1978}.
+
+\begin{example}[Iwasawa Split of $\SL(2,\RR)$ and Poincar\'e Metric on $\HH^2$]
+  \label{ex:symmetric_spaces:sl2r}
+  With $\theta(X) = -X^\top$, $\lie{sl}(2,\RR) = \lie{so}(2) \oplus \lie{p}$, $\lie{a} = \RR\cdot\diag(\frac{1}{2},-\frac{1}{2})$, and $\lie{n} = \Span\bigl\{\bigl(\begin{smallmatrix} 0 & 1 \\ 0 & 0 \end{smallmatrix}\bigr)\bigr\}$, the $NAK$ (Gram--Schmidt) factorization identifies $\SL(2,\RR)/\SO(2) \cong NA \cong \HH^2 = \{z = x+\ii y : y > 0\}$:
+  \begin{equation*}
+    g = \underbrace{\begin{pmatrix} 1 & x \\ 0 & 1 \end{pmatrix}}_{n(x)\in N}
+        \underbrace{\begin{pmatrix} y^{1/2} & 0 \\ 0 & y^{-1/2} \end{pmatrix}}_{a(y)\in A}, \qquad
+    g^{-1}\dd g = \begin{pmatrix} \frac{\dd y}{2y} & \frac{\dd x}{y} \\ 0 & -\frac{\dd y}{2y} \end{pmatrix}
+                = \underbrace{\frac{\dd x}{2y}\begin{pmatrix} 0 & 1 \\ -1 & 0 \end{pmatrix}}_{\omega_{\lie{k}}}
+                + \underbrace{\frac{1}{2y}\begin{pmatrix} \dd y & \dd x \\ \dd x & -\dd y \end{pmatrix}}_{\omega_{\lie{p}}}.
+  \end{equation*}
+  Taking $\dd s^2 = 2\Tr(\omega_{\lie{p}}^2) = (\dd x^2 + \dd y^2)/y^2$ (with $B(X,Y) = 4\Tr(XY)$, so $g_o = \frac{1}{2}B|_{\lie{p}}$) immediately yields $\operatorname{Ric} = -\frac{1}{2}B = -g$ and constant curvature $K = -1$; the Cayley map $w = (z-\ii)/(z+\ii)$ carries $\HH^2$ to the disk in \cref{fig:symmetric_spaces:duality}(c).
+\end{example}
+
+% =============================================================================
+\section{Cartan's Classification}
+\label{sec:symmetric_spaces:classification}
+% =============================================================================
+
+In 1926, \'Elie Cartan classified all irreducible, simply connected Riemannian symmetric spaces (up to local isomorphism and metric scaling) into four types paired by duality~\cite{helgason1978,gilmore2008}:\index{Cartan classification}
+\textbf{Type I} ($G/H$, $G$ compact simple, $H = G^\theta$) $\leftrightarrow$ \textbf{Type III} ($G/K$, non-compact real form, $K$ maximal compact);
+\textbf{Type II} ($(K\times K)/\Delta K \cong K$, compact simple group, bi-invariant metric) $\leftrightarrow$ \textbf{Type IV} ($K^\CC/K$).
+\Cref{tab:symmetric_spaces:classification} lists all classical series; here $\Sp(n) = \mathrm{USp}(2n)$ denotes the compact symplectic group of dimension $n(2n+1)$~\cite{stillwell2008,hall2015}.
+
+\begin{table}[htbp]
+  \centering
+  \footnotesize
+  \caption{Cartan's classification of classical irreducible Riemannian symmetric spaces~\cite{helgason1978,gilmore2008}.}
+  \label{tab:symmetric_spaces:classification}
+  \renewcommand{\arraystretch}{1.24}
+  \begin{tabular}{@{}l l l c c@{}}
+    \toprule
+    \textbf{Cartan} & \textbf{Compact (Type I / II)} & \textbf{Non-compact dual (Type III / IV)} & $\dim M$ & \textbf{Rank} \\
+    \midrule
+    AI    & $\SU(n)/\SO(n)$                         & $\SL(n,\RR)/\SO(n)$                         & $\frac{1}{2}(n-1)(n+2)$ & $n-1$ \\
+    AII   & $\SU(2n)/\Sp(n)$                        & $\SU^*(2n)/\Sp(n)$                          & $(n-1)(2n+1)$           & $n-1$ \\
+    AIII  & $\SU(p+q)/\mathrm{S}(\UU(p)\times\UU(q))$ & $\SU(p,q)/\mathrm{S}(\UU(p)\times\UU(q))$ & $2pq$                   & $\min(p,q)$ \\
+    BDI   & $\SO(p+q)/(\SO(p)\times\SO(q))$         & $\SO_0(p,q)/(\SO(p)\times\SO(q))$           & $pq$                    & $\min(p,q)$ \\
+    DIII  & $\SO(2n)/\UU(n)$                        & $\SO^*(2n)/\UU(n)$                          & $n(n-1)$                & $\lfloor n/2\rfloor$ \\
+    CI    & $\Sp(n)/\UU(n)$                         & $\Sp(n,\RR)/\UU(n)$                         & $n(n+1)$                & $n$ \\
+    CII   & $\Sp(p+q)/(\Sp(p)\times\Sp(q))$         & $\Sp(p,q)/(\Sp(p)\times\Sp(q))$             & $4pq$                   & $\min(p,q)$ \\
+    \midrule
+    $A_n$ & $\SU(n+1)$                              & $\SL(n+1,\CC)/\SU(n+1)$                     & $n(n+2)$                & $n$ \\
+    $B_n$ & $\SO(2n+1)$                             & $\SO(2n+1,\CC)/\SO(2n+1)$                   & $n(2n+1)$               & $n$ \\
+    $C_n$ & $\Sp(n)$                                & $\Sp(n,\CC)/\Sp(n)$                         & $n(2n+1)$               & $n$ \\
+    $D_n$ & $\SO(2n)$                               & $\SO(2n,\CC)/\SO(2n)$                       & $n(2n-1)$               & $n$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{remark}[Exceptional Families and Low-Rank Isomorphisms]
+  In addition to \cref{tab:symmetric_spaces:classification}, there are exactly twelve exceptional Type I/III dual pairs (EI--EIX, FI, FII, G) and five exceptional group pairs ($E_6, E_7, E_8, F_4, G_2$). Key examples include the Cayley plane $\mathbb{O}P^2 = F_4/\Spin(9)$ (FII, $\dim=16$, $\rank=1$), $G_2/\SO(4)$ (G, $\dim=8$, $\rank=2$), and the $E_7$ trio: \textbf{EV} $E_{7(7)}/(\SU(8)/\ZZ_2)$ ($\dim=70$, $\rank=7$, split form), \textbf{EVI} $E_{7(-5)}/((\Spin(12)\times\Sp(1))/\ZZ_2)$ ($\dim=64$, $\rank=4$), and the Hermitian space \textbf{EVII} $E_{7(-25)}/((E_6\times\UU(1))/\ZZ_3)$ ($\dim=54$, $\rank=3$). Low-rank coincidences include $S^2 \cong \CC P^1 \cong \Sp(1)/\UU(1)$, $S^5 \cong \SU(4)/\Sp(2)$, and the reducible $\SO(4)/(\SO(2)\times\SO(2)) \cong S^2\times S^2$.
+\end{remark}
+
+% =============================================================================
+\section{Canonical Spaces and Applications in Theoretical Physics}
+\label{sec:symmetric_spaces:physics}
+% =============================================================================
+
+\begin{specialcase}[Seven Canonical Symmetric Spaces in Geometry and Physics]
+  \begin{enumerate}[label=\textbf{(\alph*)}, leftmargin=2.1em, itemsep=2.5pt]
+    \item \emph{Unit $n$-sphere} $S^n = \SO(n+1)/\SO(n)$ (BDI, $\dim=n$, $\rank=1$): $g = -\frac{1}{2}\Tr(XY)$ on $\lie{m} = \Span\{E_{0i}\}$ gives $\comm{E_{0i}}{E_{0j}} = -E_{ij}$, $R_o(E_{0i},E_{0j})E_{0j} = +E_{0i}$, $K = +1$, and $\operatorname{Ric} = +(n-1)g$ ($B = (n-1)\Tr(XY)$). Quotienting by $\OO(n)$ gives $\RR P^n$.
+    \item \emph{Hyperbolic $n$-space} $\HH^n = \SO_0(1,n)/\SO(n)$ (BDI dual, $\dim=n$, $\rank=1$): Cartan dual $E_{0i} \mapsto \ii E_{0i}$ flips curvature to $K = -1$ and $\operatorname{Ric} = -(n-1)g$.
+    \item \emph{Complex projective space} $\CC P^n = \SU(n+1)/\mathrm{S}(\UU(1)\times\UU(n))$ (AIII, $\dim_\RR=2n$, $\rank=1$): With Fubini--Study metric $g = -\frac{1}{2}\Tr(XY)$ on $\lie{m}$, holomorphic planes satisfy $K(X, JX) = +4$, totally real planes $K(X, Y) = +1$, and $\operatorname{Ric} = +2(n+1)g$ (since $B = 2(n+1)\Tr(XY)$).
+    \item \emph{de Sitter spacetime} $\mathrm{dS}_n = \SO_0(1,n)/\SO_0(1,n-1)$:\index{de Sitter space} Quadric $-(X^0)^2 + \sum_{i=1}^n (X^i)^2 = +L^2$ in $\RR^{1,n}$ (mostly-plus). Solves $G_{\mu\nu} + \Lambda g_{\mu\nu} = 0$ (\cref{ch:general_relativity,ch:cosmology}) with $K = +L^{-2}$, $R_{\mu\nu} = +(n-1)L^{-2}g_{\mu\nu}$, $\Lambda = +(n-1)(n-2)/(2L^2)$.
+    \item \emph{Anti-de Sitter spacetime} $\mathrm{AdS}_n = \SO_0(2,n-1)/\SO_0(1,n-1)$:\index{anti-de Sitter space} Quadric $-(X^0)^2 - (X^n)^2 + \sum_{i=1}^{n-1}(X^i)^2 = -L^2$ in $\RR^{2,n-1}$ (universal cover removes closed timelike curves). Has $K = -L^{-2}$, $R_{\mu\nu} = -(n-1)L^{-2}g_{\mu\nu}$, $\Lambda = -(n-1)(n-2)/(2L^2)$; its isometry group $\SO_0(2,d)$ of $\mathrm{AdS}_{d+1}$ is the $d$-dimensional Lorentzian conformal group in $\mathrm{AdS}_{d+1}/\mathrm{CFT}_d$ (\cref{ch:conformal_field_theory,ch:string_theory}).
+    \item \emph{Axio-dilaton modulus} $\SL(2,\RR)/\SO(2) \cong \HH^2$ (Type IIB SUGRA): Complex field $\tau = C_0 + \ii\ee^{-\phi}$ (\cref{ex:symmetric_spaces:sl2r}) with mostly-plus kinetic term
+    $\Lagr_\tau = -\frac{\partial_\mu\bar{\tau}\,\partial^\mu\tau}{2(\ImPart\tau)^2} = -\frac{1}{2}(\partial_\mu\phi)^2 - \frac{1}{2}\ee^{2\phi}(\partial_\mu C_0)^2$.
+    Quantum effects break classical $\SL(2,\RR)$ to modular $S$-duality $\SL(2,\ZZ)$: $\tau \mapsto (a\tau+b)/(c\tau+d)$.
+    \item \emph{Maximal $\mathcal{N}=8$, $D=4$ SUGRA moduli} $E_{7(7)}/(\SU(8)/\ZZ_2)$ (Type III/EV, $\dim=70$, $\rank=7$): $70$ real scalars; global $E_{7(7)}$ rotates the $28$ electric and $28$ magnetic field strengths in the $\mathbf{56}$, while local $\SU(8)$ supplies the composite $R$-symmetry connection $\mathcal{Q}_\mu$ (\cref{ch:supersymmetry,ch:string_theory}).
+  \end{enumerate}
+\end{specialcase}
+
+\subsection{Nonlinear Sigma Models}
+\label{sec:symmetric_spaces:nlsm}
+
+When a global symmetry $G$ breaks spontaneously to $H$, the massless Nambu--Goldstone bosons parametrize $G/H$.\index{nonlinear sigma model} In our mostly-plus signature $\eta_{\mu\nu} = \diag(-1,+1,+1,+1)$, pulling back $g(x)^{-1}\partial_\mu g(x) = \mathcal{Q}_\mu + \mathcal{P}_\mu \in \lie{h}\oplus\lie{m}$ gives the leading two-derivative Lagrangian:
+\begin{equation}
+  \label{eq:symmetric_spaces:nlsm_lagr}
+  \Lagr = -\frac{f^2}{2}\,g_{ab}(\phi)\,\partial_\mu\phi^a\partial^\mu\phi^b
+        = \pm\frac{f^2}{2}\Tr(\mathcal{P}_\mu\mathcal{P}^\mu),
+\end{equation}
+with $+$ for compact targets (anti-Hermitian $\mathcal{P}_\mu$) and $-$ for non-compact targets (Hermitian/symmetric $\mathcal{P}_\mu$). Local $H$-invariance follows from \cref{eq:symmetric_spaces:gauge_transform}, while the $\ZZ_2$-grading forbids cubic vertices via $\mathcal{P}_\mu \mapsto -\mathcal{P}_\mu$. Varying $g \mapsto g\ee^{\epsilon\xi}$ ($\xi\in\lie{m}$) yields $D^\mu\mathcal{P}_\mu = \partial^\mu\mathcal{P}_\mu + \comm{\mathcal{Q}^\mu}{\mathcal{P}_\mu} = 0$, paired with $\partial_{[\mu}\mathcal{P}_{\nu]} + \comm{\mathcal{Q}_{[\mu}}{\mathcal{P}_{\nu]}} = 0$. As a concrete non-chiral example, the $\CC P^{N-1}$ model uses $z\in\CC^N$ ($z^\adj z = 1$) with local $\UU(1)$ redundancy $z \mapsto \ee^{\ii\chi}z$: $\Lagr = -(D_\mu z)^\adj(D^\mu z)$, where $D_\mu = \partial_\mu - \ii A_\mu$ and the auxiliary gauge field $A_\mu = -\ii z^\adj\partial_\mu z$ ($A_\mu \mapsto A_\mu + \partial_\mu\chi$) realizes the composite $\lie{h}$-connection $\mathcal{Q}_\mu$ (the pullback of the canonical principal $\UU(1)$-connection on $S^{2N-1} \to \CC P^{N-1}$, \cref{ch:topology_and_bundles}).
+
+\subsection{CCWZ Nonlinear Realization and Chiral Perturbation Theory}
+\label{sec:symmetric_spaces:ccwz}
+
+The \emph{Callan--Coleman--Wess--Zumino (CCWZ) construction}\index{CCWZ construction}~\cite{georgi1999,ramond2010} builds the most general $G$-invariant effective theory for Goldstone fields $\pi^a(x)$ and matter fields $\psi(x)$ transforming under $H$---even when $G/H$ is only reductive ($\lie{g} = \lie{h}\oplus\lie{m}$ with unbroken Hermitian generators $T^i \in \ii\lie{h}$ and broken $X^a \in \ii\lie{m}$). Choosing the coset representative $g(\pi) = \exp\!\bigl(\frac{\ii}{f}\pi^a(x) X^a\bigr)$, a global transformation $g_0 \in G$ induces a field-dependent compensating element $h(\pi, g_0) \in H$:
+\begin{equation}
+  \label{eq:symmetric_spaces:ccwz_transform}
+  g_0\,g(\pi) = g(\pi')\,h(\pi, g_0), \qquad \psi \longmapsto \rho\!\bigl(h(\pi, g_0)\bigr)\psi,
+\end{equation}
+which restricts to a linear transformation $h(\pi, h_0) = h_0$ for $h_0 \in H$. Decomposing the Hermitian Maurer--Cartan 1-form into broken and unbroken parts defines the Goldstone covariant derivative $d_\mu$ and induced $H$-connection $v_\mu$ (pulling back the canonical connection on $G \to G/H$, \cref{ch:topology_and_bundles}):
+\begin{equation}
+  \label{eq:symmetric_spaces:ccwz_mc}
+  -\ii\,g(\pi)^{-1}\partial_\mu g(\pi) = d_\mu + v_\mu, \qquad d_\mu = d_\mu^a X^a,\quad v_\mu = v_\mu^i T^i,
+\end{equation}
+so that for compact targets $\mathcal{P}_\mu = \ii d_\mu$ and $\mathcal{Q}_\mu = \ii v_\mu$. Under \cref{eq:symmetric_spaces:ccwz_transform},
+\begin{equation}
+  \label{eq:symmetric_spaces:ccwz_gauge}
+  d_\mu \longmapsto h\,d_\mu\,h^{-1}, \qquad v_\mu \longmapsto h\,v_\mu\,h^{-1} + \ii(\partial_\mu h)h^{-1},
+\end{equation}
+making $D_\mu\psi = (\partial_\mu + \ii v_\mu)\psi$ transform covariantly as $h\,D_\mu\psi$. For symmetric spaces ($\comm{\lie{m}}{\lie{m}}\subset\lie{h}$), the Maurer--Cartan equation reduces to the torsion-free condition $D_\mu d_\nu - D_\nu d_\mu = 0$ (with $D_\mu d_\nu = \partial_\mu d_\nu + \ii\comm{v_\mu}{d_\nu}$) and the curvature identity $v_{\mu\nu} \equiv \partial_\mu v_\nu - \partial_\nu v_\mu + \ii\comm{v_\mu}{v_\nu} = -\ii\comm{d_\mu}{d_\nu}$. Every $H$-invariant contraction of $d_\mu$, $D_\mu\psi$, and $v_{\mu\nu}$ is automatically $G$-invariant; with $\Tr(X^a X^b) = \delta^{ab}$ and $d_\mu = \frac{1}{f}\partial_\mu\pi^a X^a + \Order(\pi^3/f^3)$, the leading Lagrangian is
+\begin{equation}
+  \label{eq:symmetric_spaces:ccwz_lagr}
+  \Lagr_{\mathrm{CCWZ}} = -\frac{f^2}{2}\Tr(d_\mu d^\mu) + \bar{\psi}\bigl(\ii\fsl{D} - m\bigr)\psi + c_A\,\bar{\psi}\gamma^\mu\gamma^5 d_\mu\psi + \dots.
+\end{equation}
+In \emph{chiral perturbation theory} ($\SU(N_f)_L\times\SU(N_f)_R \to \SU(N_f)_V$, Type II space $\SU(N_f)$, \cref{ch:quantum_chromodynamics}),\index{chiral perturbation theory} the symmetric coset choice uses $u(\pi) = \exp(\ii\pi^a T^a/f_\pi)$ ($\Tr(T^a T^b) = \frac{1}{2}\delta^{ab}$) and $U = u^2 = \exp(2\ii\pi^a T^a/f_\pi)$, yielding the standard chiral forms $u_\mu = 2d_\mu = \ii(u^\adj\partial_\mu u - u\partial_\mu u^\adj) = \ii u^\adj\partial_\mu U u^\adj$ and $\Gamma_\mu = \ii v_\mu = \frac{1}{2}(u^\adj\partial_\mu u + u\partial_\mu u^\adj)$. Thus
+\begin{equation}
+  \label{eq:symmetric_spaces:chpt}
+  \Lagr_{\chi\mathrm{PT}} = -f_\pi^2\Tr(d_\mu d^\mu) = -\frac{f_\pi^2}{4}\Tr(u_\mu u^\mu) = -\frac{f_\pi^2}{4}\Tr(\partial_\mu U^\adj\partial^\mu U) = -\frac{1}{2}\partial_\mu\pi^a\partial^\mu\pi^a + \Order(\pi^4/f_\pi^2),
+\end{equation}
+while $c_A = g_A$ reproduces the derivative pion--nucleon axial coupling.
+
+\subsection{Altland--Zirnbauer Tenfold Way of Topological Insulators}
+\label{sec:symmetric_spaces:az}
+
+Free-fermion Hamiltonians $\op{H} = \sum_{ij} H_{ij}\op{c}_i^\adj\op{c}_j$ are classified by anti-unitary time reversal $T$ ($THT^{-1} = H$, $T^2 = \pm 1$), anti-unitary particle-hole conjugation $C$ ($CHC^{-1} = -H$, $C^2 = \pm 1$), and unitary chiral symmetry $S = TC$ ($SHS^{-1} = -H$, $S^2 = +1$). The ten symmetry combinations---the \emph{Altland--Zirnbauer tenfold way}\index{Altland--Zirnbauer classification}---correspond bijectively to the ten large-$N$ families of compact symmetric spaces (\cref{tab:symmetric_spaces:az})~\cite{nakahara2003}.
+
+\begin{table}[htbp]
+  \centering
+  \footnotesize
+  \caption{Altland--Zirnbauer tenfold way: discrete symmetries, Cartan symmetric space for $\ii H \in \lie{m}$, classifying space $C_s/R_s$ of flattened gapped Hamiltonians $Q = \sgn(H)$, and $\pi_0$. In $d$ spatial dimensions, the topological invariant is $\pi_0(C_{s-d})$ or $\pi_0(R_{s-d})$.}
+  \label{tab:symmetric_spaces:az}
+  \renewcommand{\arraystretch}{1.20}
+  \begin{tabular}{@{}l ccc l l c c@{}}
+    \toprule
+    \textbf{AZ Class} & $T^2$ & $C^2$ & $S^2$ & \textbf{Sym.\ space ($\ii H$)} & \textbf{Classifying space ($Q$)} & \textbf{Bott $s$} & $\pi_0$ \\
+    \midrule
+    A    & $0$  & $0$  & $0$ & $\UU(N)$                        & $\UU(p+q)/(\UU(p)\times\UU(q))$ & $C_0$ & $\ZZ$ \\
+    AIII & $0$  & $0$  & $1$ & $\UU(p+q)/(\UU(p)\times\UU(q))$ & $\UU(N)$                        & $C_1$ & $0$ \\
+    \midrule
+    AI   & $+1$ & $0$  & $0$ & $\UU(N)/\OO(N)$                 & $\OO(p+q)/(\OO(p)\times\OO(q))$ & $R_0$ & $\ZZ$ \\
+    BDI  & $+1$ & $+1$ & $1$ & $\OO(p+q)/(\OO(p)\times\OO(q))$ & $\OO(N)$                        & $R_1$ & $\ZZ_2$ \\
+    D    & $0$  & $+1$ & $0$ & $\SO(N)$                        & $\OO(2N)/\UU(N)$                & $R_2$ & $\ZZ_2$ \\
+    DIII & $-1$ & $+1$ & $1$ & $\OO(2N)/\UU(N)$                & $\UU(2N)/\Sp(N)$                & $R_3$ & $0$ \\
+    AII  & $-1$ & $0$  & $0$ & $\UU(2N)/\Sp(N)$                & $\Sp(p+q)/(\Sp(p)\times\Sp(q))$ & $R_4$ & $\ZZ$ \\
+    CII  & $-1$ & $-1$ & $1$ & $\Sp(p+q)/(\Sp(p)\times\Sp(q))$ & $\Sp(N)$                        & $R_5$ & $0$ \\
+    C    & $0$  & $-1$ & $0$ & $\Sp(N)$                        & $\Sp(N)/\UU(N)$                 & $R_6$ & $0$ \\
+    CI   & $+1$ & $-1$ & $1$ & $\Sp(N)/\UU(N)$                 & $\UU(N)/\OO(N)$                 & $R_7$ & $0$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.86,
+    bnode/.style={draw=PrimaryNavy, fill=NavyTint, rounded corners=2.5pt, line width=0.75pt, minimum width=1.34cm, minimum height=0.80cm, align=center, font=\scriptsize},
+    bnodeZ/.style={draw=LawBurgundy, fill=LawTint, rounded corners=2.5pt, line width=0.85pt, minimum width=1.34cm, minimum height=0.80cm, align=center, font=\scriptsize},
+    bnodeZ2/.style={draw=TealDef, fill=TealTint, rounded corners=2.5pt, line width=0.85pt, minimum width=1.34cm, minimum height=0.80cm, align=center, font=\scriptsize}]
+    \begin{scope}[shift={(-5.15,0)}]
+      \node[font=\sffamily\bfseries\footnotesize, PrimaryNavy] at (0, 3.45) {Complex ($C_{s+2} \simeq C_s$)};
+      \node[bnodeZ] (C0) at (0, 1.30) {\textbf{A} ($C_0$)\\$\pi_0=\ZZ$};
+      \node[bnode]  (C1) at (0,-1.30) {\textbf{AIII} ($C_1$)\\$\pi_0=0$};
+      \draw[->, AccentSlate, line width=0.85pt, bend left=38] (C0.east) to (C1.east);
+      \draw[->, AccentSlate, line width=0.85pt, bend left=38] (C1.west) to (C0.west);
+      \node[font=\scriptsize, MutedGray, align=center] at (0,0) {chiral\\shift};
+      \node[font=\scriptsize, InkDark, align=center] at (0,-3.42) {IQHE: A, $d=2$\\$\pi_0(C_{-2})=\ZZ$};
+    \end{scope}
+    \begin{scope}[shift={(1.95,0)}]
+      \node[font=\sffamily\bfseries\footnotesize, PrimaryNavy] at (0, 3.45) {Real Bott Clock ($R_{s+8} \simeq R_s$)};
+      \def\rc{2.58}
+      \node[bnodeZ]  (R0) at ( 90:\rc) {\textbf{AI} ($R_0$)\\$\pi_0=\ZZ$};
+      \node[bnodeZ2] (R1) at ( 45:\rc) {\textbf{BDI} ($R_1$)\\$\pi_0=\ZZ_2$};
+      \node[bnodeZ2] (R2) at (  0:\rc) {\textbf{D} ($R_2$)\\$\pi_0=\ZZ_2$};
+      \node[bnode]   (R3) at (-45:\rc) {\textbf{DIII} ($R_3$)\\$\pi_0=0$};
+      \node[bnodeZ]  (R4) at (-90:\rc) {\textbf{AII} ($R_4$)\\$\pi_0=\ZZ$};
+      \node[bnode]   (R5) at (-135:\rc) {\textbf{CII} ($R_5$)\\$\pi_0=0$};
+      \node[bnode]   (R6) at (180:\rc) {\textbf{C} ($R_6$)\\$\pi_0=0$};
+      \node[bnode]   (R7) at (135:\rc) {\textbf{CI} ($R_7$)\\$\pi_0=0$};
+      \draw[->, WarmGold, line width=0.95pt] (76:1.38) arc (76:14:1.38);
+      \draw[->, WarmGold, line width=0.95pt] (-14:1.38) arc (-14:-76:1.38);
+      \draw[->, WarmGold, line width=0.95pt] (-104:1.38) arc (-104:-166:1.38);
+      \draw[->, WarmGold, line width=0.95pt] (166:1.38) arc (166:104:1.38);
+      \node[font=\scriptsize, InkDark, align=center] at (0, 0.16) {$s \mapsto s+1$};
+      \node[font=\scriptsize, MutedGray, align=center] at (0,-0.22) {($d \mapsto d-1$)};
+      \node[font=\scriptsize, InkDark] at (0,-3.48) {Kitaev chain: D, $d=1$ $\Rightarrow \pi_0(R_1)=\ZZ_2$ \quad|\quad 3D TI: AII, $d=3$ $\Rightarrow \pi_0(R_1)=\ZZ_2$};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{Bott periodicity of the Altland--Zirnbauer classes: the classifying space of gapped Hamiltonians in class $s$ equals the time-evolution symmetric space in class $s+1$. Highlighted nodes carry nontrivial $\pi_0$: $\ZZ$ (burgundy) and $\ZZ_2$ (teal).}
+  \label{fig:symmetric_spaces:bott_clock}
+\end{figure}
+
+As \cref{fig:symmetric_spaces:bott_clock} displays, complex classes repeat with period $2$ ($C_{s+2} \simeq C_s$) and real classes with period $8$ ($R_{s+8} \simeq R_s$), systematically predicting the integer quantum Hall effect (A, $d=2$: $\ZZ$), the 1D Kitaev Majorana chain (D, $d=1$: $\ZZ_2$), and 3D time-reversal-invariant topological insulators (AII, $d=3$: $\ZZ_2$).
+
+% =============================================================================
+\newpage
+\begin{summarybox}[Chapter Summary and Key Equations]
+\begin{align*}
+  \text{Symmetric Lie algebra:} &\quad \lie{g} = \lie{h}\oplus\lie{m},\quad \theta|_{\lie{h}} = +\Id,\quad \theta|_{\lie{m}} = -\Id, \\
+  &\quad \comm{\lie{h}}{\lie{h}}\subset\lie{h},\quad \comm{\lie{h}}{\lie{m}}\subset\lie{m},\quad \comm{\lie{m}}{\lie{m}}\subset\lie{h}. \\
+  \text{Curvature \& Ricci:} &\quad \nabla R = 0,\quad R_o(X,Y)Z = -\comm{\comm{X}{Y}}{Z},\quad \operatorname{Ric}_o(Y,Z) = -\tfrac{1}{2}B(Y,Z). \\
+  \text{Geodesics \& dual:} &\quad \gamma(t) = \exp(tX)\cdot o,\quad \lie{g}^* = \lie{h}\oplus\ii\lie{m}\subset\lie{g}^\CC,\quad K^* = -K,\quad \operatorname{Ric}^* = -\operatorname{Ric}. \\
+  \text{Iwasawa \& rank:} &\quad G = KAN \;\;(\lie{g} = \lie{k}\oplus\lie{a}\oplus\lie{n}),\quad \rank(G/K) = \dim\lie{a} = \rank(M^*). \\
+  \text{CCWZ \& $\chi$PT:} &\quad -\ii g^{-1}\partial_\mu g = d_\mu + v_\mu,\quad D_\mu = \partial_\mu + \ii v_\mu,\quad \Lagr_{\chi\mathrm{PT}} = -\tfrac{f_\pi^2}{4}\Tr(\partial_\mu U^\adj\partial^\mu U).
+\end{align*}
+Irreducible Riemannian symmetric spaces are Einstein and fall into Cartan's four types (compact I/II, non-compact duals III/IV). In physics they govern Goldstone-boson CCWZ effective theories, supergravity moduli ($\SL(2,\RR)/\SO(2)$, $E_{7(7)}/(\SU(8)/\ZZ_2)$), $\mathrm{dS}_n/\mathrm{AdS}_n$ spacetimes, and the Altland--Zirnbauer tenfold way.
+\end{summarybox}

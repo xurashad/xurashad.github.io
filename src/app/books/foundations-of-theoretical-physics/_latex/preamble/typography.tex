@@ -1,0 +1,128 @@
+% =============================================================================
+% preamble/typography.tex — Spacing, captions, hyperref, lists, microtype
+% =============================================================================
+
+% Clean academic micro-typography
+\frenchspacing
+\microtypesetup{
+  activate={true,nocompatibility},
+  final,
+  tracking=true,
+  kerning=true,
+  spacing=true,
+  factor=1100,
+  stretch=10,
+  shrink=10
+}
+
+% Slight leading polish for Palatino math density
+\linespread{1.05}
+\setlength{\emergencystretch}{2em}
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+
+% Allow multi-line displayed equations to break cleanly across pages
+\allowdisplaybreaks[2]
+
+% Equation numbering by chapter
+\numberwithin{equation}{chapter}
+
+% Table of contents depth: parts, chapters, sections
+\setcounter{tocdepth}{1}
+\setcounter{secnumdepth}{3}
+
+% siunitx defaults
+\sisetup{
+  per-mode=symbol,
+  separate-uncertainty=true,
+  detect-weight=true,
+  detect-family=true
+}
+
+% Captions
+\captionsetup{
+  font={small},
+  labelfont={bf,sf,color=PrimaryNavy},
+  textfont={color=InkDark},
+  labelsep=quad,
+  width=0.92\textwidth
+}
+\captionsetup[sub]{
+  font={footnotesize},
+  labelfont={bf,sf,color=NavyLight}
+}
+
+% Hyperref setup
+\hypersetup{
+  colorlinks=true,
+  linkcolor=PrimaryNavy,
+  citecolor=TealDef,
+  urlcolor=NavyLight,
+  pdfauthor={Rashad Hamidi},
+  pdftitle={Foundations of Theoretical Physics},
+  pdfsubject={Mathematical, Classical, Relativistic, Gravitational, Quantum, Thermal, Condensed-Matter, Field-Theoretic, and Unified Theoretical Physics},
+  pdfkeywords={theoretical physics, mathematical physics, quantum mechanics, general relativity, QFT, Feynman diagrams, loop integrals, standard model, string theory},
+  bookmarksnumbered=true,
+  bookmarksopen=true,
+  bookmarksopenlevel=0
+}
+
+% Clean default list spacing
+\setlist{topsep=4pt, itemsep=2pt, parsep=1pt}
+
+% Tabular padding
+\renewcommand{\arraystretch}{1.18}
+
+% Slightly nicer TOC styling via titletoc
+\titlecontents{part}[0em]
+  {\addvspace{10pt}\bfseries\sffamily\large\color{PrimaryNavy}}
+  {\MakeUppercase{\partname~\thecontentslabel}\quad}
+  {}
+  {\hfill\contentspage}
+  [\vspace{2pt}{\color{WarmGold}\hrule height 0.8pt}\vspace{3pt}]
+
+\titlecontents{chapter}[1.6em]
+  {\addvspace{3.8pt}\bfseries\sffamily\color{InkDark}}
+  {\contentslabel{1.6em}}
+  {\hspace*{-1.6em}}
+  {\titlerule*[0.5pc]{.}\contentspage}
+
+\titlecontents{section}[3.8em]
+  {\small\color{InkDark}}
+  {\contentslabel{2.2em}}
+  {\hspace*{-2.2em}}
+  {\titlerule*[0.6pc]{.}\contentspage}
+
+% Short Table of Contents (Parts and Chapters only, placed before full TOC)
+\makeatletter
+\newcommand{\briefcontents}{%
+  \cleardoublepage
+  \phantomsection
+  \pdfbookmark[0]{Contents in Brief}{briefcontents}%
+  \chapter*{Contents in Brief}%
+  \markboth{CONTENTS IN BRIEF}{CONTENTS IN BRIEF}%
+  \begingroup
+    \c@tocdepth=0\relax
+    \titlecontents{part}[0em]
+      {\addvspace{7pt}\bfseries\sffamily\normalsize\color{PrimaryNavy}}
+      {\MakeUppercase{\partname~\thecontentslabel}\quad}
+      {}
+      {\hfill\contentspage}
+      [\vspace{1.5pt}{\color{WarmGold}\hrule height 0.7pt}\vspace{2.5pt}]%
+    \titlecontents{chapter}[1.6em]
+      {\addvspace{1.6pt}\bfseries\sffamily\small\color{InkDark}}
+      {\contentslabel{1.6em}}
+      {\hspace*{-1.6em}}
+      {\titlerule*[0.5pc]{.}\contentspage}%
+    \makeatletter
+    \@input{\jobname.toc}%
+  \endgroup
+}
+\makeatother
+
+% biblatex backref phrasing
+\DefineBibliographyStrings{english}{
+  backrefpage  = {cited on p.},
+  backrefpages = {cited on pp.}
+}

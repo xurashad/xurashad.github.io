@@ -1,0 +1,572 @@
+\chapter{String Theory and M-Theory}
+\label{ch:string_theory}
+
+Replacing a particle's worldline with a two-dimensional worldsheet removes ultraviolet divergences, unifies gauge interactions with general relativity, and fixes the spacetime dimension from quantum consistency. We develop bosonic string quantization (\cref{sec:string_theory:actions,sec:string_theory:quantization}), worldsheet CFT, amplitudes, and emergent Einstein equations (\cref{sec:string_theory:cft}), the five 10D superstrings (\cref{sec:string_theory:superstrings}), D-branes (\cref{sec:string_theory:dbranes}), compactification, dualities, M-theory, mirror symmetry, moduli stabilization, F-theory, and the Swampland (\cref{sec:string_theory:duality}), and black hole microstates with AdS/CFT (\cref{sec:string_theory:holography}). Throughout we use $\hbar=c=1$, mostly-plus signature $\eta_{\mu\nu}=\diag(-1,+1,\ldots,+1)$ ($p^2=-m^2$), explicit Regge slope $\alpha'=\ell_s^2$, and string coupling $g_s$, building on \cref{ch:general_relativity,ch:introductory_field_theory,ch:conformal_field_theory,ch:supersymmetry} and leading into \cref{ch:quantum_gravity}.
+
+\section{Relativistic Strings: Actions and Symmetries}
+\label{sec:string_theory:actions}
+
+A free relativistic particle with worldline $X^\mu(\tau)$ and auxiliary einbein $e(\tau)$ has action $\Act_{\mathrm{pp}}[X,e]=\frac{1}{2}\int\dd\tau(e^{-1}\dot{X}^\mu\dot{X}_\mu - em^2)$, whose equation of motion $e=\sqrt{-\dot{X}^2}/m$ recovers $-m\int\dd\tau\sqrt{-\dot{X}^2}$ while remaining smooth as $m\to 0$.
+
+\begin{definition}[Nambu--Goto and Polyakov Actions]\label{def:string_theory:actions}
+For a 2D Lorentzian worldsheet $\Sigma$ with coordinates $\sigma^a=(\tau,\sigma)$, embedding $X^\mu(\tau,\sigma)\in\RR^{1,D-1}$, induced metric $\gamma_{ab}=\partial_a X^\mu\partial_b X_\mu$, and tension $T=(2\pi\alpha')^{-1}$, the \emph{Nambu--Goto}\index{Nambu--Goto action} and classically equivalent \emph{Polyakov}\index{Polyakov action} actions (auxiliary worldsheet metric $h_{ab}$ of signature $(-,+)$) are \cite{polchinski1998v1,becker2007,zwiebach2009}
+\begin{equation}\label{eq:string_theory:nambu_goto}
+  \Act_{\mathrm{NG}}[X] = -\frac{1}{2\pi\alpha'}\int_{\Sigma}\dd^2\sigma\,\sqrt{-\det\gamma_{ab}}, \qquad
+  \Act_{\mathrm{P}}[X,h] = -\frac{1}{4\pi\alpha'}\int_{\Sigma}\dd^2\sigma\,\sqrt{-h}\,h^{ab}\,\partial_a X^\mu\partial_b X_\mu.
+\end{equation}
+\end{definition}
+
+Varying $\Act_{\mathrm{P}}$ with respect to $h^{ab}$ sets the worldsheet stress tensor to zero:
+\begin{equation}\label{eq:string_theory:ws_em}
+  T_{ab} \equiv -\frac{4\pi}{\sqrt{-h}}\fdv{\Act_{\mathrm{P}}}{h^{ab}} = \frac{1}{\alpha'}\left(\partial_a X^\mu\partial_b X_\mu - \frac{1}{2}h_{ab}\,h^{cd}\partial_c X^\mu\partial_d X_\mu\right) = 0.
+\end{equation}
+Taking determinants of $\gamma_{ab}=\frac{1}{2}h_{ab}(h^{cd}\gamma_{cd})$ gives $\sqrt{-\gamma}=\frac{1}{2}\sqrt{-h}\,h^{cd}\gamma_{cd}$, recovering $\Act_{\mathrm{NG}}$.
+
+\begin{physlaw}[Classical Symmetries of the Polyakov Action]
+$\Act_{\mathrm{P}}$ is invariant under three symmetries \cite{polchinski1998v1,gsw1987}: (1) \emph{target-space Poincar\'e} $\ISO(1,D-1)$, $X^\mu\to\Lambda^\mu{}_\nu X^\nu+a^\mu$; (2) \emph{worldsheet diffeomorphisms} $\mathrm{Diff}(\Sigma)$, $\sigma^a\to\tilde{\sigma}^a(\sigma)$; and (3) \emph{Weyl rescalings}\index{Weyl invariance}, $h_{ab}\to\ee^{2\omega(\sigma)}h_{ab}$, forcing $T^a{}_a=0$ identically.
+\end{physlaw}
+
+Local $\mathrm{Diff}\times\mathrm{Weyl}$ symmetry fixes all three components of $h_{ab}$ to conformal gauge $h_{ab}=\eta_{ab}=\diag(-1,+1)$, yielding $D$ free 2D scalars: $\Act_{\mathrm{P}}=-\frac{1}{4\pi\alpha'}\int\dd^2\sigma\,\eta^{ab}\partial_a X^\mu\partial_b X_\mu$. In light-cone coordinates $\sigma^\pm=\tau\pm\sigma$ ($\partial_\pm=\frac{1}{2}(\partial_\tau\pm\partial_\sigma)$, $\eta_{+-}=-\frac{1}{2}$), the equation of motion is $\partial_+\partial_- X^\mu=0$ subject to Virasoro constraints
+\begin{equation}\label{eq:string_theory:virasoro_classical}
+  T_{++} = \frac{1}{\alpha'}(\partial_+ X)^2 = 0, \qquad
+  T_{--} = \frac{1}{\alpha'}(\partial_- X)^2 = 0, \qquad
+  T_{+-} = 0.
+\end{equation}
+Vanishing endpoint variation $-\frac{1}{2\pi\alpha'}\int\dd\tau[\partial_\sigma X_\mu\delta X^\mu]_0^\ell=0$ selects:
+\begin{itemize}
+  \item \emph{Closed strings} ($\ell=2\pi$): periodic identification $X^\mu(\tau,\sigma+2\pi)=X^\mu(\tau,\sigma)$.
+  \item \emph{Open, Neumann (N)} ($\ell=\pi$): $\partial_\sigma X^\mu|_{0,\pi}=0$ (free endpoints, preserves $\ISO(1,D-1)$).
+  \item \emph{Open, Dirichlet (D)} ($\ell=\pi$): $X^\mu|_{0,\pi}=c^\mu$. Imposing N on $p+1$ and D on $D-p-1$ directions anchors endpoints to a $(p+1)$-dimensional \emph{D$p$-brane}\index{D-brane} (\cref{sec:string_theory:dbranes}).
+\end{itemize}
+
+\section{Quantization and Spectrum of the Bosonic String}
+\label{sec:string_theory:quantization}
+
+Solving $\partial_+\partial_- X^\mu=0$ splits $X^\mu = X_L^\mu(\sigma^+)+X_R^\mu(\sigma^-)$. For closed strings ($\alpha_0^\mu=\tilde{\alpha}_0^\mu=\sqrt{\alpha'/2}\,p^\mu$),
+\begin{equation}\label{eq:string_theory:closed_modes}
+  X_R^\mu(\sigma^-) = \frac{1}{2}x^\mu + \frac{1}{2}\alpha' p^\mu\sigma^- + \ii\sqrt{\frac{\alpha'}{2}}\sum_{n\neq 0}\frac{\alpha_n^\mu}{n}\,\ee^{-\ii n\sigma^-},
+\end{equation}
+and analogously for $X_L^\mu(\sigma^+)$ with $\tilde{\alpha}_n^\mu$; reality sets $(\alpha_n^\mu)^\adj=\alpha_{-n}^\mu$ and $(\tilde{\alpha}_n^\mu)^\adj=\tilde{\alpha}_{-n}^\mu$. For open NN strings ($\alpha_0^\mu=\sqrt{2\alpha'}\,p^\mu$),
+\begin{equation}\label{eq:string_theory:open_mode}
+  X^\mu(\tau,\sigma) = x^\mu + 2\alpha' p^\mu\tau + \ii\sqrt{2\alpha'}\sum_{n\neq 0}\frac{\alpha_n^\mu}{n}\,\ee^{-\ii n\tau}\cos(n\sigma).
+\end{equation}
+From $\Pi^\mu=(2\pi\alpha')^{-1}\partial_\tau X^\mu$ and $\comm{X^\mu(\tau,\sigma)}{\Pi^\nu(\tau,\sigma')}=\ii\eta^{\mu\nu}\delta(\sigma-\sigma')$,
+\begin{equation}\label{eq:string_theory:osc_comm}
+  \comm{x^\mu}{p^\nu} = \ii\eta^{\mu\nu}, \qquad
+  \comm{\alpha_m^\mu}{\alpha_n^\nu} = m\,\delta_{m+n,0}\,\eta^{\mu\nu}, \qquad
+  \comm{\alpha_m^\mu}{\tilde{\alpha}_n^\nu} = 0.
+\end{equation}
+Because $\eta^{00}=-1$, timelike modes $\alpha_{-n}^0$ create negative-norm ghosts eliminated by the Virasoro constraints.
+
+\subsection{Virasoro Algebra, Light-Cone Gauge, and Critical Dimension}
+
+Fourier-expanding $T_{\pm\pm}$ defines the \emph{Virasoro generators}\index{Virasoro algebra} ($c=D$, identically for $\tilde{L}_m$):
+\begin{equation}\label{eq:string_theory:virasoro_modes}
+  L_m = \frac{1}{2}\sum_{n\in\ZZ}\Nord{\alpha_{m-n}\cdot\alpha_n}, \qquad
+  \comm{L_m}{L_n} = (m-n)L_{m+n} + \frac{c}{12}\,m(m^2-1)\,\delta_{m+n,0}.
+\end{equation}
+In \emph{light-cone gauge}\index{light-cone gauge}, set $X^\pm=\frac{1}{\sqrt{2}}(X^0\pm X^{D-1})$ and transverse $X^i$ ($i=1,\ldots,D-2$), so $A\cdot B=-A^+B^- - A^-B^+ + A^i B^i$. Residual conformal freedom sets $\alpha_n^+=0$ ($n\neq 0$), solving algebraically for $\alpha_n^-$:
+\begin{equation}\label{eq:string_theory:lc_minus}
+  \alpha_n^- = \frac{1}{\sqrt{2\alpha'}\,p^+}\left(\frac{1}{2}\sum_{m\in\ZZ}\Nord{\alpha_{n-m}^i\alpha_m^i} - a\,\delta_{n,0}\right) \quad (\text{open}),
+\end{equation}
+with $\alpha_0^-=\sqrt{2\alpha'}\,p^-$ and $p^2=-2p^+p^-+(p^i)^2=-M^2$ on a manifestly positive-definite transverse Hilbert space.
+
+\begin{theorem}[Critical Dimension of the Bosonic String]\label{thm:string_theory:crit_dim}
+Quantum Lorentz invariance (or BRST nilpotency) uniquely fixes the normal-ordering intercept and dimension of the bosonic string to $a=1$ and $D=26$ \cite{gsw1987,polchinski1998v1}.
+\end{theorem}
+
+\begin{technique}[Light-Cone vs.\ BRST Critical-Dimension Calculation]
+\begin{enumerate}
+  \item \emph{Light-cone method:} Reordering $\frac{1}{2}\sum_n\alpha_{-n}^i\alpha_n^i$ with $\zeta(-1)=-\frac{1}{12}$ gives $a=-\frac{D-2}{2}\sum_{n=1}^\infty n = \frac{D-2}{24}$. The first excited open states $\alpha_{-1}^i\ket{0,p}$ form an $\SO(D-2)$ vector with $M^2=(1-a)/\alpha'$. Since a massive vector requires $D-1$ states of $\SO(D-1)$, Lorentz invariance forces $a=1\implies D=26$ (equivalently $\comm{J^{i-}}{J^{j-}}=0$).
+  \item \emph{Covariant BRST method:} Anticommuting $(b,c)$ ghosts of weights $(2,-1)$ ($\acomm{b_m}{c_n}=\delta_{m+n,0}$, $c_{bc}=-26$) give $Q_{\mathrm{B}}=\sum_{m\in\ZZ}c_{-m}(L_m^X+\frac{1}{2}L_m^{bc}-a\delta_{m,0})$ with
+  \begin{equation}\label{eq:string_theory:brst_sq}
+    Q_{\mathrm{B}}^2 = \frac{1}{2}\sum_{m\in\ZZ}\left[\frac{c_X-26}{12}\,m^3 + \left(2a - \frac{c_X-2}{12}\right)m\right]c_{-m}c_m = 0,
+  \end{equation}
+  forcing $c_X=D=26$ and $a=1$. Adding $\mathcal{N}=(1,1)$ worldsheet fermions ($c_\psi=D/2$) and commuting $(\beta,\gamma)$ superghosts ($c_{\beta\gamma}=+11$) gives $c_{\mathrm{tot}}=\frac{3}{2}D-15=0\implies D=10$.
+\end{enumerate}
+\end{technique}
+
+\subsection{Mass Spectrum, Emergent Gravity, and Regge Trajectories}
+
+With $N=\sum_{n=1}^\infty\alpha_{-n}^i\alpha_n^i$ and $\tilde{N}=\sum_{n=1}^\infty\tilde{\alpha}_{-n}^i\tilde{\alpha}_n^i$, the mass shells and level-matching condition ($L_0-\tilde{L}_0=0$) are
+\begin{equation}\label{eq:string_theory:mass_formulas}
+  \text{Open:}\quad M^2 = \frac{1}{\alpha'}(N - 1), \qquad
+  \text{Closed:}\quad M^2 = \frac{4}{\alpha'}(N - 1), \quad N = \tilde{N}.
+\end{equation}
+Under the massless little group $\SO(24)$ of $D=26$: open $N=0$ is a \emph{tachyon}\index{tachyon} ($M^2=-1/\alpha'$) and $N=1$ is a massless vector $A_\mu$ ($24$ states); closed $N=\tilde{N}=0$ is a tachyon ($M^2=-4/\alpha'$) and $N=\tilde{N}=1$ yields $576$ massless states $\alpha_{-1}^i\tilde{\alpha}_{-1}^j\ket{0,p}$ decomposing as
+\begin{equation}\label{eq:string_theory:so24_decomp}
+  \mathbf{24}\otimes\mathbf{24} = \underbrace{\mathbf{299}}_{g_{\mu\nu}\text{ (graviton)}} \oplus \underbrace{\mathbf{276}}_{B_{\mu\nu}\text{ (Kalb--Ramond)}} \oplus \underbrace{\mathbf{1}}_{\phi\text{ (dilaton)}}.
+\end{equation}
+Every closed string theory therefore inevitably contains a massless spin-2 graviton. Maximal spin $J$ at fixed $M$ lies on linear \emph{Regge trajectories}\index{Regge trajectory} (\cref{tab:string_theory:spectra,fig:string_theory:regge}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Low-lying spectra and leading Regge trajectories of critical bosonic ($D=26$) and GSO-projected RNS superstring ($D=10$) theories ($N_{\mathrm{B}}/N_{\mathrm{F}}$: little-group degeneracies).}
+  \label{tab:string_theory:spectra}
+  \renewcommand{\arraystretch}{1.18}
+  \footnotesize
+  \begin{tabular}{@{}l c c c c l@{}}
+    \toprule
+    \textbf{Sector} & $D$ & \textbf{Intercept $a$} & \textbf{Ground $M^2$} & \textbf{Massless ($N_{\mathrm{B}}/N_{\mathrm{F}}$)} & \textbf{Leading Regge} \\
+    \midrule
+    Bosonic open   & $26$ & $1$   & $-1/\alpha'$ & $A_\mu$ ($24/0$) & $J=\alpha' M^2+1$ \\
+    Bosonic closed & $26$ & $1$   & $-4/\alpha'$ & $g_{\mu\nu},B_{\mu\nu},\phi$ ($576/0$) & $J=\tfrac{\alpha'}{2}M^2+2$ \\
+    RNS open (GSO) & $10$ & $\tfrac{1}{2}$ (NS), $0$ (R) & $0$ & $A_\mu,\lambda$ ($8/8$) & $J=\alpha' M^2+1$ \\
+    RNS closed (GSO) & $10$ & $\tfrac{1}{2}$ (NS), $0$ (R) & $0$ & NS--NS, R--R, NS--R ($128/128$) & $J=\tfrac{\alpha'}{2}M^2+2$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      width=9.8cm, height=4.8cm, axis lines=middle,
+      xlabel={$\alpha' M^2$}, ylabel={$J_{\max}$},
+      xmin=-4.7, xmax=5.4, ymin=-0.45, ymax=5.7,
+      xtick={-4,-1,0,1,2,3,4,5}, ytick={0,1,2,3,4,5},
+      grid=major, grid style={dashed, RuleGray!65!PageBg}, tick label style={font=\scriptsize, fill=white, inner sep=0.8pt},
+      xlabel style={font=\footnotesize\bfseries, at={(axis description cs:1.01,0.08)}, anchor=west},
+      ylabel style={font=\footnotesize\bfseries, at={(axis description cs:0.465,1.02)}, anchor=south},
+      legend style={at={(0.03,0.96)}, anchor=north west, font=\scriptsize, fill=white, draw=RuleGray}
+    ]
+      % Open bosonic: J = alpha' M^2 + 1
+      \addplot[PrimaryNavy, line width=1.15pt, domain=-1:4.2] {x + 1};
+      \addlegendentry{Open: $J=\alpha' M^2 + 1$}
+      % Closed bosonic: J = alpha' M^2 / 2 + 2
+      \addplot[LawBurgundy, line width=1.15pt, domain=-4:5.0] {0.5*x + 2};
+      \addlegendentry{Closed: $J=\tfrac{\alpha'}{2} M^2 + 2$}
+      % Open points
+      \addplot[only marks, mark=*, mark size=2.3pt, PrimaryNavy] coordinates {(0,1)(1,2)(2,3)(3,4)(4,5)};
+      \addplot[only marks, mark=o, mark size=2.6pt, PrimaryNavy, thick] coordinates {(-1,0)};
+      % Closed points
+      \addplot[only marks, mark=square*, mark size=2.2pt, LawBurgundy] coordinates {(0,2)(4,4)};
+      \addplot[only marks, mark=square, mark size=2.5pt, LawBurgundy, thick] coordinates {(-4,0)};
+      % Anchor coordinates for foreground labels (drawn after \end{axis} so halos sit on top)
+      \coordinate (ctach_lbl) at (axis cs:-3.90,0.68);
+      \coordinate (ctach_pt)  at (axis cs:-3.97,0.12);
+      \coordinate (otach_lbl) at (axis cs:-1.80,0.68);
+      \coordinate (otach_pt)  at (axis cs:-1.07,0.11);
+      \coordinate (amu_lbl)   at (axis cs:0.65,0.62);
+      \coordinate (amu_pt)    at (axis cs:0.10,0.97);
+      \coordinate (gmunu_lbl) at (axis cs:0.62,3.12);
+      \coordinate (gmunu_pt)  at (axis cs:0.08,2.10);
+      \coordinate (gso_lbl)   at (axis cs:2.35,0.85);
+    \end{axis}
+    % Foreground annotations with crisp white halos
+    \node[font=\tiny\sffamily, text=LawBurgundy, fill=white, inner sep=1.2pt, rounded corners=0.6pt, anchor=south] (ctach) at (ctach_lbl) {closed tachyon};
+    \draw[LawBurgundy, line width=0.55pt, ->] (ctach.south) -- (ctach_pt);
+    \node[font=\tiny\sffamily, text=PrimaryNavy, fill=white, inner sep=1.2pt, rounded corners=0.6pt, anchor=south] (otach) at (otach_lbl) {open tachyon};
+    \draw[PrimaryNavy, line width=0.55pt, ->] (otach.south east) -- (otach_pt);
+    \node[font=\tiny\sffamily, text=PrimaryNavy, fill=white, inner sep=1.2pt, rounded corners=0.6pt, anchor=west] (amu) at (amu_lbl) {$A_\mu$ (massless)};
+    \draw[PrimaryNavy, line width=0.55pt, ->] (amu.west) -- (amu_pt);
+    \node[font=\tiny\sffamily, text=LawBurgundy, fill=white, inner sep=1.2pt, rounded corners=0.6pt, anchor=south west] (gmunu) at (gmunu_lbl) {$g_{\mu\nu}$ (graviton)};
+    \draw[LawBurgundy, line width=0.55pt, ->] (gmunu.south west) -- (gmunu_pt);
+    \node[font=\tiny\sffamily, text=MutedGray, fill=white, inner sep=1.4pt, rounded corners=0.6pt, align=left, anchor=west] at (gso_lbl) {GSO removes\\open markers};
+  \end{tikzpicture}
+  \caption{Leading Chew--Frautschi Regge trajectories for open (slope $\alpha'$) and closed (slope $\alpha'/2$) strings. Open markers denote bosonic tachyons eliminated by the superstring GSO projection; solid markers persist in both.}
+  \label{fig:string_theory:regge}
+\end{figure}
+
+\section{Worldsheet CFT, Scattering Amplitudes, and Emergent Gravity}
+\label{sec:string_theory:cft}
+
+Wick-rotating $\tau=-\ii\tau_E$ and mapping the cylinder to the plane via $z=\ee^{\tau_E+\ii\sigma}$ yields a 2D CFT (\cref{ch:conformal_field_theory}):
+\begin{equation}\label{eq:string_theory:euclid_cft}
+  \Act_E = \frac{1}{2\pi\alpha'}\int\dd^2 z\,\partial X^\mu\bar{\partial}X_\mu + \frac{\lambda}{4\pi}\int_{\Sigma}\dd^2\sigma\,\sqrt{h}\,R(h).
+\end{equation}
+By Gauss--Bonnet, $\frac{1}{4\pi}\int_\Sigma\sqrt{h}\,R=\chi(\Sigma)=2-2g-b-c$. Setting $\lambda=\vev{\phi}$ defines the \emph{string coupling}\index{string coupling} $g_s=\ee^{\vev{\phi}}$, weighting each Riemann surface by $g_s^{-\chi(\Sigma)}$—one smooth surface per loop order replaces proliferating Feynman graphs (\cref{fig:string_theory:worldsheets}).
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.86]
+    \begin{scope}[shift={(0,0)}]
+      \shade[ball color=NavyTint!85!PageBg] (0,0) circle (0.9);
+      \draw[PrimaryNavy, line width=0.85pt] (0,0) circle (0.9);
+      \draw[PrimaryNavy!60!PageBg, dashed, line width=0.55pt] (0.9,0) arc (0:180:0.9 and 0.24);
+      \draw[PrimaryNavy, line width=0.65pt] (-0.9,0) arc (180:360:0.9 and 0.24);
+      \node[font=\footnotesize\sffamily\bfseries, text=PrimaryNavy] at (0,-1.3) {$g=0$ (sphere)};
+      \node[font=\scriptsize, text=MutedGray] at (0,-1.65) {$\chi=2,\; g_s^{-2}$};
+    \end{scope}
+    \node[font=\large, text=AccentSlate] at (1.5,0) {$+$};
+    \begin{scope}[shift={(3.15,0)}]
+      \fill[TealTint!90!PageBg] (0,0) ellipse (1.15 and 0.7);
+      \draw[TealDef, line width=0.85pt] (0,0) ellipse (1.15 and 0.7);
+      \fill[white] (0,0.03) ellipse (0.45 and 0.21);
+      \draw[TealDef, line width=0.85pt] (-0.52,0.08) arc (205:335:0.58 and 0.27);
+      \draw[TealDef, line width=0.85pt] (-0.4,-0.02) arc (155:25:0.44 and 0.19);
+      \node[font=\footnotesize\sffamily\bfseries, text=TealDef] at (0,-1.3) {$g=1$ (torus)};
+      \node[font=\scriptsize, text=MutedGray] at (0,-1.65) {$\chi=0,\; g_s^{0}$};
+    \end{scope}
+    \node[font=\large, text=AccentSlate] at (4.9,0) {$+$};
+    \begin{scope}[shift={(7.0,0)}]
+      \fill[ForestTint!90!PageBg] (0,0) ellipse (1.56 and 0.7);
+      \draw[ForestProp, line width=0.85pt] (0,0) ellipse (1.56 and 0.7);
+      \fill[white] (-0.62,0.02) ellipse (0.34 and 0.15);
+      \draw[ForestProp, line width=0.8pt] (-1.01,0.07) arc (205:335:0.43 and 0.21);
+      \draw[ForestProp, line width=0.8pt] (-0.92,-0.02) arc (155:25:0.32 and 0.14);
+      \fill[white] (0.62,0.02) ellipse (0.34 and 0.15);
+      \draw[ForestProp, line width=0.8pt] (0.23,0.07) arc (205:335:0.43 and 0.21);
+      \draw[ForestProp, line width=0.8pt] (0.32,-0.02) arc (155:25:0.32 and 0.14);
+      \node[font=\footnotesize\sffamily\bfseries, text=ForestProp] at (0,-1.3) {$g=2$ (2-loop)};
+      \node[font=\scriptsize, text=MutedGray] at (0,-1.65) {$\chi=-2,\; g_s^{+2}$};
+    \end{scope}
+    \node[font=\large, text=AccentSlate] at (9.28,0) {$+\;\cdots$};
+    \draw[RuleGray, line width=0.7pt, dashed] (10.12,-1.7) -- (10.12,1.28);
+    \begin{scope}[shift={(12.52,0)}]
+      \fill[LawTint] (-1.68,-0.9) -- (-1.1,-0.52) -- (-1.1,1.0) -- (-1.68,0.62) -- cycle;
+      \draw[LawBurgundy, line width=0.85pt] (-1.68,-0.9) -- (-1.1,-0.52) -- (-1.1,1.0) -- (-1.68,0.62) -- cycle;
+      \node[font=\scriptsize\sffamily\bfseries, text=LawBurgundy] at (-1.45,1.15) {D$p$-brane};
+      \fill[LawTint] (1.1,-0.9) -- (1.68,-0.52) -- (1.68,1.0) -- (1.1,0.62) -- cycle;
+      \draw[LawBurgundy, line width=0.85pt] (1.1,-0.9) -- (1.68,-0.52) -- (1.68,1.0) -- (1.1,0.62) -- cycle;
+      \node[font=\scriptsize\sffamily\bfseries, text=LawBurgundy] at (1.45,1.15) {D$q$-brane};
+      \fill[GoldTint!85!PageBg] (-1.38,-0.42) to[out=12,in=168] (1.38,-0.42)
+        -- (1.38,0.5) to[out=192,in=-12] (-1.38,0.5) -- cycle;
+      \draw[WarmGold, line width=0.95pt] (-1.38,-0.42) to[out=12,in=168] (1.38,-0.42);
+      \draw[WarmGold, line width=0.95pt] (-1.38,0.5) to[out=192,in=-12] (1.38,0.5);
+      \draw[PrimaryNavy, line width=1.1pt] (-1.38,-0.42) -- (-1.38,0.5);
+      \draw[PrimaryNavy, line width=1.1pt] (1.38,-0.42) -- (1.38,0.5);
+      \draw[AccentSlate, densely dashed, line width=0.65pt] (-1.38,0.04) to[out=12,in=168] (1.38,0.04);
+      \fill[PrimaryNavy] (-1.38,0.04) circle (1.8pt);
+      \fill[PrimaryNavy] (1.38,0.04) circle (1.8pt);
+      \node[font=\scriptsize, text=InkDark, fill=GoldTint!85!PageBg, inner sep=1pt] at (0.12,0.18) {$\sigma$};
+      \draw[->, line width=0.6pt, AccentSlate] (-0.82,-0.2) -- (-0.82,0.28) node[midway,right,font=\tiny,fill=GoldTint!85!PageBg,inner sep=0.6pt]{$\tau$};
+      \node[font=\footnotesize\sffamily\bfseries, text=InkDark] at (0,-1.3) {Open-string strip};
+      \node[font=\scriptsize, text=MutedGray] at (0,-1.65) {Dirichlet BCs at ends};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{String perturbation theory: (left) closed-string genus expansion weighted by $g_s^{2g-2}$; (right) open-string worldsheet strip stretching between D$p$- and D$q$-branes.}
+  \label{fig:string_theory:worldsheets}
+\end{figure}
+
+From the holomorphic OPE and stress tensor
+\begin{equation}\label{eq:string_theory:ope_T}
+  X^\mu(z)X^\nu(w) \sim -\frac{\alpha'}{2}\eta^{\mu\nu}\ln(z-w), \qquad
+  T_X(z) = -\frac{1}{\alpha'}\Nord{\partial X^\mu(z)\,\partial X_\mu(z)},
+\end{equation}
+external states map to primary \emph{vertex operators}\index{vertex operator} of weight $(h,\bar{h})=(1,1)$ (closed) or $h=1$ on the boundary (open).
+
+\begin{technique}[Vertex-Operator Conformal Weights and Koba--Nielsen Correlator]
+Using $\partial X^\mu(z)\,\ii p_\nu X^\nu(w)\sim-\frac{\ii\alpha' p^\mu}{2(z-w)}$ in $T_X(z)V(w)$:
+\begin{itemize}
+  \item \emph{Closed states:} $\Nord{\ee^{\ii p\cdot X}}$ has $h=\bar{h}=\frac{\alpha'}{4}p^2$, giving the tachyon at $p^2=4/\alpha'$ ($M^2=-4/\alpha'$). Massless $\zeta_{\mu\nu}\Nord{\partial X^\mu\bar{\partial}X^\nu\ee^{\ii p\cdot X}}$ requires $p^2=0$ and transversality $p^\mu\zeta_{\mu\nu}=p^\nu\zeta_{\mu\nu}=0$ (canceling cubic poles).
+  \item \emph{Open boundary states:} Image doubling shifts $h_{\mathrm{exp}}=\alpha' p^2$ (tachyon $p^2=1/\alpha'$; photon $\zeta_\mu\Nord{\partial_x X^\mu\ee^{\ii p\cdot X}}$ at $p^2=0$, $p^\mu\zeta_\mu=0$).
+  \item \emph{Koba--Nielsen correlator:} $\big\langle\prod_i\Nord{\ee^{\ii p_i\cdot X(z_i)}}\big\rangle \propto \prod_{i<j}\abs{z_i-z_j}^{\alpha' p_i\cdot p_j}$ (closed) or $\prod_{i<j}\abs{x_i-x_j}^{2\alpha' p_i\cdot p_j}$ (open).
+\end{itemize}
+\end{technique}
+
+Fixing three sphere punctures $(0,1,\infty)$ mods out $\PSL(2,\CC)$. With $s=-(p_1+p_2)^2$, $t=-(p_2+p_3)^2$, $u=-(p_1+p_3)^2$ ($s+t+u=\sum m_i^2$), the tree-level four-tachyon \emph{Veneziano}\index{Veneziano amplitude} (open) and \emph{Virasoro--Shapiro} (closed) amplitudes are
+\begin{align}
+  \Ampl_{\mathrm{open}}(s,t) &= g_o^2\int_0^1\dd x\,x^{-\alpha(s)-1}(1-x)^{-\alpha(t)-1} = g_o^2\,\frac{\Gamma(-\alpha(s))\,\Gamma(-\alpha(t))}{\Gamma(-\alpha(s)-\alpha(t))}, \label{eq:string_theory:veneziano} \\
+  \Ampl_{\mathrm{closed}}(s,t,u) &\propto \frac{g_s^2}{\alpha'}\,\frac{\Gamma(-\alpha_c(s))\,\Gamma(-\alpha_c(t))\,\Gamma(-\alpha_c(u))}{\Gamma(1+\alpha_c(s))\,\Gamma(1+\alpha_c(t))\,\Gamma(1+\alpha_c(u))}, \label{eq:string_theory:virasoro_shapiro}
+\end{align}
+where $\alpha(s)=1+\alpha' s$ and $\alpha_c(s)=1+\frac{\alpha'}{4}s$.
+
+\begin{example}[Channel Duality and Exponential UV Softness]\label{ex:string_theory:veneziano}
+In \cref{eq:string_theory:veneziano}, simple poles lie at $s=(n-1)/\alpha'=M_n^2$ ($n\in\NN_0$) with degree-$n$ polynomial residues in $t$ ($J\le n$); $s\leftrightarrow t$ symmetry implies summing $s$-channel resonances already generates the $t$-channel exchanges (\emph{worldsheet duality}). For hard fixed-angle scattering ($s\to\infty$, $x=\sin^2(\theta/2)\in(0,1)$), Stirling's formula yields
+\begin{equation}\label{eq:string_theory:hard_scatter}
+  \Ampl_{\mathrm{open}}(s,t) \sim \exp\!\left[-\alpha'\big(s\ln s + t\ln(-t) + u\ln(-u)\big)\right] = \exp\!\left[\alpha' s\big(x\ln x + (1-x)\ln(1-x)\big)\right],
+\end{equation}
+which decays exponentially, eliminating the power-law UV growth of point-particle QFT.
+\end{example}
+
+\subsection{Background Fields and Einstein's Equations}
+
+Coupling the closed string to background condensates $(g_{\mu\nu},B_{\mu\nu},\phi)$ gives the sigma model
+\begin{equation}\label{eq:string_theory:sigma_model}
+  \Act_\sigma = \frac{1}{4\pi\alpha'}\int_{\Sigma}\dd^2\sigma\,\sqrt{h}\,\big[(h^{ab}g_{\mu\nu} + \ii\varepsilon^{ab}B_{\mu\nu})\partial_a X^\mu\partial_b X^\nu + \alpha' R(h)\,\phi\big].
+\end{equation}
+Quantum Weyl invariance requires vanishing $\beta$-functions, where $H=\extd B$ and $H_{\lambda\mu\nu}=3\partial_{[\lambda}B_{\mu\nu]}$ \cite{polchinski1998v1,becker2007}:
+\begin{align}
+  \beta^g_{\mu\nu} &= \alpha'\!\left(R_{\mu\nu} + 2\nabla_\mu\nabla_\nu\phi - \frac{1}{4}H_{\mu\lambda\rho}H_\nu{}^{\lambda\rho}\right) + \Order(\alpha'^2) = 0, \label{eq:string_theory:beta_g} \\
+  \beta^B_{\mu\nu} &= \alpha'\!\left(-\frac{1}{2}\nabla^\lambda H_{\lambda\mu\nu} + (\nabla^\lambda\phi)H_{\lambda\mu\nu}\right) + \Order(\alpha'^2) = 0, \label{eq:string_theory:beta_B} \\
+  \beta^\phi &= \frac{D-26}{6} + \alpha'\!\left(-\frac{1}{2}\nabla^2\phi + (\nabla\phi)^2 - \frac{1}{24}H_{\mu\nu\rho}H^{\mu\nu\rho}\right) + \Order(\alpha'^2) = 0. \label{eq:string_theory:beta_phi}
+\end{align}
+These reproduce Einstein's equations from the string-frame effective action
+\begin{equation}\label{eq:string_theory:eff_action}
+  \Act_{\mathrm{eff}} = \frac{1}{2\kappa_0^2}\int\dd^D x\,\sqrt{-g}\,\ee^{-2\phi}\left[R + 4(\nabla\phi)^2 - \frac{1}{12}H_{\mu\nu\rho}H^{\mu\nu\rho} - \frac{2(D-26)}{3\alpha'}\right].
+\end{equation}
+Rescaling $g_{\mu\nu}^E=\ee^{-\frac{4}{D-2}\phi}g_{\mu\nu}$ moves to Einstein frame, $\frac{1}{2\kappa_0^2}\int\dd^D x\sqrt{-g_E}[R_E-\frac{4}{D-2}(\nabla\phi)^2-\frac{1}{12}\ee^{-\frac{8}{D-2}\phi}H^2]$, with canonical mostly-plus dilaton kinetic sign and $16\pi G_D=2\kappa_0^2 g_s^2$.
+
+\section{Superstrings and the Five Consistent 10D Theories}
+\label{sec:string_theory:superstrings}
+
+In the $\mathcal{N}=(1,1)$ \emph{Ramond--Neveu--Schwarz (RNS) formalism}\index{RNS formalism}, each $X^\mu$ pairs with a 2D Majorana fermion $\psi^\mu=(\psi_-^\mu,\psi_+^\mu)^T$ \cite{gsw1987,polchinski1998v2}:
+\begin{equation}\label{eq:string_theory:rns_action}
+  \Act_{\mathrm{F}} = \frac{\ii}{2\pi}\int_{\Sigma}\dd^2\sigma\,\big(\psi_-^\mu\partial_+\psi_{-\mu} + \psi_+^\mu\partial_-\psi_{+\mu}\big),
+\end{equation}
+with $G(z)=\ii\sqrt{2/\alpha'}\,\psi_\mu\partial X^\mu$ and critical dimension $D=10$ ($c_{\mathrm{tot}}=\frac{3}{2}(D-10)=0$). Each chiral fermion has two spin structures:
+\begin{itemize}
+  \item \emph{Neveu--Schwarz (NS):} antiperiodic modes $\psi_r^\mu$ ($r\in\ZZ+\frac{1}{2}$), $a_{\mathrm{NS}}=\frac{1}{2}$; spacetime \emph{bosons}.
+  \item \emph{Ramond (R):} periodic modes $d_n^\mu$ ($n\in\ZZ$), $a_{\mathrm{R}}=0$; $\acomm{d_0^\mu}{d_0^\nu}=\eta^{\mu\nu}$ yields spacetime \emph{spinors}.
+\end{itemize}
+The \emph{GSO projection}\index{GSO projection} retains $(-1)^F=+1$ in NS (removing the $M^2=-1/(2\alpha')$ tachyon, keeping $\mathbf{8}_v$ of $\SO(8)$) and a definite R chirality ($\mathbf{8}_s$ or $\mathbf{8}_c$). Jacobi's identity $\vartheta_3^4-\vartheta_4^4-\vartheta_2^4=0$ forces the one-loop partition function to vanish, confirming spacetime supersymmetry ($8=8$ massless; \cref{ch:supersymmetry}). Combining left- and right-moving sectors yields the five unique consistent 10D theories (\cref{tab:string_theory:five_theories}): opposite R chiralities give Type~IIA ($C_1,C_3$); equal chiralities give chiral Type~IIB ($C_0,C_2,C_4^+$); worldsheet parity $\Omega$ on IIB with 32 D9-branes gives Type~I; and pairing a right-moving 10D superstring with a left-moving 26D bosonic string on an even self-dual 16D lattice produces the two \emph{heterotic strings}\index{heterotic string} ($\Spin(32)/\ZZ_2$ or $E_8\times E_8$).
+
+\begin{table}[htbp]
+  \centering
+  \caption{The five anomaly-free 10D superstring theories and 11D M-theory \cite{polchinski1998v2,becker2007,blumenhagen2013}. $F_5=\hodge F_5$ is self-dual in Type~IIB; $G_4=\extd C_3$ in 11D.}
+  \label{tab:string_theory:five_theories}
+  \renewcommand{\arraystretch}{1.22}
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabularx}{\textwidth}{@{}l c c >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X c >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Theory} & \textbf{SUSY} & \textbf{Chiral?} & \textbf{Massless Bosons} & \textbf{Gauge Group} & \textbf{BPS $p$-Branes} & \textbf{Key Duals} \\
+    \midrule
+    Type IIA & $\mathcal{N}=(1,1)$ & No & $g,B_2,\phi;\; C_1,C_3$ & None (Abelian $C_1$) & F1, D0,2,4,6,8, NS5 & T: IIB;\; strong: M$/S^1$ \\
+    Type IIB & $\mathcal{N}=(2,0)$ & Yes & $g,B_2,\phi;\; C_0,C_2,C_4^+$ & None & F1, D($-$1),1,3,5,7,9, NS5 & T: IIA;\; S: $\SL(2,\ZZ)$ self \\
+    Type I & $\mathcal{N}=1$ & Yes & $g,\phi;\; C_2;\; A_\mu$ & $\SO(32)$ & D1, D5, D9 & $\Omega$(IIB);\; S: HO \\
+    Het.\ HO & $\mathcal{N}=1$ & Yes & $g,B_2,\phi;\; A_\mu$ & $\Spin(32)/\ZZ_2$ & F1, NS5 & T: HE;\; S: Type I \\
+    Het.\ HE & $\mathcal{N}=1$ & Yes & $g,B_2,\phi;\; A_\mu$ & $E_8\times E_8$ & F1, NS5 & T: HO;\; strong: M$/(S^1/\ZZ_2)$ \\
+    M-theory & $\mathcal{N}=1$ (11D) & No & $g_{MN},\; C_3$ & None & M2, M5 & $S^1$: IIA;\; $S^1/\ZZ_2$: HE \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{remark}[Green--Schwarz Anomaly Cancellation]\label{rem:string_theory:gs}
+In 10D $\mathcal{N}=1$ supergravity--Yang--Mills, the $\tr R^4$ hexagon anomaly cancels only if $\dim G=496$, and the 12-form polynomial factorizes as $I_{12}\propto X_4\wedge X_8$ solely for $\SO(32)$ and $E_8\times E_8$ \cite{gsw1987,nakahara2003}. Modifying $\extd H_3=\frac{\alpha'}{4}(\tr R\wedge R-\tr F\wedge F)$ and adding $\int B_2\wedge X_8$ cancels all gauge, gravitational, and mixed anomalies.
+\end{remark}
+
+\section{D-Branes, Chan--Paton Factors, and Worldvolume Dynamics}
+\label{sec:string_theory:dbranes}
+
+D$p$-branes are half-BPS solitons carrying Ramond--Ramond (R--R) charge \cite{polchinski1998v2,johnson2006}: even $p=0,2,4,6,8$ in Type~IIA ($C_{p+1}$ electric, $C_{7-p}$ magnetic) and odd $p=-1,1,3,5,7,9$ in Type~IIB (D3 self-dual under $F_5=\hodge F_5$). Labeling open-string endpoints on $N$ coincident D$p$-branes by \emph{Chan--Paton indices}\index{Chan--Paton factors} $I,J\in\{1,\ldots,N\}$ promotes $A_a^{IJ}$ ($a=0,\ldots,p$) and transverse scalars $\Phi^m$ ($m=p+1,\ldots,9$) to $N\times N$ Hermitian matrices, enhancing $\UU(1)^N\to\UU(N)$.
+
+\begin{specialcase}[DBI Action, Tension $T_p$, and Benchmark Branes]
+With $g_s=\ee^{\phi_0}$ and pullback $P[\cdots]$, a single BPS D$p$-brane is governed by the \emph{Dirac--Born--Infeld (DBI)}\index{Dirac--Born--Infeld action} plus Chern--Simons action:
+\begin{equation}\label{eq:string_theory:dbi}
+\begin{aligned}
+  \Act_{\mathrm{D}p} &= -T_p\int_{\mathcal{W}_{p+1}}\dd^{p+1}\xi\,\ee^{-(\phi-\phi_0)}\sqrt{-\det\!\big(P[g+B]_{ab} + 2\pi\alpha' F_{ab}\big)} \\
+  &\quad + \mu_p\int_{\mathcal{W}_{p+1}} P\!\left[\sum_q C_q\wedge\ee^{B_2}\right]\wedge\ee^{2\pi\alpha' F}.
+\end{aligned}
+\end{equation}
+Open--closed duality enforces $\mu_p=\pm T_p$ (zero net static force) and fixes ($\tr(T^A T^B)=\frac{1}{2}\delta^{AB}$)
+\begin{equation}\label{eq:string_theory:brane_tension}
+  T_p = \frac{1}{(2\pi)^p\,\alpha'^{(p+1)/2}\,g_s}, \qquad
+  g_{\mathrm{YM},\UU(1)}^2 = (2\pi)^{p-2}\,\alpha'^{(p-3)/2}\,g_s, \qquad
+  g_{\mathrm{YM},\SU(N)}^2 = 2\,g_{\mathrm{YM},\UU(1)}^2.
+\end{equation}
+Thus $T_{\mathrm{F1}}\sim 1\ll T_{\mathrm{D}p}\sim g_s^{-1}\ll T_{\mathrm{NS5}}\sim g_s^{-2}$ at weak coupling. Benchmarks: D0 has $T_0=(g_s\ell_s)^{-1}=R_{11}^{-1}$ (11D KK mode); D1 has $T_1=T_{\mathrm{F1}}/g_s$ (IIB S-dual of F1); D3 has dimensionless $g_{\mathrm{YM},\SU(N)}^2=4\pi g_s$ (4D $\mathcal{N}=4$ $\SU(N)$ SYM); 32 D9-branes cancel the Type~I O9 tadpole ($\SO(32)$).
+\end{specialcase}
+
+\section{Compactification, Dualities, M-Theory, and the Landscape}
+\label{sec:string_theory:duality}
+
+\subsection{T-Duality, Buscher Rules, and Calabi--Yau Geometry}
+
+On $S^1$ of radius $R$, closed strings carry momentum $n/R$ and winding $w\in\ZZ$. Setting $p_{L,R}=\frac{n}{R}\mp\frac{wR}{\alpha'}$,
+\begin{equation}\label{eq:string_theory:t_duality_mass}
+  M^2 = \frac{n^2}{R^2} + \frac{w^2 R^2}{\alpha'^2} + \frac{2}{\alpha'}(N+\tilde{N}-2), \qquad
+  N - \tilde{N} = \frac{\alpha'}{4}(p_R^2 - p_L^2) = nw.
+\end{equation}
+The full CFT is invariant under \emph{T-duality}\index{T-duality}:
+\begin{equation}\label{eq:string_theory:t_duality_map}
+  R \longleftrightarrow \tilde{R} = \frac{\alpha'}{R}, \qquad
+  n \longleftrightarrow w, \qquad
+  g_s \longleftrightarrow \tilde{g}_s = g_s\,\frac{\sqrt{\alpha'}}{R},
+\end{equation}
+preserving $G_d\propto g_s^2/R$. Reflecting $X_R^d\to -X_R^d$ exchanges $\mathrm{IIA}\leftrightarrow\mathrm{IIB}$, $\mathrm{HE}\leftrightarrow\mathrm{HO}$ (with Wilson lines), and $\mathrm{D}p\leftrightarrow\mathrm{D}(p\pm 1)$. At the self-dual radius $R=\sqrt{\alpha'}$, four new massless vectors $(n,w)=(\pm 1,\pm 1)$ at $(N,\tilde{N})=(1,0)$ and $(\pm 1,\mp 1)$ at $(0,1)$ enhance $\UU(1)_L\times\UU(1)_R\to\SU(2)_L\times\SU(2)_R$.
+
+\begin{technique}[Buscher Rules for T-Duality in Curved Backgrounds]
+For an isometry along $y$ ($\mu,\nu\neq y$), gauging $\partial_a y\to V_a$ in \cref{eq:string_theory:sigma_model} with Lagrange multiplier $\tilde{y}$ and integrating out $V_a$ transforms $E_{MN}\equiv g_{MN}+B_{MN}$ by the Schur complement
+\begin{equation}\label{eq:string_theory:buscher_E}
+  \tilde{E}_{yy} = \frac{1}{E_{yy}}, \qquad
+  \tilde{E}_{y\mu} = \frac{E_{y\mu}}{E_{yy}}, \qquad
+  \tilde{E}_{\mu y} = -\frac{E_{\mu y}}{E_{yy}}, \qquad
+  \tilde{E}_{\mu\nu} = E_{\mu\nu} - \frac{E_{\mu y}E_{y\nu}}{E_{yy}},
+\end{equation}
+with $\tilde{\phi}=\phi-\frac{1}{2}\ln g_{yy}$ keeping $\ee^{-2\tilde{\phi}}\sqrt{-\tilde{g}}=\ee^{-2\phi}\sqrt{-g}$ invariant.
+\end{technique}
+
+Compactifying $\RR^{1,9}\to\RR^{1,3}\times K_6$ with 4D $\mathcal{N}=1$ (heterotic) or $\mathcal{N}=2$ (Type~II) supersymmetry fixes $K_6$ to be a \emph{Calabi--Yau threefold}\index{Calabi--Yau manifold} ($\SU(3)$ holonomy, Ricci-flat K\"ahler, $c_1(K_6)=0$). Its non-trivial Hodge numbers reduce to $h^{1,1}$ (K\"ahler/size moduli) and $h^{2,1}$ (complex-structure/shape moduli), with Euler characteristic
+\begin{equation}\label{eq:string_theory:cy_euler}
+  \chi(K_6) = \sum_{k=0}^{6}(-1)^k b_k = 2(h^{1,1}-h^{2,1}), \qquad h^{0,0}=h^{3,0}=h^{0,3}=h^{3,3}=1.
+\end{equation}
+For the quintic in $\mathbb{CP}^4$, $(h^{1,1},h^{2,1})=(1,101)$ and $\chi=-200$ ($N_{\mathrm{gen}}=\frac{1}{2}\abs{\chi}=100$ in the standard heterotic embedding).
+
+\begin{remark}[Calabi--Yau Mirror Symmetry]\label{rem:string_theory:mirror}
+Calabi--Yau threefolds occur in \emph{mirror pairs}\index{mirror symmetry} $(X,\tilde{X})$ exchanging Hodge diamonds and flipping the Euler characteristic,
+\begin{equation}\label{eq:string_theory:mirror}
+  h^{1,1}(X) = h^{2,1}(\tilde{X}), \qquad h^{2,1}(X) = h^{1,1}(\tilde{X}), \qquad \chi(\tilde{X}) = -\chi(X),
+\end{equation}
+as exemplified by the quintic $(1,101)$ ($\chi=-200$) and its $\ZZ_5^3$-orbifold mirror $(101,1)$ ($\chi=+200$) \cite{polchinski1998v2,becker2007}. Physically, Type~IIA on $X$ is equivalent to Type~IIB on $\tilde{X}$ (a worldsheet $\mathcal{N}=(2,2)$ A/B-twist exchange), swapping K\"ahler $\leftrightarrow$ complex-structure moduli and mapping non-perturbative worldsheet instanton sums (Gromov--Witten invariants) onto exact classical period integrals of $\Omega$ governed by Picard--Fuchs equations.
+\end{remark}
+
+\subsection{S-Duality and Eleven-Dimensional M-Theory}
+
+Type~IIB is self-dual under non-perturbative $\SL(2,\ZZ)$ \emph{S-duality}\index{S-duality} acting on the axiodilaton $\tau=C_0+\ii\ee^{-\phi}$ as $\tau\mapsto(a\tau+b)/(c\tau+d)$ ($ad-bc=1$), mapping $g_s\mapsto 1/g_s$ (at $C_0=0$) and exchanging $\mathrm{F1}\leftrightarrow\mathrm{D1}$ while leaving D3 invariant; Type~I is S-dual to HO. In Type~IIA as $g_s\to\infty$, the D0-brane tower ($M_n=n/(g_s\ell_s)$) opens an eleventh circle $S^1_{11}$:
+\begin{equation}\label{eq:string_theory:m_theory_scales}
+  R_{11} = g_s\ell_s, \qquad \ell_{11} = g_s^{1/3}\ell_s, \qquad 16\pi G_{11} = 2\kappa_{11}^2 = (2\pi)^8\ell_{11}^9.
+\end{equation}
+The UV completion is \emph{M-theory}\index{M-theory}, whose low-energy limit is unique 11D $\mathcal{N}=1$ supergravity \cite{weinberg2000qft3,becker2007} with metric $g_{MN}$ ($44$ DOF), 3-form $C_3$ ($G_4=\extd C_3$, $84$ DOF), and Majorana gravitino $\Psi_M$ ($128$ DOF):
+\begin{equation}\label{eq:string_theory:11d_sugra}
+  \Act_{11} = \frac{1}{2\kappa_{11}^2}\int\dd^{11}x\,\sqrt{-g}\left(R - \frac{1}{48}G_{MNPQ}G^{MNPQ}\right) - \frac{1}{12\kappa_{11}^2}\int C_3\wedge G_4\wedge G_4.
+\end{equation}
+$C_3$ couples electrically to M2-branes and magnetically to M5-branes; wrapping M2 on $S^1_{11}$ gives the IIA fundamental string, while M-theory on $S^1/\ZZ_2$ (Ho\v{r}ava--Witten) yields heterotic $E_8\times E_8$ (\cref{tab:string_theory:duality_dict,fig:string_theory:duality_web}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Summary of string dualities mapping parameters, theories, and extended objects.}
+  \label{tab:string_theory:duality_dict}
+  \renewcommand{\arraystretch}{1.18}
+  \setlength{\tabcolsep}{4pt}
+  \scriptsize
+  \begin{tabular}{@{}l l l l@{}}
+    \toprule
+    \textbf{Duality} & \textbf{Parameter Map} & \textbf{Theories Linked} & \textbf{Brane / Mode Action} \\
+    \midrule
+    T-duality & $R\leftrightarrow\alpha'/R$,\; $g_s\leftrightarrow g_s\sqrt{\alpha'}/R$ & IIA $\leftrightarrow$ IIB;\; HE $\leftrightarrow$ HO & $n\leftrightarrow w$,\; $\mathrm{D}p\leftrightarrow\mathrm{D}(p\pm 1)$ \\
+    S-duality (IIB) & $\tau\mapsto(a\tau+b)/(c\tau+d)$ ($g_s\leftrightarrow g_s^{-1}$) & IIB $\leftrightarrow$ IIB & F1 $\leftrightarrow$ D1,\; D3 $\leftrightarrow$ D3,\; NS5 $\leftrightarrow$ D5 \\
+    S-duality (het.) & $g_s\leftrightarrow g_s^{-1}$,\; $\alpha'\leftrightarrow g_s\alpha'$ & Type I $\leftrightarrow$ HO & D1 $\leftrightarrow$ F1$_{\mathrm{het}}$,\; D5 $\leftrightarrow$ NS5$_{\mathrm{het}}$ \\
+    M-theory lift & $R_{11}=g_s\ell_s$,\; $\ell_{11}=g_s^{1/3}\ell_s$ & IIA $\to$ M$/S^1$;\; HE $\to$ M$/(S^1/\ZZ_2)$ & D0 $\to$ KK,\; F1 $\to$ M2$\parallel$,\; D2 $\to$ M2$\perp$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.87]
+    % Subtle pentagon backdrop (planar layout: zero crossing arrows)
+    \fill[NavyTint!50!PageBg] (0,3.4) -- (4.85,1.15) -- (2.95,-2.55) -- (-2.95,-2.55) -- (-4.85,1.15) -- cycle;
+    \draw[RuleGray!85!PageBg, line width=0.6pt, dashed] (0,3.4) -- (4.85,1.15) -- (2.95,-2.55) -- (-2.95,-2.55) -- (-4.85,1.15) -- cycle;
+
+    % Nodes
+    \node[flowboxlaw, minimum width=2.45cm, minimum height=0.98cm] (M) at (0,0.40)
+      {M-theory\\[-1pt]{\scriptsize (11D SUGRA, M2/M5)}};
+    \node[flowboxalt, minimum width=2.15cm] (HE)  at (0,3.4)       {Het.\ $E_8{\times}E_8$\\{\scriptsize $\mathcal{N}=1$}};
+    \node[flowboxalt, minimum width=2.15cm] (HO)  at (4.85,1.15)   {Het.\ $\SO(32)$\\{\scriptsize $\mathcal{N}=1$}};
+    \node[flowbox,    minimum width=2.15cm] (I)   at (2.95,-2.55)  {Type I $\SO(32)$\\{\scriptsize $\mathcal{N}=1$}};
+    \node[flowbox,    minimum width=2.15cm] (IIB) at (-2.95,-2.55) {Type IIB\\{\scriptsize $\mathcal{N}=(2,0)$}};
+    \node[flowbox,    minimum width=2.15cm] (IIA) at (-4.85,1.15)  {Type IIA\\{\scriptsize $\mathcal{N}=(1,1)$}};
+
+    % Interior M-theory lifts (planar, zero crossings)
+    \draw[<->, line width=1.15pt, LawBurgundy] (M) -- (HE)
+      node[midway, fill=white, inner sep=2pt, rounded corners=1pt, font=\scriptsize\sffamily\bfseries, text=LawBurgundy] {$S^1/\ZZ_2$ (HW)};
+    \draw[<->, line width=1.15pt, LawBurgundy] (M) -- (IIA)
+      node[midway, fill=white, inner sep=1.8pt, rounded corners=1pt, font=\scriptsize\sffamily\bfseries, text=LawBurgundy, align=center] {$S^1$\\[-1pt]{\tiny $R_{11}=g_s\ell_s$}};
+
+    % Perimeter dualities (planar pentagon, crisp white halos on EVERY label)
+    \draw[<->, line width=1.1pt, TealDef] (HE) -- (HO)
+      node[midway, fill=white, inner sep=2pt, rounded corners=1pt, font=\scriptsize\sffamily\bfseries, text=TealDef, align=center] {T-duality\\[-1pt]{\tiny $R\leftrightarrow\alpha'/R$}};
+    \draw[<->, line width=1.1pt, WarmGold] (HO) -- (I)
+      node[midway, fill=white, inner sep=2pt, rounded corners=1pt, font=\scriptsize\sffamily\bfseries, text=WarmGold, align=center] {S-duality\\[-1pt]{\tiny $g_s\leftrightarrow 1/g_s$}};
+    \draw[->, line width=1.05pt, AccentSlate, dashed] (IIB) -- (I)
+      node[midway, fill=white, inner sep=2pt, rounded corners=1pt, font=\scriptsize\sffamily\bfseries, text=AccentSlate] {Orientifold $\Omega$};
+    \draw[<->, line width=1.1pt, PrimaryNavy] (IIA) -- (IIB)
+      node[midway, fill=white, inner sep=2pt, rounded corners=1pt, font=\scriptsize\sffamily\bfseries, text=PrimaryNavy, align=center] {T-duality\\[-1pt]{\tiny $R\leftrightarrow\alpha'/R$}};
+
+    % Type IIB SL(2,Z) self-duality loop on open lower-left exterior
+    \draw[<->, line width=1.1pt, WarmGold] (IIB) edge[loop left, out=210, in=155, looseness=4.8]
+      node[left, fill=white, inner sep=2pt, rounded corners=1pt, font=\scriptsize\sffamily\bfseries, text=WarmGold, align=right, xshift=-2pt] {$\SL(2,\ZZ)$\\[-1pt]{\tiny S-duality}} (IIB);
+  \end{tikzpicture}
+  \caption{The M-theory duality web unifying the five 10D superstrings and 11D supergravity.}
+  \label{fig:string_theory:duality_web}
+\end{figure}
+
+\subsection{Moduli Stabilization and the String Landscape}
+
+Calabi--Yau compactifications leave massless geometric moduli whose expectation values set 4D couplings. In Type~IIB orientifolds on $X_3$, quantized 3-form fluxes combine into $G_3=F_3-\tau H_3$, generating the \emph{Gukov--Vafa--Witten (GVW) flux superpotential}\index{moduli stabilization} \cite{becker2007,blumenhagen2013} (in $\MPl=1$ units, single overall K\"ahler modulus $T=\tau_b+\ii c_4$ with $\mathcal{V}=\tau_b^{3/2}$):
+\begin{equation}\label{eq:string_theory:gvw}
+  W_{\mathrm{GVW}} = \int_{X_3} G_3\wedge\Omega, \qquad
+  K = -3\ln(T+\bar{T}) - \ln\!\big(-\ii(\tau-\bar{\tau})\big) - \ln\!\left(\ii\int_{X_3}\Omega\wedge\bar{\Omega}\right).
+\end{equation}
+In the 4D $\mathcal{N}=1$ potential $V_F=\ee^K(K^{I\bar{J}}D_I W D_{\bar{J}}\bar{W}-3\abs{W}^2)$ ($D_I W=\partial_I W+(\partial_I K)W$), independence of $W_{\mathrm{GVW}}$ on $T$ yields the \emph{no-scale cancellation} $K^{T\bar{T}}\abs{\partial_T K}^2=3$, giving $V_F\ge 0$. Solving $D_\tau W=D_{z^a}W=0$ stabilizes $\tau$ and all $h^{2,1}$ complex-structure moduli, leaving $T$ flat at tree level. Two leading mechanisms stabilize K\"ahler moduli (\cref{tab:string_theory:moduli}):
+\begin{itemize}
+  \item \emph{KKLT:} Adding a non-perturbative term $W=W_0+A\ee^{-aT}$ (Euclidean D3-instantons, $a=2\pi$; or gaugino condensation on $N$ D7-branes, $a=2\pi/N$) with tuned $\abs{W_0}\ll 1$ solves \mbox{$D_T W=0$}, yielding $W_0=-A\ee^{-a\tau_b}(1+\frac{2}{3}a\tau_b)$ and a supersymmetric AdS vacuum $V_{\mathrm{AdS}}=-3\ee^K\abs{W}^2<0$. Uplifting to metastable dS adds a $\overline{\mathrm{D3}}$-brane at the tip of a warped throat ($\Delta V_{\mathrm{up}}\propto \ee^{-4A_0}/\mathcal{V}^{4/3}$).
+  \item \emph{LVS (Large Volume Scenario):} On a ``Swiss-cheese'' CY ($h^{1,1}\ge 2$, $\mathcal{V}=\tau_b^{3/2}-\tau_s^{3/2}$), retaining the leading $\alpha'^3$ correction $K=-2\ln(\mathcal{V}+\frac{\xi}{2g_s^{3/2}})$ ($\xi=-\frac{\zeta(3)\chi(X_3)}{2(2\pi)^3}>0$ for $\chi<0$) with $W=W_0+A_s\ee^{-a_s T_s}$ and generic $W_0=\Order(1)$ stabilizes $\tau_s\sim\xi^{2/3}/g_s$ and exponentially large volume $\mathcal{V}\sim\frac{\abs{W_0}}{a_s A_s}\sqrt{\tau_s}\,\ee^{a_s\tau_s}$ in a non-SUSY AdS minimum ($V_{\mathrm{AdS}}\sim-\abs{W_0}^2/\mathcal{V}^3$).
+\end{itemize}
+Tadpole cancellation bounds the flux quanta ($N_{\mathrm{flux}}\le\chi(X_4)/24$ in F-theory), producing a vast \emph{string landscape} of metastable vacua (canonically $\sim 10^{500}$, far higher in F-theory).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Comparison of the KKLT and Large Volume Scenario (LVS) K\"ahler moduli stabilization schemes.}
+  \label{tab:string_theory:moduli}
+  \renewcommand{\arraystretch}{1.18}
+  \footnotesize
+  \begin{tabular}{@{}l l l l@{}}
+    \toprule
+    \textbf{Scheme} & \textbf{Key Ingredients} & \textbf{Flux $W_0$ / Topology} & \textbf{AdS Minimum \& Volume} \\
+    \midrule
+    KKLT & $W_0+A\ee^{-aT}$ (NP) & $\abs{W_0}\ll 1$ tuned;\; $h^{1,1}\ge 1$ & SUSY AdS;\; $a\tau_b\sim\ln(A/\abs{W_0})$ \\
+    LVS  & $\alpha'^3$ in $K$ + $A_s\ee^{-a_s T_s}$ & $W_0=\Order(1)$;\; $h^{2,1}>h^{1,1}\ge 2$ & Non-SUSY AdS;\; $\mathcal{V}\sim\ee^{a_s\tau_s}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{F-Theory: Twelve-Dimensional Elliptic Fibrations}
+
+\emph{F-theory}\index{F-theory} is the 12D geometric lift of Type~IIB string theory that geometrizes non-perturbative $\SL(2,\ZZ)$ duality by identifying the varying axio-dilaton $\tau(z)=C_0+\ii\ee^{-\phi}$ with the complex-structure modulus of an auxiliary elliptic fiber ($T^2$) over a complex base $B_n$, forming an elliptically fibered Calabi--Yau $(n+1)$-fold $Y_{n+1}\to B_n$ (real dimension $2n+2$; e.g.\ $Y_4\to B_3$ gives 4D $\mathcal{N}=1$ EFT, and $B_1$ yields 8D on K3) \cite{vafa1996ftheory,becker2007,blumenhagen2013}. In \emph{Weierstrass form},
+\begin{equation}\label{eq:string_theory:weierstrass}
+  y^2 = x^3 + f(z)x + g(z), \qquad
+  \Delta = 4f^3 + 27g^2, \qquad
+  j(\tau) = \frac{4(12f)^3}{\Delta},
+\end{equation}
+where $f\in\Gamma(\mathcal{O}(-4K_{B_n}))$ and $g\in\Gamma(\mathcal{O}(-6K_{B_n}))$ ensure $c_1(Y_{n+1})=0$. The discriminant locus $\Delta=0$ hosts $[p,q]$ 7-branes (where $(p,q)$-strings may end and a $(p,q)$-cycle of $T^2$ pinches), inducing conjugate $\SL(2,\ZZ)$ monodromies $M_{(p,q)}$—specifically $\tau\to\tau+1$ for a $[1,0]$ D7-brane. Mutually non-local $[p,q]$ 7-branes yield exceptional Kodaira gauge algebras absent in perturbative Type~IIB: $I_N\to\SU(N)$, $I_n^*\to\SO(2n+8)$, $IV^*\to E_6$, $III^*\to E_7$, $II^*\to E_8$. Under M/F-theory duality, M-theory on $Y_{n+1}$ lifts to F-theory on $Y_{n+1}\times S^1$ as $\mathrm{Vol}(T^2)\to 0$.
+
+\subsection{The Swampland Program}
+
+The \emph{Swampland program}\index{Swampland} seeks universal criteria separating EFTs in the \emph{landscape} (UV-completable in quantum gravity) from those in the \emph{swampland} (inconsistent once gravity is dynamical) \cite{palti2019swampland}. Core conjectures (in 4D reduced Planck units $\MPl=(8\pi G)^{-1/2}$):
+\begin{itemize}
+  \item \emph{No Global Symmetries \& Cobordism Conjecture:} Quantum gravity forbids exact continuous or discrete global symmetries (gauged or broken; motivated by black hole evaporation). Equivalently, trivial quantum-gravity cobordism groups $\Omega_k^{\mathrm{QG}}=0$ forbid topological $(D-k-1)$-form global charges.
+  \item \emph{Weak Gravity Conjecture (WGC):} Any $\UU(1)$ gauge theory with coupling $g$ coupled to gravity must admit a superextremal state obeying $m\le\sqrt{2}\,qg\MPl$, i.e.\ $q/m\ge\Order(1)/\MPl$ at fixed $g=\Order(1)$, enabling extremal black holes to decay without stable remnants (plus magnetic cutoff $\Lambda_{\mathrm{UV}}\lesssim g\MPl$).
+  \item \emph{Swampland Distance Conjecture (SDC):} Traversing a geodesic distance $\Delta\phi\gg\MPl$ in moduli space drives an infinite tower exponentially light, $m\sim m_0\,\ee^{-\alpha\Delta\phi/\MPl}$ ($\alpha=\Order(1)$), breaking the EFT (e.g.\ KK modes $R^{-1}$ or winding modes $R/\alpha'$).
+  \item \emph{Refined de Sitter (dS) Conjecture:} Any valid scalar potential obeys either $\MPl\norm{\grad V}\ge c\,V$ or $\MPl^2\min(\nabla_i\nabla_j V)\le -c'\,V$ with $\Order(1)$ constants $c,c'>0$, placing parametric tension on controlled long-lived dS vacua such as KKLT/LVS.
+\end{itemize}
+
+\section{Black Hole Microstates and the AdS/CFT Correspondence}
+\label{sec:string_theory:holography}
+
+\subsection{Strominger--Vafa D1--D5--P Black Hole Entropy}
+
+Wrapping $Q_1$ D1-branes on $S^1$, $Q_5$ D5-branes on $\mathrm{K3}\times S^1$ (or $T^4\times S^1$), and $n$ units of left-moving momentum along $S^1$ in Type~IIB yields a 5D extremal BPS black hole with $S_{\mathrm{BH}}=A_H/(4G_5)=2\pi\sqrt{Q_1 Q_5 n}$ \cite{hawking1975,becker2007}. At weak coupling the D1--D5 system flows to a 2D $\mathcal{N}=(4,4)$ sigma model with $4Q_1 Q_5$ bosonic and $4Q_1 Q_5$ fermionic modes ($c=6Q_1 Q_5$). By BPS index invariance, the \emph{Cardy formula}\index{Cardy formula} ($n\gg Q_1 Q_5$) reproduces the horizon area identically:
+\begin{equation}\label{eq:string_theory:cardy}
+  S_{\mathrm{micro}} = \ln d(Q_1,Q_5,n) \simeq 2\pi\sqrt{\frac{c\,L_0}{6}} = 2\pi\sqrt{\frac{(6Q_1 Q_5)\,n}{6}} = 2\pi\sqrt{Q_1 Q_5 n} = S_{\mathrm{BH}}.
+\end{equation}
+Adding small anti-momentum $\bar{n}\ll n$ yields the near-extremal entropy $S=2\pi(\sqrt{Q_1 Q_5 n}+\sqrt{Q_1 Q_5\bar{n}})$.
+
+\subsection{The AdS/CFT Correspondence}
+
+A stack of $N$ coincident D3-branes sources the extremal Type~IIB metric
+\begin{equation}\label{eq:string_theory:d3_metric}
+  \dd s^2 = H(r)^{-1/2}\,\eta_{\mu\nu}\dd x^\mu\dd x^\nu + H(r)^{1/2}\big(\dd r^2 + r^2\dd\Omega_5^2\big), \qquad
+  H(r) = 1 + \frac{L^4}{r^4}, \qquad
+  L^4 = 4\pi g_s N\alpha'^2 = \lambda\alpha'^2,
+\end{equation}
+where $\lambda=g_{\mathrm{YM}}^2 N$ ($g_{\mathrm{YM}}^2=4\pi g_s$). In the near-horizon limit $r\ll L$, the metric reduces to $\mathrm{AdS}_5\times S^5$ of radius $L$: $\dd s^2=\frac{r^2}{L^2}\eta_{\mu\nu}\dd x^\mu\dd x^\nu+\frac{L^2}{r^2}\dd r^2+L^2\dd\Omega_5^2$.
+
+\begin{physlaw}[Maldacena's $\mathrm{AdS}_5/\mathrm{CFT}_4$ Duality \cite{maldacena1999}]
+Type~IIB superstring theory on $\mathrm{AdS}_5\times S^5$ (with $N$ units of $F_5$ flux) is dual to 4D $\mathcal{N}=4$ $\SU(N)$ super-Yang--Mills theory on $\RR^{1,3}$. Core entries of the \emph{holographic dictionary}\index{holography} appear in \cref{tab:string_theory:adscft}.
+\end{physlaw}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Core entries of the $\mathrm{AdS}_5/\mathrm{CFT}_4$ holographic dictionary \cite{maldacena1999,becker2007,ryu2006}.}
+  \label{tab:string_theory:adscft}
+  \renewcommand{\arraystretch}{1.2}
+  \footnotesize
+  \begin{tabular}{@{}l l@{}}
+    \toprule
+    \textbf{Boundary: 4D $\mathcal{N}=4$ $\SU(N)$ SYM} & \textbf{Bulk: Type~IIB on $\mathrm{AdS}_5\times S^5$} \\
+    \midrule
+    Couplings $g_{\mathrm{YM}}^2$, $\lambda=g_{\mathrm{YM}}^2 N$ & $g_s = g_{\mathrm{YM}}^2/(4\pi)$,\; $L^4/\alpha'^2 = \lambda$ \\
+    Planar limit $N\to\infty$, $\lambda\gg 1$ & Classical SUGRA ($g_s\to 0$, $\alpha'/L^2\to 0$) \\
+    Superconformal group $\PSU(2,2|4)$ & Super-isometries of $\mathrm{AdS}_5\times S^5$ \\
+    Scalar operator $\mathcal{O}$ of dimension $\Delta$ & Bulk scalar $\phi$ with $m^2 L^2 = \Delta(\Delta-4)$ \\
+    Generating functional $\PartZ_{\mathrm{CFT}}[J]$ & Bulk partition function $\PartZ_{\mathrm{string}}[\phi|_{\partial\mathrm{AdS}}=J]$ \\
+    Entanglement entropy $S_A$ of region $A$ & Ryu--Takayanagi: $\mathrm{Area}(\gamma_A)/(4G_N)$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{Entanglement wedge reconstruction.} The bulk domain of dependence of a homology slice $\Sigma_A$ between boundary region $A$ and its minimal quantum extremal surface (QES) $\gamma_{\mathrm{QES}}$—generalizing the RT surface (\cref{ch:quantum_gravity}, \cref{sec:quantum_gravity:rt})—forms the \emph{entanglement wedge} $\mathcal{E}_A$. Bulk operators inside $\mathcal{E}_A$ are reconstructible solely from the boundary subalgebra on $A$ as a quantum error-correcting code, grounding subregion duality and the islands formula \eqref{eq:quantum_gravity:islands}.
+
+\begin{summarybox}[Chapter Summary and Key Equations]
+\begin{itemize}
+  \item \textbf{Actions \& Quantization:} $\Act_{\mathrm{P}}=-\frac{1}{4\pi\alpha'}\int\dd^2\sigma\sqrt{-h}\,h^{ab}\partial_a X^\mu\partial_b X_\mu$ ($\mathrm{Diff}\times\mathrm{Weyl}$, $T_{ab}=0$). Light-cone and BRST fix $D=26$, $a=1$; closed $M^2=\frac{4}{\alpha'}(N-1)$ ($N=\tilde{N}$) gives tachyon, $g_{\mu\nu}$, $B_{\mu\nu}$, $\phi$.
+  \item \textbf{CFT \& Gravity:} Topology weight $g_s^{-\chi(\Sigma)}$; $X(z)X(w)\sim-\frac{\alpha'}{2}\eta\ln(z-w)$; Veneziano duality and exponential UV softness; one-loop $\beta_{\mu\nu}^g=0$ yields Einstein's equations coupled to $B_{\mu\nu}$ and $\phi$.
+  \item \textbf{Superstrings \& D-Branes:} RNS fixes $D=10$; GSO yields IIA, IIB, I, HO, HE ($\dim G=496$ via Green--Schwarz). DBI+CS with $T_p=[(2\pi)^p\alpha'^{(p+1)/2}g_s]^{-1}$ and $\UU(N)$ symmetry on $N$ coincident branes.
+  \item \textbf{Dualities \& M-Theory:} T-duality ($R\leftrightarrow\alpha'/R$, Buscher rules), CY $\chi=2(h^{1,1}-h^{2,1})$ and mirror symmetry ($h^{1,1}\leftrightarrow h^{2,1}$, $\chi\to-\chi$), IIB $\SL(2,\ZZ)$ S-duality, and 11D M-theory ($R_{11}=g_s\ell_s$, $\ell_{11}=g_s^{1/3}\ell_s$).
+  \item \textbf{Moduli, F-Theory \& Swampland:} GVW $W=\int G_3\wedge\Omega$ (no-scale), KKLT vs.\ LVS; 12D F-theory $y^2=x^3+fx+g$ ($[p,q]$ 7-branes at $\Delta=0$); Swampland WGC ($q/m\ge\Order(1)/\MPl$), SDC ($m\sim m_0\ee^{-\alpha\Delta\phi/\MPl}$), $\Omega_k^{\mathrm{QG}}=0$, and refined dS conjecture.
+  \item \textbf{Holography:} D1--D5--P entropy $S=2\pi\sqrt{Q_1 Q_5 n}$; $\mathrm{AdS}_5/\mathrm{CFT}_4$ ($L^4=\lambda\alpha'^2$, $m^2 L^2=\Delta(\Delta-4)$); RT/QES entanglement wedge reconstruction (\cref{ch:quantum_gravity}).
+\end{itemize}
+\end{summarybox}

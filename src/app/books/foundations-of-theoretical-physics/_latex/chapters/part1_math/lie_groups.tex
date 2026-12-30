@@ -1,0 +1,536 @@
+\chapter{Lie Groups}
+\label{ch:lie_groups}
+
+Continuous symmetries govern classical mechanics (\cref{ch:classical_mechanics}), spacetime geometry (\cref{ch:special_relativity,ch:general_relativity}), quantum spin (\cref{ch:quantum_mechanics,ch:relativistic_quantum_mechanics}), and gauge theory (\cref{ch:quantum_electrodynamics,ch:quantum_chromodynamics,ch:standard_model}). This chapter develops smooth symmetry manifolds, classical matrix families, Maurer--Cartan calculus, the exponential map and Baker--Campbell--Hausdorff (BCH) series, spinor double covers including $\Pin(p,q)/\Spin(p,q)$ and Bott periodicity, Haar--Peter--Weyl harmonic analysis and Weyl integration on compact groups, and principal bundles. Lie algebras follow in \cref{ch:lie_algebras}; coset spaces continue in \cref{ch:symmetric_spaces}.
+
+\section{Smooth Manifolds as Groups and Cartan's Theorem}
+\label{sec:lie_groups:definitions}
+
+Manifolds below are finite-dimensional, Hausdorff, second-countable, and $C^\infty$ unless stated otherwise. Promoting continuity in a topological group to smoothness yields a Lie group \cite{lee2013,nakahara2003,hall2015}.
+
+\begin{definition}[Lie Group and Homomorphism]\label{def:lie_groups:lie_group}
+A \emph{Lie group}\index{Lie group} is a smooth manifold $G$ with a group structure such that
+\begin{equation}\label{eq:lie_groups:smooth_group_map} G\times G \longrightarrow G, \qquad (g,h) \longmapsto g h^{-1}, \end{equation}
+is smooth (equivalently, $(g,h)\mapsto gh$ and $g\mapsto g^{-1}$ are smooth). A \emph{Lie group homomorphism} is a smooth group homomorphism $\Phi:G\to H$; a diffeomorphic homomorphism is a \emph{Lie group isomorphism}.
+\end{definition}
+
+Left translation $L_g(h)=gh$ and right translation $R_g(h)=hg$ are diffeomorphisms with inverses $L_{g^{-1}}, R_{g^{-1}}$, so $G$ looks locally identical everywhere. Conjugation $C_g=L_g\circ R_{g^{-1}}:h\mapsto ghg^{-1}$ is an automorphism fixing the identity $e$.
+
+\begin{remark}[Automatic Smoothness]\label{rem:lie_groups:hilbert5}
+Every continuous homomorphism between Lie groups is automatically smooth (indeed real-analytic). By the solution to Hilbert's fifth problem, every locally Euclidean topological group admits a unique compatible Lie group structure \cite{lee2013}.
+\end{remark}
+
+A subgroup $H\le G$ is a \emph{Lie subgroup} if it is an immersed submanifold that is a Lie group under the restricted operations; it is \emph{embedded} when its topology matches the subspace topology. Non-closed immersed subgroups occur (e.g.\ the dense line $t\mapsto(\ee^{\ii t},\ee^{\ii\alpha t})$, $\alpha\in\RR\setminus\QQ$, inside $T^2=\UU(1)^2$). Closedness eliminates this pathology.
+
+\begin{theorem}[Cartan's Closed Subgroup Theorem]\label{thm:lie_groups:cartan}
+Every topologically closed subgroup $H\subseteq G$ of a Lie group is a unique embedded Lie subgroup whose smooth structure induces the subspace topology.\index{Cartan's closed subgroup theorem}
+\end{theorem}
+
+\emph{Proof sketch.} Using $\exp$ (\cref{sec:lie_groups:exponential}), set
+\begin{equation}\label{eq:lie_groups:closed_subgrp_lie} \lie{h} = \bigl\{\, X\in T_e G \;\big|\; \exp(tX)\in H \;\forall\, t\in\RR \,\bigr\}. \end{equation}
+Closedness makes $\lie{h}$ a linear subspace of $\lie{g}=T_e G$. Choosing $\lie{g}=\lie{h}\oplus\lie{m}$, one shows that near $0$, $\exp(X)\exp(Y)\in H$ ($X\in\lie{h}, Y\in\lie{m}$) iff $Y=0$, furnishing slice charts around $e$ and, via $L_h$, around every $h\in H$ \cite{lee2013,hall2015}. \hfill$\square$
+
+\begin{corollary}[Matrix Lie Groups]\label{cor:lie_groups:matrix_lie}
+Every \emph{matrix Lie group}\index{matrix Lie group}---a closed subgroup of $\GL(n,\CC)$ or $\GL(n,\RR)$---is an embedded Lie group.
+\end{corollary}
+
+\section{Classical Matrix Lie Groups and Global Topology}
+\label{sec:lie_groups:classical}
+
+Nearly all physical symmetry groups are closed subgroups of $\GL(n,\mathbb{K})$ ($\mathbb{K}=\RR,\CC$) fixing a determinant or a bilinear/sesquilinear form \cite{stillwell2008,hall2015,gilmore2008,fulton1991}. Set
+\begin{equation}\label{eq:lie_groups:forms} J_{2n} = \begin{pmatrix} 0 & I_n \\ -I_n & 0 \end{pmatrix}, \qquad \eta_{p,q} = \diag(\underbrace{-1,\dots,-1}_{p},\underbrace{+1,\dots,+1}_{q}). \end{equation}
+The four classical families and their real forms are:
+\begin{itemize}[leftmargin=1.5em, itemsep=1pt]
+  \item \textbf{Linear:} $\GL(n,\mathbb{K})=\{g\in M_n(\mathbb{K})\mid\det g\neq 0\}$, $\SL(n,\mathbb{K})=\{g\in\GL(n,\mathbb{K})\mid\det g=1\}$.
+  \item \textbf{Orthogonal:} $\OO(n)=\{g\in\GL(n,\RR)\mid g^T g=I_n\}$, $\SO(n)=\OO(n)\cap\SL(n,\RR)$, and $\OO(p,q)=\{g\in\GL(p+q,\RR)\mid g^T\eta_{p,q}g=\eta_{p,q}\}$ with identity component $\SO^+(p,q)$.
+  \item \textbf{Unitary:} $\UU(n)=\{g\in\GL(n,\CC)\mid g^\adj g=I_n\}$ and $\SU(n)=\UU(n)\cap\SL(n,\CC)$.
+  \item \textbf{Symplectic:}\index{symplectic group} $\Sp(2n,\mathbb{K})=\{g\in\GL(2n,\mathbb{K})\mid g^T J_{2n} g=J_{2n}\}$ (automatically $\det g=1$); compact form $\Sp(n)\equiv\Sp(2n,\CC)\cap\UU(2n)\cong\{g\in M_n(\HH)\mid g^\adj g=I_n\}$ (physics: $\mathrm{USp}(2n)$).
+\end{itemize}
+
+Inhomogeneous spacetime groups are semidirect products $V\rtimes K$ with $(a_1,\Lambda_1)(a_2,\Lambda_2)=(a_1+\Lambda_1 a_2,\,\Lambda_1\Lambda_2)$, faithfully embedded in $\GL(d+1,\RR)$ by
+\begin{equation}\label{eq:lie_groups:semidirect_embed} (a,\Lambda) \longmapsto \begin{pmatrix} \Lambda & a \\ 0 & 1 \end{pmatrix}. \end{equation}
+Thus $E(n)=\ISO(n)=\RR^n\rtimes\OO(n)$. In mostly-plus signature $\eta_{\mu\nu}=\diag(-1,+1,+1,+1)$, $\ISO(1,3)=\RR^{1,3}\rtimes\OO(1,3)$ is the Poincar\'e group\index{Poincar\'e group}, with identity component $\ISO^+(1,3)=\RR^{1,3}\rtimes\SO^+(1,3)$ ($\det\Lambda=+1$, $\Lambda^0{}_0\ge 1$).
+
+\begin{proposition}[Polar Decomposition]\label{prop:lie_groups:polar}
+Every $g\in\GL(n,\CC)$ factors uniquely as $g=u\,p$ with $u\in\UU(n)$ and $p=(g^\adj g)^{1/2}$ positive-definite Hermitian. Since $\exp$ maps Hermitian matrices diffeomorphically onto positive-definite Hermitian ones, we obtain diffeomorphisms $\GL(n,\CC)\cong\UU(n)\times\RR^{n^2}$, $\SL(n,\CC)\cong\SU(n)\times\RR^{n^2-1}$, $\GL(n,\RR)\cong\OO(n)\times\RR^{n(n+1)/2}$, $\SL(n,\RR)\cong\SO(n)\times\RR^{n(n+1)/2-1}$, $\Sp(2n,\RR)\cong\UU(n)\times\RR^{n(n+1)}$, and $\SO^+(p,q)\cong\SO(p)\times\SO(q)\times\RR^{pq}$.
+\end{proposition}
+
+Every non-compact classical group therefore deformation-retracts onto its maximal compact subgroup, fixing $\pi_0(G)$ and $\pi_1(G_0)$. From $\SU(n)\hookrightarrow\UU(n)\xrightarrow{\det}S^1$ follows $\UU(n)\cong\SU(n)\rtimes\UU(1)$, hence $\pi_1(\UU(n))\cong\ZZ$ ($\pi_1(\SU(n))=0$). The fibration $\SO(n-1)\hookrightarrow\SO(n)\to S^{n-1}$ stabilizes at $\pi_1(\SO(n))\cong\pi_1(\SO(3))\cong\ZZ_2$ for $n\ge 3$ (\cref{sec:lie_groups:covering}). \Cref{tab:lie_groups:classical,tab:lie_groups:accidental} collect the key invariants and low-dimensional isomorphisms.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Classical matrix Lie groups and $\ISO^+(1,3)$: real dimension, compactness, connectedness, $\pi_0(G)$, fundamental group $\pi_1(G_0)$, center $Z(G)$ ($Z(G_0)$ for $\SO(p,q)$, $p{+}q{\ge}3$), and universal cover $\widetilde{G_0}$. Special cases: $\GL^+(1,\RR){\cong}\RR_{>0}$ ($\pi_1{=}0$); $Z(\SO(2)){=}\SO(2)$, $\widetilde{\SO(2)}{=}\RR$; for $\SO(p,q)$ with $p{=}2$ or $q{=}2$, $\widetilde{\SO}^+(p,q)$ covers $\Spin^+(p,q)$, and $\widetilde{\SO}^+(1,1){\cong}\RR$.}
+  \label{tab:lie_groups:classical}
+  \scriptsize
+  \renewcommand{\arraystretch}{1.24}
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{@{}l c c c c l l l@{}}
+    \toprule
+    Group $G$ & $\dim_\RR G$ & Cpt? & Conn? & $\pi_0(G)$ & $\pi_1(G_0)$ & Center $Z(G)$ & Univ.\ cover $\widetilde{G_0}$ \\
+    \midrule
+    $\GL(n,\RR)$ & $n^2$ & No & No & $\ZZ_2$ & $\ZZ$ ($n{=}2$), $\ZZ_2$ ($n{\ge}3$) & $\RR^\times I_n$ & $\widetilde{\GL}^+(n,\RR)$ \\
+    $\GL(n,\CC)$ & $2n^2$ & No & Yes & $0$ & $\ZZ$ & $\CC^\times I_n$ & $\CC\times\SL(n,\CC)$ \\
+    $\SL(n,\RR)$ ($n{\ge}2$) & $n^2{-}1$ & No & Yes & $0$ & $\ZZ$ ($n{=}2$), $\ZZ_2$ ($n{\ge}3$) & $\{I\}$ odd, $\{\pm I\}$ even & $\widetilde{\SL}(n,\RR)$ \\
+    $\SL(n,\CC)$ ($n{\ge}2$) & $2(n^2{-}1)$ & No & Yes & $0$ & $0$ & $\ZZ_n$ ($\omega I$, $\omega^n{=}1$) & $\SL(n,\CC)$ \\
+    $\OO(n)$ ($n{\ge}2$) & $n(n{-}1)/2$ & Yes & No & $\ZZ_2$ & $\ZZ$ ($n{=}2$), $\ZZ_2$ ($n{\ge}3$) & $\{\pm I_n\}$ & $\RR$ ($n{=}2$), $\Spin(n)$ \\
+    $\SO(n)$ ($n{\ge}3$) & $n(n{-}1)/2$ & Yes & Yes & $0$ & $\ZZ_2$ & $\{I\}$ odd, $\{\pm I\}$ even & $\Spin(n)$ \\
+    $\UU(n)$ ($n{\ge}1$) & $n^2$ & Yes & Yes & $0$ & $\ZZ$ & $\UU(1)I_n$ & $\RR\times\SU(n)$ \\
+    $\SU(n)$ ($n{\ge}2$) & $n^2{-}1$ & Yes & Yes & $0$ & $0$ & $\ZZ_n$ ($\omega I$, $\omega^n{=}1$) & $\SU(n)$ \\
+    $\Sp(2n,\RR)$ & $n(2n{+}1)$ & No & Yes & $0$ & $\ZZ$ & $\{\pm I_{2n}\}$ & $\widetilde{\Sp}(2n,\RR)$ \\
+    $\Sp(2n,\CC)$ & $2n(2n{+}1)$ & No & Yes & $0$ & $0$ & $\{\pm I_{2n}\}$ & $\Sp(2n,\CC)$ \\
+    $\Sp(n)$ ($\mathrm{USp}(2n)$) & $n(2n{+}1)$ & Yes & Yes & $0$ & $0$ & $\{\pm I_{2n}\}$ & $\Sp(n)$ \\
+    $\SO(p,q)$ ($p,q{\ge}1$) & $(p{+}q)(p{+}q{-}1)/2$ & No & No & $\ZZ_2$ & $\pi_1(\SO(p)){\times}\pi_1(\SO(q))$ & $\{\pm I\}$ ($p,q$ even), $\{I\}$ else & $\Spin^+(p,q)$ ($p,q{\ne}2$) \\
+    $\ISO^+(1,3)$ & $10$ & No & Yes & $0$ & $\ZZ_2$ & $\{e\}$ & $\RR^{1,3}\rtimes\SL(2,\CC)$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Low-dimensional accidental isomorphisms linking classical, spin, and spacetime symmetry groups.}
+  \label{tab:lie_groups:accidental}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.16}
+  \setlength{\tabcolsep}{6pt}
+  \begin{tabular}{@{}l l l@{}}
+    \toprule
+    Dim & Isomorphism & Physics Role \\
+    \midrule
+    $3$ & $\Spin(3)\cong\SU(2)\cong\Sp(1)$ & Non-relativistic spin, weak isospin \\
+    $3$ & $\Spin^+(2,1)\cong\SL(2,\RR)\cong\SU(1,1)\cong\Sp(2,\RR)$ & $(2{+}1)$D Lorentz, $\mathrm{AdS}_3$/$\mathrm{CFT}_2$ \\
+    $6$ & $\Spin(4)\cong\SU(2)\times\SU(2)$ & Euclidean 4D rotations, $\OO(4)$ hydrogen \\
+    $6$ & $\Spin^+(1,3)\cong\SL(2,\CC)\cong\Sp(2,\CC)$ & 4D Lorentz group, Weyl spinors \\
+    $10$ & $\Spin(5)\cong\Sp(2)$, \quad $\Spin^+(2,3)\cong\Sp(4,\RR)$ & $\mathrm{AdS}_4$ and 5D spinors \\
+    $15$ & $\Spin(6)\cong\SU(4)$, \quad $\Spin^+(2,4)\cong\SU(2,2)$ & 4D conformal group, twistors, $\mathrm{AdS}_5$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{technique}[Computing Matrix Lie Algebras via Tangent Paths]\label{tech:lie_groups:tangent_paths}
+To extract $\lie{g}=T_I G$ from algebraic constraints defining $G$ \cite{hall2015,stillwell2008}:
+\begin{enumerate}[leftmargin=1.5em, itemsep=1pt]
+  \item Take $g(t)=I+tX+\Order(t^2)\in G$ with $X=\dot{g}(0)$ and differentiate every constraint at $t=0$.
+  \item Verify the converse: check $\ee^{tX}\in G$ for all $t\in\RR$ whenever $X$ satisfies the linear constraints.
+  \item Read off the bracket from $\ee^{sX}\ee^{tY}\ee^{-sX}\ee^{-tY}=I+st(XY-YX)+\Order((s,t)^3)\implies\comm{X}{Y}=XY-YX$.
+\end{enumerate}
+\textbf{Canonical results:} $\det g=1\Rightarrow\Tr X=0$ ($\lie{sl}(n,\mathbb{K})$); $g^T\eta_{p,q}g=\eta_{p,q}\Rightarrow X^T\eta_{p,q}+\eta_{p,q}X=0$ ($\lie{so}(p,q)$, $\dim=\frac{1}{2}(p+q)(p+q-1)$); $g^\adj g=I\Rightarrow X^\adj=-X$ ($\lie{u}(n)$, add $\Tr X=0$ for $\lie{su}(n)$); $g^T J_{2n}g=J_{2n}\Rightarrow X^T J_{2n}+J_{2n}X=0$ ($\lie{sp}(2n,\mathbb{K})$, intersect with $X^\adj=-X$ for $\lie{sp}(n)$); block form \cref{eq:lie_groups:semidirect_embed} $\Rightarrow\bigl(\begin{smallmatrix}\omega&a\\0&0\end{smallmatrix}\bigr)$ with $\omega\in\lie{so}(1,3)$, $a\in\RR^{1,3}$ ($\lie{iso}(1,3)$, $\dim=10$).
+\end{technique}
+
+\section{Left-Invariant Vector Fields and the Maurer--Cartan Form}
+\label{sec:lie_groups:maurer_cartan}
+
+A field $X\in\mathfrak{X}(G)$ is \emph{left-invariant} if $(L_g)_*X=X$ for all $g\in G$. Because pushforwards preserve brackets, $(L_g)_*\comm{X}{Y}=\comm{X}{Y}$, so left-invariant fields $\mathfrak{X}_L(G)$ form a real Lie algebra.
+
+\begin{proposition}[Canonical Identification $\lie{g}\cong T_e G$]\label{prop:lie_groups:tangent_iso}
+Evaluation $X\mapsto X_e$ gives an isomorphism $\mathfrak{X}_L(G)\xrightarrow{\sim} T_e G$ with inverse $v\mapsto v^L_g=(\extd L_g)_e(v)$. Pulling back the vector-field bracket makes $\lie{g}\equiv T_e G$ a Lie algebra:
+\begin{equation}\label{eq:lie_groups:lie_bracket_def} \comm{u}{v}_{\lie{g}} = \comm{u^L}{v^L}_e. \end{equation}
+For matrix groups $G\subseteq\GL(n,\CC)$, $\comm{X}{Y}_{\lie{g}}=XY-YX$, agreeing with \cref{tech:lie_groups:tangent_paths}.
+\end{proposition}
+
+Thus every Lie group is parallelizable: a basis $\{T_a\}_{a=1}^n$ of $\lie{g}$ yields a global frame $\{T_a^L\}$ with left-invariant dual coframe $\{\omega^a\}$.
+
+\begin{definition}[Maurer--Cartan Form]\label{def:lie_groups:mc_form}
+The \emph{left-invariant Maurer--Cartan $1$-form}\index{Maurer--Cartan form} $\theta\in\Omega^1(G;\lie{g})$ is
+\begin{equation}\label{eq:lie_groups:mc_def} \theta_g(v) = (\extd L_{g^{-1}})_g(v) \in T_e G = \lie{g}, \qquad v\in T_g G. \end{equation}
+It obeys $L_h^*\theta=\theta$ and $\theta(X^L)=X$; for matrix Lie groups, $\theta=g^{-1}\extd g$.
+\end{definition}
+
+For $\alpha,\beta\in\Omega^1(G;\lie{g})$, define the graded bracket
+\begin{equation}\label{eq:lie_groups:graded_bracket} \comm{\alpha}{\beta}(X,Y) = \comm{\alpha(X)}{\beta(Y)} - \comm{\alpha(Y)}{\beta(X)}. \end{equation}
+In a basis with $\comm{T_b}{T_c}=f_{bc}{}^a T_a$ and $\theta=\theta^a T_a$, $\comm{\theta}{\theta}=f_{bc}{}^a\,\theta^b\wedge\theta^c\,T_a$. For matrix groups, where $(\alpha\wedge\beta)(X,Y)=\alpha(X)\beta(Y)-\alpha(Y)\beta(X)$, we have $\frac{1}{2}\comm{\theta}{\theta}=\theta\wedge\theta$.
+
+\begin{physlaw}[Maurer--Cartan Structure Equation]
+The left-invariant Maurer--Cartan form $\theta\in\Omega^1(G;\lie{g})$ is flat:
+\begin{equation}\label{eq:lie_groups:mc_eq} \extd\theta + \frac{1}{2}\comm{\theta}{\theta} = 0, \qquad\text{components:}\quad \extd\theta^a + \frac{1}{2}f_{bc}{}^a\,\theta^b\wedge\theta^c = 0. \end{equation}
+For matrix groups this reads $\extd\theta+\theta\wedge\theta=0$ ($\theta=g^{-1}\extd g$); the right-invariant form $\theta_R=(\extd g)g^{-1}$ obeys $\extd\theta_R-\frac{1}{2}\comm{\theta_R}{\theta_R}=0$.
+\end{physlaw}
+
+\emph{Proof.} Since $\theta(X^L)=X$ and $\theta(Y^L)=Y$ are constant, Cartan's formula gives
+\begin{equation}\label{eq:lie_groups:mc_proof} \extd\theta(X^L,Y^L) = X^L(\theta(Y^L)) - Y^L(\theta(X^L)) - \theta(\comm{X^L}{Y^L}) = -\comm{X}{Y} = -\frac{1}{2}\comm{\theta}{\theta}(X^L,Y^L). \end{equation}
+For matrix groups, $\extd(g^{-1})=-g^{-1}(\extd g)g^{-1}$ implies $\extd(g^{-1}\extd g)=-\theta\wedge\theta$. \hfill$\square$
+
+Geometrically, \cref{eq:lie_groups:mc_eq} says the pure-gauge connection $A=g^{-1}\extd g$ has zero curvature $F=0$ (\cref{sec:lie_groups:bundles}). Conversely, by Frobenius's theorem, any $\alpha\in\Omega^1(M;\lie{g})$ obeying $\extd\alpha+\frac{1}{2}\comm{\alpha}{\alpha}=0$ is locally $\alpha=f^*\theta$ for a smooth map $f:U\to G$, unique up to left translation. A homomorphism $\Phi:G\to H$ induces $\phi=(\extd\Phi)_e:\lie{g}\to\lie{h}$; by \emph{Lie's third theorem}, every finite-dimensional real Lie algebra integrates to a unique connected, simply connected Lie group \cite{helgason1978,lee2013}.
+
+\section{Exponential Map, Adjoint Action, and BCH Formula}
+\label{sec:lie_groups:exponential}
+
+Every left-invariant field $X^L$ is complete: translating a local integral curve via $\gamma_X(t_0+s)=L_{\gamma_X(t_0)}\gamma_X(s)$ yields a unique one-parameter subgroup $\gamma_X:\RR\to G$ with $\dot{\gamma}_X(0)=X$.
+
+\begin{definition}[Exponential Map]\label{def:lie_groups:exp}
+The \emph{exponential map}\index{Lie group!exponential map} $\exp:\lie{g}\to G$ is $\exp(X)=\gamma_X(1)$, so $\gamma_X(t)=\exp(tX)$. For matrix groups,
+\begin{equation}\label{eq:lie_groups:matrix_exp} \exp(X) = \ee^X = \sum_{k=0}^\infty \frac{X^k}{k!}. \end{equation}
+\end{definition}
+
+Key properties: (i) $\exp((s+t)X)=\exp(sX)\exp(tX)$; (ii) $\exp(-X)=\exp(X)^{-1}$; (iii) \emph{naturality},
+\begin{equation}\label{eq:lie_groups:exp_nat} \Phi\bigl(\exp_G(X)\bigr) = \exp_H\bigl((\extd\Phi)_e X\bigr) \end{equation}
+for any Lie group homomorphism $\Phi:G\to H$; and (iv) $(\extd\exp)_0=\Id_{\lie{g}}$, so $\exp$ is a local diffeomorphism near $0$. Non-compact groups need not have surjective $\exp$ (e.g.\ $\diag(-2,-1/2)\in\SL(2,\RR)$ lies outside $\exp(\lie{sl}(2,\RR))$, where $\Tr\ge -2$); compact connected groups always do (\cref{thm:lie_groups:maximal_torus}).
+
+\begin{definition}[Adjoint Representations $\Ad$ and $\ad$]\label{def:lie_groups:adjoint}
+Differentiating $C_g(h)=ghg^{-1}$ at $e$ gives the \emph{adjoint representation}\index{adjoint representation} $\Ad:G\to\Aut(\lie{g})$, $\Ad_g=(\extd C_g)_e$, with differential $\ad=(\extd\Ad)_e:\lie{g}\to\Der(\lie{g})$,
+\begin{equation}\label{eq:lie_groups:ad_def} \ad_X(Y) = \left.\dv{}{t}\right|_{t=0} \Ad_{\exp(tX)}(Y) = \comm{X}{Y}. \end{equation}
+For matrix Lie groups, $\Ad_g(Y)=gYg^{-1}$.
+\end{definition}
+
+Applying \cref{eq:lie_groups:exp_nat} to $C_g$ and $\Ad$ yields the intertwining identities (\cref{fig:lie_groups:exp_diagram}):
+\begin{equation}\label{eq:lie_groups:ad_intertwine} C_g(\exp X) = \exp(\Ad_g X), \qquad \Ad_{\exp X} = \exp(\ad_X) = \sum_{k=0}^\infty \frac{1}{k!}(\ad_X)^k. \end{equation}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzcd}[column sep=3.4em, row sep=2.4em]
+    \lie{g} \arrow[r, "\Ad_g"] \arrow[d, "\exp"'] & \lie{g} \arrow[d, "\exp"] & &
+    \lie{g} \arrow[r, "\ad"] \arrow[d, "\exp"'] & \Der(\lie{g}) \arrow[d, "\exp"] \\
+    G \arrow[r, "C_g"'] & G & &
+    G \arrow[r, "\Ad"'] & \Aut(\lie{g})
+  \end{tikzcd}
+  \caption{Commutative diagrams linking $G$, $\lie{g}$, $\exp$, conjugation $C_g$, and the adjoint maps $\Ad_g$, $\Ad$, and $\ad:X\mapsto\ad_X$.}
+  \label{fig:lie_groups:exp_diagram}
+\end{figure}
+
+Setting $A(t)=\ee^{-tX}\left.\pdv{}{s}\right|_0\ee^{t(X+sY)}$ gives $\dot{A}=\ee^{-t\ad_X}(Y)$, $A(0)=0$; integrating over $[0,1]$ yields \emph{Duhamel's formula}\index{Duhamel's formula}:
+\begin{equation}\label{eq:lie_groups:dexp} (\extd\exp)_X(Y) = (\extd L_{\exp X})_e \int_0^1 \ee^{-t\ad_X}(Y)\,\dd t = (\extd L_{\exp X})_e \left(\frac{1-\ee^{-\ad_X}}{\ad_X}\,Y\right). \end{equation}
+Hence $\exp$ is singular at $X$ iff $\ad_X$ has a nonzero eigenvalue in $2\pi\ii\ZZ$.
+
+\begin{theorem}[Baker--Campbell--Hausdorff Formula]\label{thm:lie_groups:bch}
+For sufficiently small $X,Y\in\lie{g}$ (e.g.\ $\norm{X}+\norm{Y}<\ln 2$ in submultiplicative matrix norms), the unique $Z=\log(\ee^X\ee^Y)\in\lie{g}$ obeying $\ee^X\ee^Y=\ee^Z$ is given by\index{Baker--Campbell--Hausdorff formula}
+\begin{equation}\label{eq:lie_groups:bch} Z(X,Y) = X + Y + \frac{1}{2}\comm{X}{Y} + \frac{1}{12}\comm{X}{\comm{X}{Y}} - \frac{1}{12}\comm{Y}{\comm{X}{Y}} - \frac{1}{24}\comm{Y}{\comm{X}{\comm{X}{Y}}} + \cdots. \end{equation}
+\end{theorem}
+
+\emph{Derivation sketch.} For $\ee^{Z(t)}=\ee^X\ee^{tY}$, equate $\ee^{-Z}\dot{\ee}^Z=Y$ to $\psi(\ad_Z)\dot{Z}$ via \cref{eq:lie_groups:dexp}, where $\psi(z)=(1-\ee^{-z})/z$ and $\ee^{\ad_Z}=\ee^{\ad_X}\ee^{t\ad_Y}$. Inverting via Bernoulli numbers,
+\begin{equation}\label{eq:lie_groups:bch_integral} \psi(z)^{-1} = \frac{z}{1-\ee^{-z}} = 1 + \frac{z}{2} + \sum_{m=1}^\infty \frac{B_{2m}}{(2m)!}z^{2m} = 1 + \frac{z}{2} + \frac{z^2}{12} - \frac{z^4}{720} + \cdots, \end{equation}
+and integrating $\dot{Z}(t)=\psi\bigl(\log(\ee^{\ad_X}\ee^{t\ad_Y})\bigr)^{-1}Y$ from $t=0$ ($Z(0)=X$) to $t=1$ produces \cref{eq:lie_groups:bch} \cite{hall2015}. \hfill$\square$
+
+\begin{technique}[Hadamard's Lemma, BCH Shortcuts, and Matrix Exponentials]\label{tech:lie_groups:bch_hadamard}
+\begin{enumerate}[leftmargin=1.5em, itemsep=1.5pt]
+  \item \textbf{Hadamard's lemma:}\index{Hadamard's lemma} $\ee^X Y\ee^{-X}=\ee^{\ad_X}Y = Y+\comm{X}{Y}+\frac{1}{2!}\comm{X}{\comm{X}{Y}}+\frac{1}{3!}\comm{X}{\comm{X}{\comm{X}{Y}}}+\cdots$; for analytic $f$, $\ee^X f(Y)\ee^{-X}=f(\ee^{\ad_X}Y)$.
+  \item \textbf{Weyl / Heisenberg truncation:} When $\comm{X}{\comm{X}{Y}}=\comm{Y}{\comm{X}{Y}}=0$,
+  \begin{equation}\label{eq:lie_groups:weyl_bch} \ee^X \ee^Y = \ee^{X+Y+\frac{1}{2}\comm{X}{Y}}, \qquad \ee^X \ee^Y = \ee^{\comm{X}{Y}}\ee^Y \ee^X. \end{equation}
+  \item \textbf{Symmetric BCH \& Lie--Trotter:} $\log(\ee^{\varepsilon X}\ee^{\varepsilon Y}\ee^{\varepsilon X})=\varepsilon(2X+Y)-\frac{\varepsilon^3}{6}\bigl(\comm{X}{\comm{X}{Y}}+\comm{Y}{\comm{X}{Y}}\bigr)+\Order(\varepsilon^5)$, and $\ee^{X+Y}=\lim_{m\to\infty}(\ee^{X/m}\ee^{Y/m})^m$.
+  \item \textbf{Rodrigues' formula:} In $\lie{so}(3)$, $(J_k)_{ij}=-\varepsilon_{kij}$ obeys $\comm{J_i}{J_j}=\varepsilon_{ijk}J_k$. With $K=\vu{n}\cdot\vb{J}$ ($K\vb{v}=\vu{n}\times\vb{v}$, $K^3=-K$),
+  \begin{equation}\label{eq:lie_groups:rodrigues} R(\vu{n},\varphi) = \ee^{\varphi K} = I_3 + (\sin\varphi)\,K + (1-\cos\varphi)\,K^2 \in \SO(3). \end{equation}
+  Whenever $J^2=-I$ (e.g.\ $J=-\ii\vu{n}\cdot\vb{\sigma}$), $\ee^{\varphi J}=I\cos\varphi+J\sin\varphi$.
+\end{enumerate}
+\end{technique}
+
+\section{Covering Groups, Spinors, and Spin/Pin Groups}
+\label{sec:lie_groups:covering}
+
+A surjective Lie group homomorphism $\pi:\widetilde{G}\to G$ is a \emph{covering homomorphism}\index{covering group} if $\ker\pi$ is discrete and $(\extd\pi)_e:\tilde{\lie{g}}\to\lie{g}$ is an isomorphism.
+
+\begin{proposition}[Universal Cover Classification]\label{prop:lie_groups:universal_cover}
+Every connected Lie group $G$ has a unique (up to isomorphism) simply connected \emph{universal covering group} $\widetilde{G}$. Any discrete normal subgroup $D\trianglelefteq\widetilde{G}$ is central ($D\subseteq Z(\widetilde{G})$), so connected groups with Lie algebra $\lie{g}$ are classified by $\widetilde{G}/D$, with $\pi_1(G)\cong D$.
+\end{proposition}
+
+\subsection{The Low-Dimensional Covers \texorpdfstring{$\SU(2)\to\SO(3)$ and $\SL(2,\CC)\to\SO^+(1,3)$}{SU(2) to SO(3) and SL(2,C) to SO+(1,3)}}
+\label{sec:lie_groups:su2_sl2c}
+
+\begin{specialcase}[The Double Cover $\SU(2)\to\SO(3)$, Euler Angles, and Hopf Fibration]\label{sc:lie_groups:su2_so3}
+Every $U\in\SU(2)$ has the form
+\begin{equation}\label{eq:lie_groups:su2_param} U(\alpha,\beta) = \begin{pmatrix} \alpha & -\bar{\beta} \\ \beta & \bar{\alpha} \end{pmatrix}, \qquad \alpha,\beta\in\CC, \quad \abs{\alpha}^2 + \abs{\beta}^2 = 1, \end{equation}
+giving $\SU(2)\cong S^3$ (compact, simply connected). Identifying $\vb{x}\in\RR^3$ with $X=\vb{x}\cdot\vb{\sigma}$ ($\det X=-\norm{\vb{x}}^2$, $\frac{1}{2}\Tr(\sigma_i\sigma_j)=\delta_{ij}$), conjugation $X\mapsto UXU^\adj$ yields a surjective homomorphism $R:\SU(2)\to\SO(3)$,
+\begin{equation}\label{eq:lie_groups:su2_to_so3} U(\vb{x}\cdot\vb{\sigma})U^\adj = (R(U)\vb{x})\cdot\vb{\sigma}, \qquad R_{ij}(U) = \frac{1}{2}\Tr\bigl(\sigma_i U\sigma_j U^\adj\bigr), \end{equation}
+with kernel $\{\pm I_2\}\cong\ZZ_2$ by Schur's lemma, hence $\SO(3)\cong\SU(2)/\ZZ_2\cong\RR P^3$ and $\pi_1(\SO(3))\cong\ZZ_2$.
+\begin{itemize}[leftmargin=1.4em, itemsep=1pt]
+  \item \textbf{Axis--angle \& spinors:}\index{spinor} $U(\vu{n},\varphi)=\ee^{-\ii\varphi\,\vu{n}\cdot\vb{\sigma}/2}=\cos\tfrac{\varphi}{2}\,I_2-\ii\sin\tfrac{\varphi}{2}\,\vu{n}\cdot\vb{\sigma}$ projects to $R(\vu{n},\varphi)$ in \cref{eq:lie_groups:rodrigues}. Sending $\varphi\to\varphi+2\pi$ flips $U\to -U$ while fixing $R(U)$ (\cref{ch:quantum_mechanics}).
+  \item \textbf{Euler angles:} Covering $\SU(2)$ once for $\alpha\in[0,2\pi)$, $\beta\in[0,\pi]$, $\gamma\in[0,4\pi)$ (and $\SO(3)$ once for $\gamma\in[0,2\pi)$):
+  \begin{equation}\label{eq:lie_groups:euler_su2} U(\alpha,\beta,\gamma) = \ee^{-\ii\alpha\sigma_3/2}\,\ee^{-\ii\beta\sigma_2/2}\,\ee^{-\ii\gamma\sigma_3/2}. \end{equation}
+  \item \textbf{Hopf fibration:}\index{Hopf fibration} $U\mapsto U\sigma_3 U^\adj=\vu{n}\cdot\vb{\sigma}$ gives $\pi_{\mathrm{H}}:S^3\to S^2$ with
+  \begin{equation}\label{eq:lie_groups:hopf} \vu{n} = \bigl(2\RePart(\alpha\bar{\beta}),\; -2\ImPart(\alpha\bar{\beta}),\; \abs{\alpha}^2-\abs{\beta}^2\bigr), \end{equation}
+  invariant under right multiplication by $H=\{\diag(\ee^{-\ii\gamma/2},\ee^{\ii\gamma/2})\}\cong\UU(1)$, realizing the nontrivial Dirac monopole bundle $S^1\hookrightarrow S^3\to S^2$ (\cref{fig:lie_groups:su2_so3}).
+\end{itemize}
+\end{specialcase}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.98]
+    \begin{scope}[shift={(-3.95,0)}]
+      \shade[ball color=NavyTint!85!PageBg, opacity=0.65] (0,0) circle (2.0cm);
+      \draw[PrimaryNavy, line width=0.95pt] (0,0) circle (2.0cm);
+      \draw[AccentSlate, dashed, line width=0.55pt] (0,0) ellipse (2.0cm and 0.56cm);
+      % Radius vector r = pi
+      \draw[axisline, ->] (0,0) -- (1.414,1.414);
+      \fill[InkDark] (1.414,1.414) circle (1.4pt);
+      \node[font=\scriptsize, text=InkDark, fill=white, fill opacity=0.9, text opacity=1, inner sep=1.2pt, anchor=south east] at (0.98,1.06) {$r=\pi$};
+      % Antipodal points p, -p and q, -q
+      \coordinate (P) at (2.0,0);
+      \coordinate (Q) at (-2.0,0);
+      \coordinate (A) at (1.60,-1.20);
+      \coordinate (B) at (-1.60,1.20);
+      % 2pi non-contractible loop (1 antipodal jump: -p -> p)
+      \draw[LawBurgundy, line width=1.15pt, ->] (Q) .. controls (-0.85,0.48) and (0.85,0.48) .. (P);
+      \node[font=\scriptsize, text=LawBurgundy, fill=white, fill opacity=0.9, text opacity=1, inner sep=1.1pt, above=2pt] at (-0.15,0.38) {$2\pi$ loop (1 jump)};
+      % 4pi contractible loop (2 exact antipodal jumps: I_3 -> q ~ -q -> -p ~ p -> I_3)
+      \draw[TealDef, line width=1.05pt, ->] (0,0) .. controls (0.65,-0.55) and (1.15,-0.92) .. (A);
+      \draw[TealDef, line width=1.05pt, dashed, ->] (B) .. controls (-1.88,0.85) and (-1.98,0.42) .. (Q);
+      \draw[TealDef, line width=1.05pt, ->] (P) .. controls (1.15,-0.32) and (0.55,-0.16) .. (0.07,-0.02);
+      % Boundary dots on top of curves
+      \fill[LawBurgundy] (P) circle (2.1pt) node[right=2pt, font=\footnotesize] {$p$};
+      \fill[LawBurgundy] (Q) circle (2.1pt) node[left=2pt, font=\footnotesize] {$-p$};
+      \fill[TealDef] (A) circle (1.9pt) node[below right=1pt, font=\scriptsize] {$q$};
+      \fill[TealDef] (B) circle (1.9pt) node[above left=1pt, font=\scriptsize] {$-q$};
+      \fill[InkDark] (0,0) circle (1.7pt) node[below left=1pt, font=\scriptsize] {$I_3$};
+      % Place 4pi label cleanly below sphere, clear of q, curves, and outer circle
+      \node[font=\scriptsize, text=TealDef] at (0,-2.28) {$4\pi$ loop (2 jumps, contractible)};
+      \node[font=\sffamily\footnotesize\bfseries, text=PrimaryNavy] at (0,-2.72) {$\SO(3)\cong B^3/\!\sim\;\cong\RR P^3$};
+    \end{scope}
+    % Connecting arrow
+    \draw[vecarrow, line width=1.2pt] (0.58,0.58) -- (-1.05,0.58)
+      node[midway, above=2pt, font=\scriptsize, text=PrimaryNavy] {$2:1$ cover}
+      node[midway, below=2pt, font=\scriptsize, text=MutedGray] {$R(\pm U)$};
+    % Right sphere: SU(2) = S^3
+    \begin{scope}[shift={(2.95,0.58)}]
+      \shade[ball color=TealTint!80!PageBg, opacity=0.7] (0,0) circle (1.42cm);
+      \draw[TealDef, line width=0.95pt] (0,0) circle (1.42cm);
+      \draw[TealDef, dashed, line width=0.55pt] (0,0) ellipse (1.42cm and 0.42cm);
+      \draw[WarmGold, line width=1.05pt] (0,0) ellipse (0.46cm and 1.35cm);
+      \draw[LawBurgundy, densely dotted, line width=0.8pt] (-1.0,-1.0) -- (1.0,1.0);
+      \fill[LawBurgundy] (1.0,1.0) circle (2.1pt) node[above right=1pt, font=\footnotesize] {$U$};
+      \fill[LawBurgundy] (-1.0,-1.0) circle (2.1pt) node[below left=1pt, font=\footnotesize] {$-U$};
+      \node[font=\scriptsize, text=WarmGold!85!black, above=2pt] at (0,1.42) {fiber $S^1$};
+      \node[font=\sffamily\footnotesize\bfseries, text=TealDef, right=4pt] at (1.46,0.08) {$\SU(2)\cong S^3$};
+      \draw[goldline, ->, line width=1.05pt] (0,-1.56) -- (0,-2.32)
+        node[midway, right=3pt, font=\scriptsize, text=WarmGold!85!black] {$\pi_{\mathrm{H}}$};
+      \begin{scope}[shift={(0,-2.88)}]
+        \draw[PrimaryNavy, fill=NavyTint!50!PageBg, line width=0.8pt] (0,0) circle (0.48cm);
+        \draw[AccentSlate, dashed, line width=0.45pt] (0,0) ellipse (0.48cm and 0.15cm);
+        \fill[WarmGold!90!black] (0.17,0.19) circle (1.5pt);
+        \node[font=\sffamily\footnotesize\bfseries, text=PrimaryNavy, right=5pt] at (0.50,0) {$S^2\cong\SU(2)/\UU(1)$};
+      \end{scope}
+    \end{scope}
+  \end{tikzpicture}
+  \caption{Left: Ball model $B^3$ of radius $\pi$ with antipodal points identified ($\pi\vu{n}\sim-\pi\vu{n}$), yielding $\SO(3)\cong\RR P^3$; a $2\pi$ loop makes one antipodal jump ($-p\sim p$, non-contractible), whereas a $4\pi$ loop makes two ($q\sim -q$ and $-p\sim p$, contractible). Right: Double cover $\SU(2)\cong S^3$ identifying $\pm U\mapsto R(U)$ and the Hopf fibration $S^1\hookrightarrow S^3\xrightarrow{\pi_{\mathrm{H}}}S^2$.}
+  \label{fig:lie_groups:su2_so3}
+\end{figure}
+
+\begin{specialcase}[The Double Cover $\SL(2,\CC)\to\SO^+(1,3)$ in Mostly-Plus Signature]\label{sc:lie_groups:sl2c_lorentz}
+For $\eta_{\mu\nu}=\diag(-1,+1,+1,+1)$, set \cite{ramond2010,georgi1999}
+\begin{equation}\label{eq:lie_groups:sigma_four} \sigma^\mu = (I_2,\vb{\sigma}), \qquad \sigma_\mu = \eta_{\mu\nu}\sigma^\nu = (-I_2,\vb{\sigma}), \qquad \bar{\sigma}^\mu = (I_2,-\vb{\sigma}), \end{equation}
+so $\Tr(\bar{\sigma}^\mu\sigma^\nu)=-2\eta^{\mu\nu}$ and $\Tr(\bar{\sigma}^\mu\sigma_\nu)=-2\delta^\mu{}_\nu$. Map $x^\mu=(t,\vb{x})$ bijectively to the Hermitian matrix
+\begin{equation}\label{eq:lie_groups:minkowski_herm} X = x^\mu\sigma_\mu = -t I_2 + \vb{x}\cdot\vb{\sigma} = \begin{pmatrix} -t+z & x-\ii y \\ x+\ii y & -t-z \end{pmatrix}, \qquad \det X = t^2 - \norm{\vb{x}}^2 = -\eta_{\mu\nu}x^\mu x^\nu. \end{equation}
+For $A\in\SL(2,\CC)$, $X\mapsto AXA^\adj$ preserves Hermiticity and $\det X$, giving a homomorphism $\Lambda:\SL(2,\CC)\to\OO(1,3)$:
+\begin{equation}\label{eq:lie_groups:sl2c_lorentz} \Lambda^\mu{}_\nu(A) = -\frac{1}{2}\Tr\bigl(\bar{\sigma}^\mu A\sigma_\nu A^\adj\bigr). \end{equation}
+Since $\SL(2,\CC)\cong\SU(2)\times\RR^3$ is connected and simply connected (\cref{prop:lie_groups:polar}), $\det\Lambda(A)=+1$. Moreover, $\Lambda^0{}_0(A)=\frac{1}{2}\Tr(AA^\adj)=\frac{1}{2}(\lambda_1+\lambda_2)\ge\sqrt{\lambda_1\lambda_2}=\abs{\det A}=1$, so $\Lambda(A)\in\SO^+(1,3)$ with $\ker\Lambda=\{\pm I_2\}\cong\ZZ_2$, establishing
+\begin{equation}\label{eq:lie_groups:lorentz_cover} \SO^+(1,3) \cong \SL(2,\CC)/\ZZ_2, \qquad \Spin^+(1,3) \cong \SL(2,\CC), \qquad \pi_1(\SO^+(1,3)) \cong \ZZ_2. \end{equation}
+Unitary $U=\ee^{-\ii\varphi\,\vu{n}\cdot\vb{\sigma}/2}$ generate rotations; Hermitian $A=\ee^{+\phi\,\vu{n}\cdot\vb{\sigma}/2}$ generate pure boosts (along $\vu{z}$: $t'=t\cosh\phi-z\sinh\phi$, $z'=z\cosh\phi-t\sinh\phi$, velocity $v=\tanh\phi$). Since $\bar{\sigma}^\mu$ transforms via $(A^\adj)^{-1}$, $A$ and $(A^\adj)^{-1}$ define inequivalent left- and right-handed Weyl spinors (\cref{ch:relativistic_quantum_mechanics}).
+\end{specialcase}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Comparison of the two fundamental spinor double covers ($\eta_{\mu\nu}=\diag(-1,+1,+1,+1)$).}
+  \label{tab:lie_groups:covers}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.18}
+  \setlength{\tabcolsep}{5pt}
+  \begin{tabular}{@{}l l l@{}}
+    \toprule
+    Property & $\SU(2) \xrightarrow{2:1} \SO(3)$ & $\SL(2,\CC) \xrightarrow{2:1} \SO^+(1,3)$ \\
+    \midrule
+    Dim / Compact? & $3$, compact & $6$, non-compact \\
+    Topology of cover & $S^3$ (simply connected) & $S^3\times\RR^3$ (simply connected) \\
+    Hermitian map & $X = \vb{x}\cdot\vb{\sigma}$, $\det X = -\norm{\vb{x}}^2$ & $X = x^\mu\sigma_\mu$, $\det X = -\eta_{\mu\nu}x^\mu x^\nu$ \\
+    Matrix projection & $R_{ij} = \frac{1}{2}\Tr(\sigma_i U\sigma_j U^\adj)$ & $\Lambda^\mu{}_\nu = -\frac{1}{2}\Tr(\bar{\sigma}^\mu A\sigma_\nu A^\adj)$ \\
+    Kernel / $\pi_1$ & $\{\pm I_2\} \cong \ZZ_2$ & $\{\pm I_2\} \cong \ZZ_2$ \\
+    Elementary elements & $U = \ee^{-\ii\varphi\,\vu{n}\cdot\vb{\sigma}/2}$ (rot.) & $A = \ee^{(-\ii\varphi+\phi)\,\vu{n}\cdot\vb{\sigma}/2}$ (rot.\ \& boost) \\
+    Spinor reps & Single doublet $\mathbf{2}$ (pseudoreal) & Weyl doublets $(\tfrac{1}{2},0)$ and $(0,\tfrac{1}{2})$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Spin and Pin Groups, Clifford Algebras, and Bott Periodicity}
+\label{sec:lie_groups:spin_pin}
+
+To build double covers of $\OO(p,q)$ in arbitrary signature $\eta_{p,q}=\diag(-1^p,+1^q)$, form the real \emph{Clifford algebra} $\mathrm{Cl}(p,q)$\index{Clifford algebra} generated by $\{e_a\}_{a=1}^{p+q}$ subject to the convention matching our Dirac algebra ($\acomm{\gamma^\mu}{\gamma^\nu}=-2\eta^{\mu\nu}\1$):
+\begin{equation}\label{eq:lie_groups:clifford} \acomm{e_a}{e_b} = -2\eta_{ab}\1, \qquad\text{so}\quad v^2 = -\eta(v,v)\1 = -Q(v)\1 \quad (v\in\RR^{p,q}), \end{equation}
+giving $p$ generators squaring to $+\1$, $q$ squaring to $-\1$, and $\dim_\RR\mathrm{Cl}(p,q)=2^{p+q}$ \cite{lounesto2001,vaz2016,hestenes1984}. Denote the grade involution by $\alpha(v_1\cdots v_k)=(-1)^k v_1\cdots v_k$ (splitting $\mathrm{Cl}=\mathrm{Cl}^0\oplus\mathrm{Cl}^1$) and reversion by $\tilde{u}=v_k\cdots v_1$.
+
+\begin{definition}[Pin and Spin Groups]\label{def:lie_groups:pin_spin}
+Define the \emph{Pin}, \emph{Spin}, and \emph{orthochronous Spin} groups inside $\mathrm{Cl}(p,q)$ by\index{Spin group}
+\begin{align}
+  \Pin(p,q) &= \bigl\{u = v_1\cdots v_k \in \mathrm{Cl}(p,q) \;\big|\; Q(v_j)=\pm 1\bigr\}, \nonumber \\
+  \Spin(p,q) &= \Pin(p,q)\cap\mathrm{Cl}^0(p,q), \qquad
+  \Spin^+(p,q) = \bigl\{u\in\Spin(p,q) \;\big|\; u\tilde{u}=+1\bigr\}. \label{eq:lie_groups:pin_spin}
+\end{align}
+\end{definition}
+
+For any unit vector $v$ ($Q(v)=\pm 1$), $v^{-1}=-Q(v)v$, so the \emph{twisted adjoint action} $\widetilde{\rho}(v)w=\alpha(v)wv^{-1}=-vwv^{-1}$ sends $v\mapsto -v$ and fixes $v^\perp$---the exact orthogonal reflection across $v^\perp$. By the Cartan--Dieudonn\'e theorem, every $g\in\OO(p,q)$ is a product of reflections, giving exact double-cover sequences:
+\begin{equation}\label{eq:lie_groups:pin_exact} 1 \longrightarrow \ZZ_2 \longrightarrow \Pin(p,q) \xrightarrow{\;\widetilde{\rho}\;} \OO(p,q) \longrightarrow 1, \qquad 1 \longrightarrow \ZZ_2 \longrightarrow \Spin(p,q) \xrightarrow{\;\widetilde{\rho}\;} \SO(p,q) \longrightarrow 1. \end{equation}
+Restricting to $\Spin^+(p,q)$ covers $\SO^+(p,q)$ (for $u\in\Spin(p,q)$, $\alpha(u)=u$ so $\widetilde{\rho}(u)w=uwu^{-1}$). Its Lie algebra is spanned by the bivectors $\Sigma_{ab}=\frac{1}{4}\comm{e_a}{e_b}$ ($a<b$), obeying $\comm{\Sigma_{ab}}{e_c}=\eta_{ac}e_b-\eta_{bc}e_a$. In Minkowski signature $(1,3)$, $(\Sigma_{ij})^2=-\frac{1}{4}\1$ (compact rotations, $\ee^{2\pi\Sigma_{ij}}=-\1$) while $(\Sigma_{0i})^2=+\frac{1}{4}\1$ (non-compact boosts); the two inequivalent choices of signs for reflections give $\Pin_\pm(1,3)$ (relevant to $P,T$ transformations of fermions, $P^2=\pm 1$).
+
+\begin{remark}[Real Bott Periodicity Teaser]\label{rem:lie_groups:bott}
+The identities $\mathrm{Cl}(p+1,q+1)\cong\mathrm{Cl}(p,q)\otimes_\RR M_2(\RR)$, $\mathrm{Cl}(p+2,q)\cong\mathrm{Cl}(q,p)\otimes_\RR M_2(\RR)$, and $\mathrm{Cl}(p,q+2)\cong\mathrm{Cl}(q,p)\otimes_\RR\HH$ imply \emph{8-fold Bott periodicity}:\index{Bott periodicity}
+\begin{equation}\label{eq:lie_groups:bott}
+  \mathrm{Cl}(p+8,q) \cong \mathrm{Cl}(p,q+8) \cong \mathrm{Cl}(p,q)\otimes_\RR M_{16}(\RR).
+\end{equation}
+Hence the Morita type of $\mathrm{Cl}(p,q)$ depends only on $k\equiv p-q\pmod 8$ (\cref{tab:lie_groups:bott}). Notably, $\mathrm{Cl}^0(p,q)\cong\mathrm{Cl}(q,p-1)$ ($p\ge 1$) yields $\mathrm{Cl}^0(1,3)\cong\mathrm{Cl}(3,0)\cong M_2(\CC)$ ($\Spin^+(1,3)\cong\SL(2,\CC)$), while in $D=10$ string theory $\mathrm{Cl}^0(1,9)\cong\mathrm{Cl}(9,0)\cong M_{16}(\RR)\oplus M_{16}(\RR)$ accommodates simultaneous Majorana--Weyl spinors. In 4D mostly-plus signature, $\mathrm{Cl}(1,3)\cong M_2(\HH)$ while the real algebra generated by $\{\ii\gamma^\mu\}$ is $\mathrm{Cl}(3,1)\cong M_4(\RR)$, making the Dirac operator $\ii\gamma^\mu\partial_\mu-m$ real in the Majorana basis.
+\end{remark}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Real Bott periodicity: division algebra $\mathbb{K}$ in $\mathrm{Cl}(p,q)\cong M_m(\mathbb{K})$ (or $M_m(\mathbb{K})\oplus M_m(\mathbb{K})$) as a function of $k\equiv p-q\pmod 8$ under $\acomm{e_a}{e_b}=-2\eta_{ab}\1$, with $\dim_\RR\mathrm{Cl}(p,q)=2^{p+q}$.}
+  \label{tab:lie_groups:bott}
+  \scriptsize
+  \renewcommand{\arraystretch}{1.20}
+  \setlength{\tabcolsep}{2.4pt}
+  \begin{tabular}{@{}l c c c c c c c c@{}}
+    \toprule
+    $(p{-}q)\bmod 8$ & $0$ & $1$ & $2$ & $3$ & $4$ & $5$ & $6$ & $7$ \\
+    \midrule
+    Type & $M_m(\RR)$ & $M_m(\RR)^2$ & $M_m(\RR)$ & $M_m(\CC)$ & $M_m(\HH)$ & $M_m(\HH)^2$ & $M_m(\HH)$ & $M_m(\CC)$ \\
+    Lowest & $(0,0)\!:\!\RR$ & $(1,0)\!:\!\RR^2$ & $(2,0)\!:\!M_2(\RR)$ & $(3,0)\!:\!M_2(\CC)$ & $(4,0)\!:\!M_2(\HH)$ & $(0,3)\!:\!\HH^2$ & $(0,2)\!:\!\HH$ & $(0,1)\!:\!\CC$ \\
+    Example & $(1,9)$ MW & $(2,1)$ & $(3,1)\!:\!M_4(\RR)$ & $(3,0)$ Pauli & $(4,0)$ & --- & $(1,3)\!:\!M_2(\HH)$ & $(0,1)$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Compact Groups: Harmonic Analysis and Weyl Integration}
+\label{sec:lie_groups:compact}
+
+Compactness places continuous-group harmonic analysis and representation theory on the same footing as finite groups, replacing sums by invariant integrals \cite{hall2015,stillwell2008,helgason1978,fulton1991}.
+
+\subsection{Haar Measure, Peter--Weyl Theorem, and Schur Orthogonality}
+\label{sec:lie_groups:peter_weyl}
+
+\begin{theorem}[Haar Measure and Unimodularity]\label{thm:lie_groups:haar}
+On any $n$-dimensional Lie group $G$, left-translating a nonzero $\omega_e\in\bigwedge^n T_e^*G$ produces a nowhere-vanishing left-invariant volume form $\omega=\theta^1\wedge\cdots\wedge\theta^n$ and a unique (up to scale) left-invariant Radon measure $\dd\mu_L$:\index{Haar measure}
+\begin{equation}\label{eq:lie_groups:haar_inv} \int_G f(hg)\,\dd\mu_L(g) = \int_G f(g)\,\dd\mu_L(g) \qquad \forall\, h\in G,\; f\in C_c(G). \end{equation}
+Right translation scales it by $\Delta(h)=\abs{\det\Ad_h}^{-1}$ ($R_h^*\omega=\Delta(h)\omega$). When $\Delta\equiv 1$, $G$ is \emph{unimodular} and $\dd\mu_L=\dd\mu_R$ is bi- and inversion-invariant ($\dd\mu(g^{-1})=\dd\mu(g)$). Compact, abelian, and semisimple groups are all unimodular.
+\end{theorem}
+
+For compact $G$, we normalize $\int_G\dd\mu(g)=1$. Averaging any inner product over $G$ shows every finite-dimensional representation is unitarizable and completely reducible (\emph{Weyl's unitary trick}).
+
+\begin{theorem}[Peter--Weyl Theorem and Schur Orthogonality]\label{thm:lie_groups:peter_weyl}
+Let $G$ be compact with normalized Haar measure $\dd\mu$, and let $\{\pi_\lambda:G\to\UU(V_\lambda)\}_{\lambda\in\widehat{G}}$ be a complete set of inequivalent irreducible unitary representations ($d_\lambda=\dim V_\lambda$) with matrix elements $\pi_{\lambda,ij}(g)=\mel{e_i}{\pi_\lambda(g)}{e_j}$ and characters $\chi_\lambda(g)=\Tr\pi_\lambda(g)$. Then:\index{Peter--Weyl theorem}
+\begin{enumerate}[leftmargin=1.6em, itemsep=1.5pt]
+  \item \textbf{Schur orthogonality:}
+  \begin{equation}\label{eq:lie_groups:schur_orth} \int_G \overline{\pi_{\lambda,ij}(g)}\,\pi_{\lambda',kl}(g)\,\dd\mu(g) = \frac{1}{d_\lambda}\,\delta_{\lambda\lambda'}\,\delta_{ik}\,\delta_{jl}, \qquad \int_G \overline{\chi_\lambda(g)}\,\chi_{\lambda'}(g)\,\dd\mu(g) = \delta_{\lambda\lambda'}. \end{equation}
+  \item \textbf{Completeness:} $\{\sqrt{d_\lambda}\,\pi_{\lambda,ij}\}$ is an orthonormal basis of $L^2(G,\dd\mu)$, giving the bimodule decomposition $L^2(G)\cong\widehat{\bigoplus}_{\lambda\in\widehat{G}} V_\lambda\otimes V_\lambda^*$ under left/right translations.
+  \item \textbf{Class functions:} $\{\chi_\lambda\}_{\lambda\in\widehat{G}}$ is an orthonormal basis of $L^2$ class functions ($f(hgh^{-1})=f(g)$). Thus a finite-dimensional representation $\pi$ has multiplicity $m_\lambda=\langle\chi_\lambda,\chi_\pi\rangle_{L^2}$ and is irreducible iff $\int_G\abs{\chi_\pi}^2\,\dd\mu=1$.
+\end{enumerate}
+\end{theorem}
+
+Defining the non-abelian Fourier coefficient $\hat{f}(\lambda)=\int_G f(g)\,\pi_\lambda(g)^\adj\,\dd\mu(g)\in\End(V_\lambda)$, completeness \cref{eq:lie_groups:schur_orth} gives the generalized Fourier inversion and Plancherel formulas for $f\in L^2(G)$:
+\begin{equation}\label{eq:lie_groups:fourier_plancherel} f(g) = \sum_{\lambda\in\widehat{G}} d_\lambda \Tr\bigl(\hat{f}(\lambda)\,\pi_\lambda(g)\bigr), \qquad \int_G \abs{f(g)}^2\,\dd\mu(g) = \sum_{\lambda\in\widehat{G}} d_\lambda \Tr\bigl(\hat{f}(\lambda)^\adj \hat{f}(\lambda)\bigr). \end{equation}
+For $G=\UU(1)$ ($\pi_n(\ee^{\ii\theta})=\ee^{\ii n\theta}$, $d_n=1$), \cref{eq:lie_groups:fourier_plancherel} reduces to ordinary Fourier series and Parseval's theorem. For $G=\SU(2)$, the basis consists of Wigner $D$-matrices $\sqrt{2j+1}\,D^j_{mm'}(\alpha,\beta,\gamma)$ ($j\in\frac{1}{2}\ZZ_{\ge 0}$); restricting to right $\UU(1)$-invariant functions on $S^2\cong\SU(2)/\UU(1)$ yields spherical harmonics $Y_{\ell m}$ ($\ell\in\ZZ_{\ge 0}$).
+
+\subsection{Maximal Tori and Weyl Integration}
+\label{sec:lie_groups:weyl_torus}
+
+A \emph{maximal torus}\index{maximal torus} $T\subseteq G$ is a maximal connected abelian subgroup, isomorphic to $\UU(1)^r$ with $r=\rank G=\dim\lie{t}$. Its \emph{Weyl group}\index{Weyl group} is $W=N_G(T)/T$, where $N_G(T)=\{g\in G\mid gTg^{-1}=T\}$ (\cref{tab:lie_groups:tori}).
+
+\begin{theorem}[Maximal Torus and Weyl Integration Formula]\label{thm:lie_groups:maximal_torus}
+Every element of a compact connected Lie group $G$ is conjugate to an element of $T$ (hence $\exp:\lie{g}\to G$ is surjective). For every continuous class function $f\in C(G)$,\index{Weyl integration formula}
+\begin{equation}\label{eq:lie_groups:weyl_int} \int_G f(g)\,\dd\mu_G(g) = \frac{1}{\abs{W}} \int_T f(t)\,\abs{\Delta(t)}^2\,\dd\mu_T(t), \end{equation}
+with Weyl denominator $\abs{\Delta(t)}^2=\det\bigl(\Id-\Ad_{t^{-1}}|_{\lie{g}/\lie{t}}\bigr)=\prod_{\alpha\in\Phi^+}\abs{\ee^{\alpha(H)/2}-\ee^{-\alpha(H)/2}}^2$ ($t=\exp H$), summed over positive roots $\Phi^+$ (\cref{ch:lie_algebras}).
+\end{theorem}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Maximal tori, ranks, Weyl groups, and centers of the compact classical Lie groups \cite{stillwell2008,hall2015}. Here $R_\theta=\bigl(\begin{smallmatrix}\cos\theta&-\sin\theta\\\sin\theta&\cos\theta\end{smallmatrix}\bigr)$.}
+  \label{tab:lie_groups:tori}
+  \scriptsize
+  \renewcommand{\arraystretch}{1.20}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}l c l l c l@{}}
+    \toprule
+    Group $G$ & Rank $r$ & Maximal torus $T\cong\UU(1)^r$ & Weyl group $W$ & $\abs{W}$ & Center $Z(G)$ \\
+    \midrule
+    $\SO(2m)$ ($m{\ge}2$) & $m$ & $\diag(R_{\theta_1},\dots,R_{\theta_m})$ & $S_m\ltimes\ZZ_2^{m-1}$ & $2^{m-1}m!$ & $\{\pm I_{2m}\}$ \\
+    $\SO(2m{+}1)$ ($m{\ge}1$) & $m$ & $\diag(R_{\theta_1},\dots,R_{\theta_m},1)$ & $S_m\ltimes\ZZ_2^m$ & $2^m m!$ & $\{I_{2m+1}\}$ \\
+    $\UU(n)$ ($n{\ge}1$) & $n$ & $\diag(\ee^{\ii\theta_1},\dots,\ee^{\ii\theta_n})$ & $S_n$ & $n!$ & $\UU(1)I_n$ \\
+    $\SU(n)$ ($n{\ge}2$) & $n{-}1$ & $\diag(\ee^{\ii\theta_1},\dots,\ee^{\ii\theta_n})$, $\sum\theta_k{\in}2\pi\ZZ$ & $S_n$ & $n!$ & $\ZZ_n$ \\
+    $\Sp(n)$ ($n{\ge}1$) & $n$ & $\diag(\ee^{\ii\theta_1},\dots,\ee^{\ii\theta_n})\in M_n(\HH)$ & $S_n\ltimes\ZZ_2^n$ & $2^n n!$ & $\{\pm I_{2n}\}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{technique}[Haar and Weyl Integration over $\SU(2)$ and $\SO(3)$]\label{tech:lie_groups:su2_haar}
+In Euler angles (\cref{sc:lie_groups:su2_so3}), expanding $\theta=U^{-1}\extd U=\theta^a T_a$ ($T_a=-\frac{\ii}{2}\sigma_a$) via $\ee^{\ii\beta\sigma_2/2}\sigma_3\ee^{-\ii\beta\sigma_2/2}=\sigma_3\cos\beta-\sigma_1\sin\beta$ yields
+\begin{equation}\label{eq:lie_groups:su2_mc_euler} \theta^3 = \cos\beta\,\dd\alpha + \dd\gamma, \qquad \begin{pmatrix}\theta^1\\\theta^2\end{pmatrix} = \begin{pmatrix}\cos\gamma & \sin\gamma \\ -\sin\gamma & \cos\gamma\end{pmatrix} \begin{pmatrix}-\sin\beta\,\dd\alpha \\ \dd\beta\end{pmatrix}. \end{equation}
+Since $\det R(\gamma)=1$, $\abs{\theta^1\wedge\theta^2\wedge\theta^3}=\sin\beta\,\dd\alpha\wedge\dd\beta\wedge\dd\gamma$. Normalizing on $[0,2\pi)\times[0,\pi]\times[0,4\pi)$ (volume $16\pi^2$) gives
+\begin{equation}\label{eq:lie_groups:su2_haar} \dd\mu_{\SU(2)} = \frac{1}{16\pi^2}\,\sin\beta\,\dd\alpha\,\dd\beta\,\dd\gamma, \qquad \dd\mu_{\SO(3)} = \frac{1}{8\pi^2}\,\sin\beta\,\dd\alpha\,\dd\beta\,\dd\gamma \quad (\gamma\in[0,2\pi)). \end{equation}
+\textbf{Weyl shortcut:} With $T=\{\diag(\ee^{\ii\varphi},\ee^{-\ii\varphi})\}$, $\dd\mu_T=\frac{\dd\varphi}{2\pi}$, $W=\ZZ_2$ ($\abs{W}=2$), and $\Delta(\varphi)=2\ii\sin\varphi$, \cref{eq:lie_groups:weyl_int} reduces to
+\begin{equation}\label{eq:lie_groups:su2_weyl_int} \int_{\SU(2)} f(U)\,\dd\mu_{\SU(2)} = \frac{1}{\pi}\int_0^{2\pi} f(\varphi)\,\sin^2\varphi\,\dd\varphi = \frac{2}{\pi}\int_0^\pi f(\varphi)\,\sin^2\varphi\,\dd\varphi, \end{equation}
+where $f(2\pi-\varphi)=f(\varphi)$. Thus the spin-$j$ characters $\chi_j(\varphi)=\sin((2j+1)\varphi)/\sin\varphi$ ($j\in\frac{1}{2}\ZZ_{\ge 0}$) satisfy $\int\chi_j\chi_{j'}\,\dd\mu=\delta_{jj'}$. On $\SO(3)$ ($\psi=2\varphi\in[0,\pi]$), the weight is $\frac{1}{\pi}(1-\cos\psi)\,\dd\psi$, immediately verifying $\int_{\SO(3)}\Tr R\,\dd\mu=0$, $\int_{\SO(3)}(\Tr R)^2\,\dd\mu=1$, and (by \cref{eq:lie_groups:schur_orth}) $\int_{\SO(3)}R_{ij}R_{kl}\,\dd\mu=\frac{1}{3}\delta_{ik}\delta_{jl}$.
+\end{technique}
+
+\section{Homogeneous Spaces and Principal Fiber Bundles}
+\label{sec:lie_groups:bundles}
+
+For any smooth $G$-action on $M$, each stabilizer $G_x=\{g\in G\mid g\cdot x=x\}$ is closed, hence an embedded Lie subgroup by \cref{thm:lie_groups:cartan}.
+
+\begin{theorem}[Quotient Manifold Theorem]\label{thm:lie_groups:homogeneous}
+For any closed $H\le G$, the coset space $G/H$ admits a unique smooth structure of dimension $\dim G-\dim H$ making $\pi:G\to G/H$ a submersion with smooth transitive left $G$-action. Any smooth transitive action satisfies $G/G_x\cong M$.\index{homogeneous space}
+\end{theorem}
+
+Key examples: $S^n\cong\SO(n+1)/\SO(n)$, $\CC P^n\cong\SU(n+1)/\mathrm{S}(\UU(n)\times\UU(1))$ (pure states of an $(n+1)$-level system), $\mathrm{Gr}_k(\RR^n)\cong\OO(n)/(\OO(k)\times\OO(n-k))$, Minkowski space $\RR^{1,3}\cong\ISO^+(1,3)/\SO^+(1,3)$, and Goldstone cosets $G/H$ (\cref{ch:symmetric_spaces}).
+
+\begin{definition}[Principal $G$-Bundle]\label{def:lie_groups:principal_bundle}
+A \emph{principal $G$-bundle}\index{principal fiber bundle} $\pi:P\to M$ carries a smooth right action $(p,g)\mapsto p\cdot g$ that is free and transitive on every fiber $\pi^{-1}(x)\cong G$, with an open cover $\{U_\alpha\}$ of $M$ and $G$-equivariant local trivializations $\phi_\alpha:\pi^{-1}(U_\alpha)\xrightarrow{\sim}U_\alpha\times G$ satisfying $\mathrm{pr}_1\circ\phi_\alpha=\pi$ and $\phi_\alpha(p\cdot g)=(x,hg)$ for $\phi_\alpha(p)=(x,h)$.
+\end{definition}
+
+On overlaps $U_\alpha\cap U_\beta$, transition functions $g_{\alpha\beta}:U_\alpha\cap U_\beta\to G$ satisfy $\phi_\alpha\circ\phi_\beta^{-1}(x,h)=(x,g_{\alpha\beta}(x)h)$ and the cocycle laws $g_{\alpha\alpha}=e$, $g_{\beta\alpha}=g_{\alpha\beta}^{-1}$, $g_{\alpha\beta}g_{\beta\gamma}=g_{\alpha\gamma}$. Local sections $s_\alpha(x)=\phi_\alpha^{-1}(x,e)$ obey $s_\beta=s_\alpha\cdot g_{\alpha\beta}$ (\cref{fig:lie_groups:bundle}); a global section exists iff $P\cong M\times G$ is trivial.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.96]
+    % Base manifold M (extra vertical margin so U_alpha, U_beta, and x sit fully inside)
+    \draw[PrimaryNavy, fill=NavyTint!55!PageBg, line width=0.9pt] (-4.55,-1.48) .. controls (-2.4,-1.18) and (2.2,-1.28) .. (4.55,-1.48)
+      -- (4.15,-2.52) .. controls (1.8,-2.28) and (-2.4,-2.22) .. (-4.15,-2.52) -- cycle;
+    \node[font=\sffamily\small\bfseries, text=PrimaryNavy, right=2pt] at (4.42,-2.08) {$M$};
+    % Open sets U_alpha, U_beta strictly inside M
+    \draw[TealDef, fill=TealTint!70!PageBg, opacity=0.85, line width=0.8pt] (-1.15,-1.84) ellipse (1.78cm and 0.32cm);
+    \draw[LawBurgundy, fill=LawTint!70!PageBg, opacity=0.75, line width=0.8pt] (1.15,-1.84) ellipse (1.78cm and 0.32cm);
+    \node[font=\footnotesize, text=TealDef] at (-2.15,-1.84) {$U_\alpha$};
+    \node[font=\footnotesize, text=LawBurgundy] at (2.15,-1.84) {$U_\beta$};
+    % Point x clearly inside overlap lens [-2.08, -1.60], clear of ellipse borders
+    \fill[InkDark] (0,-1.83) circle (1.8pt);
+    \node[font=\scriptsize, text=InkDark, anchor=west, inner sep=1pt] at (0.08,-1.84) {$x$};
+    % Background vertical fibers spaced clear of labels
+    \foreach \x in {-2.35,-1.25,1.35,2.35} {
+      \draw[AccentSlate, line width=0.55pt, opacity=0.55] (\x,-1.42) -- (\x,1.62);
+    }
+    % Distinguished fiber over x
+    \draw[WarmGold!90!black, line width=1.3pt] (0,-1.83) -- (0,1.90)
+      node[above=2pt, font=\footnotesize] {$\pi^{-1}(x)\cong G$};
+    % Local sections s_alpha and s_beta
+    \draw[TealDef, line width=1.2pt] (-2.75,0.18) .. controls (-1.8,0.60) and (-0.4,0.36) .. (0.65,0.56);
+    \node[font=\footnotesize, text=TealDef, fill=white, fill opacity=0.9, text opacity=1, inner sep=1.1pt, above=3pt] at (-1.80,0.48) {$s_\alpha(U_\alpha)$};
+    \draw[LawBurgundy, line width=1.2pt] (-0.65,1.12) .. controls (0.5,1.38) and (1.8,1.04) .. (2.75,1.30);
+    \node[font=\footnotesize, text=LawBurgundy, fill=white, fill opacity=0.9, text opacity=1, inner sep=1.1pt, above=3pt] at (1.85,1.18) {$s_\beta(U_\beta)$};
+    % Points s_alpha(x), s_beta(x) with clean labels clear of curves
+    \fill[TealDef] (0,0.43) circle (2pt);
+    \node[font=\scriptsize, text=TealDef, fill=white, fill opacity=0.92, text opacity=1, inner sep=1pt, anchor=north east] at (-0.08,0.36) {$s_\alpha(x)$};
+    \fill[LawBurgundy] (0,1.24) circle (2pt);
+    \node[font=\scriptsize, text=LawBurgundy, fill=white, fill opacity=0.92, text opacity=1, inner sep=1pt, anchor=south east] at (-0.08,1.30) {$s_\beta(x)$};
+    % Transition arrow along fiber
+    \draw[->, WarmGold!90!black, line width=1.05pt] (0.14,0.47) to[bend right=36]
+      node[right=2pt, font=\scriptsize, text=InkDark, fill=white, fill opacity=0.92, text opacity=1, inner sep=1pt] {$\cdot\,g_{\alpha\beta}(x)$} (0.14,1.20);
+    % Projection arrow pi
+    \draw[vecarrow] (-3.55,0.88) -- (-3.55,-1.05) node[midway, left=3pt, font=\footnotesize, text=PrimaryNavy] {$\pi$};
+    \node[font=\sffamily\small\bfseries, text=InkDark] at (-3.55,1.28) {$P$};
+  \end{tikzpicture}
+  \caption{Principal $G$-bundle $\pi:P\to M$. Over $U_\alpha\cap U_\beta$, local sections obey $s_\beta(x)=s_\alpha(x)\cdot g_{\alpha\beta}(x)$.}
+  \label{fig:lie_groups:bundle}
+\end{figure}
+
+An \emph{Ehresmann connection}\index{Ehresmann connection} $\omega\in\Omega^1(P;\lie{g})$ satisfies
+\begin{equation}\label{eq:lie_groups:connection_axioms} R_g^*\omega = \Ad_{g^{-1}}\omega \quad (\forall\, g\in G), \qquad \omega(X^\#) = X \quad (\forall\, X\in\lie{g}), \end{equation}
+with vertical vector field $X^\#_p=\left.\dv{}{t}\right|_0(p\cdot\exp(tX))$. Pullback via $s_\alpha$ yields the local gauge potential $A_\alpha=s_\alpha^*\omega\in\Omega^1(U_\alpha;\lie{g})$ and curvature $F_\alpha=s_\alpha^*\Omega=\extd A_\alpha+\frac{1}{2}\comm{A_\alpha}{A_\alpha}$ ($\Omega=\extd\omega+\frac{1}{2}\comm{\omega}{\omega}$). On overlaps, $s_\beta=s_\alpha\cdot g_{\alpha\beta}$ implies the \emph{gauge transformation}\index{gauge transformation} and \emph{Bianchi identity}:
+\begin{equation}\label{eq:lie_groups:gauge_transform} A_\beta = g_{\alpha\beta}^{-1}A_\alpha g_{\alpha\beta} + g_{\alpha\beta}^{-1}\extd g_{\alpha\beta}, \qquad F_\beta = g_{\alpha\beta}^{-1}F_\alpha g_{\alpha\beta}, \qquad \extd F_\alpha + \comm{A_\alpha}{F_\alpha} = 0. \end{equation}
+
+\begin{remark}[Electrodynamics and Yang--Mills Conventions]\label{rem:lie_groups:gauge_conv}
+For $G=\UU(1)$ ($\lie{u}(1)=\ii\RR$), setting $A_\alpha=-\ii q A_\mu\,\dd x^\mu$ and $g_{\alpha\beta}=\ee^{-\ii q\chi}$ ($\psi\to\ee^{\ii q\chi}\psi$) reduces \cref{eq:lie_groups:gauge_transform} to $A'_\mu=A_\mu+\partial_\mu\chi$, matching $D_\mu=\partial_\mu-\ii q A_\mu$ and $F_{\mu\nu}=\partial_\mu A_\nu-\partial_\nu A_\mu$ (\cref{ch:relativistic_electromagnetism,ch:quantum_electrodynamics,ch:standard_model}). The inhomogeneous piece $g^{-1}\extd g$ is the pullback of the Maurer--Cartan form $\theta$.
+\end{remark}
+
+\clearpage
+\begin{summarybox}[Chapter Summary and Key Equations]
+\small
+\begin{itemize}[leftmargin=1.4em, itemsep=2.2pt]
+  \item \textbf{Lie group \& Cartan's theorem:} Smooth manifold $G$ with smooth $(g,h)\mapsto gh^{-1}$. Every closed subgroup $H\le G$ (hence every closed subgroup of $\GL(n,\CC)$) is an embedded Lie subgroup with $\lie{h}=\{X\in\lie{g}\mid\exp(tX)\in H\;\forall t\}$.
+  \item \textbf{Classical groups \& topology:} Polar decomposition retracts non-compact classical groups onto maximal compact subgroups; \cref{tab:lie_groups:classical,tab:lie_groups:accidental} collect $\dim_\RR$, $\pi_0$, $\pi_1$, $Z(G)$, $\widetilde{G_0}$, and accidental isomorphisms.
+  \item \textbf{Maurer--Cartan calculus:} $\lie{g}\cong T_e G\cong\mathfrak{X}_L(G)$. Left-invariant $\theta_g=(\extd L_{g^{-1}})_g$ (matrix: $g^{-1}\extd g$) is flat: $\extd\theta+\frac{1}{2}\comm{\theta}{\theta}=0$ ($\extd\theta+\theta\wedge\theta=0$).
+  \item \textbf{Exponential, $\Ad/\ad$, BCH:} $\Ad_{\exp X}=\exp(\ad_X)$ (Hadamard: $\ee^X Y\ee^{-X}=\ee^{\ad_X}Y$), $(\extd\exp)_X=(\extd L_{\exp X})_e\frac{1-\ee^{-\ad_X}}{\ad_X}$, and $\log(\ee^X\ee^Y)=X+Y+\frac{1}{2}\comm{X}{Y}+\frac{1}{12}\comm{X}{\comm{X}{Y}}-\frac{1}{12}\comm{Y}{\comm{X}{Y}}-\frac{1}{24}\comm{Y}{\comm{X}{\comm{X}{Y}}}+\cdots$.
+  \item \textbf{Covering, Spin, and Pin groups:} $\SU(2)\cong S^3\xrightarrow{2:1}\SO(3)\cong\RR P^3$ (Hopf: $S^1\hookrightarrow S^3\to S^2$); $\SL(2,\CC)\xrightarrow{2:1}\SO^+(1,3)$ in $\eta=\diag(-1,+1,+1,+1)$. In $\mathrm{Cl}(p,q)$ ($\acomm{e_a}{e_b}=-2\eta_{ab}\1$), $\Pin(p,q)\xrightarrow{2:1}\OO(p,q)$ and $\Spin(p,q)\xrightarrow{2:1}\SO(p,q)$, with 8-fold real Bott periodicity in $(p-q)\bmod 8$ (\cref{tab:lie_groups:bott}).
+  \item \textbf{Haar, Peter--Weyl, Weyl integration:} Compact groups carry normalized bi-invariant $\dd\mu$ with Schur orthogonality $\int_G\overline{\pi_{\lambda,ij}}\pi_{\lambda',kl}\,\dd\mu=d_\lambda^{-1}\delta_{\lambda\lambda'}\delta_{ik}\delta_{jl}$, character basis $\int_G\overline{\chi_\lambda}\chi_{\lambda'}\,\dd\mu=\delta_{\lambda\lambda'}$, non-abelian Fourier/Plancherel \cref{eq:lie_groups:fourier_plancherel}, and Weyl formula $\int_G f\,\dd\mu=\abs{W}^{-1}\int_T f\abs{\Delta}^2\,\dd\mu_T$.
+  \item \textbf{Cosets \& principal bundles:} Closed $H\le G$ yields smooth $G/H$ ($\dim G-\dim H$). Local connection $A_\alpha=s_\alpha^*\omega$ transforms as $A_\beta=g_{\alpha\beta}^{-1}A_\alpha g_{\alpha\beta}+g_{\alpha\beta}^{-1}\extd g_{\alpha\beta}$, with $F_\alpha=\extd A_\alpha+\frac{1}{2}\comm{A_\alpha}{A_\alpha}$ obeying $\extd F_\alpha+\comm{A_\alpha}{F_\alpha}=0$.
+\end{itemize}
+\end{summarybox}

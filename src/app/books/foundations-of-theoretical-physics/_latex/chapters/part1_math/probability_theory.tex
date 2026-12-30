@@ -1,0 +1,574 @@
+﻿\chapter{Probability Theory and Stochastic Processes}
+\label{ch:probability_theory}
+
+Probability theory quantifies uncertainty, fluctuations, and inference across physics. This chapter progresses from Kolmogorov's axioms to generating functions, canonical distributions, limit theorems, large deviations, random matrix theory, information theory and Cram\'er--Rao bounds, Markov/Poisson/Wiener processes and Monte Carlo sampling, It\^o--Stratonovich calculus, Langevin--Fokker--Planck dynamics, and path-integral stochastics. These tools underpin statistical mechanics (\cref{ch:classical_statistical_mechanics,ch:quantum_statistical_mechanics}), quantum measurement and thermodynamics (\cref{ch:quantum_mechanics,ch:quantum_thermodynamics}), anomalous diffusion (\cref{ch:fractional_calculus}), and transport PDEs (\cref{ch:differential_equations}).
+
+\section{Measure-Theoretic Foundations}
+\label{sec:probability_theory:foundations}
+
+Modern probability rests on measure theory \cite{durrett2019,reed1980}, assigning probabilities consistently on uncountable sample spaces $\Omega$ (e.g.\ $\RR$ or phase space) via a structured family of measurable events.
+
+\begin{definition}[$\sigma$-Algebra and Borel Sets]
+\label{def:probability_theory:sigma_algebra}
+A collection $\mathscr{F} \subseteq 2^\Omega$ is a \emph{$\sigma$-algebra} if: (i)~$\Omega \in \mathscr{F}$; (ii)~$A \in \mathscr{F} \implies A^{\mathrm{c}} = \Omega \setminus A \in \mathscr{F}$; and (iii)~countable unions of sets in $\mathscr{F}$ lie in $\mathscr{F}$ (hence also $\emptyset \in \mathscr{F}$ and countable intersections by De Morgan's laws). On a topological space $X$, the \emph{Borel $\sigma$-algebra} $\mathcal{B}(X)$ is the smallest $\sigma$-algebra containing all open sets.
+\end{definition}
+
+\begin{physlaw}[Kolmogorov Axioms of Probability]
+\label{eq:probability_theory:kolmogorov_axioms}
+A \emph{probability space}\index{Kolmogorov axioms} $(\Omega,\mathscr{F},\Prob)$ assigns $\Prob : \mathscr{F} \to [0,1]$ obeying: \textbf{K1} $\Prob(A) \ge 0$;\; \textbf{K2} $\Prob(\Omega) = 1$;\; \textbf{K3 (Countable additivity):} for pairwise disjoint $\{A_n\}_{n=1}^\infty \subseteq \mathscr{F}$,
+\begin{equation}\Prob\!\left(\bigsqcup_{n=1}^\infty A_n\right) = \sum_{n=1}^\infty \Prob(A_n). \label{eq:probability_theory:countable_additivity}\end{equation}
+\end{physlaw}
+
+K1--K3 yield monotonicity ($A \subseteq B \implies \Prob(A) \le \Prob(B)$), $\Prob(A^{\mathrm{c}}) = 1 - \Prob(A)$, $\Prob(A \cup B) = \Prob(A) + \Prob(B) - \Prob(A \cap B)$, and Boole's bound $\Prob(\bigcup_n A_n) \le \sum_n \Prob(A_n)$.
+
+\begin{proposition}[Continuity and First Borel--Cantelli Lemma]
+\label{prop:probability_theory:continuity_bc}
+On $(\Omega,\mathscr{F},\Prob)$: \textbf{(a)}~$A_n \uparrow A \implies \Prob(A_n) \to \Prob(A)$; dually, $B_n \downarrow B \implies \Prob(B_n) \to \Prob(B)$. \textbf{(b)}~For $\limsup_n A_n = \bigcap_{m=1}^\infty \bigcup_{n=m}^\infty A_n$ ($A_n$ infinitely often, i.o.), $\sum_{n=1}^\infty \Prob(A_n) < \infty \implies \Prob(A_n\text{ i.o.}) = 0$.
+\end{proposition}
+\begin{proof}
+For (a), write $A = A_1 \sqcup \bigsqcup_{n=2}^\infty (A_n \setminus A_{n-1})$ and apply K3; take complements for (a)-dual. For (b), $\Prob(A_n\text{ i.o.}) \le \sum_{n=m}^\infty \Prob(A_n) \to 0$ as $m \to \infty$.
+\end{proof}
+
+\subsection{Conditional Probability, Bayes' Theorem, and Independence}
+For $\Prob(B) > 0$, define $\Prob(A \mid B) \equiv \Prob(A \cap B)/\Prob(B)$. Given a countable partition $\{H_i\}$ ($\Prob(H_i) > 0$), total probability $\Prob(A) = \sum_i \Prob(A \mid H_i)\Prob(H_i)$ yields \emph{Bayes' theorem}\index{Bayes' theorem} \cite{boas2006,jaynes2003,riley2006}:
+\begin{equation}\Prob(H_k \mid A) = \frac{\Prob(A \mid H_k)\,\Prob(H_k)}{\sum_i \Prob(A \mid H_i)\,\Prob(H_i)}, \label{eq:probability_theory:bayes}\end{equation}
+updating prior $\Prob(H_k)$ to posterior $\Prob(H_k \mid A)$ via likelihood $\Prob(A \mid H_k)$ and evidence $\Prob(A)$. Events $\{A_i\}_{i\in I}$ are \emph{mutually independent} if $\Prob(\bigcap_{j\in J} A_j) = \prod_{j\in J} \Prob(A_j)$ for all finite $J \subseteq I$ (strictly stronger than pairwise independence). For mutually independent events, the second Borel--Cantelli lemma adds $\sum_n \Prob(A_n) = \infty \implies \Prob(A_n\text{ i.o.}) = 1$.
+
+\begin{example}[Rare-Signal Trigger and Base-Rate Effect]
+\label{ex:probability_theory:bayes_detector}
+Let signal $H_1$ have prior $\Prob(H_1) = 10^{-4}$ against background $H_0$, with efficiency $\Prob(T \mid H_1) = 0.99$ and fake rate $\Prob(T \mid H_0) = 10^{-3}$. By \cref{eq:probability_theory:bayes},
+\[\Prob(H_1 \mid T) = \frac{0.99 \times 10^{-4}}{0.99 \times 10^{-4} + 10^{-3}(1 - 10^{-4})} \approx 0.090:\]
+over $90\%$ of triggers are background due to the $1 : 10^4$ prior odds.
+\end{example}
+
+\subsection{Combinatorics and Inclusion--Exclusion}
+\label{sec:probability_theory:combinatorics}
+Finite-space counting underpins classical probability and quantum statistics (\cref{ch:quantum_statistical_mechanics}) \cite{boas2006,riley2006}. Selecting $k$ items from $n$ gives \emph{permutations} $P(n,k) = n^{\underline{k}} = \frac{n!}{(n-k)!}$ (ordered, no replacement; $n^k$ with replacement), \emph{combinations} $\binom{n}{k} = \frac{n!}{k!(n-k)!}$ (unordered, no replacement; Fermi--Dirac states), \emph{multinomials} $\binom{n}{n_1,\dots,n_r} = \frac{n!}{n_1!\cdots n_r!}$ ($\sum_i n_i = n$), and \emph{stars-and-bars} $\binom{n+k-1}{k-1}$ for placing $n$ indistinguishable items into $k$ distinguishable bins (Bose--Einstein states; $\binom{n-1}{k-1}$ if nonempty). \emph{Stirling numbers of the second kind} count partitions of $n$ labeled elements into $k$ nonempty unlabeled blocks:
+\begin{equation}S(n,k) = \frac{1}{k!}\sum_{j=0}^{k}(-1)^{k-j}\binom{k}{j}j^n = k\,S(n-1,k) + S(n-1,k-1), \qquad \sum_{n=k}^\infty S(n,k)\frac{x^n}{n!} = \frac{(\ee^x-1)^k}{k!}, \label{eq:probability_theory:stirling}\end{equation}
+with $S(0,0)=1$, $S(n,0)=\delta_{n,0}$, Bell numbers $B_n = \sum_{k=0}^n S(n,k)$, and moment identity $x^n = \sum_{k=0}^n S(n,k)\,x^{\underline{k}}$. Generalizing Boole's bound, \emph{inclusion--exclusion} yields (with odd/even truncations giving upper/lower Bonferroni bounds):
+\begin{equation}\Prob\!\left(\bigcup_{i=1}^n A_i\right) = \sum_{r=1}^n (-1)^{r-1}\sum_{1\le i_1<\dots<i_r\le n}\Prob(A_{i_1}\cap\dots\cap A_{i_r}), \label{eq:probability_theory:inclusion_exclusion}\end{equation}
+holding identically for finite cardinalities $\abs{\bigcup_{i=1}^n A_i}$.
+
+\section{Random Variables, Transforms, and Cumulants}
+\label{sec:probability_theory:random_variables}
+
+\begin{definition}[Random Variable, CDF, and Density]
+\label{def:probability_theory:rv}
+A real \emph{random variable} is a measurable map $X : (\Omega,\mathscr{F}) \to (\RR,\mathcal{B}(\RR))$, inducing law $\mu_X(B) \equiv \Prob(X \in B)$ and right-continuous, nondecreasing CDF $F_X(x) \equiv \Prob(X \le x)$ ($F_X(-\infty) = 0$, $F_X(+\infty) = 1$). When $\mu_X \ll \dd x$, the PDF is $p_X(x) = \dv{F_X}{x} \ge 0$; for discrete values $\{x_i\}$, the PMF is $p_i = \Prob(X = x_i)$. Under a smooth bijection $\vb{y} = \vb{g}(\vb{x})$ on $\RR^d$, $p_{\vb{Y}}(\vb{y}) = p_{\vb{X}}(\vb{g}^{-1}(\vb{y}))\,\abs{\det(\partial\vb{x}/\partial\vb{y})}$.
+\end{definition}
+
+For measurable $f : \RR \to \CC$ with $\ExpVal[\abs{f(X)}] < \infty$, define $\ExpVal[f(X)] \equiv \int_\RR f(x)\,\dd F_X(x)$. Write raw moments $m_n = \ExpVal[X^n]$, mean $\mu = m_1$, central moments $\mu_n = \ExpVal[(X-\mu)^n]$, variance $\sigma^2 = \Var(X) = m_2 - m_1^2$, and covariance $\Cov(X,Y) = \ExpVal[(X-\mu_X)(Y-\mu_Y)]$. The \emph{moment} and \emph{cumulant generating functions} (MGF, CGF)\index{cumulant} are \cite{riley2006}
+\begin{equation}M_X(t) \equiv \ExpVal[\ee^{tX}] = \sum_{n=0}^\infty \frac{m_n}{n!}\,t^n, \qquad K_X(t) \equiv \ln M_X(t) = \sum_{n=1}^\infty \frac{\kappa_n}{n!}\,t^n, \label{eq:probability_theory:mgf_cgf}\end{equation}
+where convergent near $t = 0$, with $\kappa_n = K_X^{(n)}(0)$:
+\begin{equation}\kappa_1 = \mu, \qquad \kappa_2 = \sigma^2, \qquad \kappa_3 = \mu_3, \qquad \kappa_4 = \mu_4 - 3\sigma^4, \label{eq:probability_theory:cumulants_low}\end{equation}
+giving skewness $\gamma_1 = \kappa_3/\sigma^3$ and excess kurtosis $\gamma_2 = \kappa_4/\sigma^4$. Independent variables add cumulants ($\kappa_n(X+Y) = \kappa_n(X) + \kappa_n(Y)$); under $Y = aX + b$, $\kappa_1(Y) = a\kappa_1(X) + b$ and $\kappa_n(Y) = a^n\kappa_n(X)$ ($n \ge 2$). By Marcinkiewicz's theorem, only the Gaussian has finitely many nonzero cumulants beyond $\kappa_2$.
+
+For arbitrary (including heavy-tailed) laws, the universally defined \emph{characteristic function}\index{characteristic function} is
+\begin{equation}\varphi_X(k) \equiv \ExpVal[\ee^{\ii k X}] = \int_\RR \ee^{\ii k x}\,\dd F_X(x) \qquad \bigl(k \in \RR,\;\; \varphi_X(k) = M_X(\ii k)\bigr), \label{eq:probability_theory:char_func}\end{equation}
+satisfying $\varphi_X(0) = 1$, $\abs{\varphi_X(k)} \le 1$, uniform continuity, uniqueness, and Fourier inversion $p_X(x) = \frac{1}{2\pi}\int_\RR \ee^{-\ii kx}\varphi_X(k)\,\dd k$ when $\varphi_X \in L^1$. If $\ExpVal[\abs{X}^n] < \infty$, then $m_n = (-\ii)^n\varphi_X^{(n)}(0)$ and $\kappa_n = (-\ii)^n \left.\dv[n]{}{k}\ln\varphi_X(k)\right|_{k=0}$.
+
+\begin{theorem}[L\'evy Continuity Theorem]
+\label{thm:probability_theory:levy_continuity}
+If characteristic functions $\varphi_n(k) \to \varphi(k)$ pointwise on $\RR$ with $\varphi$ continuous at $k = 0$, then $\varphi = \varphi_X$ for some random variable $X$ and $X_n \xrightarrow{\mathrm{d}} X$. Conversely, $X_n \xrightarrow{\mathrm{d}} X \implies \varphi_n \to \varphi_X$ uniformly on compact sets.
+\end{theorem}
+
+\begin{remark}[Connected Correlators]
+\label{rem:probability_theory:connected}
+Taking $K_X = \ln M_X$ mirrors the thermodynamic free energy $F = -\kB T\ln\PartZ$ (\cref{ch:classical_statistical_mechanics}) and the connected Green's function generator $W[J] = -\ii\ln\PartZ[J]$ in QFT (\cref{ch:introductory_field_theory}).
+\end{remark}
+
+\begin{technique}[Generating Functions, Cumulants, and Error Propagation]
+\label{rem:probability_theory:gen_funcs}
+{\scriptsize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.2}\noindent\begin{tabularx}{\textwidth}{@{}l l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Transform} & \textbf{Domain / existence} & \textbf{PMF, moments \& cumulants} & \textbf{Indep.\ sums $X+Y$ \& inversion} \\
+\midrule
+PGF $G_X(s)=\ExpVal[s^X]$ & $X\in\NN_0$, $\abs{s}\le 1$ (always) & $p_n = G_X^{(n)}(0)/n!$; $\mu_{(r)} = G_X^{(r)}(1^-)$ & $G_X G_Y$; compound $G_{S_N}=G_N\circ G_X$ \\
+MGF $M_X(t)=\ExpVal[\ee^{tX}]$ & $t$ near $0$ (light tails) & $m_n = M_X^{(n)}(0)$; $\kappa_n = (\ln M_X)^{(n)}(0)$ & $M_X M_Y$; $M_{aX+b}=\ee^{bt}M_X(at)$ \\
+CF $\varphi_X(k)=\ExpVal[\ee^{\ii kX}]$ & $k\in\RR$ (always, $\abs{\varphi}\le 1$) & $m_n = (-\ii)^n\varphi_X^{(n)}(0)$; $\kappa_n = (-\ii)^n(\ln\varphi_X)^{(n)}(0)$ & $\varphi_X\varphi_Y$; $p_X=\frac{1}{2\pi}\!\int \ee^{-\ii kx}\varphi_X\,\dd k$ \\
+\bottomrule
+\end{tabularx}}\vspace{2pt}
+\begin{enumerate}[label=\textbf{\arabic*.}, leftmargin=1.8em, itemsep=1pt, topsep=1pt]
+  \item \textbf{PGF moments:} $\mu = G_X'(1^-)$, $\sigma^2 = G_X''(1^-) + G_X'(1^-) - [G_X'(1^-)]^2$, and $m_n = \sum_{k=0}^n S(n,k)\,\mu_{(k)}$ via \cref{eq:probability_theory:stirling}.
+  \item \textbf{Moment--cumulant recursion:} Expanding $M_X' = K_X' M_X$ ($m_0=1$) gives $m_k = \sum_{r=0}^{k-1}\binom{k-1}{r}\kappa_{k-r}m_r \iff \kappa_1 = m_1$, $\kappa_2 = m_2 - m_1^2$, $\kappa_3 = m_3 - 3m_2 m_1 + 2m_1^3$.
+  \item \textbf{Compound sums:} For $S_N = \sum_{j=1}^N X_j$ (i.i.d.\ $X_j \perp N \in \NN_0$), $\varphi_{S_N}(k) = G_N(\varphi_X(k))$ and Wald's identities hold: $\ExpVal[S_N] = \ExpVal[N]\ExpVal[X]$, $\Var(S_N) = \ExpVal[N]\Var(X) + \Var(N)(\ExpVal[X])^2$.
+  \item \textbf{Error propagation:} Linearizing $Z = g(X_1,\dots,X_d)$ around $\ExpVal[\vb{X}]$ gives $\Var(Z) \approx \sum_{i=1}^d (\partial_{X_i} g)^2\Var(X_i) + 2\sum_{i<j}(\partial_{X_i} g)(\partial_{X_j} g)\Cov(X_i,X_j)$.
+\end{enumerate}
+\end{technique}
+
+\section{Canonical Probability Distributions}
+\label{sec:probability_theory:distributions}
+
+\Cref{tab:probability_theory:distributions} summarizes core physics distributions \cite{arfken2013,boas2006,durrett2019,olver2010,riley2006} with discrete ($H$) or differential ($h$) entropy in nats (\cref{sec:probability_theory:information_theory}). Symmetric $\alpha$-stable L\'evy laws $\mathcal{S}_\alpha(c)$ ($\alpha \in (0,2]$, $c > 0$) admit elementary densities only at $\alpha = 2$ (Gaussian, $c = \sigma/\sqrt{2}$) and $\alpha = 1$ (Cauchy, $c = \gamma$), plus one-sided L\'evy--Smirnov ($\alpha = 1/2$); tails $p(x) \sim C_\alpha c^\alpha \abs{x}^{-1-\alpha}$ ($\alpha < 2$) drive anomalous diffusion (\cref{ch:fractional_calculus}) \cite{metzler2000}.
+
+\begin{table}[htbp]
+\centering
+\caption{Canonical discrete and continuous distributions ($q \equiv 1-p$, $H_2(p) \equiv -p\ln p - q\ln q$, digamma $\psi(\alpha) = \Gamma'(\alpha)/\Gamma(\alpha)$; entropies in nats).}
+\label{tab:probability_theory:distributions}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.35}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lllllll@{}}
+\toprule
+\textbf{Distribution} & \textbf{Support} & \textbf{PMF / PDF} & \textbf{Mean $\mu$} & \textbf{Var.\ $\sigma^2$} & \textbf{Char.\ func.\ $\varphi(k)$} & \textbf{Entropy $H$ / $h$ (nats)} \\
+\midrule
+Bernoulli$(p)$ & $\{0,1\}$ & $p^n q^{1-n}$ & $p$ & $pq$ & $q + p\,\ee^{\ii k}$ & $H_2(p)$ \\
+Binomial$(N,p)$ & $\{0,\dots,N\}$ & $\binom{N}{n} p^n q^{N-n}$ & $Np$ & $Npq$ & $(q + p\,\ee^{\ii k})^N$ & $\simeq \frac{1}{2}\ln(2\pi\ee Npq)$ \\
+Geometric$(p)$ & $\NN$ & $q^{n-1}p$ & $p^{-1}$ & $q/p^2$ & $p\ee^{\ii k}(1-q\ee^{\ii k})^{-1}$ & $H_2(p)/p$ \\
+Poisson$(\lambda)$ & $\NN_0$ & $\lambda^n \ee^{-\lambda}/n!$ & $\lambda$ & $\lambda$ & $\exp[\lambda(\ee^{\ii k}-1)]$ & $\simeq \frac{1}{2}\ln(2\pi\ee\lambda)$ \\
+Uniform$(a,b)$ & $[a,b]$ & $(b-a)^{-1}$ & $\frac{a+b}{2}$ & $\frac{(b-a)^2}{12}$ & $\frac{\ee^{\ii kb}-\ee^{\ii ka}}{\ii k(b-a)}$ & $\ln(b-a)$ \\
+Gaussian $\mathcal{N}(\mu,\sigma^2)$ & $\RR$ & $\frac{1}{\sqrt{2\pi}\sigma}\ee^{-(x-\mu)^2/(2\sigma^2)}$ & $\mu$ & $\sigma^2$ & $\ee^{\ii\mu k - \sigma^2 k^2/2}$ & $\frac{1}{2}\ln(2\pi\ee\sigma^2)$ \\
+Laplace$(\mu,b)$ & $\RR$ & $\frac{1}{2b}\ee^{-\abs{x-\mu}/b}$ & $\mu$ & $2b^2$ & $\ee^{\ii\mu k}(1+b^2k^2)^{-1}$ & $1 + \ln(2b)$ \\
+Exponential$(\lambda)$ & $[0,\infty)$ & $\lambda\,\ee^{-\lambda x}$ & $\lambda^{-1}$ & $\lambda^{-2}$ & $(1 - \ii k/\lambda)^{-1}$ & $1 - \ln\lambda$ \\
+Gamma$(\alpha,\lambda)$ & $(0,\infty)$ & $\frac{\lambda^\alpha}{\Gamma(\alpha)}x^{\alpha-1}\ee^{-\lambda x}$ & $\alpha/\lambda$ & $\alpha/\lambda^2$ & $(1 - \ii k/\lambda)^{-\alpha}$ & $\alpha-\ln\lambda+\ln\Gamma(\alpha)+(1-\alpha)\psi(\alpha)$ \\
+Cauchy$(x_0,\gamma)$ & $\RR$ & $\frac{\gamma}{\pi[(x-x_0)^2+\gamma^2]}$ & undef. & $\infty$ & $\ee^{\ii x_0 k - \gamma\abs{k}}$ & $\ln(4\pi\gamma)$ \\
+Sym.\ $\mathcal{S}_\alpha(c)$ & $\RR$ & Fourier inv. & $0$ ($\alpha>1$) & $\infty$ ($\alpha<2$) & $\ee^{-c^\alpha\abs{k}^\alpha}$ & $\ln c + \text{const}(\alpha)$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Key links: $\mathrm{Exp}(\lambda)$ is uniquely memoryless; summing $n$ i.i.d.\ $\mathrm{Exp}(\lambda)$ gives $\mathrm{Gamma}(n,\lambda)$, with $\chi^2_d = \mathrm{Gamma}(d/2,1/2)$; the Poisson and Binomial entropy asymptotes hold for $\lambda \gg 1$ and $Npq \gg 1$, respectively.
+
+\begin{figure}[htbp]\centering
+\begin{subfigure}[b]{0.485\textwidth}\centering\begin{tikzpicture}
+\begin{axis}[width=\textwidth, height=4.9cm, xmin=-5, xmax=5, ymin=0, ymax=0.56, xlabel={$x$}, ylabel={Density $p(x)$}, grid=both, xlabel style={text height=1.8ex, text depth=0.6ex},
+  legend pos=north east, legend style={font=\scriptsize, cells={anchor=west}, fill=white, fill opacity=0.92, text opacity=1},
+  title={\small (a) Light vs.\ heavy tails}, title style={font=\sffamily\bfseries, color=PrimaryNavy, yshift=-2pt, text height=1.8ex, text depth=0.4ex}]
+  \addplot[color=PrimaryNavy, line width=1.15pt, domain=-5:5, samples=160] {exp(-x*x/2)/sqrt(2*pi)}; \addlegendentry{Gaussian $\mathcal{N}(0,1)$}
+  \addplot[color=LawBurgundy, line width=1.05pt, dashed, domain=-5:5, samples=160] {1/(pi*(1+x*x))}; \addlegendentry{Cauchy $(0,1)$}
+  \addplot[color=TealDef, line width=0.95pt, densely dotted, domain=-5:5, samples=160] {0.5*exp(-abs(x))}; \addlegendentry{Laplace $\frac{1}{2}\ee^{-\abs{x}}$}
+  \node[font=\scriptsize, color=LawBurgundy, anchor=south, fill=white, inner sep=1pt] at (axis cs:3.45,0.06) {$\sim x^{-2}$ tail};
+\end{axis}\end{tikzpicture}\end{subfigure}\hfill
+\begin{subfigure}[b]{0.485\textwidth}\centering\begin{tikzpicture}
+\begin{axis}[width=\textwidth, height=4.9cm, xmin=-3.2, xmax=3.6, ymin=0, ymax=0.56, xlabel={$z = (N_n - n)/\sqrt{n}$}, ylabel={Scaled mass $\sqrt{n}\,p_{N_n}(k)$}, grid=both, xlabel style={text height=1.8ex, text depth=0.6ex},
+  legend pos=north east, legend style={font=\scriptsize, cells={anchor=west}, fill=white, fill opacity=0.92, text opacity=1},
+  title={\small (b) CLT: Poisson$(n) \to \mathcal{N}(0,1)$}, title style={font=\sffamily\bfseries, color=PrimaryNavy, yshift=-2pt, text height=1.8ex, text depth=0.4ex}]
+  \addplot[color=PrimaryNavy, line width=1.15pt, domain=-3.2:3.6, samples=150] {exp(-x*x/2)/sqrt(2*pi)}; \addlegendentry{$\mathcal{N}(0,1)$ limit}
+  \addplot[only marks, mark=*, mark size=1.8pt, color=TealDef] coordinates {(-2.475,0.0076) (-2.121,0.0304) (-1.768,0.0810) (-1.414,0.1619) (-1.061,0.2591) (-0.707,0.3455) (-0.354,0.3948) (0.000,0.3948) (0.354,0.3509) (0.707,0.2808) (1.061,0.2042) (1.414,0.1361) (1.768,0.0838) (2.121,0.0479) (2.475,0.0255) (2.828,0.0128) (3.182,0.0060)}; \addlegendentry{$n = 8$}
+  \addplot[ycomb, line width=0.8pt, color=WarmGold, mark=square*, mark size=1.6pt] coordinates {(-1.414,0.1914) (-0.707,0.3828) (0.000,0.3828) (0.707,0.2552) (1.414,0.1276) (2.121,0.0510) (2.828,0.0170)}; \addlegendentry{$n = 2$}
+\end{axis}\end{tikzpicture}\end{subfigure}
+\caption{Canonical distributions and CLT convergence. (a)~Gaussian, Laplace, and heavy-tailed Cauchy/Lorentzian densities. (b)~Standardized Poisson sums lose skewness $\gamma_1 = n^{-1/2}$ and approach $\mathcal{N}(0,1)$.}
+\label{fig:probability_theory:dist_clt}
+\end{figure}
+
+\section{Limit Theorems, Large Deviations, and Random Matrices}
+\label{sec:probability_theory:limit_theorems}
+
+Stochastic sequences $\{X_n\}$ obey four standard convergence modes (\cref{eq:probability_theory:conv_hierarchy,tab:probability_theory:convergence}):
+\begin{equation}
+  \begin{tikzcd}[column sep=2.2em, row sep=0.7em]
+    X_n \xrightarrow{\mathrm{a.s.}} X \arrow[dr, Rightarrow] & & \\
+    & X_n \xrightarrow{\Prob} X \arrow[r, Rightarrow] & X_n \xrightarrow{\mathrm{d}} X \\
+    X_n \xrightarrow{L^p} X \arrow[ur, Rightarrow] & &
+  \end{tikzcd}\label{eq:probability_theory:conv_hierarchy}
+\end{equation}
+
+\begin{table}[htbp]
+\centering
+\caption{Modes of stochastic convergence, defining criteria, and standard implications.}
+\label{tab:probability_theory:convergence}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.20}
+\begin{tabularx}{\textwidth}{@{}l X X@{}}
+\toprule
+\textbf{Mode} & \textbf{Defining criterion} & \textbf{Key property / converse} \\
+\midrule
+Almost sure ($\mathrm{a.s.}$) & $\Prob(\lim_{n\to\infty} X_n = X) = 1$ & Implies $\Prob$; follows from $\sum_n \Prob(\abs{X_n-X}>\epsilon) < \infty$ \\
+In $L^p$ ($p \ge 1$) & $\ExpVal[\abs{X_n - X}^p] \to 0$ & $L^q \implies L^p$ ($q>p$); implies $\Prob$ via Markov \\
+In probability ($\Prob$) & $\forall\epsilon>0,\;\Prob(\abs{X_n-X}>\epsilon)\to 0$ & Admits an $\mathrm{a.s.}$-convergent subsequence \\
+In distribution ($\mathrm{d}$) & $F_{X_n}(x)\to F_X(x)$ at continuity pts. & $\iff \varphi_{X_n}(k)\to\varphi_X(k)$; $X_n\xrightarrow{\mathrm{d}} c \implies X_n\xrightarrow{\Prob} c$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{proposition}[Markov and Chebyshev Inequalities]
+\label{prop:probability_theory:markov_chebyshev}
+For $Y \ge 0$ and $a > 0$, $\Prob(Y \ge a) \le \ExpVal[Y]/a$ (\emph{Markov}). Setting $Y = (X-\mu)^2$, $a = \epsilon^2$ yields \emph{Chebyshev's inequality}: $\Prob(\abs{X - \mu} \ge \epsilon) \le \Var(X)/\epsilon^2$.
+\end{proposition}
+\begin{proof}
+Take expectations of $Y \ge a\,\1_{\{Y \ge a\}}$.
+\end{proof}
+
+\subsection{Laws of Large Numbers, CLT, and Cram\'er's Theorem}
+Let $X_1, X_2, \dots$ be i.i.d.\ with sample mean $\bar{X}_n = \frac{1}{n}\sum_{j=1}^n X_j$.
+
+\begin{theorem}[Laws of Large Numbers]
+\label{thm:probability_theory:lln}
+\textbf{(a) WLLN}\index{Law of Large Numbers}: If $\ExpVal[X_1] = \mu$ and $\Var(X_1) = \sigma^2 < \infty$, then $\bar{X}_n \xrightarrow{\Prob} \mu$.
+\textbf{(b) SLLN (Kolmogorov)}: $\bar{X}_n \xrightarrow{\mathrm{a.s.}} \mu$ for finite $\mu$ iff $\ExpVal[\abs{X_1}] < \infty$ with $\ExpVal[X_1] = \mu$ \cite{durrett2019}.
+\end{theorem}
+\begin{proof}[Proof of (a)]
+$\Var(\bar{X}_n) = \sigma^2/n$, so Chebyshev gives $\Prob(\abs{\bar{X}_n - \mu} \ge \epsilon) \le \sigma^2/(n\epsilon^2) \to 0$.
+\end{proof}
+
+\begin{theorem}[Central Limit Theorem --- Lindeberg--L\'evy]
+\label{thm:probability_theory:clt}
+If $\{X_j\}$ are i.i.d.\ with finite mean $\mu$ and variance $\sigma^2 \in (0,\infty)$, then\index{Central Limit Theorem (CLT)}
+\begin{equation}Z_n \equiv \frac{1}{\sqrt{n}}\sum_{j=1}^n \frac{X_j - \mu}{\sigma} \xrightarrow[n\to\infty]{\mathrm{d}} Z \sim \mathcal{N}(0,1). \label{eq:probability_theory:clt}\end{equation}
+\end{theorem}
+\begin{proof}
+For $Y_j = (X_j - \mu)/\sigma$, $\ln\varphi_Y(k) = -\frac{1}{2}k^2 + o(k^2)$ as $k\to 0$, so $\ln\varphi_{Z_n}(k) = n\ln\varphi_Y(k/\sqrt{n}) \to -\frac{1}{2}k^2$ (higher cumulants scale as $\kappa_m(Z_n) = n^{1-m/2}\kappa_m(Y_1) \to 0$, $m \ge 3$). Apply \cref{thm:probability_theory:levy_continuity}.
+\end{proof}
+
+Rare $\Order(1)$ deviations $\bar{X}_n \approx a \ne \mu$ obey \emph{large deviation theory}\index{large deviation theory} \cite{durrett2019}. From the convex scaled CGF $\Lambda(\lambda) \equiv \ln\ExpVal[\ee^{\lambda X_1}]$, define the Legendre--Fenchel \emph{rate function}:
+\begin{equation}I(a) \equiv \sup_{\lambda \in \RR}\bigl[\lambda a - \Lambda(\lambda)\bigr] \ge 0. \label{eq:probability_theory:rate_function}\end{equation}
+
+\begin{theorem}[Cram\'er's Theorem]
+\label{thm:probability_theory:cramer}
+If $\Lambda(\lambda) < \infty$ near $\lambda = 0$, then for every Borel set $B \subseteq \RR$,
+\begin{equation}-\inf_{a \in B^\circ} I(a) \le \liminf_{n\to\infty}\frac{1}{n}\ln\Prob(\bar{X}_n \in B) \le \limsup_{n\to\infty}\frac{1}{n}\ln\Prob(\bar{X}_n \in B) \le -\inf_{a \in \overline{B}} I(a), \label{eq:probability_theory:cramer}\end{equation}
+shorthand $\Prob(\bar{X}_n \approx a) \asymp \ee^{-n I(a)}$.
+\end{theorem}
+
+The upper (Chernoff) bound applies Markov's inequality to $\ee^{\lambda n \bar{X}_n}$ and optimizes $\lambda$. Near $a = \mu$, $I(a) = (a-\mu)^2/(2\sigma^2) + \Order((a-\mu)^3)$ recovers the CLT, paralleling the free-energy/entropy Legendre transform (\cref{ch:classical_thermodynamics,ch:classical_statistical_mechanics}). For $\mathrm{Bernoulli}(p)$, $\Lambda(\lambda) = \ln(1-p+p\ee^\lambda)$ yields $I(a) = D_{\mathrm{KL}}(\mathrm{Bern}(a)\,\|\,\mathrm{Bern}(p))$ on $(0,1)$ and $+\infty$ outside $[0,1]$.
+
+\begin{specialcase}[Stability Laws: Gaussian, Poisson, and Cauchy--Lorentz]
+\label{rem:probability_theory:stability}
+Using $\varphi_{\sum X_j}(k) = \prod_j \varphi_{X_j}(k)$:
+\begin{itemize}[leftmargin=1.5em, itemsep=1.5pt, topsep=2pt]
+  \item \textbf{Gaussian ($\alpha = 2$):} $\bar{X}_n \sim \mathcal{N}(\mu,\sigma^2/n)$ --- exact closure, $n^{-1/2}$ narrowing, universal finite-variance CLT attractor.
+  \item \textbf{Poisson:} Summing $n$ i.i.d.\ $\mathrm{Poisson}(\lambda)$ gives $\mathrm{Poisson}(n\lambda)$; $\mathrm{Binomial}(N,p) \xrightarrow{\mathrm{d}} \mathrm{Poisson}(\lambda)$ ($N\to\infty$, $Np=\lambda$); $(N_\lambda-\lambda)/\sqrt{\lambda} \xrightarrow{\mathrm{d}} \mathcal{N}(0,1)$ as $\lambda\to\infty$.
+  \item \textbf{Cauchy--Lorentz ($\alpha = 1$):} $\varphi_{\bar{X}_n}(k) = [\ee^{\ii x_0 k/n - \gamma\abs{k}/n}]^n = \varphi_{X_1}(k) \implies \bar{X}_n \stackrel{\mathrm{d}}{=} X_1$. Averaging never narrows a Lorentzian line; LLN and CLT fail. Generally, $\mathcal{S}_\alpha(c)$ obeys $n^{-1/\alpha}\sum_{j=1}^n X_j \stackrel{\mathrm{d}}{=} X_1$.
+\end{itemize}
+\end{specialcase}
+
+\subsection{Random Matrix Theory}
+\label{sec:probability_theory:rmt}
+
+Extending scalar limit theorems to large random matrices uncovers universal spectral laws governing quantum chaos, disordered conductors, nuclear levels, and high-dimensional statistics \cite{mehta2004rmt}. Dyson's threefold Gaussian ensembles take $N \times N$ Hermitian matrices $H$ over $\RR$ (GOE, $\beta=1$, time-reversal $T^2=+1$), $\CC$ (GUE, $\beta=2$, broken $T$), or $\HH$ (GSE, $\beta=4$, $T^2=-1$, Kramers-degenerate pairs) with weight $P(H)\propto\exp\!\bigl(-\frac{\beta N}{4\sigma^2}\Tr H^2\bigr)$ (using $\frac{1}{2}\Tr_{2N}$ for GSE) so that off-diagonal entries satisfy $\ExpVal[\abs{H_{ij}}^2] = \sigma^2/N$. Diagonalization introduces the Vandermonde Jacobian, giving the Coulomb-gas eigenvalue density at inverse temperature $\beta$:
+\begin{equation}P(\lambda_1,\dots,\lambda_N) = \frac{1}{\PartZ_{N,\beta}} \prod_{1\le i<j\le N} \abs{\lambda_i - \lambda_j}^\beta \exp\!\left(-\frac{\beta N}{4\sigma^2}\sum_{i=1}^N \lambda_i^2\right). \label{eq:probability_theory:rmt_joint}\end{equation}
+As $N \to \infty$, balancing harmonic confinement against logarithmic level repulsion ($\mathrm{P.V.}\int \frac{\rho(\mu)}{\lambda-\mu}\,\dd\mu = \frac{\lambda}{2\sigma^2}$) yields the universal \emph{Wigner semicircle law}\index{Wigner semicircle law} (with unit norm and variance $\sigma^2$):
+\begin{equation}\rho_{\mathrm{sc}}(\lambda) = \frac{1}{2\pi\sigma^2}\sqrt{4\sigma^2 - \lambda^2}\,\1_{\abs{\lambda}\le 2\sigma}. \label{eq:probability_theory:wigner_sc}\end{equation}
+
+On the unfolded local scale $s = \Delta\lambda/\bar{s}$ ($\ExpVal[s]=1$), exact $2\times 2$ integration produces the \emph{Wigner surmise} $p_\beta(s) = A_\beta s^\beta \ee^{-B_\beta s^2}$, exhibiting level repulsion $p_\beta(s)\propto s^\beta$ as $s\to 0$ (contrast uncorrelated integrable Poisson spectra $p_{\mathrm{P}}(s) = \ee^{-s}$; \cref{tab:probability_theory:rmt}).
+
+\begin{table}[htbp]
+\centering
+\caption{Dyson Gaussian ensembles ($\beta=1,2,4$) and nearest-neighbor level-spacing Wigner surmise $p_\beta(s) = A_\beta s^\beta \ee^{-B_\beta s^2}$ ($\ExpVal[s]=1$).}
+\label{tab:probability_theory:rmt}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.26}
+\begin{tabular}{@{}l c l l l@{}}
+\toprule
+\textbf{Ensemble} & \textbf{Dyson $\beta$} & \textbf{Symmetry / invariance} & \textbf{Field} & \textbf{Wigner surmise $p_\beta(s)$} \\
+\midrule
+GOE & $1$ & $T^2 = +1$, orthogonal $\OO(N)$ & $\RR$ & $\frac{\pi}{2}\,s\,\ee^{-\pi s^2/4}$ \\
+GUE & $2$ & Broken $T$, unitary $\UU(N)$ & $\CC$ & $\frac{32}{\pi^2}\,s^2\,\ee^{-4s^2/\pi}$ \\
+GSE & $4$ & $T^2 = -1$, symplectic $\Sp(N)$ & $\HH$ & $\frac{2^{18}}{3^6\pi^3}\,s^4\,\ee^{-64s^2/(9\pi)}$ \\
+Poisson (ref.) & $0$ & Uncorrelated / integrable & --- & $\ee^{-s}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For empirical covariance (Wishart) matrices $S = \frac{1}{T}XX^\adj$ formed from an $N\times T$ matrix $X$ of zero-mean i.i.d.\ entries with variance $\sigma^2$, the limit $N,T\to\infty$ at fixed aspect ratio $q = N/T \in (0,\infty)$ yields the \emph{Marchenko--Pastur law}\index{Marchenko--Pastur law}:
+\begin{equation}\rho_{\mathrm{MP}}(\lambda) = \max\!\left(0, 1 - \frac{1}{q}\right)\delta(\lambda) + \frac{\sqrt{(\lambda_+ - \lambda)(\lambda - \lambda_-)}}{2\pi\sigma^2 q\,\lambda}\,\1_{[\lambda_-,\lambda_+]}(\lambda), \qquad \lambda_\pm = \sigma^2\bigl(1 \pm \sqrt{q}\bigr)^2. \label{eq:probability_theory:mp_law}\end{equation}
+For $q \le 1$, $S$ is full rank and the bulk integrates to $1$ with mean $\sigma^2$ (collapsing to $\delta(\lambda-\sigma^2)$ as $q\to 0$); for $q > 1$, a fraction $1 - q^{-1}$ of eigenvalues vanish identically and the bulk integrates to $q^{-1}$.
+
+\section{Information Theory and Maximum Entropy}
+\label{sec:probability_theory:information_theory}
+
+Shannon uniquely characterized uncertainty via continuity, additivity, and grouping consistency \cite{jaynes2003}.
+
+\begin{definition}[Shannon Entropy, KL Divergence, and Mutual Information]
+\label{def:probability_theory:info_measures}
+For discrete distributions $p, q$ on $\mathcal{X}$ ($0\ln 0 \equiv 0$; units in nats, divide by $\ln 2$ for bits):
+\begin{align}
+  H[p] &\equiv -\sum_{x\in\mathcal{X}} p(x)\ln p(x) \ge 0, &
+  D_{\mathrm{KL}}(p \| q) &\equiv \sum_{x\in\mathcal{X}} p(x)\ln\frac{p(x)}{q(x)}, \label{eq:probability_theory:shannon_kl} \\
+  I(X;Y) &\equiv D_{\mathrm{KL}}(p_{X,Y} \| p_X p_Y) = H(X) - H(X\mid Y), &
+  h[p] &\equiv -\int_{\RR^d} p(x)\ln p(x)\,\dd x, \label{eq:probability_theory:mi_diff}
+\end{align}
+defining Shannon entropy\index{Shannon entropy}, KL divergence\index{Kullback--Leibler divergence} ($+\infty$ if $\supp p \not\subseteq \supp q$), mutual information, and differential entropy (unlike $D_{\mathrm{KL}}(p\|m)$, $h[p]$ is neither nonnegative nor coordinate-invariant).
+\end{definition}
+
+\begin{proposition}[Gibbs' Inequality and Subadditivity]
+\label{prop:probability_theory:gibbs_ineq}
+$D_{\mathrm{KL}}(p \| q) \ge 0$ (equality iff $p = q$ a.e.). Thus $I(X;Y) \ge 0$ (equality iff $X \perp Y$), $H(X,Y) \le H(X) + H(Y)$, and $H(X\mid Y) \le H(X)$.
+\end{proposition}
+\begin{proof}
+Using $\ln u \le u - 1$ ($u > 0$) with $u = q/p$ on $\supp p$ gives $-D_{\mathrm{KL}}(p\|q) \le \sum_{\supp p}(q-p) \le 0$. Set $(p,q) = (p_{X,Y}, p_X p_Y)$ for the rest.
+\end{proof}
+
+\begin{physlaw}[Jaynes' Maximum Entropy Principle]
+\label{eq:probability_theory:maxent}
+Maximizing $H[p]$ subject to $\sum_i p_i = 1$ and $\ExpVal_p[f_a(X)] = \bar{f}_a$ ($a = 1,\dots,M$) \cite{jaynes2003,riley2006} yields the generalized Gibbs law\index{maximum entropy principle}:
+\begin{equation}p_i^* = \frac{1}{\PartZ(\lambda)}\exp\!\left(-\sum_{a=1}^M \lambda_a f_a(x_i)\right), \qquad \PartZ(\lambda) = \sum_i \exp\!\left(-\sum_{a=1}^M \lambda_a f_a(x_i)\right), \label{eq:probability_theory:maxent_gibbs}\end{equation}
+with $\bar{f}_a = -\pdv{\ln\PartZ}{\lambda_a}$ and $H[p^*] = \ln\PartZ + \sum_a \lambda_a \bar{f}_a$.
+\end{physlaw}
+
+Global optimality follows from $0 \le D_{\mathrm{KL}}(p \| p^*) = H[p^*] - H[p]$. Typical constraints recover Boltzmann--Gibbs ($\ExpVal[E]=U$, \cref{ch:classical_statistical_mechanics}), $\mathcal{N}(\mu,\sigma^2)$ (fixed $\mu,\sigma^2$ on $\RR$), $\mathrm{Exp}(\mu^{-1})$ (fixed $\mu>0$ on $\RR_+$), and Maxwell--Boltzmann speeds (fixed $\ExpVal[\frac{1}{2}m\vb{v}^2] = \frac{3}{2}\kB T$).
+
+\subsection{Fisher Information and Cram\'er--Rao Lower Bound}
+\label{sec:probability_theory:fisher_crlb}
+
+For a smooth parametric family $p(x;\theta)$ with $\theta$-independent support allowing differentiation under the integral sign, the \emph{score} $s_\theta(X) \equiv \partial_\theta \ln p(X;\theta)$ satisfies $\ExpVal[s_\theta] = \int \partial_\theta p(x;\theta)\,\dd x = 0$. Its variance defines the \emph{Fisher information}\index{Fisher information} \cite{jaynes2003,giovannetti2011}:
+\begin{equation}\mathcal{I}(\theta) = \ExpVal\!\left[\bigl(\partial_\theta \ln p(X;\theta)\bigr)^2\right] = -\ExpVal\!\left[\partial_\theta^2 \ln p(X;\theta)\right], \label{eq:probability_theory:fisher_info}\end{equation}
+where the second equality follows from differentiating $\int (\partial_\theta \ln p)\,p\,\dd x = 0$. Locally, Fisher information gives the curvature of KL divergence (the Fisher--Rao metric): $D_{\mathrm{KL}}(p_\theta \| p_{\theta+\delta\theta}) = \frac{1}{2}\mathcal{I}(\theta)\,\delta\theta^2 + \Order(\delta\theta^3)$. For $n$ i.i.d.\ observations $\vb{X} = (X_1,\dots,X_n)$ with joint likelihood $L_n(\vb{X};\theta) = \prod_{k=1}^n p(X_k;\theta)$, Fisher information is additive: $\mathcal{I}_n(\theta) = n\,\mathcal{I}(\theta)$.
+
+\begin{theorem}[Cram\'er--Rao Lower Bound]
+\label{thm:probability_theory:cramer_rao}
+Let $\hat{\theta}(\vb{X})$ be an unbiased estimator ($\ExpVal[\hat{\theta}] = \theta$) of a scalar parameter from $n$ i.i.d.\ samples with regular density $p(x;\theta)$ and $\mathcal{I}(\theta) > 0$. Then\index{Cram\'er--Rao bound}
+\begin{equation}\Var(\hat{\theta}) \ge \bigl[n\,\mathcal{I}(\theta)\bigr]^{-1}. \label{eq:probability_theory:crlb}\end{equation}
+For a parameter vector $\vb{\theta} \in \RR^m$ with total Fisher matrix $\mathcal{I}_{ij}(\vb{\theta}) \equiv \ExpVal\bigl[(\partial_{\theta_i}\ln L)(\partial_{\theta_j}\ln L)\bigr] = -\ExpVal\bigl[\partial_{\theta_i}\partial_{\theta_j}\ln L\bigr]$ (equal to $n$ times the single-sample matrix for $n$ i.i.d.\ draws), any unbiased estimator $\hat{\vb{\theta}}$ satisfies the positive-semidefinite matrix inequality
+\begin{equation}\Cov(\hat{\vb{\theta}}) \succeq \mathcal{I}(\vb{\theta})^{-1}, \label{eq:probability_theory:crlb_matrix}\end{equation}
+meaning $\Cov(\hat{\vb{\theta}}) - \mathcal{I}(\vb{\theta})^{-1}$ is positive semidefinite (hence $\Var(\hat{\theta}_i) \ge [\mathcal{I}^{-1}]_{ii}$).
+\end{theorem}
+\begin{proof}
+Differentiating $\ExpVal[\hat{\theta}] = \int \hat{\theta}(\vb{x})L_n(\vb{x};\theta)\,\dd\vb{x} = \theta$ yields $\Cov(\hat{\theta}, S_n) = 1$ for $S_n = \partial_\theta\ln L_n$ (since $\ExpVal[S_n]=0$). By Cauchy--Schwarz, $1 = \Cov(\hat{\theta},S_n)^2 \le \Var(\hat{\theta})\Var(S_n) = \Var(\hat{\theta})\,n\mathcal{I}(\theta)$. In the vector case, apply the scalar bound to $\vb{v}^{\mathsf{T}}\hat{\vb{\theta}}$ with score $\vb{u}^{\mathsf{T}}\grad_{\vb{\theta}}\ln L$, optimizing over $\vb{u} = \mathcal{I}^{-1}\vb{v}$ for arbitrary $\vb{v}\in\RR^m$.
+\end{proof}
+Equality holds iff $\partial_\theta\ln L_n(\vb{X};\theta) = a(\theta)[\hat{\theta}(\vb{X}) - \theta]$ (exponential-family \emph{efficient} estimators; e.g., for $\mathcal{N}(\mu,\sigma^2)$, $\mathcal{I}(\mu)=\sigma^{-2}$ is saturated by $\bar{X}_n$ with $\Var(\bar{X}_n)=\sigma^2/n$, and $\mathcal{I}(\sigma^2)=(2\sigma^4)^{-1}$). For biased estimators $b(\theta)=\ExpVal[\hat{\theta}]-\theta$, the numerator becomes $[1+b'(\theta)]^2$.
+
+\section{Markov, Poisson, and Wiener Processes}
+\label{sec:probability_theory:processes}
+
+A stochastic process $\{X_t\}_{t\in T}$ carries natural filtration $\mathscr{F}_t = \sigma(X_s : s \le t)$ and is \emph{strictly stationary} if its finite-dimensional laws are shift-invariant.
+
+\subsection{Markov Chains and Detailed Balance}
+A \emph{Markov process}\index{Markov process} obeys $\Prob(X_t \in B \mid \mathscr{F}_s) = \Prob(X_t \in B \mid X_s)$ ($s < t$). For a time-homogeneous countable chain with $P_{ij}(t) = \Prob(X_t = i \mid X_0 = j)$, Chapman--Kolmogorov $P(t) = P(t-u)P(u)$ \cite{gardiner2009} with transition rates $W_{ij} = \left.\dv{P_{ij}}{t}\right|_{t=0^+} \ge 0$ ($i\ne j$), $W_{ii} = -\sum_{j\ne i} W_{ji}$ yields the \emph{master equation}\index{master equation} and \emph{detailed balance}\index{detailed balance}:
+\begin{equation}\dv{p_i}{t} = \sum_{j\ne i}\bigl[W_{ij}\,p_j(t) - W_{ji}\,p_i(t)\bigr], \qquad W_{ij}\,\pi_j = W_{ji}\,\pi_i \;\;\forall\, i,j. \label{eq:probability_theory:master_eq}\end{equation}
+Detailed balance ensures stationarity ($W\pi = 0$) and symmetrizes $S_{ij} = \pi_i^{-1/2}W_{ij}\pi_j^{1/2}$, forcing real nonpositive eigenvalues and monotonic relaxation.
+
+\begin{theorem}[Perron--Frobenius Theorem for Markov Chains]
+\label{thm:probability_theory:perron_frobenius}
+For a finite, irreducible, aperiodic discrete-time Markov chain with column-stochastic matrix $P$ ($P^m > 0$ for some $m \ge 1$), $\lambda_0 = 1$ is simple with $\abs{\lambda_k} < 1$ ($k \ge 1$), its normalized eigenvector $\pi > 0$ is the unique stationary law, and $P^n p(0) \to \pi$ exponentially.
+\end{theorem}
+
+\begin{technique}[Monte Carlo Sampling: Metropolis--Hastings MCMC and HMC]
+\label{rem:probability_theory:mcmc_hmc}
+In statistical physics and Euclidean lattice QCD ($\pi(x) = \PartZ^{-1}\ee^{-\beta E(x)}$ or $\PartZ^{-1}\ee^{-S(x)}$), direct sampling fails when $\PartZ$ is intractable and configurations are high-dimensional \cite{gattringer2010}.
+\begin{enumerate}[label=\textbf{\arabic*.}, leftmargin=1.8em, itemsep=1.5pt, topsep=2pt]
+  \item \textbf{Importance sampling:} Draw $x_k \sim q$ and estimate $\ExpVal_\pi[f] = \int f\,\pi\,\dd x \approx \sum_{k=1}^N w_k f(x_k) \big/ \sum_{k=1}^N w_k$ using unnormalized weights $w_k = \tilde{\pi}(x_k)/q(x_k)$ (so $\PartZ$ cancels). Effective only when $q$ closely overlaps $\pi$; in dimension $d$, weight variance typically grows exponentially.
+  \item \textbf{Detailed balance \& Metropolis--Hastings:} Construct an irreducible, aperiodic Markov transition kernel $T(x\to y)$ obeying \emph{detailed balance}\index{Metropolis--Hastings algorithm} $\pi(x)\,T(x\to y) = \pi(y)\,T(y\to x)$, which enforces stationarity ($\sum_x \pi(x)T(x\to y) = \pi(y)$) and convergence to $\pi$ (\cref{thm:probability_theory:perron_frobenius}). Proposing $y \sim g(y\mid x)$ and accepting with probability $\alpha(x\to y) = \min\!\bigl(1, \frac{\pi(y)\,g(x\mid y)}{\pi(x)\,g(y\mid x)}\bigr)$ enforces detailed balance. For symmetric proposals ($g(x\mid y)=g(y\mid x)$) and $\pi(x)\propto\ee^{-\beta E(x)}$, this reduces to the \emph{Metropolis rule}:
+  \[\alpha(x\to y) = \min\!\bigl(1,\;\ee^{-\beta\Delta E}\bigr), \qquad \Delta E = E(y) - E(x).\]
+  After discarding burn-in steps, observables average along the chain with error $\sigma/\sqrt{N/(2\tau_{\mathrm{int}})}$, where $\tau_{\mathrm{int}} = \frac{1}{2} + \sum_{t\ge 1}\rho(t)$ is the integrated autocorrelation time.
+  \item \textbf{Hybrid / Hamiltonian Monte Carlo (HMC):}\index{Hamiltonian Monte Carlo (HMC)} Augment configuration $q$ (potential $U(q)=\beta E(q)$ or lattice action $S(q)$) with Gaussian auxiliary momenta $p\sim\mathcal{N}(0,M)$, forming $H(q,p) = \frac{1}{2}p^{\mathsf{T}}M^{-1}p + U(q)$ so $\pi(q,p)\propto\ee^{-H(q,p)}$ factorizes over $q$ and $p$. Evolve $(q,p)$ for $L$ steps of size $\epsilon$ via the \emph{leapfrog symplectic integrator}:
+  \[p_{n+\frac{1}{2}} = p_n - \tfrac{\epsilon}{2}\grad_q U(q_n), \qquad q_{n+1} = q_n + \epsilon M^{-1}p_{n+\frac{1}{2}}, \qquad p_{n+1} = p_{n+\frac{1}{2}} - \tfrac{\epsilon}{2}\grad_q U(q_{n+1}).\]
+  Leapfrog is exactly \emph{time-reversible} (with $p \mapsto -p$) and \emph{volume-preserving} ($\det J = 1$), so a single global Metropolis step accepting $(q',-p')$ with probability $\min\!\bigl(1,\ee^{-\Delta H}\bigr)$ ($\Delta H = H(q',p') - H(q,p) = \Order(\epsilon^2)$ globally) restores exact detailed balance and eliminates discretization bias.
+\end{enumerate}
+{\scriptsize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.18}\noindent\begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X l >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Method} & \textbf{Proposal / update} & \textbf{Accept prob.} & \textbf{Scaling \& typical physics use} \\
+\midrule
+Importance & i.i.d.\ $x_k \sim q$, weight $\tilde{\pi}/q$ & $1$ (reweighted) & Low-$d$ integrals, reweighting near $T_c$ \\
+Metropolis & Local random move $x\to y$ ($g$ sym.) & $\min(1,\ee^{-\beta\Delta E})$ & Ising/spin models; $\sim d^2$ evals (diffusive) \\
+HMC & Resample $p$, $L$-step leapfrog $\Phi_{L,\epsilon}$ & $\min(1,\ee^{-\Delta H})$ & Lattice QCD, high-$d$ fields; $\sim d^{5/4}$ evals \\
+\bottomrule
+\end{tabularx}}
+\end{technique}
+
+\subsection{Poisson and Wiener Processes}
+The homogeneous \emph{Poisson process}\index{Poisson process} $\{N_t\}_{t\ge 0}$ (rate $\lambda > 0$) has $N_0 = 0$, independent increments, and $N_{t+s} - N_s \sim \mathrm{Poisson}(\lambda t)$ (solving $\dv{p_n}{t} = \lambda(p_{n-1}-p_n)$), with i.i.d.\ $\mathrm{Exp}(\lambda)$ inter-arrivals and $\mathrm{Gamma}(n,\lambda)$ $n$-th arrival times.
+
+\begin{definition}[Standard Wiener Process / Brownian Motion]
+\label{def:probability_theory:wiener}
+$\{W_t\}_{t\ge 0}$ is a \emph{standard Wiener process}\index{Wiener process} if: (i)~$W_0 = 0$ a.s.; (ii)~disjoint increments are independent; (iii)~$W_t - W_s \sim \mathcal{N}(0, t-s)$ ($0 \le s < t$); and (iv)~paths are a.s.\ continuous.
+\end{definition}
+
+Thus $W_t$ is zero-mean Gaussian with $\ExpVal[W_t W_s] = \min(t,s)$ and self-similarity $c^{-1/2}W_{ct} \stackrel{\mathrm{d}}{=} W_t$ ($c>0$). Paths are a.s.\ H\"older continuous for $\alpha < 1/2$, nowhere differentiable, and of unbounded variation. Formal \emph{Gaussian white noise} $\xi(t) = \dot{W}_t$ ($\ExpVal[\xi(t)] = 0$, $\ExpVal[\xi(t)\xi(t')] = \delta(t-t')$) is rigorously encoded by $\dd W_t = \xi(t)\,\dd t$.
+
+\section{Stochastic Calculus, Langevin Dynamics, and Path Integrals}
+\label{sec:probability_theory:stochastic_calculus}
+
+\begin{lemma}[Quadratic Variation of Brownian Motion]
+\label{lem:probability_theory:quad_var}
+For partitions $0 = t_0 < \cdots < t_N = T$ with mesh $\Delta = \max_k(t_{k+1}-t_k)$ and $\Delta W_k = W_{t_{k+1}} - W_{t_k}$,
+\begin{equation}Q_N \equiv \sum_{k=0}^{N-1} (\Delta W_k)^2 \xrightarrow[\Delta\to 0]{L^2} T \qquad\bigl(\text{formally: } (\dd W_t)^2 = \dd t,\;\; \dd t\,\dd W_t = (\dd t)^2 = 0\bigr). \label{eq:probability_theory:quad_var}\end{equation}
+\end{lemma}
+\begin{proof}
+Since $\ExpVal[(\Delta W_k)^2] = \Delta t_k$ and $\Var((\Delta W_k)^2) = 2(\Delta t_k)^2$, $\ExpVal[Q_N] = T$ and $\ExpVal[(Q_N - T)^2] = 2\sum_k (\Delta t_k)^2 \le 2\Delta T \to 0$.
+\end{proof}
+
+\subsection{It\^o vs.\ Stratonovich Calculus}
+Because $(\Delta W_k)^2 = \Order(\Delta t_k)$, the evaluation point alters the stochastic integral \cite{gardiner2009}:
+\begin{align}
+  \int_0^T H_t\,\dd W_t &\equiv \lim_{\Delta\to 0}^{L^2}\sum_{k=0}^{N-1} H_{t_k}\,\Delta W_k \quad\text{(It\^o, left-point)}, \label{eq:probability_theory:ito_int} \\
+  \int_0^T H_t \circ \dd W_t &\equiv \lim_{\Delta\to 0}^{L^2}\sum_{k=0}^{N-1} H_{(t_k+t_{k+1})/2}\,\Delta W_k \quad\text{(Stratonovich, midpoint)}. \label{eq:probability_theory:strat_int}
+\end{align}
+For adapted $H_t$, the It\^o integral is a zero-mean martingale obeying the \emph{It\^o isometry}:
+\begin{equation}\ExpVal\!\left[\int_0^T H_t\,\dd W_t\right] = 0, \qquad \ExpVal\!\left[\left(\int_0^T H_t\,\dd W_t\right)^2\right] = \ExpVal\!\left[\int_0^T H_t^2\,\dd t\right]. \label{eq:probability_theory:ito_isometry}\end{equation}
+The Stratonovich integral arises from colored-noise white-noise limits (Wong--Zakai) and obeys ordinary chain rules (\cref{tab:probability_theory:ito_strat}).
+
+\begin{table}[htbp]
+\centering
+\caption{It\^o vs.\ Stratonovich calculus for a 1D diffusion with noise amplitude $b(x,t)$.}
+\label{tab:probability_theory:ito_strat}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\textwidth}{@{}l X X@{}}
+\toprule
+\textbf{Property} & \textbf{It\^o ($\dd X_t = a_{\mathrm{I}}\,\dd t + b\,\dd W_t$)} & \textbf{Stratonovich ($\dd X_t = a_{\mathrm{S}}\,\dd t + b \circ \dd W_t$)} \\
+\midrule
+Evaluation point & Left endpoint $t_k$ (non-anticipating) & Midpoint $(t_k + t_{k+1})/2$ \\
+Chain rule & $+\frac{1}{2}b^2\partial_x^2 f\,\dd t$ correction & Ordinary chain rule \\
+Martingale / mean & $\ExpVal[\int H\,\dd W] = 0$ (exact) & $\ExpVal[\int H\circ\dd W] \ne 0$ in general \\
+Drift conversion & $a_{\mathrm{I}} = a_{\mathrm{S}} + \frac{1}{2}b\,\partial_x b$ & $a_{\mathrm{S}} = a_{\mathrm{I}} - \frac{1}{2}b\,\partial_x b$ \\
+Fokker--Planck diff. & $+\frac{1}{2}\partial_x^2(b^2 p)$ & $+\frac{1}{2}\partial_x\bigl(b\,\partial_x(bp)\bigr)$ \\
+Zero-current $p_{\mathrm{eq}}(x)$ & $\propto b^{-2}\exp\!\bigl(2\int^x a_{\mathrm{I}} b^{-2}\,\dd u\bigr)$ & $\propto \abs{b}^{-1}\exp\!\bigl(2\int^x a_{\mathrm{S}} b^{-2}\,\dd u\bigr)$ \\
+GBM ($\mu X\,\dd t + \sigma X\,\dd W$) & $X_0\ee^{(\mu-\sigma^2/2)t+\sigma W_t}$; $\ExpVal[X_t]=X_0\ee^{\mu t}$ & $X_0\ee^{\mu t+\sigma W_t}$; $\ExpVal[X_t]=X_0\ee^{(\mu+\sigma^2/2)t}$ \\
+Typical domain & Finance, discrete-time limits, filtering & Colored-noise limits, manifolds \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{theorem}[It\^o's Lemma]
+\label{thm:probability_theory:ito_lemma}
+For $\dd X_t = a(X_t,t)\,\dd t + b(X_t,t)\,\dd W_t$ and $f \in C^{2,1}(\RR \times [0,\infty))$,\index{It\^o's lemma}
+\begin{equation}\dd f(X_t,t) = \left[\pdv{f}{t} + a\,\pdv{f}{x} + \frac{1}{2}b^2\,\pdv[2]{f}{x}\right]\dd t + b\,\pdv{f}{x}\,\dd W_t. \label{eq:probability_theory:ito_lemma}\end{equation}
+\end{theorem}
+\begin{proof}
+Expand $\dd f$ to second order in $\dd X_t$ and substitute $(\dd X_t)^2 = b^2\,\dd t + \Order(\dd t^{3/2})$ (\cref{lem:probability_theory:quad_var}).
+\end{proof}
+
+\begin{example}[Geometric Brownian Motion]
+\label{ex:probability_theory:gbm}
+For It\^o $\dd X_t = \mu X_t\,\dd t + \sigma X_t\,\dd W_t$ ($X_0 > 0$), applying \cref{eq:probability_theory:ito_lemma} to $\ln x$ gives $\dd(\ln X_t) = (\mu - \frac{1}{2}\sigma^2)\,\dd t + \sigma\,\dd W_t$, so $X_t = X_0\exp[(\mu - \frac{1}{2}\sigma^2)t + \sigma W_t]$. The mean grows as $X_0\ee^{\mu t}$, while typical paths decay for $\mu < \frac{1}{2}\sigma^2$.
+\end{example}
+
+\begin{technique}[Conversion Rules and Fokker--Planck Solution Methods]
+\label{rem:probability_theory:sde_fp}
+\begin{enumerate}[label=\textbf{\arabic*.}, leftmargin=1.8em, itemsep=1.5pt, topsep=2pt]
+  \item \textbf{Multidimensional It\^o:} For $\dd X_i = a_i\,\dd t + B_{ik}\,\dd W_k$ with $D_{ij} = \frac{1}{2}(BB^{\mathsf{T}})_{ij}$,
+  $\dd f = \bigl(\partial_t f + a_i\partial_i f + D_{ij}\partial_i\partial_j f\bigr)\dd t + B_{ik}\partial_i f\,\dd W_k$.
+  \item \textbf{It\^o$\leftrightarrow$Stratonovich:} Midpoint expansion gives $\int f(X_t)\circ\dd W_t = \int f(X_t)\,\dd W_t + \frac{1}{2}\int f'(X_t)b(X_t,t)\,\dd t$, shifting the drift by $a_{\mathrm{I}} = a_{\mathrm{S}} + \frac{1}{2}b\,\partial_x b$ (in $d$D: $a_{\mathrm{I},i} = a_{\mathrm{S},i} + \frac{1}{2}B_{jk}\partial_j B_{ik}$). Additive noise ($\partial_x b = 0$) makes both coincide.
+  \item \textbf{Stationary 1D solution:} Setting $J = a_{\mathrm{I}}p - \frac{1}{2}\partial_x(b^2 p) = 0$ yields $p_{\mathrm{eq}}(x) = \mathcal{N}b^{-2}\exp\!\bigl(2\int^x a_{\mathrm{I}} b^{-2}\,\dd u\bigr)$ (when normalizable).
+  \item \textbf{SUSY mapping (additive noise):} For Smoluchowski $\partial_t p = D\partial_x(\beta U' p + \partial_x p)$ ($D = \kB T/\gamma$, $\beta = (\kB T)^{-1}$), writing $p = \ee^{-\beta U/2}\psi$ yields $-\partial_t\psi = \op{H}_{\mathrm{FP}}\psi$ with
+  \[\op{H}_{\mathrm{FP}} = D\bigl[-\partial_x^2 + V_{\mathrm{eff}}\bigr] = D\,\op{A}^\adj\op{A} \ge 0, \qquad V_{\mathrm{eff}} = \frac{1}{4}(\beta U')^2 - \frac{1}{2}\beta U'', \qquad \op{A} = \partial_x + \frac{1}{2}\beta U'.\]
+  Hence $\op{H}_{\mathrm{FP}}$ is self-adjoint with spectrum $0 = \lambda_0 < \lambda_1 \le \cdots$, ground state $\psi_0 = \PartZ^{-1/2}\ee^{-\beta U/2}$, and propagator $p(x,t\mid x_0,0) = \ee^{-\beta[U(x)-U(x_0)]/2}\sum_{n\ge 0} \ee^{-\lambda_n t}\psi_n(x)\psi_n(x_0)$.
+\end{enumerate}
+\end{technique}
+
+\subsection{Langevin, Fokker--Planck, and Escape Dynamics}
+Taking $\ExpVal[\dd f]$ in \cref{eq:probability_theory:ito_lemma} for $f \in C_c^\infty(\RR)$ and integrating by parts gives the \emph{Fokker--Planck (Kolmogorov forward) equation}\index{Fokker--Planck equation} \cite{gardiner2009}:
+\begin{equation}\pdv{p}{t} = -\pdv{}{x}\bigl[a(x,t)\,p\bigr] + \frac{1}{2}\pdv[2]{}{x}\bigl[b(x,t)^2\,p\bigr] = -\pdv{J}{x}, \label{eq:probability_theory:fokker_planck}\end{equation}
+with current $J = ap - \frac{1}{2}\partial_x(b^2 p)$, backward generator $\LieD^\adj = a\partial_x + \frac{1}{2}b^2\partial_x^2$, and $d$D form $\partial_t p = -\partial_i(a_i p) + \partial_i\partial_j(D_{ij}p)$. A Brownian particle (mass $m$, drag $\gamma$) in potential $U(x)$ obeys the \emph{Langevin equation}\index{Langevin equation} and its overdamped limit ($m/\gamma \to 0$):
+\begin{equation}m\dot{v} = -\gamma v - U'(x) + \sqrt{2\gamma\kB T}\,\xi(t), \qquad \dd X_t = -\frac{U'(X_t)}{\gamma}\,\dd t + \sqrt{2D}\,\dd W_t. \label{eq:probability_theory:langevin}\end{equation}
+
+\begin{physlaw}[Einstein Relation and Fluctuation--Dissipation Theorem]
+\label{eq:probability_theory:fdr}
+Requiring $J_{\mathrm{eq}} = \gamma^{-1}U' p_{\mathrm{eq}} + D\partial_x p_{\mathrm{eq}} = 0$ to reproduce Boltzmann equilibrium $\PartZ^{-1}\ee^{-\beta U(x)}$ ($\beta = (\kB T)^{-1}$) enforces the \emph{Einstein--Smoluchowski relation}\index{fluctuation--dissipation relation}
+\begin{equation}D = \frac{\kB T}{\gamma}, \label{eq:probability_theory:einstein}\end{equation}
+fixing the thermal noise $\sqrt{2\gamma\kB T}$ in \cref{eq:probability_theory:langevin} to preserve equipartition $\ExpVal[v^2]_{\mathrm{eq}} = \kB T/m$.
+\end{physlaw}
+
+\begin{specialcase}[Ornstein--Uhlenbeck Process and Kramers Escape Rate]
+\label{ex:probability_theory:ou_kramers}
+\begin{enumerate}[label=\textbf{(\alph*)}, leftmargin=1.9em, itemsep=2pt, topsep=2pt]
+  \item \textbf{Ornstein--Uhlenbeck (OU) process}\index{Ornstein--Uhlenbeck process}: For $U = \frac{1}{2}\kappa x^2$ ($\theta = \kappa/\gamma$, $\sigma = \sqrt{2D}$), $\dd X_t = -\theta X_t\,\dd t + \sigma\,\dd W_t$ integrates to $X_t = x_0\ee^{-\theta t} + \sigma\int_0^t \ee^{-\theta(t-s)}\,\dd W_s \sim \mathcal{N}(\mu(t), v(t))$:
+  \begin{equation}\mu(t) = x_0\ee^{-\theta t}, \qquad v(t) = \frac{\sigma^2}{2\theta}\bigl(1 - \ee^{-2\theta t}\bigr), \qquad \Cov(X_t,X_s) = \frac{\sigma^2}{2\theta}\bigl(\ee^{-\theta\abs{t-s}} - \ee^{-\theta(t+s)}\bigr). \label{eq:probability_theory:ou_moments}\end{equation}
+  Equilibrium approaches $\mathcal{N}(0,\kB T/\kappa)$ with autocorrelation $\frac{\sigma^2}{2\theta}\ee^{-\theta\abs{t-s}}$ and SUSY eigenvalues $\lambda_n = n\theta$ ($n \in \NN_0$).
+  \item \textbf{Kramers escape rate}\index{Kramers escape rate} ($\Delta U = U(x_b) - U(x_0) \gg \kB T$): With $\omega_0^2 = U''(x_0)/m$, $\omega_b^2 = \abs{U''(x_b)}/m$, and $\tilde{\gamma} = \gamma/m$ (\cref{fig:probability_theory:kramers_well}), matching steady flux $J = -D\ee^{-\beta U}\dv{}{x}(\ee^{\beta U}p)$ across $x_b$ to well population $N_0 \approx p(x_0)\sqrt{2\pi\kB T/U''(x_0)}$ by Laplace's method gives
+  \begin{equation}k_{\mathrm{K}} = \frac{J}{N_0} = \frac{\sqrt{U''(x_0)\abs{U''(x_b)}}}{2\pi\gamma}\,\ee^{-\beta\Delta U} = \frac{\omega_0\omega_b}{2\pi\tilde{\gamma}}\,\ee^{-\beta\Delta U}. \label{eq:probability_theory:kramers}\end{equation}
+  At moderate friction, $\omega_b/\tilde{\gamma} \to \bigl(\sqrt{\tilde{\gamma}^2/4 + \omega_b^2} - \tilde{\gamma}/2\bigr)/\omega_b$, interpolating to transition-state theory $k_{\mathrm{TST}} = \frac{\omega_0}{2\pi}\ee^{-\beta\Delta U}$ ($\tilde{\gamma} \ll \omega_b$).
+\end{enumerate}
+\end{specialcase}
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}[t]{0.485\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=\textwidth, height=4.8cm, xmin=0, xmax=3.5, ymin=-0.95, ymax=2.62,
+  xlabel={Time $t$}, ylabel={Position $X_t$}, grid=both,
+  legend pos=north east, legend style={font=\scriptsize, cells={anchor=west}, fill=white, fill opacity=0.92, text opacity=1},
+  title={\small (a) Ornstein--Uhlenbeck trajectories}, title style={font=\sffamily\bfseries, color=PrimaryNavy, yshift=-2pt}]
+  \addplot[draw=none, fill=PrimaryNavy!13!PageBg, forget plot] coordinates {(0.000,2.000) (0.125,2.014) (0.250,1.890) (0.375,1.760) (0.500,1.635) (0.625,1.518) (0.750,1.412) (0.875,1.316) (1.000,1.229) (1.125,1.151) (1.250,1.081) (1.375,1.019) (1.500,0.963) (1.625,0.914) (1.750,0.870) (1.875,0.831) (2.000,0.796) (2.125,0.765) (2.250,0.738) (2.375,0.714) (2.500,0.693) (2.625,0.674) (2.750,0.657) (2.875,0.642) (3.000,0.629) (3.125,0.618) (3.250,0.607) (3.375,0.598) (3.500,0.590) (3.500,-0.470) (3.375,-0.462) (3.250,-0.452) (3.125,-0.442) (3.000,-0.430) (2.875,-0.417) (2.750,-0.401) (2.625,-0.384) (2.500,-0.364) (2.375,-0.342) (2.250,-0.317) (2.125,-0.288) (2.000,-0.255) (1.875,-0.217) (1.750,-0.175) (1.625,-0.126) (1.500,-0.071) (1.375,-0.007) (1.250,0.065) (1.125,0.148) (1.000,0.243) (0.875,0.352) (0.750,0.477) (0.625,0.623) (0.500,0.791) (0.375,0.989) (0.250,1.225) (0.125,1.516) (0.000,2.000)};
+  \addplot[color=PrimaryNavy, line width=1.05pt, dashed, domain=0:3.5, samples=80] {2*exp(-x)};
+  \addlegendentry{$\mu(t) = x_0\ee^{-\theta t}$}
+  \addplot[color=TealDef, line width=0.8pt] coordinates {(0.000,2.000) (0.050,1.866) (0.100,1.844) (0.150,1.564) (0.200,1.495) (0.250,1.411) (0.300,1.505) (0.350,1.519) (0.400,1.242) (0.450,1.363) (0.500,1.289) (0.550,1.117) (0.600,1.084) (0.650,1.103) (0.700,1.121) (0.750,1.025) (0.800,0.863) (0.850,0.450) (0.900,0.426) (0.950,0.339) (1.000,0.302) (1.050,0.243) (1.100,0.340) (1.150,0.437) (1.200,0.546) (1.250,0.364) (1.300,0.351) (1.350,0.579) (1.400,0.328) (1.450,0.566) (1.500,0.694) (1.550,0.813) (1.600,0.548) (1.650,0.461) (1.700,0.472) (1.750,0.498) (1.800,0.812) (1.850,0.772) (1.900,0.572) (1.950,0.587) (2.000,0.638) (2.050,0.490) (2.100,0.129) (2.150,0.106) (2.200,0.235) (2.250,0.273) (2.300,0.489) (2.350,0.378) (2.400,0.507) (2.450,0.619) (2.500,0.770) (2.550,0.928) (2.600,0.691) (2.650,0.807) (2.700,0.942) (2.750,0.708) (2.800,0.672) (2.850,0.567) (2.900,0.613) (2.950,0.694) (3.000,0.566) (3.050,0.405) (3.100,0.268) (3.150,0.357) (3.200,0.633) (3.250,0.606) (3.300,0.600) (3.350,0.573) (3.400,0.728) (3.450,0.951) (3.500,0.849)};
+  \addlegendentry{Sample paths}
+  \addplot[color=LawBurgundy, line width=0.8pt, forget plot] coordinates {(0.000,2.000) (0.050,1.902) (0.100,1.969) (0.150,1.726) (0.200,1.627) (0.250,1.811) (0.300,1.587) (0.350,1.622) (0.400,1.517) (0.450,1.583) (0.500,1.735) (0.550,1.754) (0.600,1.943) (0.650,1.827) (0.700,1.921) (0.750,2.027) (0.800,1.667) (0.850,1.647) (0.900,1.599) (0.950,1.474) (1.000,1.439) (1.050,1.252) (1.100,1.099) (1.150,1.162) (1.200,1.086) (1.250,1.066) (1.300,1.057) (1.350,1.047) (1.400,1.039) (1.450,1.200) (1.500,1.403) (1.550,1.325) (1.600,1.123) (1.650,1.043) (1.700,0.768) (1.750,0.940) (1.800,0.975) (1.850,1.332) (1.900,0.992) (1.950,0.937) (2.000,1.122) (2.050,0.850) (2.100,0.904) (2.150,0.684) (2.200,0.810) (2.250,1.079) (2.300,0.917) (2.350,0.781) (2.400,0.869) (2.450,0.637) (2.500,0.381) (2.550,0.165) (2.600,0.172) (2.650,0.346) (2.700,0.397) (2.750,0.213) (2.800,0.494) (2.850,0.915) (2.900,0.940) (2.950,0.903) (3.000,1.300) (3.050,1.030) (3.100,1.120) (3.150,0.647) (3.200,0.390) (3.250,0.399) (3.300,0.149) (3.350,-0.051) (3.400,0.110) (3.450,0.173) (3.500,0.302)};
+  \addplot[color=WarmGold, line width=0.8pt, forget plot] coordinates {(0.000,2.000) (0.050,1.775) (0.100,1.459) (0.150,1.374) (0.200,1.269) (0.250,1.408) (0.300,1.212) (0.350,0.996) (0.400,0.941) (0.450,1.216) (0.500,1.191) (0.550,1.076) (0.600,1.109) (0.650,1.201) (0.700,0.984) (0.750,0.952) (0.800,0.960) (0.850,0.719) (0.900,0.642) (0.950,0.982) (1.000,0.900) (1.050,0.719) (1.100,0.898) (1.150,0.959) (1.200,0.765) (1.250,0.675) (1.300,0.601) (1.350,0.562) (1.400,0.783) (1.450,0.675) (1.500,0.584) (1.550,0.641) (1.600,0.708) (1.650,0.745) (1.700,0.544) (1.750,0.641) (1.800,0.640) (1.850,0.666) (1.900,0.699) (1.950,0.839) (2.000,0.684) (2.050,0.456) (2.100,0.423) (2.150,0.581) (2.200,0.816) (2.250,0.555) (2.300,0.345) (2.350,0.333) (2.400,0.174) (2.450,0.288) (2.500,0.159) (2.550,0.220) (2.600,0.188) (2.650,0.349) (2.700,0.428) (2.750,0.443) (2.800,0.517) (2.850,0.586) (2.900,0.487) (2.950,0.283) (3.000,0.224) (3.050,0.013) (3.100,-0.036) (3.150,0.155) (3.200,0.000) (3.250,-0.098) (3.300,-0.205) (3.350,-0.162) (3.400,-0.017) (3.450,-0.027) (3.500,-0.080)};
+  \draw[dotted, AccentSlate, line width=0.6pt] (axis cs:0,0) -- (axis cs:3.5,0);
+\end{axis}
+\end{tikzpicture}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.485\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=\textwidth, height=4.8cm, xmin=-1.7, xmax=2.8, ymin=0, ymax=1.70,
+  xlabel={Position $x$}, ylabel={Density $p(x,t)$}, grid=both,
+  legend pos=north west, legend style={font=\scriptsize, cells={anchor=west}, fill=white, fill opacity=0.92, text opacity=1},
+  title={\small (b) Evolving Fokker--Planck density}, title style={font=\sffamily\bfseries, color=PrimaryNavy, yshift=-2pt}]
+  \addplot[color=WarmGold, line width=1.05pt, domain=-1.7:2.8, samples=160] {exp(-(x-2*exp(-0.15))^2/(2*0.28125*(1-exp(-0.30))))/sqrt(2*pi*0.28125*(1-exp(-0.30)))};
+  \addlegendentry{$t = 0.15$}
+  \addplot[color=TealDef, line width=1.05pt, domain=-1.7:2.8, samples=160] {exp(-(x-2*exp(-0.50))^2/(2*0.28125*(1-exp(-1.00))))/sqrt(2*pi*0.28125*(1-exp(-1.00)))};
+  \addlegendentry{$t = 0.50$}
+  \addplot[color=LawBurgundy, line width=1.05pt, domain=-1.7:2.8, samples=160] {exp(-(x-2*exp(-1.50))^2/(2*0.28125*(1-exp(-3.00))))/sqrt(2*pi*0.28125*(1-exp(-3.00)))};
+  \addlegendentry{$t = 1.50$}
+  \addplot[color=PrimaryNavy, line width=1.2pt, dashed, domain=-1.7:2.8, samples=160] {exp(-x*x/(2*0.28125))/sqrt(2*pi*0.28125)};
+  \addlegendentry{$t \rightarrow \infty$ (eq.)}
+\end{axis}
+\end{tikzpicture}
+\end{subfigure}
+\caption{Ornstein--Uhlenbeck relaxation ($\theta = 1$, $\sigma = 0.75$, $x_0 = 2$). (a)~Sample paths inside the $\mu(t) \pm \sqrt{v(t)}$ envelope (shaded). (b)~Fokker--Planck density $p(x,t)$ converging to $\mathcal{N}(0,\sigma^2/(2\theta))$.}
+\label{fig:probability_theory:ou_fokker_planck}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.78\textwidth, height=5.2cm, xmin=-1.72, xmax=1.72, ymin=-0.38, ymax=1.96,
+  xlabel={Reaction coordinate $x/a$}, ylabel={Potential $U(x)/\Delta U$},
+  xtick={-1,0,1}, xticklabels={$x_0/a$, $x_b/a$, $x_+/a$}, ytick={0,1}, yticklabels={$0$, $1$},
+  axis lines=left, grid=major, grid style={RuleGray!55!PageBg}, clip=false]
+  \addplot[color=PrimaryNavy, line width=1.35pt, domain=-1.48:1.48, samples=160] {(x^2 - 1)^2};
+  \addplot[color=TealDef, line width=0.95pt, dashed, domain=-1.26:-0.74, samples=60] {4*(x + 1)^2};
+  \addplot[color=LawBurgundy, line width=0.95pt, dashed, domain=-0.38:0.38, samples=60] {1 - 2*x^2};
+  \addplot[color=TealDef!70!PageBg, fill=TealDef!18!PageBg, domain=-1.34:-0.66, samples=60] {0.26*exp(-18*(x+1)^2)} \closedcycle;
+  \draw[dotted, AccentSlate, line width=0.7pt] (axis cs:-1,0) -- (axis cs:1,0) (axis cs:-0.72,1) -- (axis cs:0,1);
+  \draw[<->, >=stealth, color=WarmGold, line width=1.05pt] (axis cs:0,0.02) -- (axis cs:0,0.97)
+    node[pos=0.48, right=3pt, font=\scriptsize, text=InkDark, fill=white, inner sep=1pt] {$\Delta U \gg \kB T$};
+  \draw[->, >=stealth, color=LawBurgundy, line width=1.1pt]
+    (axis cs:-0.86,0.52) .. controls (axis cs:-0.58,1.90) and (axis cs:0.58,1.90) .. (axis cs:0.86,0.52)
+    node[midway, above=2pt, font=\scriptsize\sffamily\bfseries, color=LawBurgundy, fill=white, inner sep=1pt] {$k_{\mathrm{K}} \propto \ee^{-\beta\Delta U}$};
+  \node[font=\scriptsize, color=TealDef, anchor=north, fill=white, inner sep=1pt] at (axis cs:-1,-0.06) {$U'' = m\omega_0^2$};
+  \node[font=\scriptsize, color=LawBurgundy, anchor=south, fill=white, inner sep=0.8pt] at (axis cs:0,1.08) {$U'' = -m\omega_b^2$};
+  \node[font=\scriptsize, color=TealDef, anchor=south, fill=white, inner sep=1pt] at (axis cs:-1.0,0.29) {$p_{\mathrm{eq}} \sim \ee^{-\beta U}$};
+  \node[font=\scriptsize, color=AccentSlate, anchor=north, fill=white, inner sep=1pt] at (axis cs:1,-0.06) {Product well};
+\end{axis}
+\end{tikzpicture}
+\caption{Metastable double-well potential $U(x) = \Delta U\,[(x/a)^2 - 1]^2$ illustrating Kramers escape (\cref{eq:probability_theory:kramers}). Harmonic fits at $x_0$ (teal dashed) and $x_b$ (burgundy dashed) fix the prefactor $\omega_0\omega_b/(2\pi\tilde{\gamma})$, while thermal activation provides $\ee^{-\beta\Delta U}$.}
+\label{fig:probability_theory:kramers_well}
+\end{figure}
+
+\subsection{Path-Integral Stochastics}
+\label{sec:probability_theory:path_integral}
+
+Overdamped additive-noise Langevin dynamics $\dot{x} = F(x) + \sqrt{2D}\,\xi(t)$ ($\ExpVal[\xi(t)\xi(t')] = \delta(t-t')$, equilibrium $F = -U'/\gamma$, $D = \kB T/\gamma$) map directly onto Euclidean path integrals over noise histories $\Prob[\xi] \propto \exp\!\bigl(-\frac{1}{2}\int_0^T \xi^2\,\dd t\bigr)$:
+
+\begin{itemize}[leftmargin=1.5em, itemsep=2.5pt, topsep=2pt]
+  \item \textbf{Onsager--Machlup (OM) action}\index{Onsager--Machlup action}: Substituting $\xi = (\dot{x}-F)/\sqrt{2D}$ yields $P[x] \propto \ee^{-S_{\mathrm{OM}}[x]}$. In It\^o (pre-point) discretization the functional Jacobian $\abs{\det(\delta\xi/\delta x)}$ is constant, giving $S_{\mathrm{OM}}^{\mathrm{I}}[x] = \frac{1}{4D}\int_0^T[\dot{x}-F(x)]^2\,\dd t$. In Stratonovich (midpoint) discretization, $\det(\delta\xi/\delta x) \propto \exp\!\bigl(-\frac{1}{2}\int_0^T F'(x)\,\dd t\bigr)$, producing
+  \begin{equation}S_{\mathrm{OM}}[x] = \int_0^T \left\{\frac{1}{4D}\bigl[\dot{x} - F(x)\bigr]^2 + \frac{1}{2}F'(x)\right\}\dd t. \label{eq:probability_theory:om_action}\end{equation}
+  For $F = -U'/\gamma$, the cross term integrates to $\frac{\beta}{2}[U(x_T)-U(x_0)]$ and the potential part reduces to $D V_{\mathrm{eff}}(x)$ from the SUSY Fokker--Planck Hamiltonian (\cref{rem:probability_theory:sde_fp}). As $D\to 0$, the Jacobian is subleading and the optimal escape instanton ($\dot{x} = -F = +U'/\gamma$) has Freidlin--Wentzell action $S_{\mathrm{FW}} = \frac{1}{4D}\int (2\dot{x})^2\,\dd t = \beta\Delta U$, recovering Kramers' $\ee^{-\beta\Delta U}$.
+
+  \item \textbf{Martin--Siggia--Rose / Janssen--De Dominicis (MSRJD) formalism}: Inserting $\delta[\dot{x}-F-\sqrt{2D}\,\xi] = \int_{\ii\RR}\DD\tilde{x}\,\exp\!\bigl(-\int \tilde{x}[\dot{x}-F-\sqrt{2D}\,\xi]\,\dd t\bigr)$ and averaging over $\xi$ (It\^o convention, Jacobian $=1$) gives the generating functional $\PartZ[J,\tilde{J}] = \int \DD x\,\DD\tilde{x}\,\exp\!\bigl(-S_{\mathrm{MSRJD}} + \int (Jx+\tilde{J}\tilde{x})\,\dd t\bigr)$ with imaginary response field $\tilde{x}$:
+  \begin{equation}S_{\mathrm{MSRJD}}[x,\tilde{x}] = \int_0^T \Bigl\{\tilde{x}\bigl[\dot{x} - F(x)\bigr] - D\,\tilde{x}^2\Bigr\}\,\dd t. \label{eq:probability_theory:msrjd}\end{equation}
+  Gaussian integration over $\tilde{x}$ recovers $S_{\mathrm{OM}}^{\mathrm{I}}[x]$. Perturbing $F \to F + h(t)$ identifies the causal response $R(t,t') = \delta\ExpVal[x(t)]/\delta h(t') = \ExpVal[x(t)\tilde{x}(t')]$ (with $\Theta(0)=0$ enforcing $\ExpVal[\tilde{x}(t_1)\cdots\tilde{x}(t_n)] = 0$ and $\PartZ[0,\tilde{J}] = 1$). In equilibrium ($F = (-U'+h)/\gamma$, $C(t,t') = \ExpVal[x(t)x(t')]$), the fluctuation--dissipation theorem reads $R_h(t,t') = \gamma^{-1}R(t,t') = -\frac{1}{\kB T}\partial_t C(t,t')$ ($t > t'$). For Stratonovich or multiplicative noise, the Jacobian is restored by adding $+\frac{1}{2}\int F'(x)\,\dd t$ (1D additive) or anticommuting ghost fields (\cref{ch:introductory_field_theory}).
+\end{itemize}
+
+\begin{summarybox}[Chapter Summary and Key Equations]
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\textwidth}{@{}l X@{}}
+\toprule
+\textbf{Concept} & \textbf{Key Formula} \\
+\midrule
+Bayes' theorem & $\Prob(H_k \mid A) = \Prob(A \mid H_k)\Prob(H_k) \big/ \sum_i \Prob(A \mid H_i)\Prob(H_i)$ \\
+CGF \& char.\ function & $K_X(t) = \ln\ExpVal[\ee^{tX}] = \sum_{n\ge 1}\frac{\kappa_n}{n!}t^n$,\quad $\varphi_X(k) = \ExpVal[\ee^{\ii k X}] = M_X(\ii k)$ \\
+CLT \& Cram\'er LDT & $n^{-1/2}\sum_{j=1}^n (X_j-\mu)/\sigma \xrightarrow{\mathrm{d}} \mathcal{N}(0,1)$;\quad $\Prob(\bar{X}_n\approx a)\asymp \ee^{-n I(a)}$ \\
+Random matrices (RMT) & $\rho_{\mathrm{sc}}(\lambda) = \frac{\sqrt{4\sigma^2-\lambda^2}}{2\pi\sigma^2}$;\quad $p_\beta(s) = A_\beta s^\beta\ee^{-B_\beta s^2}$;\quad $\lambda_\pm = \sigma^2(1\pm\sqrt{q})^2$ \\
+Entropy, KL \& MaxEnt & $H[p] = -\sum_i p_i\ln p_i$,\quad $D_{\mathrm{KL}}(p\|q) \ge 0$,\quad $p_i^* = \PartZ^{-1}\ee^{-\sum_a \lambda_a f_a(x_i)}$ \\
+Fisher \& Cram\'er--Rao & $\mathcal{I}(\theta) = \ExpVal[(\partial_\theta\ln p)^2] = -\ExpVal[\partial_\theta^2\ln p]$;\quad $\Var(\hat\theta)\ge [n\mathcal{I}(\theta)]^{-1}$;\quad $\Cov(\hat{\vb\theta})\succeq \mathcal{I}^{-1}$ \\
+Master \& detailed balance & $\dv{p_i}{t} = \sum_j(W_{ij}p_j - W_{ji}p_i)$,\quad $W_{ij}\pi_j = W_{ji}\pi_i$ \\
+MCMC \& HMC sampling & $\pi(x)T(x\to y)=\pi(y)T(y\to x)$;\quad $\alpha = \min(1,\ee^{-\beta\Delta E})$ (MH),\; $\min(1,\ee^{-\Delta H})$ (HMC) \\
+It\^o's lemma \& conversion & $\dd f = (\partial_t f + a_{\mathrm{I}}\partial_x f + \frac{1}{2}b^2\partial_x^2 f)\dd t + b\partial_x f\,\dd W_t$;\quad $a_{\mathrm{I}} = a_{\mathrm{S}} + \frac{1}{2}b\,\partial_x b$ \\
+Fokker--Planck \& SUSY & $\partial_t p = -\partial_x(a_{\mathrm{I}}p) + \frac{1}{2}\partial_x^2(b^2 p)$;\quad $\op{H}_{\mathrm{FP}} = D[-\partial_x^2 + \frac{1}{4}(\beta U')^2 - \frac{1}{2}\beta U'']$ \\
+FDR, OU \& Kramers & $D = \kB T/\gamma$;\quad $v_{\mathrm{OU}}(\infty) = \frac{\sigma^2}{2\theta}$;\quad $k_{\mathrm{K}} = \frac{\omega_0\omega_b}{2\pi\tilde{\gamma}}\,\ee^{-\beta\Delta U}$ \\
+OM \& MSRJD actions & $S_{\mathrm{OM}} = \int\bigl[\frac{(\dot{x}-F)^2}{4D} + \frac{F'}{2}\bigr]\dd t$;\quad $S_{\mathrm{MSRJD}} = \int\bigl[\tilde{x}(\dot{x}-F) - D\tilde{x}^2\bigr]\dd t$ \\
+\bottomrule
+\end{tabularx}
+\end{summarybox}

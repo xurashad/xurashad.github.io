@@ -1,0 +1,579 @@
+\chapter{Linear Algebra and Spectral Theory}
+\label{ch:linear_algebra}
+
+Linear algebra is the grammar of theoretical physics: normal modes (\cref{ch:classical_mechanics}), quantum states (\cref{ch:quantum_mechanics,ch:quantum_computing}), symmetry representations (\cref{ch:lie_groups,ch:lie_algebras}), and spacetime tensors (\cref{ch:special_relativity,ch:general_relativity}) all live inside it. Building on \cref{ch:algebraic_structures}, we work coordinate-free over $\mathbb{F}\in\{\RR,\CC\}$, develop matrix decompositions and generalized inverses, extend spectral theory to Hilbert spaces (\cref{ch:differential_equations,ch:special_functions}), and close with multilinear algebra, tensor networks, and metric index gymnastics.
+
+% --- Section 1 ---
+\section{Vector Spaces, Dual Spaces, and Dirac Notation}
+\label{sec:linear_algebra:vector_spaces}
+\begin{definition}[Vector Space and Subspace]\label{def:linear_algebra:vspace}
+A \emph{vector space} over $\mathbb{F}\in\{\RR,\CC\}$ is an abelian group $(V,+)$ with scalar multiplication $\mathbb{F}\times V\to V$ obeying $\alpha(\beta v)=(\alpha\beta)v$, $1v=v$, $\alpha(u+v)=\alpha u+\alpha v$, and $(\alpha+\beta)v=\alpha v+\beta v$ for all $\alpha,\beta\in\mathbb{F}$, $u,v\in V$. A nonempty subset $U\subseteq V$ closed under both operations is a \emph{subspace}.
+\end{definition}
+
+A finite set $\{v_1,\dots,v_k\}\subset V$ is \emph{linearly independent} if $\sum_{i=1}^k \alpha^i v_i=0$ forces all $\alpha^i=0$. A \emph{basis} $\mathcal{B}=\{e_i\}_{i\in I}$ is a linearly independent spanning set, giving unique finite expansions $v=\sum_i v^i e_i$ with invariant cardinality $\dim_{\mathbb{F}}V$ \cite{axler2024}. A sum of subspaces is a \emph{direct sum} $U_1\oplus\dots\oplus U_k$ if $U_r\cap\sum_{s\neq r}U_s=\{0\}$ for each $r$; the \emph{quotient space} $V/U$ consists of cosets $v+U$ with $\dim(V/U)=\dim V-\dim U$ ($\dim V<\infty$).
+
+\begin{definition}[Dual Space and Dual Basis]\label{def:linear_algebra:dual}
+The \emph{algebraic dual}\index{dual space} is $V^*=\Hom(V,\mathbb{F})$. For $\dim V=n$ with basis $\{e_i\}_{i=1}^n$, the \emph{dual basis} $\{\omega^i\}_{i=1}^n\subset V^*$ satisfies
+\begin{equation}\label{eq:linear_algebra:dual_basis} \omega^i(e_j) = \delta^i{}_j. \end{equation}
+Under the \emph{Einstein summation convention} (repeated up--down indices summed over $1,\dots,n$), $v=v^i e_i\in V$ and $\alpha=\alpha_i\omega^i\in V^*$ pair canonically as $\alpha(v)=\alpha_i v^i$.
+\end{definition}
+
+For $\dim V<\infty$, the double dual carries a \emph{basis-independent} isomorphism
+\begin{equation}\label{eq:linear_algebra:double_dual}
+  \iota: V \xrightarrow{\;\sim\;} V^{**}, \qquad (\iota v)(\alpha) \coloneqq \alpha(v) \quad \forall\,\alpha\in V^*,
+\end{equation}
+whereas identifying $V\cong V^*$ requires extra structure (an inner product or metric). Under a basis change $e'_j=S^i{}_j e_i$ with $S\in\GL(n,\mathbb{F})$, invariance of $v$ and $\alpha$ yields the \emph{contravariant} and \emph{covariant} laws:
+\begin{equation}\label{eq:linear_algebra:cov_contra}
+  \omega'^j = (S^{-1})^j{}_i\,\omega^i, \qquad v'^j = (S^{-1})^j{}_i\,v^i, \qquad \alpha'_j = S^i{}_j\,\alpha_i.
+\end{equation}
+Every $T\in\Hom(V,W)$ induces the \emph{dual map} (transpose/pullback) $T^*:W^*\to V^*$ via $(T^*\beta)(v)\coloneqq\beta(Tv)$, obeying $(ST)^*=T^*S^*$.
+
+\paragraph{Dirac Bra-Ket Notation.}
+In quantum theory \cite{boas2006,riley2006}, vectors are \emph{kets} $\ket{\psi}\in\Hilb$, dual functionals are \emph{bras} $\bra{\phi}\in\Hilb^*$, and their pairing is $\braket{\phi}{\psi}\in\CC$.\index{Dirac notation!bra-ket} Operators act left on kets ($T\ket{\psi}$) and right on bras ($(\bra{\phi}T)\ket{\psi}\coloneqq\bra{\phi}(T\ket{\psi})$); rank-one outer products act via $\ketbra{\phi}{\psi}\ket{\chi}=\braket{\psi}{\chi}\ket{\phi}$.
+
+% --- Section 2 ---
+\section{Inner Product Spaces and the Riesz Representation}
+\label{sec:linear_algebra:inner_product}
+\begin{definition}[Inner Product]\label{def:linear_algebra:inner_prod}
+An \emph{inner product} on $V$ over $\mathbb{F}\in\{\RR,\CC\}$ is a map $\langle\cdot,\cdot\rangle:V\times V\to\mathbb{F}$ satisfying: (i) \emph{linearity in slot 2}, $\langle u,\alpha v+\beta w\rangle=\alpha\langle u,v\rangle+\beta\langle u,w\rangle$; (ii) \emph{conjugate symmetry}, $\langle u,v\rangle=\overline{\langle v,u\rangle}$ (antilinear in slot 1); and (iii) \emph{positive definiteness}, $\langle v,v\rangle\ge 0$ with equality iff $v=0$. It induces the norm $\norm{v}\coloneqq\sqrt{\langle v,v\rangle}$.\index{inner product space}
+\end{definition}
+
+\begin{remark}[Slot Convention]\label{rem:linear_algebra:convention}
+In physics convention \cite{boas2006,riley2006}, $\braket{\alpha\phi}{\beta\psi}=\bar{\alpha}\beta\braket{\phi}{\psi}$ (antilinear first, linear second); pure-math texts \cite{axler2024} often swap the slots. Over $\RR$, both reduce to symmetric positive-definite bilinear forms.
+\end{remark}
+
+\begin{theorem}[Cauchy--Schwarz Inequality]\label{thm:linear_algebra:cs}
+For all $u,v$ in an inner product space $V$,
+\begin{equation}\label{eq:linear_algebra:cs} \abs{\langle u,v\rangle} \le \norm{u}\,\norm{v}, \end{equation}
+with equality iff $u$ and $v$ are linearly dependent.\index{Cauchy--Schwarz inequality}
+\end{theorem}
+\begin{proof}
+Trivial if $v=0$. Otherwise set $\lambda=\langle v,u\rangle/\norm{v}^2$: then $0\le\norm{u-\lambda v}^2=\norm{u}^2-\lambda\langle u,v\rangle-\bar{\lambda}\langle v,u\rangle+\abs{\lambda}^2\norm{v}^2=\norm{u}^2-\abs{\langle u,v\rangle}^2/\norm{v}^2$, with equality iff $u=\lambda v$.
+\end{proof}
+
+Hence $\norm{u+v}\le\norm{u}+\norm{v}$. A norm arises from an inner product iff it satisfies the \emph{parallelogram law} $\norm{u+v}^2+\norm{u-v}^2=2\norm{u}^2+2\norm{v}^2$, recovered over $\CC$ by the \emph{polarization identity}:
+\begin{equation}\label{eq:linear_algebra:polarization}
+  \langle u,v\rangle = \frac{1}{4}\bigl(\norm{u+v}^2 - \norm{u-v}^2 - \ii\norm{u+\ii v}^2 + \ii\norm{u-\ii v}^2\bigr).
+\end{equation}
+
+The \emph{orthogonal complement} of $S\subseteq V$ is the closed subspace $S^\perp=\{v\in V:\langle s,v\rangle=0\;\forall\,s\in S\}$. \emph{Gram--Schmidt}\index{Gram--Schmidt process} converts linearly independent $\{v_1,\dots,v_k\}$ into an orthonormal set $\{e_1,\dots,e_k\}$ with the same span:
+\begin{equation}\label{eq:linear_algebra:gram_schmidt}
+  \tilde{e}_j = v_j - \sum_{m=1}^{j-1}\langle e_m,v_j\rangle\,e_m, \qquad e_j = \frac{\tilde{e}_j}{\norm{\tilde{e}_j}}.
+\end{equation}
+Expanding $\norm{v-\sum_m\langle e_m,v\rangle e_m}^2\ge 0$ gives \emph{Bessel's inequality} $\sum_{m=1}^k\abs{\langle e_m,v\rangle}^2\le\norm{v}^2$, with equality (\emph{Parseval's identity}) iff $v$ lies in the closed span of $\{e_m\}$.
+
+\begin{theorem}[Riesz Representation Theorem]\label{thm:linear_algebra:riesz}
+Let $\Hilb$ be a Hilbert space (complete inner product space) and $\Hilb^*$ its continuous dual. Then
+\begin{equation}\label{eq:linear_algebra:riesz}
+  \Phi_{\Hilb}: \Hilb \xrightarrow{\;\sim\;} \Hilb^*, \qquad \Phi_{\Hilb}(\phi)(\psi) \coloneqq \braket{\phi}{\psi},
+\end{equation}
+is a surjective, isometric, \emph{antilinear} bijection: $\Phi_{\Hilb}(\alpha\phi)=\bar{\alpha}\Phi_{\Hilb}(\phi)$ and $\norm{\Phi_{\Hilb}(\phi)}_{\Hilb^*}=\norm{\phi}$.\index{Riesz representation theorem}
+\end{theorem}
+\begin{proof}[Proof sketch]
+Isometry follows from \cref{thm:linear_algebra:cs} (equality at $\psi=\phi$). For nonzero $f\in\Hilb^*$, $K=\ker f$ is closed and $\Hilb=K\oplus K^\perp$ with $\dim K^\perp=1$; taking unit $e\in K^\perp$ and $\phi=\overline{f(e)}\,e$ gives $\braket{\phi}{k+ce}=cf(e)=f(k+ce)$ for all $k\in K$.
+\end{proof}
+
+In Dirac notation, $\Phi_{\Hilb}$ maps $\ket{\phi}\mapsto\bra{\phi}$, lifting $T^*$ to the linear adjoint $T^\adj=\Phi_V^{-1}\circ T^*\circ\Phi_W$ (\cref{fig:linear_algebra:riesz_diagram}).
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzcd}[row sep=2.4em, column sep=3.2em]
+    V \arrow[r, "T", draw=PrimaryNavy] \arrow[d, "\Phi_V"', "\sim", draw=TealDef] & W \arrow[d, "\Phi_W", "\sim"', draw=TealDef] \\
+    V^* & W^* \arrow[l, "T^*", draw=PrimaryNavy]
+  \end{tikzcd}
+  \hspace{3.2em}
+  \begin{tikzcd}[row sep=2.4em, column sep=3.2em]
+    V \arrow[r, "\iota", "\text{canon.}"', draw=PrimaryNavy] \arrow[d, "\Phi_V"', "\sim", draw=TealDef] & V^{**} \\
+    V^* \arrow[ur, "\Phi_{V^*}"', draw=TealDef] &
+  \end{tikzcd}
+  \caption{Left: Adjoint $T^\adj = \Phi_V^{-1}\circ T^*\circ\Phi_W : W\to V$ (linear, since both Riesz maps $\Phi$ in teal are antilinear). Right: Compatibility of $\Phi_V$ with the canonical double-dual isomorphism $\iota$ of \cref{eq:linear_algebra:double_dual} ($\dim V<\infty$), where $\langle\Phi_V(v),\Phi_V(w)\rangle_{V^*}=\langle w,v\rangle_V$.}
+  \label{fig:linear_algebra:riesz_diagram}
+\end{figure}
+% --- Section 3 ---
+\section{Linear Operators, Adjoints, and Normal Classes}
+\label{sec:linear_algebra:operators}
+For $T\in\Hom(V,W)$, write $\ker T=\{v:Tv=0\}$, $\operatorname{im}T=\{Tv:v\in V\}$, and $\rank T=\dim(\operatorname{im}T)$.
+\begin{theorem}[Rank--Nullity Theorem]\label{thm:linear_algebra:rank_nullity}
+For finite-dimensional $V$ and $T\in\Hom(V,W)$,
+\begin{equation}\label{eq:linear_algebra:rank_nullity} \dim V = \rank(T) + \dim(\ker T). \end{equation}
+\end{theorem}
+\begin{proof}
+Extend a basis $\{u_1,\dots,u_r\}$ of $\ker T$ to $\{u_1,\dots,u_r,w_1,\dots,w_s\}$ of $V$. Then $\{Tw_a\}$ spans $\operatorname{im}T$ and is independent since $\sum_a c^a Tw_a=0\implies\sum_a c^a w_a\in\ker T\implies c^a=0$.
+\end{proof}
+
+Hence for $T\in\End(V)$ ($\dim V<\infty$), injectivity, surjectivity, and invertibility coincide. In basis $\{e_i\}$, matrix elements $T^i{}_j=\omega^i(Te_j)$ ($\mel{e_i}{T}{e_j}$ in an orthonormal basis) transform by similarity $T'=S^{-1}TS$ under $e'_j=S^i{}_j e_i$.
+
+On a finite-dimensional inner product space (infinite dimensions in \cref{sec:linear_algebra:hilbert}), the \emph{adjoint} $T^\adj\in\End(V)$ obeys
+\begin{equation}\label{eq:linear_algebra:adjoint} \braket{\phi}{T\psi} = \braket{T^\adj\phi}{\psi} \qquad \forall\,\ket{\phi},\ket{\psi}\in V, \end{equation}
+so $(T^\adj)_{ij}=\overline{T_{ji}}$ in an orthonormal basis, with $(T^\adj)^\adj=T$, $(\alpha T)^\adj=\bar{\alpha}T^\adj$, and $(ST)^\adj=T^\adj S^\adj$. Every $T$ decomposes uniquely as $T=\frac{1}{2}(T+T^\adj)+\ii\cdot\frac{1}{2\ii}(T-T^\adj)$ into Hermitian and anti-Hermitian parts (\cref{tab:linear_algebra:op_classes}).\index{Hermitian operator}\index{normal operator}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Principal operator classes on a finite-dimensional complex inner product space (all normal; over $\RR$, Hermitian $\to$ symmetric, unitary $\to$ orthogonal).}
+  \label{tab:linear_algebra:op_classes}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.20}
+  \begin{tabularx}{\textwidth}{@{} >{\bfseries\color{PrimaryNavy}}l l l >{\raggedright\arraybackslash}X @{}}
+    \toprule
+    Class & Defining Condition & Spectrum $\sigma(T)$ & Key Property / Physics Role \\
+    \midrule
+    Normal & $\comm{T}{T^\adj}=0$ & Arbitrary $\lambda\in\CC$ & Unitarily diagonalizable; $\norm{T\psi}=\norm{T^\adj\psi}$ \\
+    Hermitian & $T^\adj = T$ & Real ($\lambda\in\RR$) & Observables; $\expval{T}_\psi\in\RR$ \\
+    Anti-Hermitian & $T^\adj = -T$ & Purely imag.\ ($\ii\RR$) & Lie algebra generators ($\ee^{tT}$ unitary) \\
+    Unitary & $T^\adj T = TT^\adj = \1$ & Unit circle ($\abs{\lambda}=1$) & Preserves inner products \& probability \\
+    Positive ($T\ge 0$) & $T=T^\adj,\;\mel{\psi}{T}{\psi}\ge 0$ & $\lambda\ge 0$ ($\lambda>0$ if $T>0$) & Density matrices $\rho$, metric/kinetic $T$ \\
+    Orthog.\ proj. & $T^2 = T = T^\adj$ & $\sigma(T)\subseteq\{0,1\}$ & Spectral / measurement projectors $P_k$ \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{physlaw}[Hermitian Observables and Unitary Evolution]
+In quantum mechanics (\cref{ch:quantum_mechanics}), observables are self-adjoint ($A=A^\adj$): real spectra, orthogonal eigenspaces, and $\expval{A}_\psi=\mel{\psi}{A}{\psi}\in\RR$. Reversible evolution and symmetries act via unitaries ($U^\adj U=\1$), preserving norms and probabilities $\abs{\braket{\phi}{\psi}}^2$.
+\end{physlaw}
+
+\begin{proposition}[Eigenstructure of Normal Operators]\label{prop:linear_algebra:normal_eig}
+For normal $N\in\End(V)$: (i) $\norm{N\psi}=\norm{N^\adj\psi}$; (ii) $N\psi=\lambda\psi\iff N^\adj\psi=\bar{\lambda}\psi$; (iii) eigenvectors for distinct eigenvalues are orthogonal.
+\end{proposition}
+\begin{proof}
+(i) $\norm{N\psi}^2=\braket{\psi}{N^\adj N\psi}=\braket{\psi}{NN^\adj\psi}=\norm{N^\adj\psi}^2$. (ii) Apply (i) to $N-\lambda\1$. (iii) For $N\psi=\lambda\psi$, $N\phi=\mu\phi$: $\lambda\braket{\phi}{\psi}=\braket{N^\adj\phi}{\psi}=\mu\braket{\phi}{\psi}$.
+\end{proof}
+
+\begin{specialcase}[Pauli Algebra and Rank-1 Operators]
+\textbf{Pauli matrices}\index{Pauli matrices} on $\CC^2$, $\sigma_1=\begin{pmatrix}0&1\\1&0\end{pmatrix}$, $\sigma_2=\begin{pmatrix}0&-\ii\\\ii&0\end{pmatrix}$, $\sigma_3=\begin{pmatrix}1&0\\0&-1\end{pmatrix}$, are Hermitian, unitary, and traceless ($\sigma_i^2=\1$, $\det\sigma_i=-1$). Together with $\1$ they form an orthogonal basis of $\End(\CC^2)$ under $\langle A,B\rangle_{\mathrm{HS}}=\Tr(A^\adj B)$ ($\Tr(\sigma_i\sigma_j)=2\delta_{ij}$) and obey
+\begin{equation}\label{eq:linear_algebra:pauli_alg}
+  \sigma_i\sigma_j = \delta_{ij}\1 + \ii\varepsilon_{ijk}\sigma_k \iff \acomm{\sigma_i}{\sigma_j}=2\delta_{ij}\1,\quad \comm{\sigma_i}{\sigma_j}=2\ii\varepsilon_{ijk}\sigma_k.
+\end{equation}
+For unit $\vu{n}\in S^2$, $(\vu{n}\cdot\vb{\sigma})^2=\1$ gives projectors $P_\pm(\vu{n})=\frac{1}{2}(\1\pm\vu{n}\cdot\vb{\sigma})$ and the $\SU(2)$ rotation
+\begin{equation}\label{eq:linear_algebra:su2_exp}
+  \exp\!\left(-\frac{\ii\theta}{2}\,\vu{n}\cdot\vb{\sigma}\right) = \cos\!\left(\frac{\theta}{2}\right)\1 - \ii\sin\!\left(\frac{\theta}{2}\right)\vu{n}\cdot\vb{\sigma}
+\end{equation}
+($\theta=2\pi$ yields $-\1$: double cover $\SU(2)\to\SO(3)$, \cref{ch:lie_groups}).\par\medskip\noindent\textbf{Rank-1 operators} $R=\ketbra{u}{v}$ ($s=\braket{v}{u}=\Tr R$) satisfy $R^k=s^{k-1}R$ ($k\ge 1$), giving
+\begin{equation}\label{eq:linear_algebra:rank1}
+  \det(\1+R) = 1+s, \qquad (\1+R)^{-1} = \1 - \frac{R}{1+s}\;\;(s\neq -1), \qquad \ee^{\alpha R} = \1 + \frac{\ee^{\alpha s}-1}{s}\,R
+\end{equation}
+($\ee^{\alpha R}=\1+\alpha R$ for $s=0$). The middle identity is the \emph{Sherman--Morrison formula}.
+\end{specialcase}
+% --- Section 4 ---
+\section{Determinants, Traces, and Block-Matrix Techniques}
+\label{sec:linear_algebra:determinants}
+For $A\in\End(V)$ ($\dim V=n$), the \emph{determinant} is the unique alternating $n$-linear functional of the columns with $\det(\1)=1$; using the Levi-Civita symbol ($\varepsilon_{12\cdots n}=\varepsilon^{12\cdots n}=+1$),
+\begin{equation}\label{eq:linear_algebra:det}
+  \det A = \varepsilon_{i_1\cdots i_n}\,A^{i_1}{}_1\cdots A^{i_n}{}_n
+  = \frac{1}{n!}\,\varepsilon_{i_1\cdots i_n}\varepsilon^{j_1\cdots j_n} A^{i_1}{}_{j_1}\cdots A^{i_n}{}_{j_n},
+\end{equation}
+obeying $\det(AB)=\det A\det B$, $\det(S^{-1}AS)=\det A$, $\det(A^\adj)=\overline{\det A}$, and invertibility iff $\det A\neq 0$. The \emph{trace} is the unique (up to scale) cyclic linear functional:
+\begin{equation}\label{eq:linear_algebra:trace} \Tr(A) = A^i{}_i, \qquad \Tr(AB) = \Tr(BA). \end{equation}
+Expanding $\det(A+\delta A)=\det A\,(1+\Tr(A^{-1}\delta A)+\Order(\delta A^2))$ yields \emph{Jacobi's formula}:
+\begin{equation}\label{eq:linear_algebra:jacobi}
+  \dv{}{t}\det A(t) = (\det A)\,\Tr\!\left(A^{-1}\dv{A}{t}\right) \quad\Longrightarrow\quad \det(\ee^X) = \ee^{\Tr X}.
+\end{equation}
+
+The basis-independent \emph{characteristic polynomial} is
+\begin{equation}\label{eq:linear_algebra:charpoly}
+  p_A(\lambda) \coloneqq \det(\lambda\1 - A) = \lambda^n - (\Tr A)\lambda^{n-1} + \dots + (-1)^n \det A
+  = \prod_{k=1}^r (\lambda - \lambda_k)^{m_k}\quad(\text{over }\CC),
+\end{equation}
+with geometric multiplicity $g_k=\dim\ker(A-\lambda_k\1)$ satisfying $1\le g_k\le m_k$; $A$ is diagonalizable iff $g_k=m_k$ for all $k$.
+
+\begin{theorem}[Cayley--Hamilton Theorem]\label{thm:linear_algebra:cayley_hamilton}
+Every $A\in\End(V)$ ($\dim V=n$) satisfies $p_A(A)=0$.\index{Cayley--Hamilton theorem}
+\end{theorem}
+\begin{proof}
+Over $\CC$, write $\operatorname{adj}(\lambda\1-A)=\sum_{k=0}^{n-1}\lambda^k C_k$ and $p_A(\lambda)=\sum_{k=0}^n c_k\lambda^k$. Equating powers of $\lambda$ in $(\lambda\1-A)\operatorname{adj}(\lambda\1-A)=p_A(\lambda)\1$ gives $-AC_0=c_0\1$, $C_{k-1}-AC_k=c_k\1$ ($1\le k<n$), and $C_{n-1}=c_n\1$. Left-multiplying the $k$-th equation by $A^k$ and summing telescopes the LHS to $0$, yielding $p_A(A)=0$.
+\end{proof}
+
+When $\det A\neq 0$, Cayley--Hamilton expresses $A^{-1}$ as a degree-$(n-1)$ polynomial in $A$. The monic polynomial of minimal degree annihilating $A$ is the \emph{minimal polynomial} $q_A$, dividing $p_A$ with the same roots; $A$ is diagonalizable iff $q_A$ is square-free. Defective $A\in M_n(\CC)$ reduce by similarity to \emph{Jordan normal form}\index{Jordan normal form} $S^{-1}AS=\bigoplus_\alpha J_{r_\alpha}(\lambda_\alpha)$, where $J_r(\lambda)$ has $\lambda$ on the diagonal and $1$ on the superdiagonal (driving resonant $t^k\ee^{\lambda t}$ modes in \cref{ch:differential_equations}).
+
+\begin{technique}[Schur Complements, Woodbury Identity, and Trace Tricks]
+For block $M=\begin{pmatrix}A&B\\C&D\end{pmatrix}$ with invertible $A$ (size $p$) and $D$ (size $q$) \cite{horn2013,boas2006,riley2006}, define the \emph{Schur complement}\index{Schur complement} $S_A\coloneqq D-CA^{-1}B$. Factoring $M=\begin{pmatrix}\1_p&0\\CA^{-1}&\1_q\end{pmatrix}\begin{pmatrix}A&0\\0&S_A\end{pmatrix}\begin{pmatrix}\1_p&A^{-1}B\\0&\1_q\end{pmatrix}$ yields (for invertible $S_A$):
+\begin{equation}\label{eq:linear_algebra:schur_comp}
+  \det M = \det(A)\det(D-CA^{-1}B), \qquad
+  M^{-1} = \begin{pmatrix} A^{-1}+A^{-1}BS_A^{-1}CA^{-1} & -A^{-1}BS_A^{-1} \\ -S_A^{-1}CA^{-1} & S_A^{-1} \end{pmatrix},
+\end{equation}
+and symmetrically $\det M=\det(D)\det(A-BD^{-1}C)$. Setting $B=-U$, $C=V^\adj$, $D=\1_k$ gives the \textbf{matrix determinant lemma} $\det(A+UV^\adj)=\det(A)\det(\1_k+V^\adj A^{-1}U)$. For invertible $A,C$, the \textbf{Woodbury identity} generalizes \cref{eq:linear_algebra:rank1}:
+\begin{equation}\label{eq:linear_algebra:woodbury} (A + UCV)^{-1} = A^{-1} - A^{-1}U\bigl(C^{-1} + VA^{-1}U\bigr)^{-1}VA^{-1}. \end{equation}
+\textbf{Trace/det identities:} $\delta(A^{-1})=-A^{-1}(\delta A)A^{-1}$; $\delta\Tr f(A)=\Tr(f'(A)\delta A)$; $\ln\det A=\Tr\ln A$ ($A>0$); $\Tr(A\otimes B)=\Tr A\Tr B$ and $\det(A\otimes B)=(\det A)^m(\det B)^n$ ($A\in M_n,\;B\in M_m$); for $A\in M_3(\CC)$ with $t_k\coloneqq\Tr(A^k)$, $\det A=\frac{1}{6}(t_1^3-3t_1t_2+2t_3)$.
+\end{technique}
+% --- Section 5 ---
+\section{Spectral Theory, Decompositions, and Matrix Functions}
+\label{sec:linear_algebra:spectral_finite}
+\begin{lemma}[Schur Decomposition]\label{lem:linear_algebra:schur}
+Every $A\in\End(V)$ on a finite-dimensional complex inner product space is unitarily similar to an upper-triangular matrix.
+\end{lemma}
+\begin{proof}
+Induct on $n=\dim V$ ($n=1$ trivial). For $n>1$, pick a unit eigenvector $e_n$ of $A^\adj$ with eigenvalue $\bar{\lambda}$; then $W=\{e_n\}^\perp$ is $A$-invariant ($\braket{e_n}{Aw}=\braket{A^\adj e_n}{w}=\lambda\braket{e_n}{w}=0$). Apply induction to $A|_W$ and adjoin $e_n$.
+\end{proof}
+
+\begin{theorem}[Finite-Dimensional Spectral Theorem]\label{thm:linear_algebra:spectral_finite}
+$N\in\End(V)$ on a finite-dimensional complex inner product space (or self-adjoint on a real one) is unitarily (resp.\ orthogonally) diagonalizable iff $N$ is normal. Writing $\{\lambda_k\}_{k=1}^r$ for distinct eigenvalues and $P_k$ for the orthogonal projection onto $\ker(N-\lambda_k\1)$,
+\begin{equation}\label{eq:linear_algebra:spectral_res}
+  N = \sum_{k=1}^r \lambda_k P_k, \qquad P_k^\adj = P_k, \qquad P_j P_k = \delta_{jk} P_k, \qquad \sum_{k=1}^r P_k = \1.
+\end{equation}\index{spectral theorem!finite-dimensional}
+\end{theorem}
+\begin{proof}
+If $N=UDU^\adj$, then $NN^\adj=U\abs{D}^2U^\adj=N^\adj N$. Conversely, represent $N$ as upper-triangular $T$ (\cref{lem:linear_algebra:schur}). Normality gives $\norm{Te_1}^2=\norm{T^\adj e_1}^2$, i.e.\ $\abs{T_{11}}^2=\sum_{j=1}^n\abs{T_{1j}}^2$, forcing $T_{1j}=0$ ($j>1$); induction diagonalizes $T$. Grouping equal eigenvalues yields \cref{eq:linear_algebra:spectral_res}. Real symmetric $N$ has real spectrum, giving a real orthonormal eigenbasis.
+\end{proof}
+
+Thus $f(N)=\sum_k f(\lambda_k)P_k$ for any $f:\sigma(N)\to\CC$ (yielding unique $\sqrt{A}\ge 0$ for $A\ge 0$), and normal operators are simultaneously unitarily diagonalizable iff they pairwise commute (a \emph{complete set of commuting observables}).
+
+\begin{theorem}[Singular Value Decomposition (SVD)]\label{thm:linear_algebra:svd}
+Any $A:\CC^n\to\CC^m$ of rank $r$ factors as
+\begin{equation}\label{eq:linear_algebra:svd} A = U \Sigma V^\adj = \sum_{k=1}^r \sigma_k \ketbra{\vb{u}_k}{\vb{v}_k}, \end{equation}
+with $U\in\UU(m)$, $V\in\UU(n)$, and $\Sigma\in\RR^{m\times n}$ holding the \emph{singular values} $\sigma_1\ge\dots\ge\sigma_r>0$ on $\Sigma_{kk}$ ($k\le r$) and zeros elsewhere.\index{singular value decomposition (SVD)}
+\end{theorem}
+\begin{proof}
+Diagonalize $A^\adj A\ge 0$ in an orthonormal basis $\{\vb{v}_k\}_{k=1}^n$ with eigenvalues $\sigma_k^2$ ($\sigma_1\ge\dots\ge\sigma_r>0$, rest $0$). Setting $\vb{u}_k=\sigma_k^{-1}A\vb{v}_k$ ($k\le r$) yields $\braket{\vb{u}_j}{\vb{u}_k}=(\sigma_j\sigma_k)^{-1}\braket{\vb{v}_j}{A^\adj A\vb{v}_k}=\delta_{jk}$; extend to an orthonormal basis of $\CC^m$.
+\end{proof}
+
+SVD rotates ($V^\adj$), stretches ($\Sigma$), and rotates again ($U$) (\cref{fig:linear_algebra:svd_ellipse}), yielding best rank-$k$ approximations (Eckart--Young) and, for square $A$, the \emph{polar decomposition}
+\begin{equation}\label{eq:linear_algebra:polar} A = WP, \qquad P = \sqrt{A^\adj A} = V\Sigma V^\adj \ge 0, \qquad W = UV^\adj \in \UU(n), \end{equation}
+unique iff $A$ is invertible (splitting $\Lambda\in\SO^+(1,3)$ into a pure boost and rotation in \cref{ch:lie_groups,ch:special_relativity}). \Cref{tab:linear_algebra:decompositions} synthesizes the eight canonical decompositions.
+\begin{table}[htbp]
+  \centering
+  \caption{Master Matrix Decompositions Table for $A\in\CC^{m\times n}$ (or $M_n(\CC)$ when square); flop counts are leading-order \cite{horn2013,riley2006}.}
+  \label{tab:linear_algebra:decompositions}
+  \scriptsize
+  \setlength{\tabcolsep}{3.0pt}
+  \renewcommand{\arraystretch}{1.20}
+  \begin{tabularx}{\textwidth}{@{} >{\bfseries\color{PrimaryNavy}}l >{\raggedright\arraybackslash}p{1.95cm} l >{\raggedright\arraybackslash}p{2.35cm} >{\raggedright\arraybackslash}p{2.05cm} >{\raggedright\arraybackslash}X @{}}
+    \toprule
+    Decomp. & Matrix Class & Factorization & Uniqueness & Cost & Primary Physics Use \\
+    \midrule
+    LU & $M_n(\mathbb{F})$ (piv.\ $P$) & $PA=LU$ & Yes (given $P$) & $\tfrac{2}{3}n^3$ & Linear systems, $\det A$, Green's solvers \\
+    Cholesky & $A=A^\adj>0$ & $A=LL^\adj$ & Yes ($L_{ii}>0$) & $\tfrac{1}{3}n^3$ & Fast $A>0$ solve, Gaussian covar. \\
+    QR & $\mathbb{F}^{m\times n}$ ($m\ge n$) & $A=QR$ & Full rank, $R_{ii}>0$ & $2mn^2\!-\!\tfrac{2}{3}n^3$ & Least squares, Gram--Schmidt, MPS canon. \\
+    Eigendecomp. & Diag.\ $M_n(\CC)$ & $A=S\Lambda S^{-1}$ & $\sigma(A)$, $F_k$ (order) & $\Order(n^3)$ iter. & Observables ($N=U\Lambda U^\adj$), modes, $f(N)$ \\
+    Schur & Any $M_n(\CC)$ & $A=UTU^\adj$ & No ($\sigma$ order) & $\Order(n^3)$ QR & Spectral proofs, stable $f(A)$ \\
+    SVD & Any $\CC^{m\times n}$ & $A=U\Sigma V^\adj$ & $\sigma_k$ unique & $\Order(mn\!\min\{m,n\})$ & $A^+$, low-rank, Schmidt / MPS \\
+    Polar & Any $M_n(\CC)$ & $A=WP$ & $P$ always; $W$ iff inv. & $\Order(n^3)$ (SVD) & Boost$\times$rotation ($\SO^+(1,3)$), strain \\
+    Jordan & Any $M_n(\CC)$ & $A=SJS^{-1}$ & Up to block order & Unstable & Defective ODEs ($t^k\ee^{\lambda t}$), nilpotents \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.77]
+    % Panel 1: Domain
+    \begin{scope}[shift={(0,0)}]
+      \draw[axisline] (-1.45,0) -- (1.48,0) node[below right, font=\footnotesize, inner sep=1.5pt] {$x$};
+      \draw[axisline] (0,-1.40) -- (0,1.58) node[above, font=\footnotesize, inner sep=1.5pt] {$y$};
+      \draw[defline, fill=TealTint, fill opacity=0.45] (0,0) circle (1.0);
+      \draw[vecarrow] (0,0) -- (32:1.0) node[above right, font=\footnotesize, fill=white, fill opacity=0.88, text opacity=1, inner sep=1pt, xshift=1pt] {$\vb{v}_1$};
+      \draw[accentarrow] (0,0) -- (122:1.0) node[above left, font=\footnotesize, fill=white, fill opacity=0.88, text opacity=1, inner sep=1pt, xshift=-1pt, yshift=1pt] {$\vb{v}_2$};
+      \node[font=\sffamily\footnotesize\bfseries, color=InkDark] at (0,-1.85) {Domain ($S^1$)};
+    \end{scope}
+    \draw[->, line width=0.9pt, color=AccentSlate] (1.92,0.12) -- (2.82,0.12) node[midway, above=2pt, font=\footnotesize] {$V^\adj$};
+    % Panel 2: Aligned
+    \begin{scope}[shift={(4.62,0)}]
+      \draw[axisline] (-1.38,0) -- (1.45,0);
+      \draw[axisline] (0,-1.40) -- (0,1.52);
+      \draw[defline, fill=TealTint, fill opacity=0.35] (0,0) circle (1.0);
+      \draw[vecarrow] (0,0) -- (1.0,0) node[below=2pt, font=\scriptsize, pos=0.56, fill=TealTint, fill opacity=0.85, text opacity=1, inner sep=1pt] {$\vb{e}_1$};
+      \draw[accentarrow] (0,0) -- (0,1.0) node[left=2pt, font=\scriptsize, pos=0.56, fill=TealTint, fill opacity=0.85, text opacity=1, inner sep=1pt] {$\vb{e}_2$};
+      \node[font=\sffamily\footnotesize\bfseries, color=InkDark] at (0,-1.85) {Aligned};
+    \end{scope}
+    \draw[->, line width=0.9pt, color=AccentSlate] (6.26,0.12) -- (7.16,0.12) node[midway, above=2pt, font=\footnotesize] {$\Sigma$};
+    % Panel 3: Scaled
+    \begin{scope}[shift={(9.18,0)}]
+      \draw[axisline] (-1.72,0) -- (1.82,0);
+      \draw[axisline] (0,-1.40) -- (0,1.52);
+      \draw[defline, fill=NavyTint, fill opacity=0.55] (0,0) ellipse (1.55 and 0.65);
+      \draw[vecarrow] (0,0) -- (1.55,0) node[below=2.5pt, font=\scriptsize, pos=0.52, fill=NavyTint, fill opacity=0.9, text opacity=1, inner sep=1pt] {$\sigma_1\vb{e}_1$};
+      \draw[accentarrow] (0,0) -- (0,0.65);
+      \node[font=\scriptsize, anchor=south west, fill=white, fill opacity=0.92, text opacity=1, inner sep=1pt] at (0.09,0.72) {$\sigma_2\vb{e}_2$};
+      \node[font=\sffamily\footnotesize\bfseries, color=InkDark] at (0,-1.85) {Scaled};
+    \end{scope}
+    \draw[->, line width=0.9pt, color=AccentSlate] (11.18,0.12) -- (12.08,0.12) node[midway, above=2pt, font=\footnotesize] {$U$};
+    % Panel 4: Codomain
+    \begin{scope}[shift={(14.00,0)}]
+      \draw[axisline] (-1.52,0) -- (1.62,0);
+      \draw[axisline] (0,-1.45) -- (0,1.58);
+      \begin{scope}[rotate=36]
+        \draw[defline, fill=NavyTint, fill opacity=0.55] (0,0) ellipse (1.55 and 0.65);
+        \draw[vecarrow] (0,0) -- (1.55,0);
+        \draw[accentarrow] (0,0) -- (0,0.65);
+      \end{scope}
+      \node[font=\footnotesize, anchor=south west, fill=white, fill opacity=0.9, text opacity=1, inner sep=1pt] at ($(36:1.55)+(0.04,0.03)$) {$\sigma_1\vb{u}_1$};
+      \node[font=\footnotesize, anchor=south east, fill=white, fill opacity=0.92, text opacity=1, inner sep=1pt] at ($(126:0.65)+(-0.08,0.06)$) {$\sigma_2\vb{u}_2$};
+      \node[font=\sffamily\footnotesize\bfseries, color=InkDark] at (0,-1.85) {Codomain ($AS^1$)};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{Geometric action of $A=U\Sigma V^\adj$ on $S^1\subset\RR^2$: $V^\adj$ aligns right singular vectors with the axes, $\Sigma$ scales by $\sigma_1,\sigma_2$, and $U$ rotates onto the semi-axes $\sigma_1\vb{u}_1,\sigma_2\vb{u}_2$.}
+  \label{fig:linear_algebra:svd_ellipse}
+\end{figure}
+
+\subsection{Fredholm Alternative and Moore--Penrose Pseudoinverse}
+
+For $A:\CC^n\to\CC^m$, the four fundamental subspaces obey the orthogonal decompositions $\CC^m=\operatorname{im}A\oplus\ker A^\adj$ and $\CC^n=\ker A\oplus\operatorname{im}A^\adj$. The \emph{Fredholm alternative}\index{Fredholm alternative} states that $Ax=b$ is solvable iff $b\perp\ker A^\adj$, i.e.\ $\braket{y}{b}=0$ for every homogeneous adjoint zero mode $A^\adj y=0$ (and in infinite dimensions, for any compact $K\in\mathcal{B}(\Hilb)$, either $(\1-K)x=b$ has a unique solution for all $b\in\Hilb$, or $\ker(\1-K)\neq\{0\}$ and solvability requires $b\perp\ker(\1-K^\adj)$ \cite{reed1980,courant1989}).
+
+When $A$ is rectangular or singular, its SVD (\cref{eq:linear_algebra:svd}) defines the unique \emph{Moore--Penrose pseudoinverse}\index{Moore--Penrose pseudoinverse}
+\begin{equation}\label{eq:linear_algebra:pseudoinverse}
+  A^+ \coloneqq V\Sigma^+ U^\adj = \sum_{k=1}^r \sigma_k^{-1}\ketbra{\vb{v}_k}{\vb{u}_k} \in \CC^{n\times m},
+\end{equation}
+uniquely characterized by the four Penrose axioms $AA^+A=A$, $A^+AA^+=A^+$, $(AA^+)^\adj=AA^+$, and $(A^+A)^\adj=A^+A$. Here $AA^+$ and $A^+A$ are the orthogonal projectors onto $\operatorname{im}A$ and $\operatorname{im}A^\adj$, respectively, and $x_*=A^+b$ is the unique minimum-norm least-squares vector minimizing $\norm{Ax-b}_2$ (reducing to $(A^\adj A)^{-1}A^\adj b$ for full column rank and $A^\adj(AA^\adj)^{-1}b$ for full row rank).
+
+\subsection{Matrix Exponentials and Sylvester's Formula}
+
+The norm-convergent \emph{matrix exponential}\index{matrix exponential} $\ee^A\coloneqq\sum_{k=0}^\infty A^k/k!$ obeys $\dv{}{t}\ee^{tA}=A\ee^{tA}=\ee^{tA}A$, $(\ee^A)^\adj=\ee^{A^\adj}$, and $\ee^{S^{-1}AS}=S^{-1}\ee^A S$. For non-commuting $A,B$, the \emph{Lie--Trotter} and \emph{Baker--Campbell--Hausdorff (BCH)} formulas apply (\cref{ch:lie_algebras}) \cite{hall2015}:
+\begin{align}\label{eq:linear_algebra:trotter_bch}
+  \ee^{A+B} &= \lim_{N\to\infty}\bigl(\ee^{A/N}\ee^{B/N}\bigr)^N, \\
+  \ee^A\ee^B &= \exp\!\left(A + B + \frac{1}{2}\comm{A}{B} + \frac{1}{12}\comm{A}{\comm{A}{B}} - \frac{1}{12}\comm{B}{\comm{A}{B}} + \cdots\right). \nonumber
+\end{align}
+For Hermitian $H$, $U(t)=\ee^{-\ii tH}$ solves the Schr\"odinger flow $\ii\dv{}{t}U(t)=HU(t)$.
+
+\begin{technique}[Sylvester's Formula and Matrix Functions $f(A)$]
+Let $A\in M_n(\CC)$ have distinct eigenvalues $\lambda_1,\dots,\lambda_r$ \cite{horn2013,riley2006}.
+\begin{enumerate}[label=(\arabic*), itemsep=1.5pt, topsep=2pt, leftmargin=1.8em]
+  \item \textbf{Diagonalizable (Lagrange--Sylvester):} With Frobenius covariants $F_k=\prod_{j\neq k}\frac{A-\lambda_j\1}{\lambda_k-\lambda_j}$ ($F_jF_k=\delta_{jk}F_k$, $\sum_k F_k=\1$; orthogonal iff $A$ is normal),
+  \begin{equation}\label{eq:linear_algebra:sylvester}
+    f(A) = \sum_{k=1}^r f(\lambda_k)\,F_k \qquad\bigl(r=2:\; \tfrac{f(\lambda_1)(A-\lambda_2\1)-f(\lambda_2)(A-\lambda_1\1)}{\lambda_1-\lambda_2}\bigr).
+  \end{equation}
+  \item \textbf{Defective (Jordan blocks):} For $J_r(\lambda)=\lambda\1+N$ ($N^r=0$),
+  \begin{equation}\label{eq:linear_algebra:jordan_fn}
+    f(J_r(\lambda)) = \sum_{m=0}^{r-1} \frac{f^{(m)}(\lambda)}{m!}\,N^m,
+  \end{equation}
+  so $\ee^{tJ_r(\lambda)}=\ee^{\lambda t}\sum_{m=0}^{r-1}\frac{t^m}{m!}N^m$ (secular terms $t^m\ee^{\lambda t}$).
+  \item \textbf{Cauchy integral:} For $f$ holomorphic inside a positively oriented contour $\Gamma$ enclosing $\sigma(A)$, $f(A)=\frac{1}{2\pi\ii}\oint_\Gamma f(z)(z\1-A)^{-1}\,\dd z$.
+\end{enumerate}
+\end{technique}
+
+\begin{specialcase}[Circulant/Toeplitz DFT Diagonalization and Degenerate Perturbations]
+\textbf{Circulant matrices} $C_{jk}=c_{(k-j)\bmod n}=\sum_{m=0}^{n-1}c_m S^m$ ($S_{j,j+1\bmod n}=1$) are normal and simultaneously diagonalized by the unitary DFT matrix $F_{jk}=\frac{1}{\sqrt{n}}\omega^{jk}$ ($\omega=\ee^{2\pi\ii/n}$):
+\begin{equation}\label{eq:linear_algebra:circulant}
+  F^\adj C F = \diag(\lambda_0,\dots,\lambda_{n-1}), \qquad \lambda_k = \sum_{m=0}^{n-1} c_m\,\omega^{km}.
+\end{equation}
+For a periodic 1D chain ($c_0\1+c_1(S+S^{-1})$), $\lambda_k=c_0+2c_1\cos(2\pi k/n)$. Symmetric tridiagonal \emph{Toeplitz} chains ($t_0=a$, $t_{\pm 1}=b$) are diagonalized by the discrete sine transform: $\lambda_k=a+2b\cos\!\left(\frac{\pi k}{n+1}\right)$, $v_j^{(k)}=\sqrt{\frac{2}{n+1}}\sin\!\left(\frac{\pi jk}{n+1}\right)$ ($j,k=1,\dots,n$).\par\medskip\noindent\textbf{Degenerate perturbation decoupling:} For Hermitian $H(\epsilon)=H_0+\epsilon V$ and an $m$-fold degenerate level $E_0$ with projector $P_0$, diagonalizing the $m\times m$ block $P_0VP_0|_{\operatorname{im}P_0}$ gives the first-order shifts $E_a^{(1)}$ and good zero-order basis ($\mel{\psi_a^{(0)}}{V}{\psi_b^{(0)}}=E_a^{(1)}\delta_{ab}$, $E_a(\epsilon)=E_0+\epsilon E_a^{(1)}+\Order(\epsilon^2)$).
+\end{specialcase}
+
+\begin{example}[Coupled Oscillators and Normal Modes]\label{ex:linear_algebra:oscillators}
+For $\Lagr=\frac{1}{2}\dot{\vb{q}}^{\mathsf{T}}T\dot{\vb{q}}-\frac{1}{2}\vb{q}^{\mathsf{T}}V\vb{q}$ with real symmetric $T,V>0$ (\cref{ch:classical_mechanics}), the ansatz $\vb{q}(t)=\vb{a}\ee^{\ii\omega t}$ gives $V\vb{a}=\omega^2 T\vb{a}$. Setting $\vb{b}=T^{1/2}\vb{a}$ yields the symmetric problem
+\begin{equation}\label{eq:linear_algebra:gen_eig}
+  \widetilde{V}\vb{b} = \omega^2\vb{b}, \qquad \widetilde{V} \coloneqq T^{-1/2}VT^{-1/2} = \widetilde{V}^{\mathsf{T}} > 0,
+\end{equation}
+giving $n$ frequencies $\omega_k>0$ and modes $\vb{a}_k=T^{-1/2}\vb{b}_k$ with $\vb{a}_j^{\mathsf{T}}T\vb{a}_k=\delta_{jk}$, $\vb{a}_j^{\mathsf{T}}V\vb{a}_k=\omega_k^2\delta_{jk}$. For two equal masses $m$ (wall springs $k$, coupling $k_c$), $T=m\1_2$ and $V=\begin{pmatrix}k+k_c&-k_c\\-k_c&k+k_c\end{pmatrix}$ (circulant), so \cref{eq:linear_algebra:circulant} yields
+\begin{equation}\label{eq:linear_algebra:two_osc}
+  \omega_1 = \sqrt{\frac{k}{m}}, \;\vb{a}_1 = \frac{1}{\sqrt{2m}}\begin{pmatrix}1\\1\end{pmatrix}; \qquad \omega_2 = \sqrt{\frac{k+2k_c}{m}}, \;\vb{a}_2 = \frac{1}{\sqrt{2m}}\begin{pmatrix}1\\-1\end{pmatrix}.
+\end{equation}
+\end{example}
+% --- Section 6 ---
+\section{Infinite-Dimensional Hilbert Spaces and Spectral Theory}
+\label{sec:linear_algebra:hilbert}
+In infinite dimensions, algebraic and topological properties decouple \cite{reed1980,courant1989} (\cref{tab:linear_algebra:fin_vs_inf}). A \emph{Hilbert space}\index{Hilbert space} $\Hilb$ is a complete inner product space (e.g.\ $\ell^2(\NN)$, $L^2(\RR^d)$); it is \emph{separable} if it admits a countable orthonormal basis $\{e_n\}_{n=1}^\infty$, giving $\psi=\sum_{n=1}^\infty\braket{e_n}{\psi}e_n$ and $\norm{\psi}^2=\sum_n\abs{\braket{e_n}{\psi}}^2$.
+An operator $T:\Hilb\to\Hilb$ is \emph{bounded} (continuous) if
+\begin{equation}\label{eq:linear_algebra:op_norm} \norm{T}_{\mathrm{op}} \coloneqq \sup_{\norm{\psi}=1}\norm{T\psi} < \infty. \end{equation}
+The algebra $\mathcal{B}(\Hilb)$ is a $C^*$-algebra ($\norm{T^\adj T}_{\mathrm{op}}=\norm{T}_{\mathrm{op}}^2$) containing the ideals of \emph{compact} (norm limits of finite-rank), \emph{Hilbert--Schmidt} ($\Tr(T^\adj T)<\infty$), and \emph{trace-class} operators ($\Tr\sqrt{T^\adj T}<\infty$, including density matrices $\rho\ge 0$, $\Tr\rho=1$; \cref{ch:quantum_statistical_mechanics}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Structural contrasts between finite-dimensional $\CC^n$ and infinite-dimensional separable Hilbert space $\Hilb$.}
+  \label{tab:linear_algebra:fin_vs_inf}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.18}
+  \begin{tabularx}{\textwidth}{@{} >{\bfseries\color{PrimaryNavy}}l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X @{}}
+    \toprule
+    Feature & Finite-Dimensional ($\CC^n$) & Infinite-Dimensional ($\Hilb$) \\
+    \midrule
+    Operators & All linear maps are bounded & $\op{x},\op{p}$ unbounded; dense domain $\mathcal{D}(T)\subsetneq\Hilb$ \\
+    Symm.\ vs.\ Self-adj. & Identical ($T^\adj=T$) & Distinct: need $\mathcal{D}(T)=\mathcal{D}(T^\adj)$ (Hellinger--Toeplitz) \\
+    Spectrum $\sigma(T)$ & Point spectrum only (eigenvalues) & $\sigma_p\sqcup\sigma_c\sqcup\sigma_r$ ($\sigma_r=\emptyset$ if normal) \\
+    Spectral resolution & Finite sum $N=\sum_k \lambda_k P_k$ & PVM integral $T=\int_{\sigma(T)}\lambda\,\dd E(\lambda)$ \\
+    Trace / Determinant & All $A\in M_n(\CC)$ & Trace-class only ($\Tr\sqrt{T^\adj T}<\infty$) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Unbounded Operators, Domains, and Deficiency Indices}
+
+By the \emph{Hellinger--Toeplitz theorem}, any symmetric operator defined on all of $\Hilb$ is bounded; hence $\op{x}$ and $\op{p}=-\ii\dv{}{x}$ require dense domains $\mathcal{D}(T)\subsetneq\Hilb$. The \emph{adjoint} $(T^\adj,\mathcal{D}(T^\adj))$ has maximal domain
+\begin{equation}\label{eq:linear_algebra:adj_domain}
+  \mathcal{D}(T^\adj) \coloneqq \bigl\{\phi\in\Hilb : \exists\,\eta\in\Hilb \text{ with } \braket{\phi}{T\psi}=\braket{\eta}{\psi}\;\forall\,\psi\in\mathcal{D}(T)\bigr\}, \qquad T^\adj\phi\coloneqq\eta.
+\end{equation}
+$T$ is \emph{symmetric} if $T\subseteq T^\adj$, \emph{self-adjoint}\index{self-adjoint operator!domain} if $T=T^\adj$ (equal actions \emph{and} domains), and \emph{essentially self-adjoint} if its closure $\overline{T}$ is self-adjoint. An operator is \emph{closed} if its graph is closed in $\Hilb\oplus\Hilb$; $T^\adj$ is always closed.
+
+\begin{theorem}[Von Neumann Deficiency Indices]\label{thm:linear_algebra:deficiency}
+Let $(T,\mathcal{D}(T))$ be closed and symmetric, with \emph{deficiency indices}\index{deficiency indices} $n_\pm\coloneqq\dim\ker(T^\adj\mp\ii\1)$. Then: (i) $T$ is self-adjoint iff $n_+=n_-=0$; (ii) $T$ admits self-adjoint extensions iff $n_+=n_-$, parameterized by unitaries $\ker(T^\adj-\ii\1)\to\ker(T^\adj+\ii\1)$.
+\end{theorem}
+
+\begin{remark}[Boundary Conditions as Extensions]\label{rem:linear_algebra:momentum_ext}
+For $\op{p}=-\ii\dv{}{x}$ on $L^2([0,L])$ with $\psi(0)=\psi(L)=0$ ($\psi\in\mathrm{AC}[0,L]$, $\psi'\in L^2$), $\braket{\phi}{\op{p}\psi}-\braket{\op{p}\phi}{\psi}=-\ii[\overline{\phi}\psi]_0^L$, so $\mathcal{D}(\op{p}^\adj)$ is unconstrained. Both $\ee^{\mp x}\in L^2([0,L])$ satisfy $\op{p}^\adj\psi=\pm\ii\psi$, giving $n_+=n_-=1$: Bloch conditions $\psi(L)=\ee^{\ii\theta}\psi(0)$ form a $\UU(1)$ family of extensions. On $L^2([0,\infty))$, only $\ee^{-x}\in L^2$, so $(n_+,n_-)=(1,0)$ and no self-adjoint $\op{p}$ exists.
+\end{remark}
+
+\subsection{Resolvent, Spectrum, and Resolution of the Identity}
+
+For closed $T$, the \emph{resolvent set} $\rho(T)$ contains $\lambda\in\CC$ with $R_T(\lambda)=(\lambda\1-T)^{-1}\in\mathcal{B}(\Hilb)$. Its complement $\sigma(T)=\CC\setminus\rho(T)$ splits into \emph{point} $\sigma_p$ (normalizable eigenstates), \emph{continuous} $\sigma_c$ (injective, dense proper range; scattering states), and \emph{residual} $\sigma_r$ (non-dense range; empty if normal). Self-adjoint $T$ obeys $\sigma(T)\subseteq\RR$.
+
+\begin{theorem}[Spectral Theorem for Self-Adjoint Operators]\label{thm:linear_algebra:spectral_inf}
+Every self-adjoint $(T,\mathcal{D}(T))$ admits a unique \emph{projection-valued measure (PVM)}\index{projection-valued measure} $\Delta\mapsto E(\Delta)$ on Borel sets $\Delta\subseteq\RR$ ($E(\emptyset)=0$, $E(\RR)=\1$, $E(\Delta_1\cap\Delta_2)=E(\Delta_1)E(\Delta_2)$) such that for Borel $f:\RR\to\CC$,
+\begin{equation}\label{eq:linear_algebra:pvm}
+  \1 = \int_{\sigma(T)} \dd E(\lambda), \qquad T = \int_{\sigma(T)} \lambda\,\dd E(\lambda), \qquad f(T) = \int_{\sigma(T)} f(\lambda)\,\dd E(\lambda),
+\end{equation}
+on $\mathcal{D}(f(T))=\bigl\{\psi\in\Hilb:\int_{\sigma(T)}\abs{f(\lambda)}^2\,\dd\mel{\psi}{E(\lambda)}{\psi}<\infty\bigr\}$.
+\end{theorem}
+
+By \emph{Stone's theorem}, strongly continuous unitary groups correspond bijectively to self-adjoint generators via $U(t)=\ee^{-\ii tH}$. In a rigged Hilbert space ($\Phi\subset\Hilb\subset\Phi'$), \cref{eq:linear_algebra:pvm} reads (\cref{fig:linear_algebra:spectrum_decomp}):
+\begin{equation}\label{eq:linear_algebra:dirac_res}
+  \1 = \sum_{n}\ketbra{n}{n} + \int_{\sigma_c(T)}\dd\lambda\,\ketbra{\lambda}{\lambda},
+  \qquad \braket{n}{m}=\delta_{nm},\quad \braket{\lambda}{\lambda'}=\delta(\lambda-\lambda').
+\end{equation}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.88]
+    % Panel (a)
+    \begin{scope}[shift={(0,0)}]
+      \draw[axisline] (0,0) -- (3.55,0) node[right, font=\footnotesize] {$\Hilb_{\lambda_1}$};
+      \draw[axisline] (0,0) -- (0,3.05) node[above, font=\footnotesize] {$\Hilb_{\lambda_3}$};
+      \draw[axisline] (0,0) -- (-1.55,-1.18) node[below left, font=\footnotesize] {$\Hilb_{\lambda_2}$};
+      \coordinate (P1) at (2.40,0); \coordinate (P2) at (-0.90,-0.68); \coordinate (P3) at (0,2.10);
+      \coordinate (P12) at ($(P1)+(P2)$); \coordinate (PSI) at ($(P12)+(P3)$);
+      \fill[TealTint, opacity=0.45] (0,0) -- (P1) -- (P12) -- (P2) -- cycle;
+      \draw[guideline] (P1) -- (P12) -- (P2); \draw[guideline] (PSI) -- (P12); \draw[guideline] (PSI) -- (P3);
+      \draw[->, line width=1.1pt, color=TealDef] (0,0) -- (P1);
+      \node[font=\scriptsize, color=TealDef, fill=white, fill opacity=0.92, text opacity=1, inner sep=1pt, anchor=south] at (2.02,0.08) {$P_1\ket{\psi}$};
+      \draw[->, line width=1.1pt, color=ForestProp] (0,0) -- (P2);
+      \node[font=\scriptsize, color=ForestProp, fill=white, fill opacity=0.92, text opacity=1, inner sep=1pt, anchor=south east] at (-0.58,-0.26) {$P_2\ket{\psi}$};
+      \draw[->, line width=1.1pt, color=WarmGold] (0,0) -- (P3);
+      \node[font=\scriptsize, color=WarmGold, fill=white, fill opacity=0.92, text opacity=1, inner sep=1pt, anchor=east] at (-0.12,1.18) {$P_3\ket{\psi}$};
+      \draw[vecarrow, line width=1.35pt] (0,0) -- (PSI) node[above right=1pt, font=\footnotesize] {$\ket{\psi}=\sum_k P_k\ket{\psi}$};
+      \fill[PrimaryNavy] (PSI) circle (1.8pt);
+      \node[font=\sffamily\footnotesize\bfseries, color=InkDark] at (1.0,-1.95) {(a) Orthogonal Spectral Projection};
+    \end{scope}
+    % Panel (b)
+    \begin{scope}[shift={(6.15,0.85)}]
+      \fill[SlateTint, opacity=0.78] (-0.3,-1.6) rectangle (7.2,2.10);
+      \draw[RuleGray, line width=0.5pt] (-0.3,-1.6) rectangle (7.2,2.10);
+      \node[font=\scriptsize, color=AccentSlate, anchor=north west, align=left] at (-0.15,1.98) {$\rho(H)=\CC\setminus\sigma(H)$\\[-1pt](resolvent set)};
+      \draw[axisline] (-0.1,0) -- (7.00,0);
+      \node[font=\footnotesize, color=InkDark, anchor=south east, inner sep=1.5pt] at (7.00,0.08) {$\RePart\lambda$};
+      \draw[axisline] (3.90,-1.45) -- (3.90,1.86) node[above=1pt, font=\footnotesize, fill=SlateTint, inner sep=1pt] {$\ImPart\lambda$};
+      \draw[line width=5.0pt, color=LawBurgundy, opacity=0.32] (3.90,0) -- (6.75,0);
+      \draw[line width=1.6pt, color=LawBurgundy] (3.90,0) -- (6.75,0);
+      \fill[LawBurgundy] (3.90,0) circle (2.2pt);
+      \node[font=\scriptsize\bfseries, color=LawBurgundy, above] at (5.38,0.34) {$\sigma_c(H)=[0,\infty)$};
+      \node[font=\scriptsize, color=LawBurgundy, below] at (5.38,-0.30) {scattering continuum};
+      \foreach \x/\lbl in {0.42/$E_1$, 1.80/$E_2$, 2.68/$E_3$, 3.16/$\,$} {
+        \fill[PrimaryNavy] (\x,0) circle (2.3pt);
+        \node[font=\scriptsize, color=PrimaryNavy, below=4pt] at (\x,0) {\lbl};
+      }
+      \fill[PrimaryNavy] (3.44,0) circle (1.5pt); \fill[PrimaryNavy] (3.60,0) circle (1.15pt); \fill[PrimaryNavy] (3.72,0) circle (0.85pt);
+      \node[font=\scriptsize\bfseries, color=PrimaryNavy, above] at (1.58,0.22) {$\sigma_p(H)=\{E_n\}$};
+      \node[font=\scriptsize, color=PrimaryNavy, above] at (1.58,0.68) {bound states ($E_n<0$)};
+      \node[font=\scriptsize, color=InkDark, fill=SlateTint, inner sep=1pt, anchor=north east] at (3.86,-0.22) {$0$};
+      \node[font=\sffamily\footnotesize\bfseries, color=InkDark] at (3.45,-2.8) {(b) Spectrum of a Self-Adjoint Hamiltonian};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{(a) Resolution of $\ket{\psi}$ into orthogonal eigenspace components $P_k\ket{\psi}$. (b) Typical spectrum $\sigma(H)\subset\RR$ of a bound-plus-scattering Hamiltonian: discrete eigenvalues $\sigma_p(H)$ accumulating at threshold, continuum $\sigma_c(H)=[0,\infty)$, and resolvent set $\rho(H)$.}
+  \label{fig:linear_algebra:spectrum_decomp}
+\end{figure}
+% --- Section 7 ---
+\section{Multilinear Algebra, Tensor Networks, and Index Gymnastics}
+\label{sec:linear_algebra:tensors}
+The \emph{tensor product}\index{tensor product} $V\otimes W$ is uniquely defined by its universal property: every bilinear $B:V\times W\to U$ factors uniquely as $\widetilde{B}\circ\otimes$ for linear $\widetilde{B}:V\otimes W\to U$. Bases $\{e_i\},\{f_a\}$ induce the basis $\{e_i\otimes f_a\}$, giving
+\begin{equation}\label{eq:linear_algebra:tensor_dim} \dim(V\otimes W) = (\dim V)(\dim W). \end{equation}
+Non-factorizable elements $\sum_{i,a}c^{ia}e_i\otimes f_a\in\Hilb_A\otimes\Hilb_B$ are \emph{entangled states} (\cref{ch:quantum_computing}); inner products factorize as $\langle u_1\otimes v_1,u_2\otimes v_2\rangle=\langle u_1,u_2\rangle_A\langle v_1,v_2\rangle_B$. A \emph{type $(p,q)$ tensor} lies in
+\begin{equation}\label{eq:linear_algebra:pq_tensor}
+  T^p_q(V) \coloneqq V^{\otimes p}\otimes (V^*)^{\otimes q} \cong \operatorname{Multilin}\!\bigl((V^*)^p\times V^q,\,\mathbb{F}\bigr),
+\end{equation}
+transforming with $S^{-1}$ on upper and $S$ on lower indices under $e'_j=S^i{}_j e_i$. \emph{Contraction} pairs an upper and lower index via $V\otimes V^*\to\mathbb{F}$, mapping $T^p_q\to T^{p-1}_{q-1}$ basis-independently.
+
+On $V^{\otimes k}$, the \emph{symmetrization} and \emph{antisymmetrization} projectors
+\begin{equation}\label{eq:linear_algebra:sym_alt}
+  \mathcal{S}(v_1\otimes\cdots\otimes v_k) = \frac{1}{k!}\sum_{\pi\in S_k} v_{\pi(1)}\otimes\cdots\otimes v_{\pi(k)}, \qquad
+  \mathcal{A}(v_1\otimes\cdots\otimes v_k) = \frac{1}{k!}\sum_{\pi\in S_k} \sgn(\pi)\,v_{\pi(1)}\otimes\cdots\otimes v_{\pi(k)}
+\end{equation}
+define $\mathrm{Sym}^k(V)$ and the \emph{exterior power} $\Lambda^k(V)$\index{exterior algebra} (wedge product $v_1\wedge\cdots\wedge v_k\coloneqq k!\,\mathcal{A}(v_1\otimes\cdots\otimes v_k)$), with dimensions ($\dim V=n$)
+\begin{equation}\label{eq:linear_algebra:sym_ext_dim}
+  \dim\mathrm{Sym}^k(V)=\binom{n+k-1}{k}, \qquad \dim\Lambda^k(V)=\binom{n}{k}\quad(\Lambda^k(V)=0\text{ for }k>n),
+\end{equation}
+encoding bosonic/fermionic Fock states and $k$-forms \cite{flanders1989,lee2013,nakahara2003} (\cref{ch:vector_calculus,ch:general_relativity}). Since $\dim\Lambda^n(V)=1$, $(Te_1)\wedge\cdots\wedge(Te_n)=(\det T)\,e_1\wedge\cdots\wedge e_n$.
+
+\subsection{Diagrammatic Contraction, Schmidt Rank, and Matrix Product States}
+
+In Penrose graphical notation (\cref{fig:linear_algebra:tensor_diagrams}), a tensor $T^{i_1\cdots i_p}_{j_1\cdots j_q}$ is a node with $p+q$ open \emph{legs}, and joining two legs denotes Einstein summation over the shared index (a closed loop is a trace). Applying SVD (\cref{eq:linear_algebra:svd}) to the coefficient matrix $C_{ab}$ of any normalized pure bipartite state $\ket{\Psi}=\sum_{a,b}C_{ab}\ket{a}_A\otimes\ket{b}_B\in\Hilb_A\otimes\Hilb_B$ yields the \emph{Schmidt decomposition}:
+\begin{equation}\label{eq:linear_algebra:schmidt}
+  \ket{\Psi} = \sum_{\alpha=1}^{\chi} \sigma_\alpha \ket{u_\alpha}_A\otimes\ket{v_\alpha}_B, \qquad \sigma_1\ge\dots\ge\sigma_\chi>0, \qquad \sum_{\alpha=1}^{\chi}\sigma_\alpha^2 = 1.
+\end{equation}
+The number of nonzero terms $\chi=\rank(C)=\rank(\rho_A)$ is the \emph{Schmidt rank}\index{Schmidt rank}, where the reduced density matrix $\rho_A=\Tr_B\ketbra{\Psi}{\Psi}=\sum_\alpha\sigma_\alpha^2\ketbra{u_\alpha}{u_\alpha}$ bounds the entanglement entropy by $S(\rho_A)=-\sum_\alpha\sigma_\alpha^2\ln\sigma_\alpha^2\le\ln\chi$ ($\chi=1\iff$ product state).
+
+For an $N$-site chain with local dimension $d$ ($\dim\Hilb=d^N$), iterating SVD across consecutive cuts compresses the amplitude tensor into a \emph{matrix product state (MPS)}\index{matrix product state}:
+\begin{equation}\label{eq:linear_algebra:mps}
+  \ket{\Psi} = \sum_{s_1,\dots,s_N=1}^{d} \Tr\!\bigl(A^{[1]s_1} A^{[2]s_2}\cdots A^{[N]s_N}\bigr)\ket{s_1\cdots s_N},
+\end{equation}
+where each $A^{[m]s_m}$ is a matrix of dimension at most $\chi\times\chi$ (open boundaries take $1\times\chi$ and $\chi\times 1$ edge matrices, omitting $\Tr$). This reduces storage from $\Order(d^N)$ to $\Order(Nd\chi^2)$: any cut across a virtual bond has Schmidt rank at most $\chi$, faithfully capturing 1D gapped area-law states (\cref{ch:condensed_matter,ch:quantum_computing}). Gauge freedom $A^{[m]s}\mapsto A^{[m]s}G$, $A^{[m+1]s}\mapsto G^{-1}A^{[m+1]s}$ allows SVD/QR left-, right-, or mixed-canonical forms obeying $\sum_s (A^{[m]s})^\adj A^{[m]s}=\1$.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+    scale=0.88,
+    tnode/.style={draw=PrimaryNavy, fill=NavyTint, line width=0.85pt, rounded corners=2pt, minimum width=0.72cm, minimum height=0.52cm, font=\footnotesize\bfseries, text=InkDark},
+    vnode/.style={draw=TealDef, fill=TealTint, line width=0.85pt, circle, minimum size=0.54cm, inner sep=0pt, font=\footnotesize\bfseries, text=InkDark},
+    leg/.style={draw=PrimaryNavy, line width=0.85pt},
+    vleg/.style={draw=LawBurgundy, line width=1.05pt}
+  ]
+    % Row (a): Diagrammatic primitives
+    \node[vnode] (ket) at (-0.25,0) {$v$};
+    \draw[leg] (ket.east) -- ++(0.42,0) node[right, font=\scriptsize] {$i$};
+    \node[font=\scriptsize, color=MutedGray] at (-0.04,-0.62) {ket $v^i$};
+    \node[vnode] (bra) at (2.40,0) {$\alpha$};
+    \draw[leg] (bra.west) -- ++(-0.42,0) node[left, font=\scriptsize] {$i$};
+    \node[font=\scriptsize, color=MutedGray] at (2.19,-0.62) {bra $\alpha_i$};
+    \node[tnode] (mat) at (4.55,0) {$A$};
+    \draw[leg] (mat.west) -- ++(-0.42,0) node[left, font=\scriptsize] {$i$};
+    \draw[leg] (mat.east) -- ++(0.42,0) node[right, font=\scriptsize] {$j$};
+    \node[font=\scriptsize, color=MutedGray] at (4.55,-0.62) {matrix $A^i{}_j$};
+    \node[tnode] (trA) at (7.05,0) {$A$};
+    \draw[leg] (trA.west) -- ++(-0.28,0) arc(180:90:0.35) -- ++(0.72,0) arc(90:0:0.35) -- (trA.east);
+    \node[font=\scriptsize, color=MutedGray] at (7.05,-0.62) {$\Tr(A)=A^i{}_i$};
+    \node[tnode] (mA) at (9.65,0) {$A$};
+    \node[tnode] (mB) at (11.05,0) {$B$};
+    \draw[leg] (mA.west) -- ++(-0.38,0) node[left, font=\scriptsize] {$i$};
+    \draw[leg] (mA.east) -- node[above=1pt, font=\scriptsize] {$j$} (mB.west);
+    \draw[leg] (mB.east) -- ++(0.38,0) node[right, font=\scriptsize] {$k$};
+    \node[font=\scriptsize, color=MutedGray] at (10.35,-0.62) {$(AB)^i{}_k=A^i{}_jB^j{}_k$};
+    \node[font=\sffamily\footnotesize\bfseries, color=InkDark] at (5.55,-1.10) {(a) Penrose Diagrammatic Contraction Primitives};
+
+    % Row (b): 4-site MPS with bipartition cut
+    \begin{scope}[shift={(1.75,-2.55)}]
+      \foreach \k/\lbl in {1/{$A^{[1]}$}, 2/{$A^{[2]}$}, 3/{$A^{[3]}$}, 4/{$A^{[4]}$}} {
+        \node[tnode, minimum width=0.95cm] (mps\k) at ({(\k-1)*2.4},0) {\lbl};
+        \draw[leg] (mps\k.south) -- ++(0,-0.48) node[below, font=\scriptsize] {$s_\k$};
+      }
+      \draw[vleg] (mps1.east) -- node[above=2pt, font=\scriptsize, color=LawBurgundy] {$\alpha_1$} (mps2.west);
+      \draw[vleg] (mps2.east) -- (mps3.west);
+      \draw[vleg] (mps3.east) -- node[above=2pt, font=\scriptsize, color=LawBurgundy] {$\alpha_3$} (mps4.west);
+      % Bipartition cut
+      \draw[dashed, color=AccentSlate, line width=0.8pt] (3.60,0.62) -- (3.60,-1.08);
+      \node[font=\scriptsize, color=LawBurgundy, fill=white, fill opacity=0.95, text opacity=1, inner sep=1.2pt, anchor=south] at (3.60,0.06) {$\alpha_2$};
+      \node[font=\scriptsize, color=AccentSlate, fill=white, inner sep=1pt, anchor=south] at (3.60,0.66) {Schmidt rank $\le\chi$};
+      \node[font=\scriptsize, color=MutedGray] at (1.20,-0.98) {region $A$};
+      \node[font=\scriptsize, color=MutedGray] at (6.00,-0.98) {region $B$};
+      \node[font=\sffamily\footnotesize\bfseries, color=InkDark] at (3.60,-1.48) {(b) Open-Boundary Matrix Product State (physical dim.\ $d$, bond dim.\ $\chi$)};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{(a) Graphic notation for vectors, covectors, matrices, traces (closed loop), and Einstein index contraction. (b) Four-site open-boundary MPS: horizontal burgundy legs are virtual bonds (dim.\ $\le\chi$), vertical navy legs are physical indices $s_k$ (dim.\ $d$), and any cut has Schmidt rank $\le\chi$.}
+  \label{fig:linear_algebra:tensor_diagrams}
+\end{figure}
+
+\paragraph{Metric-Induced Index Raising and Lowering.}
+A nondegenerate symmetric bilinear form $g=g_{\mu\nu}\,\omega^\mu\otimes\omega^\nu$ on real $V$ has invariant \emph{signature} $(r,s)$ (counts of $-,+$ eigenvalues). Spacetime adopts the \textbf{mostly-plus} Minkowski metric $\eta_{\mu\nu}=\diag(-1,+1,+1,+1)$ of signature $(1,3)$, giving $p^2=\eta_{\mu\nu}p^\mu p^\nu=-E^2+\vb{p}^2=-m^2$. The inverse $g^{\mu\nu}$ ($g^{\mu\rho}g_{\rho\nu}=\delta^\mu{}_\nu$) defines the \emph{linear} musical isomorphisms
+\begin{equation}\label{eq:linear_algebra:musical}
+  \flat: V \xrightarrow{\;\sim\;} V^*, \quad v_\mu = g_{\mu\nu}v^\nu; \qquad \sharp = \flat^{-1}: V^* \xrightarrow{\;\sim\;} V, \quad \alpha^\mu = g^{\mu\nu}\alpha_\nu,
+\end{equation}
+lowering $p^\mu=(E,\vb{p})$ to $p_\mu=(-E,\vb{p})$ and raising $\varepsilon_{0123}=+1$ to $\varepsilon^{0123}=\det(\eta^{-1})\varepsilon_{0123}=-1$ (contrasting with the \emph{antilinear} Riesz map of \cref{thm:linear_algebra:riesz}).
+
+\begin{summarybox}[Chapter Summary and Key Equations]
+\renewcommand{\arraystretch}{1.24}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{} >{\bfseries\color{PrimaryNavy}}l X @{}}
+  Dual & $\omega^i(e_j)=\delta^i{}_j$; canonical $V\cong V^{**}$; $v'^j=(S^{-1})^j{}_i v^i$, $\alpha'_j=S^i{}_j\alpha_i$; $(T^*\beta)(v)=\beta(Tv)$. \\
+  Inner Product & Antilinear slot 1, linear slot 2; $\abs{\braket{\phi}{\psi}}\le\norm{\phi}\norm{\psi}$; $\Phi(\ket{\phi})=\bra{\phi}$; $T^\adj=\Phi_V^{-1}T^*\Phi_W$. \\
+  Operators & $\dim V=\rank T+\dim\ker T$; normal $\comm{T}{T^\adj}=0$; $\sigma_i\sigma_j=\delta_{ij}\1+\ii\varepsilon_{ijk}\sigma_k$; $\ee^{\alpha\ketbra{u}{v}}=\1+\frac{\ee^{\alpha s}-1}{s}\ketbra{u}{v}$. \\
+  Det / Block & $\delta\ln\det A=\Tr(A^{-1}\delta A)$; $\det(\ee^X)=\ee^{\Tr X}$; $p_A(A)=0$; $\det\begin{pmatrix}A&B\\C&D\end{pmatrix}=\det A\det(D-CA^{-1}B)$. \\
+  Woodbury & $(A+UCV)^{-1}=A^{-1}-A^{-1}U(C^{-1}+VA^{-1}U)^{-1}VA^{-1}$; $\det(A+UV^\adj)=\det A\det(\1+V^\adj A^{-1}U)$. \\
+  Spectral / $A^+$ & Normal $N=\sum_k\lambda_k P_k$; SVD $A=U\Sigma V^\adj$; $A^+=V\Sigma^+U^\adj$; Fredholm: $Ax=b\iff b\perp\ker A^\adj$. \\
+  Functions & $f(A)=\sum_k f(\lambda_k)F_k$ (Sylvester); circulants $F^\adj CF=\diag(\sum_m c_m\omega^{km})$; BCH $\ee^A\ee^B=\exp(A+B+\tfrac{1}{2}\comm{A}{B}+\cdots)$. \\
+  Hilbert Space & Self-adjoint $\mathcal{D}(T)=\mathcal{D}(T^\adj)$; $n_\pm=\dim\ker(T^\adj\mp\ii\1)$; PVM $T=\int\lambda\,\dd E(\lambda)$; Stone $U(t)=\ee^{-\ii tH}$. \\
+  Tensors / MPS & $\dim\Lambda^k V=\binom{n}{k}$; $\ket{\Psi}=\sum_\alpha\sigma_\alpha\ket{u_\alpha}_A\ket{v_\alpha}_B$ ($\chi$); MPS $\Order(Nd\chi^2)$; $\eta_{\mu\nu}=\diag(-1,+1,+1,+1)$, $\varepsilon^{0123}=-1$. \\
+\end{tabularx}
+\end{summarybox}

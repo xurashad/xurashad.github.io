@@ -1,0 +1,576 @@
+﻿\chapter{Classical Statistical Mechanics}
+\label{ch:classical_statistical_mechanics}
+
+Thermodynamics (\cref{ch:classical_thermodynamics}) describes macroscopic equilibrium without microscopic input. Statistical mechanics bridges Hamiltonian dynamics (\cref{ch:classical_mechanics}) and probability theory (\cref{ch:probability_theory}) to derive equations of state, fluctuations, phase transitions, disordered phases, and transport from microscopic Hamiltonians. Throughout, we use SI units with Boltzmann's constant $\kB$, Planck's phase-space scale $h$, and $\beta \equiv (\kB T)^{-1}$, preparing quantum ensembles (\cref{ch:quantum_statistical_mechanics}) and statistical field theory (\cref{ch:introductory_field_theory,ch:conformal_field_theory}).
+
+\section{Phase Space, Liouville's Theorem, and Ergodicity}
+\label{sec:classical_statistical_mechanics:phase_space}
+
+An isolated $N$-particle system with generalized coordinates $\vb{q}$ and momenta $\vb{p}$ evolves under a time-independent Hamiltonian $H(\vb{q},\vb{p})$ in $6N$-dimensional phase space $\Gamma$. A macrostate $(E,V,N)$ covers a huge region $\Gamma_{\mathrm{mac}} \subset \Gamma$. A Gibbs ensemble assigns a normalized density $\rho(\vb{q},\vb{p},t) \ge 0$:
+\begin{equation}
+  \int_{\Gamma} \dd\Gamma\,\rho(\vb{q},\vb{p},t) = 1, \qquad \expval{A}_t = \int_{\Gamma} \dd\Gamma\,\rho(\vb{q},\vb{p},t)\,A(\vb{q},\vb{p}),
+  \label{eq:classical_statistical_mechanics:norm}
+\end{equation}
+with $\dd\Gamma \equiv \dd^{3N}q\,\dd^{3N}p$. Probability conservation gives $\pdv{\rho}{t} + \grad_{\Gamma}\cdot(\rho\,\vb{v}_{\Gamma}) = 0$, where $\vb{v}_{\Gamma} = (\dot{\vb{q}},\dot{\vb{p}})$.
+
+\begin{theorem}[Liouville's Theorem]\label{thm:classical_statistical_mechanics:liouville}\index{Liouville's theorem}
+  For any $C^2$ Hamiltonian system, phase-space flow is incompressible ($\grad_{\Gamma}\cdot\vb{v}_{\Gamma} = 0$) and preserves $\rho$ along trajectories:
+  \begin{equation}
+    \dv{\rho}{t} = \pdv{\rho}{t} + \pb{\rho}{H} = 0, \qquad \pb{f}{g} \equiv \sum_{i=1}^{3N}\left(\pdv{f}{q_i}\pdv{g}{p_i} - \pdv{f}{p_i}\pdv{g}{q_i}\right).
+    \label{eq:classical_statistical_mechanics:liouville}
+  \end{equation}
+  Equivalently, Hamiltonian flow preserves the symplectic volume element $\dd\Gamma$ \cite{arnold1989,goldstein2002}.
+\end{theorem}
+
+\begin{proof}
+  Hamilton's equations $\dot{q}_i = \pdv{H}{p_i}$, $\dot{p}_i = -\pdv{H}{q_i}$ yield
+  \begin{equation}
+    \grad_{\Gamma}\cdot\vb{v}_{\Gamma} = \sum_{i=1}^{3N}\left(\frac{\partial^2 H}{\partial q_i\partial p_i} - \frac{\partial^2 H}{\partial p_i\partial q_i}\right) = 0,
+    \label{eq:classical_statistical_mechanics:liouville_div}
+  \end{equation}
+  so $\pdv{\rho}{t} + \vb{v}_{\Gamma}\cdot\grad_{\Gamma}\rho = \pdv{\rho}{t} + \pb{\rho}{H} = 0$.
+\end{proof}
+
+Stationary equilibrium ($\pb{\rho}{H} = 0$) holds whenever $\rho$ depends only on isolating integrals---generically $\rho = \rho(H)$. Identifying time averages $\lim_{\tau\to\infty}\tau^{-1}\int_0^\tau A(x(t))\,\dd t$ with ensemble averages invokes the \emph{ergodic hypothesis}\index{ergodic hypothesis}. Although integrable systems fail ergodicity via extra conserved actions (KAM theory \cite{arnold1989}), \emph{mixing}---coarse-grained spreading over the energy surface while conserving fine-grained volume---suffices for macroscopic equilibration \cite{landau5,kardar2007stat}.
+
+\begin{physlaw}[Postulate of Equal A Priori Probabilities]
+  In equilibrium, an isolated macroscopic system at fixed $(E,V,N)$ occupies all accessible microstates in a thin shell $[E, E+\delta E]$ ($\delta E \ll E$) with uniform probability density.
+\end{physlaw}
+
+Since $[\dd\Gamma] = (\mathrm{J\cdot s})^{3N}$, the semiclassical limit (\cref{ch:quantum_statistical_mechanics}) assigns cell area $h$ per canonical pair and divides by $N!$ for indistinguishable particles:
+\begin{equation}
+  \dd\mu_N \equiv \frac{\dd^{3N}q\,\dd^{3N}p}{N!\,h^{3N}}.
+  \label{eq:classical_statistical_mechanics:measure}
+\end{equation}
+
+\section{Equilibrium Ensembles and Equivalence}
+\label{sec:classical_statistical_mechanics:ensembles}
+
+\subsection{Microcanonical Ensemble}
+At fixed $(E,V,N)$, $\rho_{\mathrm{mc}} = \Omega^{-1}$ on $E \le H \le E+\delta E$, with multiplicity $\Omega = \int_{E\le H\le E+\delta E}\dd\mu_N = \omega\,\delta E$, density of states $\omega = \pdv{\Phi}{E}$, and cumulative volume $\Phi = \int_{H\le E}\dd\mu_N$.
+\begin{definition}[Boltzmann Entropy]\label{def:classical_statistical_mechanics:boltzmann_entropy}\index{Boltzmann entropy}
+  The microcanonical entropy is $S(E,V,N) = \kB \ln \Omega(E,V,N)$.
+\end{definition}
+Because $\Phi \propto E^{\alpha N}$ ($\alpha = \Order(1)$), $\ln\Omega$, $\ln(\omega E_0)$, and $\ln\Phi$ differ only by $\Order(\ln N)$, negligible relative to extensive $\Order(N)$ entropy \cite{pathria2011}. Maximizing $S_1+S_2$ under energy, volume, and particle exchange recovers $\dd S = \frac{1}{T}\dd E + \frac{P}{T}\dd V - \frac{\mu}{T}\dd N$:
+\begin{equation}
+  \frac{1}{T} = \left(\pdv{S}{E}\right)_{V,N}, \qquad \frac{P}{T} = \left(\pdv{S}{V}\right)_{E,N}, \qquad -\frac{\mu}{T} = \left(\pdv{S}{N}\right)_{E,V}.
+  \label{eq:classical_statistical_mechanics:micro_thermo}
+\end{equation}
+Releasing internal constraints enlarges accessible phase space, enforcing $\Delta S \ge 0$.
+\begin{example}[Two-Level Spins and Negative Temperature]\label{ex:classical_statistical_mechanics:two_level_neg_t}
+  For $N$ distinguishable spins with $\varepsilon_i \in \{\pm\varepsilon\}$ and $x = E/(N\varepsilon) \in [-1,1]$, $N_\pm = \frac{N}{2}(1\pm x)$ and $\Omega = \binom{N}{N_+}$. Stirling's approximation gives
+  \begin{equation}
+    S(E) = -N\kB\left[\frac{1+x}{2}\ln\frac{1+x}{2} + \frac{1-x}{2}\ln\frac{1-x}{2}\right], \qquad \frac{1}{T} = \pdv{S}{E} = \frac{\kB}{2\varepsilon}\ln\frac{1-x}{1+x}.
+    \label{eq:classical_statistical_mechanics:two_level}
+  \end{equation}
+  Thus $E = -N\varepsilon\tanh(\beta\varepsilon)$ and $C = N\kB[\beta\varepsilon/\cosh(\beta\varepsilon)]^2$ (Schottky peak near $\kB T \approx 0.83\,\varepsilon$). Because the spectrum is bounded above, $E>0$ produces population inversion with $T<0$ ($\beta<0$), which is hotter than $T=+\infty$ since heat flows from smaller to larger $\beta$.
+\end{example}
+
+\subsection{Canonical Ensemble, Equipartition, and Virial Theorem}
+A system exchanging energy with a bath at temperature $T$ ($E_S \ll E_B$) obeys $\rho_{\mathrm{c}} = Z^{-1}\ee^{-\beta H}$ (expanding $\ln\Omega_B(E_{\mathrm{tot}}-H)$ to first order in $H$).
+\begin{definition}[Canonical Partition Function]\label{def:classical_statistical_mechanics:canonical_z}\index{partition function!canonical}
+  At fixed $(T,V,N)$, the canonical partition function and Helmholtz free energy are
+  \begin{equation}
+    Z(T,V,N) = \int_{\Gamma} \dd\mu_N\,\ee^{-\beta H(\vb{q},\vb{p})}, \qquad F(T,V,N) = -\kB T \ln Z(T,V,N).
+    \label{eq:classical_statistical_mechanics:z_def}
+  \end{equation}
+\end{definition}
+From $\dd F = -S\,\dd T - P\,\dd V + \mu\,\dd N$, we obtain $U = \expval{H} = -(\pdv{\ln Z}{\beta})_{V,N} = F + TS$ and Gibbs entropy $S = -\kB\int\dd\mu_N\,\rho_{\mathrm{c}}\ln(N!h^{3N}\rho_{\mathrm{c}}) = \kB(\ln Z + \beta U)$. Energy fluctuations satisfy
+\begin{equation}
+  \Var(E) = \expval{(H - U)^2} = \left(\pdv[2]{\ln Z}{\beta}\right)_{V,N} = \kB T^2 C_V \ge 0 \implies \frac{\sqrt{\Var(E)}}{U} = \Order(N^{-1/2}).
+  \label{eq:classical_statistical_mechanics:energy_fluct}
+\end{equation}
+\begin{theorem}[Generalized Equipartition and Virial Theorems]\label{thm:classical_statistical_mechanics:equipartition_virial}\index{equipartition theorem}\index{virial theorem}
+  For canonical coordinates $x_i,x_j \in \{q_1,\dots,q_{3N},p_1,\dots,p_{3N}\}$ with $x_j\ee^{-\beta H} \to 0$ on $\partial\Gamma$,
+  \begin{equation}
+    \expval{x_j\,\pdv{H}{x_i}} = \delta_{ij}\,\kB T.
+    \label{eq:classical_statistical_mechanics:gen_equipart}
+  \end{equation}
+  Hence: (a) each quadratic mode $\frac{1}{2}c x_i^2$ adds $\frac{1}{2}\kB T$ to $U$; (b) for $K = \sum_{a=1}^N \vb{p}_a^2/(2m)$ and forces $\vb{F}_a = -\grad_{\vb{r}_a} U_{\mathrm{tot}}$,
+  \begin{equation}
+    \expval{K} = \frac{3}{2}N\kB T = -\frac{1}{2}\expval{\sum_{a=1}^N \vb{r}_a\cdot\vb{F}_a}.
+    \label{eq:classical_statistical_mechanics:virial}
+  \end{equation}
+\end{theorem}
+\begin{proof}
+  Using $(\pdv{H}{x_i})\ee^{-\beta H} = -\beta^{-1}\pdv{}{x_i}\ee^{-\beta H}$ and integrating by parts gives
+  \begin{equation}
+    \expval{x_j\,\pdv{H}{x_i}} = \frac{1}{\beta Z}\int\dd\mu_N\,\left(\pdv{x_j}{x_i}\right)\ee^{-\beta H} = \delta_{ij}\,\kB T.
+    \label{eq:classical_statistical_mechanics:equipart_proof}
+  \end{equation}
+  Choosing $x_i=x_j$ yields (a); summing over all $3N$ positions yields (b). Splitting $\vb{F}_a = \vb{F}_a^{\mathrm{wall}} + \vb{F}_a^{\mathrm{int}}$ gives $-\sum_a\expval{\vb{r}_a\cdot\vb{F}_a^{\mathrm{wall}}} = \oint_{\partial V} P\,\vb{r}\cdot\vu{n}\,\dd S = 3PV$.
+\end{proof}
+\begin{remark}[Solids: Dulong--Petit, Einstein, and Debye]\label{rem:classical_statistical_mechanics:solids}\index{Dulong--Petit law}
+  For $N$ classical harmonic atoms ($3N$ quadratic coordinates and $3N$ momenta), \cref{thm:classical_statistical_mechanics:equipartition_virial} yields $U = 3N\kB T$ and the Dulong--Petit heat capacity $C_V = 3N\kB$. Quantum quantization freezes modes out as $T\to 0$: Einstein's single-frequency model ($\Theta_E = \hbar\omega_E/\kB$) predicts an exponential drop $C_V \simeq 3N\kB(\Theta_E/T)^2\ee^{-\Theta_E/T}$, whereas Debye's acoustic-phonon dispersion ($\Theta_D = \hbar\omega_D/\kB$) gives $C_V \simeq \frac{12\pi^4}{5}N\kB(T/\Theta_D)^3$, cross-referenced in \cref{ch:quantum_statistical_mechanics} \cite{ashcroft1976,pathria2011}.
+\end{remark}
+
+\subsection{Grand Canonical and Isothermal--Isobaric Ensembles}
+
+Exchanging energy and particles at $(T,\mu)$ defines the \emph{grand canonical ensemble}\index{grand canonical ensemble} with fugacity $z \equiv \ee^{\beta\mu}$, $\Xi(T,V,\mu) = \sum_{N=0}^\infty z^N Z_N$ ($Z_0 \equiv 1$), and potential $\Phi_G = -\kB T\ln\Xi = -PV$. Using Gibbs--Duhem ($\dd P = n\,\dd\mu$ at fixed $T$, $n = \expval{N}/V$, $\kappa_T = -\frac{1}{V}(\pdv{V}{P})_{T,N}$) yields
+\begin{equation}
+  \Var(N) = \frac{1}{\beta^2}\left(\pdv[2]{\ln\Xi}{\mu}\right)_{T,V} = \kB T\left(\pdv{\expval{N}}{\mu}\right)_{T,V} = \frac{\expval{N}^2}{V}\,\kB T\,\kappa_T \ge 0.
+  \label{eq:classical_statistical_mechanics:n_fluct}
+\end{equation}
+At fixed $(T,P,N)$, the \emph{isothermal--isobaric ensemble} uses a reference volume $V_0$ for dimensionlessness \cite{pathria2011}:
+\begin{equation}
+  \Upsilon(T,P,N) = \frac{1}{V_0}\int_0^{\infty}\dd V\,\ee^{-\beta PV} Z(T,V,N), \qquad G(T,P,N) = -\kB T\ln\Upsilon = \mu N,
+  \label{eq:classical_statistical_mechanics:npt}
+\end{equation}
+giving enthalpy $\mathcal{H} = -(\pdv{\ln\Upsilon}{\beta})_{P,N}$, $\expval{V} = (\pdv{G}{P})_{T,N}$, $\Var(V) = \kB T\expval{V}\kappa_T$, and $\Var(\mathcal{H}) = \kB T^2 C_P$. \Cref{tab:classical_statistical_mechanics:ensembles} summarizes all four ensembles.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Classical equilibrium ensembles and Legendre-related potentials \cite{pathria2011,kardar2007stat}.}
+  \label{tab:classical_statistical_mechanics:ensembles}
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \renewcommand{\arraystretch}{1.26}
+  \begin{tabularx}{\textwidth}{@{}l c l l >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    Ensemble & Vars. & Partition Function & Potential \& $\dd\Psi$ & Variance / Stability \\
+    \midrule
+    Microcanonical & $(E,V,N)$ & $\Omega = \int_{E\le H\le E+\delta E}\dd\mu_N$ & $S = \kB\ln\Omega$; $\;\frac{\dd E+P\dd V-\mu\dd N}{T}$ & Isolated; $S$ concave \\
+    Canonical & $(T,V,N)$ & $Z = \int\dd\mu_N\,\ee^{-\beta H}$ & $F = -\kB T\ln Z$; $\;-S\dd T-P\dd V+\mu\dd N$ & $\Var(E) = \kB T^2 C_V \ge 0$ \\
+    Grand Can. & $(T,V,\mu)$ & $\Xi = \sum_{N=0}^\infty \ee^{\beta\mu N} Z_N$ & $\Phi_G = -\kB T\ln\Xi = -PV$; $\;-S\dd T-P\dd V-N\dd\mu$ & $\Var(N) = \frac{\expval{N}^2}{V}\kB T\kappa_T \ge 0$ \\
+    Isoth.--Isob. & $(T,P,N)$ & $\Upsilon = V_0^{-1}\!\int_0^\infty\!\dd V\,\ee^{-\beta PV} Z$ & $G = -\kB T\ln\Upsilon = \mu N$; $\;-S\dd T+V\dd P+\mu\dd N$ & $\Var(V) = \kB T\expval{V}\kappa_T$, $\;\Var(\mathcal{H}) = \kB T^2 C_P$ \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{proposition}[Equivalence of Ensembles]\label{prop:classical_statistical_mechanics:equivalence}\index{equivalence of ensembles}
+  For short-range, extensive interactions, all four ensembles in \cref{tab:classical_statistical_mechanics:ensembles} yield identical thermodynamic densities and equations of state as $V \to \infty$ (at fixed intensive ratios).
+\end{proposition}
+
+\begin{proof}[Sketch]
+  Writing $Z = \int_0^\infty \dd E\,\ee^{-\beta[E - TS(E,V,N)]}$ and applying Laplace's method at the saddle point $\pdv{S}{E}|_{E^*} = \beta$ yields
+  \begin{equation}
+    -\beta F(\beta,V,N) = \ln Z = -\beta\bigl[E^* - TS(E^*,V,N)\bigr] + \Order(\ln V),
+    \label{eq:classical_statistical_mechanics:legendre_z}
+  \end{equation}
+  reproducing the exact Legendre transform when $S$ is strictly concave ($C_V > 0$). Analogous saddle points for $\Xi$ and $\Upsilon$ give $\Phi_G = F - \mu N^*$ and $G = F + PV^*$ for $\kappa_T > 0$. Unscreened long-range forces (e.g., gravity) break concavity, allowing negative microcanonical heat capacities \cite{kardar2007stat}.
+\end{proof}
+
+\section{Interacting Classical Systems}
+\label{sec:classical_statistical_mechanics:interacting}
+
+For $H = \sum_{a=1}^N \vb{p}_a^2/(2m) + U(\vb{r}_1,\dots,\vb{r}_N)$, momentum integration gives
+\begin{equation}
+  Z(T,V,N) = \frac{Q_N(T,V)}{N!\,\lambda_T^{3N}}, \qquad \lambda_T \equiv \frac{h}{\sqrt{2\pi m\kB T}}, \qquad Q_N \equiv \int_{V^N}\dd^{3N}r\,\ee^{-\beta U},
+  \label{eq:classical_statistical_mechanics:config_int}
+\end{equation}
+with thermal de Broglie wavelength $\lambda_T$. For short-range pair potentials $U = \sum_{a<b} u(r_{ab})$ ($u(r) = o(r^{-3})$), the bounded \emph{Mayer $f$-function}\index{Mayer $f$-function} regularizes the repulsive core:
+\begin{equation}
+  f_{ab} = f(r_{ab}) \equiv \ee^{-\beta u(r_{ab})} - 1, \qquad \ee^{-\beta U} = \prod_{1\le a<b\le N}(1 + f_{ab}).
+  \label{eq:classical_statistical_mechanics:mayer_f}
+\end{equation}
+\begin{technique}[Cumulant Expansion, Linked Clusters, and Gibbs--Bogoliubov Bound]
+  For any reference ensemble $\expval{\cdot}_0$, the cumulant generating function yields connected moments $\expval{X^n}_c$:
+  \begin{equation}
+    \ln\expval{\ee^{\lambda X}}_0 = \sum_{n=1}^{\infty}\frac{\lambda^n}{n!}\expval{X^n}_c = \lambda\expval{X}_0 + \frac{\lambda^2}{2!}\bigl(\expval{X^2}_0 - \expval{X}_0^2\bigr) + \cdots.
+    \label{eq:classical_statistical_mechanics:cumulant}
+  \end{equation}
+  \begin{itemize}\setlength{\itemsep}{2pt}
+    \item \textbf{Variational bound:} For $H = H_0 + V$, $F = F_0 + \expval{V}_0 - \frac{\beta}{2}\Var_0(V) + \cdots$. Jensen's inequality gives the exact \emph{Gibbs--Bogoliubov bound} $F \le F_0 + \expval{V}_0$.
+    \item \textbf{Linked-cluster theorem:} In $\ln\Xi = \ln\sum_N \frac{\zeta^N}{N!}Q_N$ ($\zeta \equiv z/\lambda_T^3$), the logarithm cancels disconnected Mayer graphs \cite{pathria2011,kardar2007stat}, giving the grand-potential cluster series ($\Phi_G = -\kB T\ln\Xi$):
+      \begin{equation}
+        -\frac{\beta\Phi_G}{V} = \beta P = \sum_{\ell=1}^{\infty} b_\ell(T)\,\zeta^\ell, \qquad n = \zeta\pdv{(\beta P)}{\zeta} = \sum_{\ell=1}^{\infty} \ell\,b_\ell(T)\,\zeta^\ell,
+        \label{eq:classical_statistical_mechanics:linked_cluster}
+      \end{equation}
+      with $b_1 = 1$, $b_2 = \frac{1}{2}\int_{\RR^3} f(r)\,\dd^3 r$. Eliminating $\zeta(n)$ yields the virial series $\beta P/n = 1 + B_2(T)n + B_3(T)n^2 + \cdots$.
+  \end{itemize}
+\end{technique}
+The second and third virial coefficients are
+\begin{equation}
+  B_2(T) = -b_2 = -\frac{1}{2}\int_{\RR^3} f(r)\,\dd^3 r, \qquad B_3(T) = -\frac{1}{3V}\int_{V^3}\dd^3 r_1\,\dd^3 r_2\,\dd^3 r_3\,f_{12}f_{23}f_{31}.
+  \label{eq:classical_statistical_mechanics:b2_b3}
+\end{equation}
+
+\begin{example}[Hard Spheres and van der Waals Equation]\label{ex:classical_statistical_mechanics:vdw}
+  For hard spheres of diameter $\sigma$ ($f=-1$ for $r<\sigma$, $f=0$ for $r>\sigma$), \cref{eq:classical_statistical_mechanics:b2_b3} gives $B_2^{\mathrm{HS}} = \frac{2\pi}{3}\sigma^3$. Adding a weak attractive tail ($\beta\abs{u}\ll 1$ for $r>\sigma$) yields the van der Waals coefficient $B_2(T) \simeq b - a/(\kB T)$, with $b = \frac{2\pi}{3}\sigma^3$ and $a = -2\pi\int_\sigma^\infty r^2 u(r)\,\dd r > 0$. Resumming $1 + bn \approx (1-bn)^{-1}$ gives $(P + an^2)(1-bn) = n\kB T$ with $T_c = \frac{8a}{27b\kB}$; below $T_c$, the Maxwell construction ($\mu_l = \mu_g$) restores stability \cite{callen1985,landau5}.
+\end{example}
+
+\begin{specialcase}[Exact Classical Gas Benchmarks: Ideal Gas and 1D Tonks Gas]
+  \textbf{1.\ 3D Ideal Gas}\index{Sackur--Tetrode equation} ($U=0$): $Q_N = V^N$ yields $Z = (V/\lambda_T^3)^N/N!$, $\Xi = \exp(zV/\lambda_T^3)$ ($\Var(N)=\expval{N}$), $PV = N\kB T$, $U = \frac{3}{2}N\kB T$, and the \emph{Sackur--Tetrode entropy}:
+  \begin{equation}
+    S(T,V,N) = N\kB\left[\ln\!\left(\frac{V}{N\lambda_T^3}\right) + \frac{5}{2}\right].
+    \label{eq:classical_statistical_mechanics:sackur_tetrode}
+  \end{equation}
+  The factor $1/N!$ restores extensivity and resolves the Gibbs paradox for identical species.
+
+  \textbf{2.\ 1D Tonks Gas}\index{Tonks gas} ($N$ hard rods of length $d$ in $[0,L]$, $L>Nd$): Shifting ordered centers via $y_a = x_a - (a-\frac{1}{2})d$ maps to $0 \le y_1 < \cdots < y_N \le L-Nd$, yielding $Q_N = (L-Nd)^N$ \cite{pathria2011} and
+  \begin{equation}
+    \frac{P}{n\kB T} = \frac{1}{1 - nd} = \sum_{k=0}^{\infty}(nd)^k
+    \implies B_k = d^{k-1} \quad (k \ge 2),
+    \label{eq:classical_statistical_mechanics:tonks}
+  \end{equation}
+  matching \cref{eq:classical_statistical_mechanics:b2_b3} in 1D ($B_2 = d$, $B_3 = d^2$). Analyticity for all $n < d^{-1}$ excludes any phase transition.
+\end{specialcase}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[name=ljplot, width=0.45\textwidth, height=4.7cm,
+      xlabel={$r/d$}, ylabel={Dimensionless value}, xmin=0.65, xmax=2.55, ymin=-1.35, ymax=1.75, grid=both,
+      legend style={at={(0.98,0.97)}, anchor=north east, font=\scriptsize, fill=white, fill opacity=0.92, draw=RuleGray},
+      title={\small\sffamily (a) Lennard--Jones potential \& Mayer $f(r)$}, title style={yshift=1pt}]
+      \addplot[domain=0.955:2.55, samples=120, PrimaryNavy, line width=1.2pt] {4*(x^(-12) - x^(-6))}; \addlegendentry{$u(r)/\varepsilon$}
+      \addplot[domain=0.65:0.84, samples=2, LawBurgundy, line width=1.2pt] {-1};
+      \addplot[domain=0.84:2.55, samples=120, LawBurgundy, line width=1.2pt, forget plot] {exp(-(2/3)*4*(x^(-12) - x^(-6))) - 1}; \addlegendentry{$f(r)\;(\kB T = 1.5\varepsilon)$}
+      \draw[guideline] (axis cs:0.65,0) -- (axis cs:2.55,0); \draw[dotted, MutedGray, line width=0.7pt] (axis cs:0.65,-1) -- (axis cs:1.05,-1);
+      \node[font=\scriptsize, LawBurgundy, anchor=south west, fill=white, fill opacity=0.85, text opacity=1, inner sep=1pt] at (axis cs:0.67,-0.96) {$-1$};
+    \end{axis}
+    \begin{axis}[name=tonksplot, at={(ljplot.east)}, anchor=west, xshift=1.55cm, width=0.45\textwidth, height=4.7cm,
+      xlabel={Packing fraction $nd$}, ylabel={$P/(n\kB T)$}, xmin=0, xmax=0.84, ymin=0.5, ymax=6.0, grid=both,
+      legend style={at={(0.03,0.97)}, anchor=north west, font=\scriptsize, fill=white, fill opacity=0.92, draw=RuleGray},
+      title={\small\sffamily (b) Exact 1D Tonks gas vs.\ virial series}, title style={yshift=1pt}]
+      \addplot[domain=0:0.815, samples=100, PrimaryNavy, line width=1.25pt] {1/(1 - x)}; \addlegendentry{Exact $(1-nd)^{-1}$}
+      \addplot[domain=0:0.83, samples=60, TealDef, line width=1.05pt, dashed] {1 + x + x^2}; \addlegendentry{$1 + nd + (nd)^2$}
+      \addplot[domain=0:0.83, samples=2, WarmGold, line width=1.05pt, densely dotted] {1 + x}; \addlegendentry{$1 + nd$}
+      \addplot[domain=0:0.83, samples=2, MutedGray, line width=0.85pt] {1}; \addlegendentry{Ideal gas}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{(a) Lennard--Jones potential $u(r)/\varepsilon = 4[(d/r)^{12}-(d/r)^6]$ and bounded Mayer function $f(r) = \ee^{-\beta u(r)}-1$ at $\kB T = 1.5\varepsilon$. (b) Exact 1D Tonks gas equation of state compared with low-order virial truncations.}
+  \label{fig:classical_statistical_mechanics:interactions}
+\end{figure}
+Dense-fluid structure is encoded in the radial distribution function $g(r) \equiv \rho^{(2)}(\vb{r}_1,\vb{r}_2)/n^2$ and static structure factor $S(\vb{k}) \equiv N^{-1}\expval{\abs{\sum_a\ee^{-\ii\vb{k}\cdot\vb{r}_a}}^2}$ ($\vb{k}\neq\vb{0}$):
+\begin{equation}
+  \frac{U}{N} = \frac{3}{2}\kB T + \frac{n}{2}\!\int\!\dd^3 r\,u g, \quad \frac{P}{n\kB T} = 1 - \frac{\beta n}{6}\!\int\!\dd^3 r\,r u' g, \quad n\kB T\kappa_T = 1 + n\!\int\!\dd^3 r\,[g(r)-1] = \lim_{\vb{k}\to\vb{0}} S(\vb{k}).
+  \label{eq:classical_statistical_mechanics:liquid_rules}
+\end{equation}
+
+\section{Phase Transitions, Criticality, and Disordered Systems}
+\label{sec:classical_statistical_mechanics:phase_transitions}
+
+Phase transitions occur as non-analyticities of $f = -\lim_{V\to\infty}(\kB T/V)\ln Z$. \emph{First-order} transitions jump in first derivatives (latent heat, density); \emph{continuous} transitions exhibit power-law divergences in susceptibilities and correlation length $\xi$ as $t \equiv (T-T_c)/T_c \to 0$.
+
+\subsection{The Ising Model and Mean-Field Theory}
+
+On a $d$-dimensional hypercubic lattice (coordination $z=2d$), the \emph{Ising model}\index{Ising model} assigns spins $s_i \in \{\pm 1\}$ with coupling $J>0$ and field $B$ ($K \equiv \beta J$, $g \equiv \beta\mu_m B$):
+\begin{equation}
+  H = -J\sum_{\langle ij\rangle} s_i s_j - \mu_m B\sum_{i=1}^N s_i.
+  \label{eq:classical_statistical_mechanics:ising_h}
+\end{equation}
+In \emph{mean-field (Curie--Weiss) theory}, setting $s_i = m + \delta s_i$ and dropping $\delta s_i\delta s_j$ gives
+\begin{equation}
+  m = \tanh(\beta z J m + \beta\mu_m B).
+  \label{eq:classical_statistical_mechanics:mf_self}
+\end{equation}
+At $B=0$, ordering occurs below $\kB T_c = zJ$ with $m \simeq \pm\sqrt{3(1-T/T_c)}$ (exponent $\beta = 1/2$), susceptibility $\chi = (\pdv{m}{B})_{B=0} = \beta\mu_m/(1-T_c/T)$ ($\gamma = 1$), and specific-heat jump $\Delta c = \frac{3}{2}\kB$.
+
+\begin{technique}[Hubbard--Stratonovich Transform, Transfer Matrix, and Real-Space RG]
+  \textbf{1.\ Hubbard--Stratonovich transform.} For symmetric positive-definite $A$,
+  \begin{equation}
+    \exp\!\left(\tfrac{1}{2} s^{\mathsf{T}} A s\right) = \frac{1}{\sqrt{\det(2\pi A)}}\int_{\RR^N}\dd^N\varphi\,\exp\!\left(-\tfrac{1}{2}\varphi^{\mathsf{T}} A^{-1}\varphi + \varphi^{\mathsf{T}} s\right).
+    \label{eq:classical_statistical_mechanics:hs_transform}
+  \end{equation}
+  Applied to $-\beta H = \frac{1}{2}s^{\mathsf{T}} K s + g^{\mathsf{T}} s$ (shifting $K_{ii}$ to make $K>0$) and summing over $s_i = \pm 1$ yields $Z \propto \int\dd^N\varphi\,\exp[-\frac{1}{2}\varphi^{\mathsf{T}}K^{-1}\varphi + \sum_i\ln(2\cosh(\varphi_i+g_i))]$, whose saddle point recovers \cref{eq:classical_statistical_mechanics:mf_self}.
+
+  \textbf{2.\ Transfer matrix.} A periodic 1D chain gives $Z_N = \Tr(\mathsf{T}^N) = \sum_\alpha \lambda_\alpha^N$. If $\lambda_0 > \abs{\lambda_1} \ge \cdots$ (Perron--Frobenius), then $f = -\kB T\ln\lambda_0$ and $\xi = [\ln(\lambda_0/\abs{\lambda_1})]^{-1}$.
+
+  \textbf{3.\ Real-space RG.} Tracing out even spins $s_{2k}$ in the zero-field 1D Ising chain gives $\sum_{s_{2k}}\ee^{K s_{2k}(s_{2k-1}+s_{2k+1})} = C\ee^{K' s_{2k-1}s_{2k+1}}$, with
+  \begin{equation}
+    K' = \frac{1}{2}\ln\cosh(2K) \iff \tanh K' = \tanh^2 K, \qquad C = 2\sqrt{\cosh(2K)},
+    \label{eq:classical_statistical_mechanics:rg_1d}
+  \end{equation}
+  and $-\beta f(K) = \frac{1}{2}\ln C - \frac{1}{2}\beta f(K')$. Since $K' < K$ for finite $K>0$, all $T>0$ flows reach $K^*=0$ ($T=\infty$). In $d\ge 2$, decimation proliferates multi-spin couplings \cite{pathria2011}.
+\end{technique}
+\begin{specialcase}[Exact 1D and 2D Ising Models]\index{Onsager solution}
+  \textbf{1D chain ($N\to\infty$).} $T_{s,s'} = \exp[Kss' + \frac{g}{2}(s+s')]$ has $\lambda_\pm = \ee^K\cosh g \pm \sqrt{\ee^{2K}\sinh^2 g + \ee^{-2K}}$. Strict analyticity for $T>0$ precludes ordering; at $g=0$,
+  \begin{equation}
+    f = -\kB T\ln(2\cosh K), \qquad \expval{s_0 s_r} = (\tanh K)^r = \ee^{-r/\xi}, \qquad \xi = -\frac{1}{\ln(\tanh K)} \xrightarrow{T\to 0}\frac{1}{2}\ee^{2K}.
+    \label{eq:classical_statistical_mechanics:ising_1d}
+  \end{equation}
+  \textbf{2D square lattice ($g=0$, Onsager).} Duality and Onsager's solution place the transition at $\sinh(2K_c) = 1$ ($K_c = \frac{1}{2}\ln(1+\sqrt{2}) \approx 0.4407$, $\kB T_c/J \approx 2.2692$). With $\kappa \equiv 2\sinh(2K)/\cosh^2(2K)$ \cite{pathria2011,goldenfeld1992},
+  \begin{equation}
+    -\beta f = \ln\bigl(2\cosh(2K)\bigr) + \frac{1}{2\pi}\int_0^\pi\dd\theta\,\ln\!\left[\frac{1 + \sqrt{1 - \kappa^2\sin^2\theta}}{2}\right].
+    \label{eq:classical_statistical_mechanics:onsager_f}
+  \end{equation}
+  Energy is continuous ($u(T_c) = -\sqrt{2}J$), while $c/\kB \simeq \frac{8}{\pi}K_c^2\ln\abs{t}^{-1} \approx 0.4945\ln\abs{t}^{-1}$ ($\alpha=0$, log). The Onsager--Yang magnetization gives $\beta = 1/8$:
+  \begin{equation}
+    m(T) = \begin{cases} \bigl[1 - \sinh^{-4}(2K)\bigr]^{1/8} \simeq (8\sqrt{2}K_c)^{1/8}(-t)^{1/8}, & T \le T_c, \\ 0, & T > T_c. \end{cases}
+    \label{eq:classical_statistical_mechanics:onsager_m}
+  \end{equation}
+\end{specialcase}
+
+\subsection{Critical Exponents, Universality, and Landau--Ginzburg Theory}
+
+Six \emph{critical exponents}\index{critical exponents} characterize singularities as $t\to 0$:
+\begin{equation}
+  c \sim \abs{t}^{-\alpha}, \quad m \sim (-t)^{\beta}, \quad \chi \sim \abs{t}^{-\gamma}, \quad
+  m|_{t=0} \sim \abs{B}^{1/\delta}, \quad \xi \sim \abs{t}^{-\nu}, \quad G(r)|_{t=0} \sim r^{-(d-2+\eta)},
+  \label{eq:classical_statistical_mechanics:exponents}
+\end{equation}
+with connected correlator $G(r) = \expval{s_{\vb{0}}s_{\vb{r}}} - m^2$ (\cref{tab:classical_statistical_mechanics:exponents}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Critical exponents across universality classes ($d$: space dimension; $n$: order-parameter components) \cite{goldenfeld1992,kardar2007fields,pathria2011}.}
+  \label{tab:classical_statistical_mechanics:exponents}
+  \footnotesize
+  \setlength{\tabcolsep}{5pt}
+  \begin{tabular}{@{}lcccccc@{}}
+    \toprule
+    Universality Class & $\alpha$ & $\beta$ & $\gamma$ & $\delta$ & $\nu$ & $\eta$ \\
+    \midrule
+    Mean-field ($d \ge 4$, all $n$) & $0$ (jump) & $1/2$ & $1$ & $3$ & $1/2$ & $0$ \\
+    2D Ising ($d=2,\,n=1$, exact) & $0$ (log) & $1/8$ & $7/4$ & $15$ & $1$ & $1/4$ \\
+    3D Ising ($d=3,\,n=1$) & $\approx 0.110$ & $\approx 0.326$ & $\approx 1.237$ & $\approx 4.789$ & $\approx 0.630$ & $\approx 0.036$ \\
+    3D XY ($d=3,\,n=2$) & $\approx -0.015$ & $\approx 0.349$ & $\approx 1.318$ & $\approx 4.780$ & $\approx 0.672$ & $\approx 0.038$ \\
+    3D Heisenberg ($d=3,\,n=3$) & $\approx -0.134$ & $\approx 0.369$ & $\approx 1.396$ & $\approx 4.783$ & $\approx 0.711$ & $\approx 0.038$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[name=mfplot, width=0.45\textwidth, height=4.7cm,
+      xlabel={$T/T_c$}, ylabel={Magnetization $m$}, xmin=0, xmax=1.28, ymin=-0.05, ymax=1.15, grid=both,
+      legend style={at={(0.03,0.12)}, anchor=south west, font=\scriptsize, fill=white, fill opacity=0.92, draw=RuleGray},
+      title={\small\sffamily (a) Spontaneous magnetization ($B=0$)}, title style={yshift=1pt}]
+      \addplot[domain=0:0.35, samples=2, LawBurgundy, line width=1.25pt, forget plot] {1};
+      \addplot[domain=0.866:0, samples=120, LawBurgundy, line width=1.25pt] ({1 - x^3}, {(1 - (sinh(ln(1+sqrt(2))/(1 - x^3)))^(-4))^0.125}); \addlegendentry{2D Onsager ($\beta = 1/8$)}
+      \addplot[domain=0.02:0.996, samples=120, PrimaryNavy, line width=1.2pt, dashed] ({2*x / ln((1+x)/(1-x))}, {x}); \addlegendentry{Mean-field ($\beta = 1/2$)}
+      \addplot[domain=1.0:1.28, samples=2, PrimaryNavy, line width=1.1pt, forget plot] {0};
+      \draw[guideline] (axis cs:1,-0.05) -- (axis cs:1,1.15);
+      \node[font=\footnotesize, LawBurgundy, anchor=south west, fill=white, fill opacity=0.85, text opacity=1, inner sep=1pt] at (axis cs:1.02,0.12) {$T_c$};
+    \end{axis}
+    \begin{axis}[name=landauplot, at={(mfplot.east)}, anchor=west, xshift=1.55cm, width=0.45\textwidth, height=4.7cm,
+      xlabel={Order parameter $m$}, ylabel={$f(m) - f_0$}, xmin=-1.55, xmax=1.55, ymin=-0.40, ymax=0.92, grid=both,
+      legend style={at={(0.5,0.97)}, anchor=north, font=\scriptsize, fill=white, fill opacity=0.92, draw=RuleGray},
+      title={\small\sffamily (b) Landau free energy ($B=0$)}, title style={yshift=1pt}]
+      \addplot[domain=-1.5:1.5, samples=100, TealDef, line width=1.1pt] {0.4*x^2 + 0.25*x^4}; \addlegendentry{$T > T_c$}
+      \addplot[domain=-1.45:1.45, samples=100, WarmGold, line width=1.1pt, densely dashed] {0.25*x^4}; \addlegendentry{$T = T_c$}
+      \addplot[domain=-1.55:1.55, samples=100, LawBurgundy, line width=1.2pt] {-0.5*x^2 + 0.25*x^4}; \addlegendentry{$T < T_c$}
+      \fill[LawBurgundy] (axis cs:1.0,-0.25) circle (1.8pt); \fill[LawBurgundy] (axis cs:-1.0,-0.25) circle (1.8pt);
+      \node[font=\scriptsize, LawBurgundy, anchor=south, yshift=3pt, fill=white, fill opacity=0.85, text opacity=1, inner sep=1pt] at (axis cs:1.0,-0.25) {$+m_0$};
+      \node[font=\scriptsize, LawBurgundy, anchor=south, yshift=3pt, fill=white, fill opacity=0.85, text opacity=1, inner sep=1pt] at (axis cs:-1.0,-0.25) {$-m_0$};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{(a) Exact Onsager magnetization \cref{eq:classical_statistical_mechanics:onsager_m} ($\beta=1/8$) vs.\ Curie--Weiss mean-field theory ($\beta=1/2$). (b) Landau free energy $\frac{1}{2}a_0 t m^2 + \frac{1}{4}u m^4$ showing spontaneous $\ZZ_2$ breaking for $T<T_c$.}
+  \label{fig:classical_statistical_mechanics:landau_mf}
+\end{figure}
+In coarse-grained \emph{Landau--Ginzburg theory}\index{Landau--Ginzburg theory} for a $\ZZ_2$ field $\phi(\vb{x})$,
+\begin{equation}
+  \beta F_{\mathrm{LG}}[\phi] = \int\dd^d x\left[\frac{c}{2}(\grad\phi)^2 + \frac{a_0 t}{2}\phi^2 + \frac{u}{4}\phi^4 - \tilde{B}\phi\right], \qquad c, a_0, u > 0.
+  \label{eq:classical_statistical_mechanics:landau_ginzburg}
+\end{equation}
+Gaussian fluctuations yield $\tilde{G}(\vb{k}) = [c(k^2+\xi^{-2})]^{-1}$, with $\xi = \sqrt{c/(a_0 t)}$ ($t>0$) or $\sqrt{c/(2a_0\abs{t})}$ ($t<0$), giving $G(r) \propto r^{-(d-1)/2}\ee^{-r/\xi}$ ($\nu=1/2$, $\eta=0$). Comparing fluctuations over $\xi^d$ to the condensate $\phi_0^2 = a_0\abs{t}/u$ produces the \emph{Ginzburg criterion}:
+\begin{equation}
+  \frac{\expval{(\delta\phi)^2}_\xi}{\phi_0^2} \sim \frac{\xi^{2-d}/c}{a_0\abs{t}/u} \propto \frac{u}{c^{d/2}}\,a_0^{(d-4)/2}\,\abs{t}^{(d-4)/2} \ll 1,
+  \label{eq:classical_statistical_mechanics:ginzburg}
+\end{equation}
+fixing the upper critical dimension $d_u = 4$ \cite{goldenfeld1992,kardar2007fields}.
+\begin{remark}[Mermin--Wagner--Hohenberg Theorem]\label{rem:classical_statistical_mechanics:mermin_wagner}\index{Mermin--Wagner theorem}
+  Short-range systems with continuous symmetry ($O(n)$, $n\ge 2$) cannot spontaneously break that symmetry at $T>0$ for $d\le 2$, because Goldstone fluctuations $\int^\Lambda\dd^d k\,k^{-2}$ diverge in the infrared. The 2D Ising model breaks discrete $\ZZ_2$; the 2D XY model exhibits a topological Berezinskii--Kosterlitz--Thouless transition.
+\end{remark}
+\textbf{Kosterlitz--Thouless (BKT) vortex unbinding.}\index{Berezinskii--Kosterlitz--Thouless transition}
+In the 2D XY model, $H = -J\sum_{\langle ij\rangle}\cos(\theta_i-\theta_j)$ ($J$ in $\mathrm{J}$), continuum spin waves cost $\frac{J}{2}\!\int\!\dd^2 x\,(\grad\theta)^2$. A vortex of winding $\pm 1$ ($\abs{\grad\theta}=1/r$) has energy $E = \frac{J}{2}\!\int_a^L 2\pi r^{-1}\dd r = \pi J\ln(L/a)$ and positional entropy $S = \kB\ln(L/a)^2 = 2\kB\ln(L/a)$, giving
+\begin{equation}
+  F = (\pi J - 2\kB T)\ln(L/a), \qquad T_{\mathrm{BKT}} = \frac{\pi J}{2\kB}, \qquad \frac{\rho_s(T_{\mathrm{BKT}}^-)}{\kB T_{\mathrm{BKT}}} = \frac{2}{\pi}.
+  \label{eq:classical_statistical_mechanics:bkt}
+\end{equation}
+Below $T_{\mathrm{BKT}}$, vortex--antivortex pairs remain bound and correlations decay algebraically, $\expval{\ee^{\ii[\theta(\vb{r})-\theta(\vb{0})]}} \sim r^{-\eta(T)}$ with $\eta(T) = \kB T/(2\pi\rho_s) \le 1/4$. Above $T_{\mathrm{BKT}}$, vortices unbind, causing the universal helicity/stiffness jump from $\rho_s(T_{\mathrm{BKT}}^-)$ to $0$ and exponential decay ($\xi \sim \exp[b/\sqrt{T-T_{\mathrm{BKT}}}]$) \cite{kardar2007fields,goldenfeld1992}.
+
+\subsection{Scaling Hypothesis and the Renormalization Group}
+
+Widom's ansatz $f_s(t,g) = \abs{t}^{2-\alpha}\Phi_\pm(g/\abs{t}^\Delta)$ and $f_s \sim \xi^{-d}$ yield four scaling laws leaving two independent exponents (hyperscaling holds for $d\le 4$):
+\begin{equation}
+  \alpha + 2\beta + \gamma = 2, \qquad \gamma = \beta(\delta - 1), \qquad \gamma = \nu(2 - \eta), \qquad d\nu = 2 - \alpha.
+  \label{eq:classical_statistical_mechanics:scaling_laws}
+\end{equation}
+The \emph{renormalization group} (RG)\index{renormalization group} rescales lengths by $\ell$ (block spins or shell $\Lambda/\ell < k < \Lambda$), mapping $\vb{K} \mapsto \vb{K}' = \mathcal{R}_\ell(\vb{K})$ with $\xi' = \xi/\ell$ \cite{goldenfeld1992,kardar2007fields}. Linearizing around a fixed point $\vb{K}^* = \mathcal{R}_\ell(\vb{K}^*)$ yields eigenvalues $\ell^{y_i}$ distinguishing relevant ($y_i>0$), irrelevant ($y_i<0$, explaining universality), and marginal ($y_i=0$) operators, with $\nu = 1/y_t$ and $\Delta = y_h/y_t$.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.94]
+    \begin{scope}[shift={(0,0)}]
+      \node[font=\small\sffamily\bfseries, color=InkDark] at (1.5, 3.65) {(a) Kadanoff block-spin ($\ell = 2$)};
+      \foreach \x/\y/\w/\h/\fc/\dc in {-0.25/-0.25/1.5/1.5/NavyTint/PrimaryNavy, 1.75/-0.25/1.5/1.5/GoldTint/WarmGold, -0.25/1.75/1.5/1.5/TealTint/TealDef, 1.75/1.75/1.5/1.5/LawTint/LawBurgundy} {
+        \fill[\fc] (\x,\y) rectangle (\x+\w,\y+\h); \draw[\dc, dashed, line width=0.6pt] (\x,\y) rectangle (\x+\w,\y+\h); }
+      \foreach \i in {0,1,2,3} { \draw[RuleGray, line width=0.5pt] (\i,0) -- (\i,3) (0,\i) -- (3,\i); }
+      \foreach \x/\y in {0/0, 1/0, 0/1, 2/1, 0/2, 1/2, 1/3, 2/2, 3/2, 3/3} { \draw[->, PrimaryNavy, line width=1.1pt] (\x,\y-0.22) -- (\x,\y+0.24); }
+      \foreach \x/\y in {1/1, 2/0, 3/0, 3/1, 0/3, 2/3} { \draw[->, LawBurgundy, line width=1.1pt] (\x,\y+0.22) -- (\x,\y-0.24); }
+      \draw[<->, AccentSlate, line width=0.6pt] (0,-0.55) -- (1,-0.55) node[midway, below, font=\scriptsize] {$a$};
+      \draw[vecarrow, line width=1.3pt] (3.6,1.5) -- (4.7,1.5) node[midway, above, font=\sffamily\footnotesize\bfseries, PrimaryNavy] {$\mathcal{R}_2$};
+      \begin{scope}[shift={(5.1,0.5)}]
+        \draw[RuleGray, line width=0.8pt] (0,0) rectangle (2,2);
+        \foreach \cx/\cy/\col/\cback/\dir in {0/0/PrimaryNavy/NavyTint/1, 2/0/LawBurgundy/LawTint/-1, 0/2/PrimaryNavy/NavyTint/1, 2/2/PrimaryNavy/NavyTint/1} {
+          \fill[\cback] (\cx,\cy) circle (0.34); \draw[\col, line width=0.9pt] (\cx,\cy) circle (0.34); \draw[->, \col, line width=1.35pt] (\cx,\cy-\dir*0.22) -- (\cx,\cy+\dir*0.24); }
+        \draw[<->, AccentSlate, line width=0.6pt] (0,-0.62) -- (2,-0.62) node[midway, below, font=\scriptsize] {$a' = 2a$};
+        \node[font=\scriptsize, MutedGray] at (1,-1.28) {$\xi' = \xi / 2$};
+      \end{scope}
+    \end{scope}
+    \begin{scope}[shift={(9.1, -0.35)}]
+      \node[font=\small\sffamily\bfseries, color=InkDark] at (2.35, 4.00) {(b) RG flow in coupling space $(t,u)$};
+      \draw[axisline] (0,0.15) -- (4.7,0.15) node[right, font=\footnotesize] {$t$}; \draw[axisline] (2.2,0.15) -- (2.2,3.38) node[right=2pt, font=\footnotesize] {$u$};
+      \draw[TealDef, line width=1.25pt, midarrow] (2.2,3.25) -- (2.2,1.76); \draw[TealDef, line width=1.25pt, midarrow] (2.2,0.25) -- (2.2,1.64);
+      \draw[LawBurgundy, line width=1.25pt, midarrow] (2.26,1.70) to[out=5, in=180] (4.55,1.25); \draw[LawBurgundy, line width=1.25pt, midarrow] (2.14,1.70) to[out=175, in=0] (0.15,2.25);
+      \draw[PrimaryNavy!80!PageBg, line width=0.8pt, midarrow] (2.68,3.20) to[out=-82, in=174] (4.55,1.56); \draw[PrimaryNavy!80!PageBg, line width=0.8pt, midarrow] (1.68,3.20) to[out=-98, in=8] (0.15,2.58);
+      \draw[PrimaryNavy!80!PageBg, line width=0.8pt, midarrow] (2.58,0.35) to[out=80, in=185] (4.55,1.00); \draw[PrimaryNavy!80!PageBg, line width=0.8pt, midarrow] (1.82,0.35) to[out=100, in=-5] (0.15,1.95);
+      \fill[PrimaryNavy] (2.2,1.70) circle (2.6pt); \node[font=\footnotesize\bfseries, PrimaryNavy, anchor=south west, inner sep=1pt] at (2.28,1.78) {$\vb{K}^*$};
+      \fill[white] (2.2,0.15) circle (2.4pt); \draw[MutedGray, line width=0.9pt] (2.2,0.15) circle (2.4pt) node[below right=1.5pt, font=\scriptsize, MutedGray] {$G$};
+      \node[font=\scriptsize, TealDef, anchor=west] at (2.82,2.96) {irrelevant ($y_u < 0$)}; \node[font=\scriptsize, LawBurgundy, anchor=north] at (3.72,0.68) {$T > T_c$};
+      \node[font=\scriptsize, LawBurgundy, anchor=south west] at (0.12,2.74) {$T < T_c$}; \node[font=\scriptsize, AccentSlate, anchor=west] at (3.18,2.22) {relevant ($y_t > 0$)};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{(a) Kadanoff block-spin map ($\ell=2$) on a 2D Ising lattice by majority rule ($a'=2a$, $\xi'=\xi/2$). (b) Schematic RG flow for $d<4$ near the Wilson--Fisher fixed point $\vb{K}^*$ ($G$: Gaussian fixed point).}
+  \label{fig:classical_statistical_mechanics:kadanoff_rg}
+\end{figure}
+\textbf{Wilson--Fisher $\epsilon$-expansion.}\index{Wilson--Fisher fixed point}\index{$\epsilon$-expansion}
+In $d = 4 - \epsilon$ for $O(N)$ $\phi^4$ theory, $\beta F_{\mathrm{LG}} = \int\dd^d x\bigl[\frac{1}{2}(\grad\vb{\phi})^2 + \frac{r}{2}\vb{\phi}^2 + \frac{u}{4!}(\vb{\phi}^2)^2\bigr]$ ($\vb{\phi}\in\RR^N$), the one-loop momentum-shell flow $\ell\dv{u}{\ell} = \epsilon u - \frac{N+8}{48\pi^2}u^2 + \Order(u^3)$ gives a nontrivial IR-stable fixed point for $\epsilon > 0$ \cite{wilson1972}:
+\begin{equation}
+  u_* = \frac{48\pi^2}{N+8}\epsilon + \Order(\epsilon^2), \qquad \nu = \frac{1}{2} + \frac{N+2}{4(N+8)}\epsilon + \Order(\epsilon^2), \qquad \eta = \frac{N+2}{2(N+8)^2}\epsilon^2 + \Order(\epsilon^3).
+  \label{eq:classical_statistical_mechanics:wilson_fisher}
+\end{equation}
+(In the $\frac{u}{4}(\vb{\phi}^2)^2$ normalization of \cref{eq:classical_statistical_mechanics:landau_ginzburg}, $u_{\mathrm{LG},*} = \frac{8\pi^2}{N+8}\epsilon$.) The remaining exponents follow from \cref{eq:classical_statistical_mechanics:scaling_laws} (e.g., for $N=1$, $\epsilon=1$: $\nu\approx 0.583$, $\eta\approx 0.019$).
+
+\textbf{Percolation theory.}\index{percolation}
+When lattice sites or bonds are occupied independently with probability $p\in[0,1]$, an infinite spanning cluster appears above the threshold $p_c$ with order parameter $P_\infty(p) \sim (p - p_c)^\beta$ ($p\to p_c^+$, $P_\infty=0$ for $p<p_c$) and $\xi \sim \abs{p-p_c}^{-\nu}$. On a Bethe lattice of coordination $z$, criticality of the branching ratio $p_c(z-1)=1$ gives $p_c = 1/(z-1)$ (mean-field $\beta=1$). Via the Fortuin--Kasteleyn random-cluster representation, bond percolation is the $q\to 1$ limit of the $q$-state Potts model, mapping $P_\infty$ to the magnetization and mean cluster size to the susceptibility \cite{kardar2007fields,pathria2011}.
+
+\subsection{Dynamical Critical Phenomena and Kinetic Roughening}
+\label{sec:classical_statistical_mechanics:dynamical_criticality}
+
+Static universality splits into distinct \emph{dynamical universality classes}\index{dynamical critical phenomena} determined by conservation laws and reversible mode couplings \cite{goldenfeld1992,kardar2007fields}. Near $T_c$, the relaxation time diverges as $\tau \sim \xi^z \sim \abs{t}^{-\nu z}$ (\emph{critical slowing down}), defining the \emph{dynamic critical exponent} $z$ via the dynamic structure factor $S(\vb{k},\omega) = k^{-(2-\eta+z)}\mathcal{S}(\omega/k^z, k\xi)$ and characteristic frequency $\omega_c(\vb{k}) \sim k^z$ at $T_c$.
+
+The prototype relaxational equations drive the order parameter $\phi$ toward the equilibrium distribution $\propto \ee^{-\beta F_{\mathrm{LG}}[\phi]}$ with Gaussian noise $\zeta(\vb{x},t)$ satisfying the fluctuation--dissipation theorem:
+\begin{align}
+  \text{Model A (non-conserved):}\quad & \pdv{\phi}{t} = -\Gamma\fdv{(\beta F_{\mathrm{LG}})}{\phi} + \zeta, &
+  \expval{\zeta\zeta'} &= 2\Gamma\,\delta^d(\vb{x}-\vb{x}')\delta(t-t'),
+  \label{eq:classical_statistical_mechanics:model_a} \\
+  \text{Model B (conserved):}\quad & \pdv{\phi}{t} = \Gamma\lapl\fdv{(\beta F_{\mathrm{LG}})}{\phi} + \zeta, &
+  \expval{\zeta\zeta'} &= -2\Gamma\lapl\delta^d(\vb{x}-\vb{x}')\delta(t-t'),
+  \label{eq:classical_statistical_mechanics:model_b}
+\end{align}
+where $\zeta' = \zeta(\vb{x}',t')$. In Fourier space at Gaussian level, $\omega(k) = \Gamma c(k^2+\xi^{-2})$ for Model~A ($z=2$) and $\Gamma c k^2(k^2+\xi^{-2})$ for Model~B ($z=4$). \Cref{tab:classical_statistical_mechanics:hh_models} summarizes the main Hohenberg--Halperin classes.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Core Hohenberg--Halperin dynamical universality classes ($x_\eta$: shear-viscosity exponent, $\eta_{\mathrm{shear}}\sim\xi^{x_\eta}$) \cite{goldenfeld1992,kardar2007fields}.}
+  \label{tab:classical_statistical_mechanics:hh_models}
+  \scriptsize
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1.24}
+  \begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X l@{}}
+    \toprule
+    Model & Conserved Quantities / Coupling & Physical Realization & Dynamic Exponent $z$ \\
+    \midrule
+    A & None (non-conserved $n$-comp.\ $\phi$) & Kinetic Ising, uniaxial magnet & $z = 2 + \Order(\eta)$ ($\approx 2.02$ in 3D, $2.17$ in 2D) \\
+    B & Conserved $\phi$ ($\int\dd^d x\,\phi = \text{const.}$) & Binary alloy, spinodal decomp. & $z = 4 - \eta$ (exact, $d\le 4$) \\
+    C & Non-conserved $\phi$ + conserved energy $e$ & Compressible Ising, antiferromagnet & $z = 2 + \alpha/\nu$ ($\alpha>0$, $n=1$) \\
+    H & Conserved scalar $\phi$ + transverse $\vb{j}$ & Binary fluid, liquid--gas crit.\ pt. & $z = d + x_\eta$ ($\approx 3.07$ in 3D) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{specialcase}[Kardar--Parisi--Zhang (KPZ) Universality Class]\index{KPZ universality class}
+  For nonequilibrium interface growth, the height field $h(x,t)$ (SI units: $\mathrm{m}$) obeys the stochastic \emph{KPZ equation} (here in $d=1$ spatial dimension) \cite{kardar2007fields}:
+  \begin{equation}
+    \pdv{h}{t} = \nu\pdv[2]{h}{x} + \frac{\lambda}{2}\left(\pdv{h}{x}\right)^2 + \eta(x,t),
+    \qquad \expval{\eta(x,t)\eta(x',t')} = 2D\,\delta(x-x')\delta(t-t'),
+    \label{eq:classical_statistical_mechanics:kpz}
+  \end{equation}
+  where $\nu$ ($\mathrm{m^2\,s^{-1}}$) smooths the surface, $\lambda$ ($\mathrm{m\,s^{-1}}$) encodes lateral growth normal to the tilted interface, and $D$ ($\mathrm{m^3\,s^{-1}}$) sets white-noise strength. The root-mean-square width obeys Family--Vicsek scaling, $w(L,t) = L^{\chi} f(t/L^z)$, growing as $t^{\beta_w}$ ($\beta_w = \chi/z$) before saturating at $L^{\chi}$.
+  \begin{itemize}\setlength{\itemsep}{1.5pt}
+    \item \textbf{Tilt (Galilean) invariance:} $\tilde{h}(x,t) = h(x+\lambda\varepsilon t,t) + \varepsilon x + \frac{\lambda}{2}\varepsilon^2 t$ leaves \cref{eq:classical_statistical_mechanics:kpz} and the noise correlator invariant, fixing $\lambda$ unrenormalized and enforcing the exact scaling law $\chi + z = 2$ in all $d$.
+    \item \textbf{Exact $d=1$ exponents:} Because $\int\dd x\,(\partial_x h)^2\partial_x^2 h = 0$, the stationary measure is Gaussian, $P_{\mathrm{eq}}[h] \propto \exp[-\frac{\nu}{2D}\int\dd x\,(\partial_x h)^2]$, giving roughness $\chi = 1/2$, hence $z = 3/2$ and growth exponent $\beta_w = 1/3$ (vs.\ Edwards--Wilkinson $\lambda=0$: $\chi=1/2$, $z=2$, $\beta_w=1/4$).
+  \end{itemize}
+\end{specialcase}
+
+\textbf{Kibble--Zurek defect scaling.}\index{Kibble--Zurek mechanism}
+Under a linear quench across a continuous phase transition over quench time $\tau_Q$, the reduced temperature $\epsilon(t) = -t/\tau_Q$ hits $T_c$ at $t=0$, with equilibrium $\xi(t) = \xi_0\abs{\epsilon(t)}^{-\nu}$ and $\tau_{\mathrm{eq}}(t) = \tau_0\abs{\epsilon(t)}^{-\nu z}$. Adiabaticity fails when the remaining time matches the relaxation time, $\hat t = \tau_{\mathrm{eq}}(\hat t) = \tau_0(\hat t/\tau_Q)^{-\nu z}$, freezing out fluctuations across $[-\hat t, +\hat t]$ with
+\begin{equation}
+  \hat t \sim \tau_Q^{\nu z/(1+\nu z)}, \qquad
+  \hat\xi = \xi(\hat t) \sim \tau_Q^{\nu/(1+\nu z)}, \qquad
+  n_{\mathrm{def}} \sim \hat\xi^{-d} \propto \tau_Q^{-d\nu/(1+\nu z)}.
+  \label{eq:classical_statistical_mechanics:kibble_zurek}
+\end{equation}
+Independent ordered domains of linear size $\hat\xi$ trap point-like topological defects at density $n_{\mathrm{def}}$ (e.g., mean-field Model~A, $\nu=1/2$, $z=2$: $\hat t\sim\tau_Q^{1/2}$, $\hat\xi\sim\tau_Q^{1/4}$, $n_{\mathrm{def}}\sim\tau_Q^{-d/4}$).
+
+\subsection{Spin Glasses, Replica Trick, and Symmetry Breaking}
+\label{sec:classical_statistical_mechanics:spin_glasses}
+
+When quenched random interactions compete with lattice geometry (\emph{frustration}), no spin configuration satisfies all bonds simultaneously, producing a rugged free-energy landscape and a \emph{spin glass}\index{spin glass} phase below $T_g$. The short-range \emph{Edwards--Anderson (EA) model} places Ising spins $s_i = \pm 1$ on a lattice with quenched random bonds $J_{ij}$ (zero mean, variance $J^2$):
+\begin{equation}
+  H_{\mathrm{EA}} = -\sum_{\langle ij\rangle} J_{ij} s_i s_j - \mu_m B\sum_{i=1}^N s_i,
+  \qquad q_{\mathrm{EA}} \equiv \overline{\expval{s_i}^2},
+  \label{eq:classical_statistical_mechanics:ea_model}
+\end{equation}
+where $\expval{\cdot}$ denotes thermal averaging and $\overline{(\cdot)}$ disorder averaging. Although $\overline{\expval{s_i}} = 0$, frozen random orientations yield $q_{\mathrm{EA}} > 0$ for $T < T_g$.
+
+The infinite-range mean-field limit is the \emph{Sherrington--Kirkpatrick (SK) model}, $H_{\mathrm{SK}} = -\sum_{i<j} J_{ij} s_i s_j$ with $\overline{J_{ij}} = 0$ and $\overline{J_{ij}^2} = J^2/N$ (for extensivity). Because the free energy averages $\ln Z$ rather than $Z$ (quenched $\overline{F} \ge -\kB T\ln\overline{Z}$ by Jensen's inequality), one evaluates $\overline{Z^n}$ for $n$ identical replicas and analytically continues to $n\to 0$:
+\begin{equation}
+  \overline{F} = -\kB T\,\overline{\ln Z} = -\kB T \lim_{n\to 0}\frac{\overline{Z^n} - 1}{n}.
+  \label{eq:classical_statistical_mechanics:replica_trick}
+\end{equation}
+Averaging over Gaussian $J_{ij}$ couples distinct replicas $a < b$ through overlap order parameters $Q_{ab} \equiv N^{-1}\sum_i s_i^a s_i^b$:
+\begin{equation}
+  \beta\bar{f}[Q] = -\frac{(\beta J)^2}{4} + \lim_{n\to 0}\frac{1}{n}\left[\frac{(\beta J)^2}{2}\sum_{a<b}Q_{ab}^2 - \ln\Tr_{\{s^a\}}\exp\!\left((\beta J)^2\sum_{a<b}Q_{ab} s^a s^b\right)\right].
+  \label{eq:classical_statistical_mechanics:sk_free_energy}
+\end{equation}
+\begin{itemize}\setlength{\itemsep}{2pt}
+  \item \textbf{Replica-symmetric (RS) ansatz:} Setting $Q_{ab} = q$ ($a\neq b$) and applying a Hubbard--Stratonovich field $z \sim \mathcal{N}(0,1)$ yields $\beta\bar{f}_{\mathrm{RS}} = -\frac{(\beta J)^2}{4}(1-q)^2 - \int\frac{\dd z}{\sqrt{2\pi}}\ee^{-z^2/2}\ln[2\cosh(\beta J\sqrt{q}\,z)]$, with saddle-point equation $q = \int\frac{\dd z}{\sqrt{2\pi}}\ee^{-z^2/2}\tanh^2(\beta J\sqrt{q}\,z)$. This predicts a continuous transition at $\kB T_g = J$, but fails below $T_g$: it is unstable against replica fluctuations (Almeida--Thouless instability) and yields an unphysical negative zero-temperature entropy $s_{\mathrm{RS}}(0) = -\kB/(2\pi) < 0$.
+  \item \textbf{Replica symmetry breaking (RSB) teaser:}\index{replica symmetry breaking} Parisi resolved this pathology by organizing $Q_{ab}$ into a hierarchical tree of nested blocks (infinite-step RSB). Physically, ergodicity shatters into exponentially many pure states $\alpha$ organized \emph{ultrametrically}, characterized by a continuous overlap distribution $P(q) = \sum_{\alpha,\gamma} w_\alpha w_\gamma \delta(q - q_{\alpha\gamma})$ and non-negative entropy $s(0) = 0$.
+\end{itemize}
+
+\section{Classical Kinetic Theory and Transport}
+\label{sec:classical_statistical_mechanics:kinetic}
+
+For dilute nonequilibrium gases, let $f(\vb{r},\vb{p},t)\,\dd^3 r\,\dd^3 p$ count molecules in $\dd^3 r\,\dd^3 p$ ($\int\dd^3 r\,\dd^3 p\,f = N$). Assuming binary elastic collisions $(\vb{p},\vb{p}_1)\leftrightarrow(\vb{p}',\vb{p}_1')$ and pre-collisional \emph{molecular chaos} ($f_2 \approx ff_1$) gives the \emph{Boltzmann equation}\index{Boltzmann equation}:
+\begin{equation}
+  \left(\pdv{}{t} + \frac{\vb{p}}{m}\cdot\grad_{\vb{r}} + \vb{F}\cdot\grad_{\vb{p}}\right) f = \int\dd^3 p_1\int\dd\Omega\,\dv{\sigma}{\Omega}\,\frac{\abs{\vb{p}-\vb{p}_1}}{m}\bigl(f' f_1' - f f_1\bigr).
+  \label{eq:classical_statistical_mechanics:boltzmann_eq}
+\end{equation}
+\begin{theorem}[Boltzmann's $H$-Theorem]\label{thm:classical_statistical_mechanics:h_theorem}\index{$H$-theorem}
+  For a spatially homogeneous gas ($\grad_{\vb{r}} f = 0$, $\vb{F}=\vb{0}$) obeying \cref{eq:classical_statistical_mechanics:boltzmann_eq}, $H(t) \equiv \int\dd^3 p\,f\ln f$ satisfies $\dv{H}{t} \le 0$, with equality iff $f = f^{(0)}(\vb{p}) = n(2\pi m\kB T)^{-3/2}\exp[-(\vb{p}-m\vb{u})^2/(2m\kB T)]$.
+\end{theorem}
+\begin{proof}
+  Symmetrizing $\dv{H}{t} = \int\dd^3 p\,\ln f\,(\pdv{f}{t})_{\mathrm{coll}}$ over particle exchange and inverse collisions yields
+  \begin{equation}
+    \dv{H}{t} = \frac{1}{4}\int\dd^3 p\,\dd^3 p_1\,\dd\Omega\,\dv{\sigma}{\Omega}\,\frac{\abs{\vb{p}-\vb{p}_1}}{m}(f'f_1' - ff_1)\ln\!\left(\frac{ff_1}{f'f_1'}\right) \le 0,
+    \label{eq:classical_statistical_mechanics:h_proof}
+  \end{equation}
+  using $(x-y)\ln(y/x)\le 0$ for $x,y>0$. Equality holds iff $\ln f$ is a linear combination of the five collisional invariants $(1,\vb{p},p^2/2m)$, yielding $f^{(0)}$ (and $S = -\kB V H$ up to a constant).
+\end{proof}
+Time asymmetry enters through molecular chaos, resolving Loschmidt's reversibility paradox (reversed velocities break chaos) and Zermelo's recurrence paradox (Poincaré times scale doubly exponentially in $N$) \cite{landau5,kardar2007stat}.
+
+At small Knudsen number ($\ell_{\mathrm{mfp}}/L \ll 1$), expanding $f = f^{(0)} + f^{(1)} + \cdots$ in the BGK relaxation-time approximation $(\pdv{f}{t})_{\mathrm{coll}} \approx -(f-f^{(0)})/\tau$ yields
+\begin{equation}
+  f^{(1)} = -\tau\left(\pdv{}{t} + \frac{\vb{p}}{m}\cdot\grad_{\vb{r}} + \vb{F}\cdot\grad_{\vb{p}}\right) f^{(0)}.
+  \label{eq:classical_statistical_mechanics:bgk_f1}
+\end{equation}
+Computing the resulting momentum, heat, charge, and particle fluxes produces \cref{tab:classical_statistical_mechanics:transport}. BGK gives Prandtl number $\mathrm{Pr} = \eta c_P/(m\kappa) = 1$, whereas exact Chapman--Enskog theory yields $\mathrm{Pr} = 2/3$ \cite{pathria2011,kardar2007stat}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Linear transport coefficients from the BGK approximation \cref{eq:classical_statistical_mechanics:bgk_f1} ($c_P = \frac{5}{2}\kB$ per particle).}
+  \label{tab:classical_statistical_mechanics:transport}
+  \footnotesize
+  \setlength{\tabcolsep}{4.5pt}
+  \renewcommand{\arraystretch}{1.22}
+  \begin{tabular}{@{}l l l l@{}}
+    \toprule
+    Coefficient & Linear Flux Law & BGK Formula & Key Relation / Scaling \\
+    \midrule
+    Shear viscosity $\eta$ & $\Pi_{xy} = -\eta\,\dv{u_x}{y}$ & $\eta = n\kB T\tau = P\tau$ & Indep.\ of $n$; $\propto \sqrt{T}$ ($\tau\propto (n\sigma\bar{v})^{-1}$) \\
+    Thermal cond.\ $\kappa$ & $\vb{j}_Q = -\kappa\,\grad T$ & $\kappa = \frac{5}{2}\frac{n\kB^2 T\tau}{m} = c_P\frac{n\kB T\tau}{m}$ & $\mathrm{Pr} = \frac{\eta c_P}{m\kappa} = 1$ (exact: $2/3$) \\
+    Electrical cond.\ $\sigma$ & $\vb{J} = \sigma\,\vb{E}$ & $\sigma = \frac{n q^2\tau}{m}$ & Drude law ($\mu_D = \tau/m$) \\
+    Diffusion $D$ & $\vb{j}_n = -D\,\grad n$ & $D = \frac{\kB T\tau}{m}$ & Einstein relation $D = \mu_D\kB T$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\clearpage
+\begin{summarybox}[Chapter Summary and Key Equations]
+  \begin{align*}
+    &\text{\textbf{Liouville:}} && \pdv{\rho}{t} + \pb{\rho}{H} = 0, \qquad \dd\mu_N = \frac{\dd^{3N}q\,\dd^{3N}p}{N!\,h^{3N}} \\[2pt]
+    &\text{\textbf{Ensembles:}} && S = \kB\ln\Omega, \quad F = -\kB T\ln Z, \quad \Phi_G = -\kB T\ln\Xi = -PV, \quad G = -\kB T\ln\Upsilon \\[2pt]
+    &\text{\textbf{Fluctuations:}} && \Var(E) = \kB T^2 C_V, \quad \Var(N) = \tfrac{\expval{N}^2}{V}\kB T\kappa_T, \quad \Var(V) = \kB T\expval{V}\kappa_T \\[2pt]
+    &\text{\textbf{Equipart./Virial:}} && \expval{x_j\pdv{H}{x_i}} = \delta_{ij}\kB T, \qquad \expval{K} = -\tfrac{1}{2}\expval{\sum_a \vb{r}_a\cdot\vb{F}_a} \\[2pt]
+    &\text{\textbf{Clusters/Tonks:}} && \beta P = \sum_\ell b_\ell\zeta^\ell, \quad B_2 = -\tfrac{1}{2}\!\int\!\dd^3 r\,(\ee^{-\beta u}-1), \quad P_{\mathrm{Tonks}} = \frac{n\kB T}{1-nd} \\[2pt]
+    &\text{\textbf{Ising/Scaling:}} && \sinh(2K_c^{\mathrm{2D}}) = 1, \quad m_{\mathrm{2D}} = \bigl[1-\sinh^{-4}(2K)\bigr]^{1/8}, \quad d\nu = 2-\alpha \;(d\le 4) \\[2pt]
+    &\text{\textbf{Dynamics/KPZ:}} && \tau \sim \xi^z, \quad h_t = \nu h_{xx} + \tfrac{\lambda}{2}h_x^2 + \eta, \quad \hat t \sim \tau_Q^{\frac{\nu z}{1+\nu z}},\; n_{\mathrm{def}} \sim \tau_Q^{-\frac{d\nu}{1+\nu z}} \\[2pt]
+    &\text{\textbf{Spin Glasses:}} && q_{\mathrm{EA}} = \overline{\expval{s_i}^2}, \quad \overline{F} = -\kB T\lim_{n\to 0}\tfrac{\overline{Z^n}-1}{n}, \quad T_g^{\mathrm{SK}} = J/\kB,\; s_{\mathrm{RS}}(0) = -\tfrac{\kB}{2\pi} \\[2pt]
+    &\text{\textbf{Kinetic/BGK:}} && \dv{H}{t} \le 0, \qquad \eta = n\kB T\tau, \qquad \kappa = \tfrac{5}{2}\tfrac{n\kB^2 T\tau}{m}, \qquad D = \tfrac{\kB T\tau}{m}
+  \end{align*}
+\end{summarybox}
