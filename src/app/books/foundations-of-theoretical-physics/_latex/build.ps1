@@ -7,7 +7,7 @@
 .PARAMETER Dark
   Compile the Dark Celestial Edition (main_dark.tex -> theoretical_physics_dark.pdf).
 .PARAMETER All
-  Compile BOTH Light and Dark Celestial Editions and sync both to public/documents/.
+  Compile BOTH Light and Dark Celestial Editions and sync both to public/books/.
 .PARAMETER Draft
   Fast single-pass pdflatex build without biber/makeindex.
 .PARAMETER Clean
@@ -152,9 +152,11 @@ function Invoke-EditionBuild([bool]$IsDark) {
             Write-Host "WARN: Could not overwrite $OutPdf (file may be open)." -ForegroundColor Yellow
             Write-Host $_.Exception.Message -ForegroundColor DarkYellow
         }
-        $SiteDocsDir = Resolve-Path (Join-Path $Root "..\..\..\..\..\public\documents") -ErrorAction SilentlyContinue
-        if ($SiteDocsDir) {
-            $SitePdf = Join-Path $SiteDocsDir.Path $PdfName
+        $SitePublicDir = Resolve-Path (Join-Path $Root "..\..\..\..\..\public") -ErrorAction SilentlyContinue
+        if ($SitePublicDir) {
+            $SiteBooksDir = Join-Path $SitePublicDir.Path "books"
+            if (-not (Test-Path $SiteBooksDir)) { New-Item -ItemType Directory -Path $SiteBooksDir -Force | Out-Null }
+            $SitePdf = Join-Path $SiteBooksDir $PdfName
             try {
                 Copy-Item -Force $BuiltPdf $SitePdf
                 Write-Host "Synced website PDF -> $SitePdf" -ForegroundColor Green

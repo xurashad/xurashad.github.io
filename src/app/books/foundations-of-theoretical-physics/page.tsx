@@ -92,16 +92,17 @@ export default function FoundationsBookStudioPage() {
     >
       {/* Full-Viewport Book Studio Top Bar */}
       <header
-        className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2 border-b shrink-0"
+        className="flex flex-nowrap items-center justify-between gap-2 px-2.5 sm:px-4 py-2 border-b shrink-0"
         style={{
           background: "var(--sci-surface)",
           borderColor: "var(--sci-border)",
         }}
       >
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex items-center gap-2 min-w-0 flex-1">
           <Link
             href="/books"
             className="sci-pill inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold shrink-0"
+            aria-label="Back to Books"
           >
             <ArrowLeft size={13} />
             <span className="hidden sm:inline">Books</span>
@@ -131,7 +132,7 @@ export default function FoundationsBookStudioPage() {
           </span>
 
           <div className="min-w-0">
-            <h1 className="sci-serif text-sm sm:text-base font-bold truncate leading-tight">
+            <h1 className="sci-serif text-[13px] sm:text-base font-bold truncate leading-tight">
               {BOOK_META.title}
             </h1>
             <p
@@ -144,6 +145,24 @@ export default function FoundationsBookStudioPage() {
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
+          <a
+            href={activeEdition === "dark" ? BOOK_META.darkPdfUrl : BOOK_META.pdfUrl}
+            download={
+              activeEdition === "dark"
+                ? BOOK_META.darkDownloadFilename
+                : BOOK_META.downloadFilename
+            }
+            className="flex lg:hidden h-8 w-8 items-center justify-center rounded-lg border cursor-pointer hover:border-[var(--sci-border-strong)]"
+            style={{
+              background: "var(--sci-surface-alt)",
+              borderColor: "var(--sci-border)",
+              color: "var(--sci-ink)",
+            }}
+            aria-label={`Download ${activeEdition === "dark" ? "Dark" : "Light"} Edition PDF`}
+            title={`Download ${activeEdition === "dark" ? "Dark" : "Light"} PDF`}
+          >
+            <Download size={14} />
+          </a>
           <a
             href={BOOK_META.darkPdfUrl}
             download={BOOK_META.darkDownloadFilename}
@@ -180,7 +199,7 @@ export default function FoundationsBookStudioPage() {
       </header>
 
       {/* Main Full-Viewport PDF Studio Workspace */}
-      <main className="flex-1 min-h-0 p-2 sm:p-3 flex flex-col">
+      <main className="flex-1 min-h-0 p-0 sm:p-3 flex flex-col">
         <BookReaderLab
           studioMode
           key={sessionKey}

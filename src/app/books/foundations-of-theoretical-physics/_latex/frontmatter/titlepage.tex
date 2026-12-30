@@ -321,7 +321,7 @@
   \node[
     anchor=north west,
     text=PureWhite!94!CelestialSky,
-    text width=6.35in,
+    text width=4.95in,
     align=left,
     font=\sffamily\fontsize{9.6}{17.4}\selectfont
   ] at ([xshift=1.34in, yshift=-6.30in]current page.north west)
@@ -332,6 +332,36 @@
      \makebox[2.2em][l]{\textbf{\textcolor{CelestialViolet}{V.}}}Thermodynamics, Statistical Physics, and Condensed Matter\\
      \makebox[2.2em][l]{\textbf{\textcolor{CelestialViolet}{VI.}}}Classical and Quantum Field Theory\\
      \makebox[2.2em][l]{\textbf{\textcolor{CelestialOrchid}{VII.}}}Nuclear, Particle Physics, Unification, and Quantum Gravity};
+
+  % Right-aligned celestial QR card (links directly to online book studio)
+  \fill[BannerDeep, fill opacity=0.58, rounded corners=6pt]
+    ([xshift=-2.04in, yshift=-7.88in]current page.north east) rectangle
+    ([xshift=-0.72in, yshift=-6.28in]current page.north east);
+  \draw[CelestialIndigo!55!CoverMid, draw opacity=0.68, line width=0.65pt, rounded corners=6pt]
+    ([xshift=-2.04in, yshift=-7.88in]current page.north east) rectangle
+    ([xshift=-0.72in, yshift=-6.28in]current page.north east);
+  \shade[
+    left color=CelestialCyan,
+    middle color=CelestialIndigo,
+    right color=CelestialOrchid,
+    rounded corners=1pt
+  ]
+    ([xshift=-1.92in, yshift=-6.28in]current page.north east) rectangle
+    ([xshift=-0.84in, yshift=-6.308in]current page.north east);
+
+  \begin{scope}[shift={([xshift=-1.38in, yshift=-6.96in]current page.north east)}]
+    \DrawBookQR{1.06in}
+  \end{scope}
+
+  \node[
+    anchor=center,
+    text=CelestialSky,
+    font=\sffamily\bfseries\fontsize{6.4}{8}\selectfont
+  ] at ([xshift=-1.38in, yshift=-7.69in]current page.north east)
+    {\textls[100]{READ ONLINE}};
+
+  \node[inner sep=0pt] at ([xshift=-1.38in, yshift=-7.08in]current page.north east)
+    {\href{https://xurashad.github.io/books/foundations-of-theoretical-physics}{\phantom{\rule{1.28in}{1.54in}}}};
 
   % ---------------------------------------------------------------------------
   % PURE FORMULA GLASS BAND (no header label — equation only)

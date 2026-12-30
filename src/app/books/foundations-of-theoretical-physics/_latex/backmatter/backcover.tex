@@ -192,34 +192,24 @@
      {\color{PureWhite!76!CelestialSky}Paired online with Schwarzschild geodesics, QFT RG flow, AdS$_3$/CFT$_2$, and action labs.}};
 
   % ---------------------------------------------------------------------------
-  % SIGNATURE CENTER DIVIDER (MINI POINCARÉ EMBLEM)
+  % SIGNATURE CENTER DIVIDER
   % ---------------------------------------------------------------------------
-  \begin{scope}[shift={([xshift=-0.11in, yshift=-7.74in]current page.north)}]
-    \draw[CelestialSky, opacity=0.40, line width=0.55pt] (-3.15in,0) -- (-0.58cm,0);
-    \draw[CelestialOrchid, opacity=0.40, line width=0.55pt] (0.58cm,0) -- (3.15in,0);
-    \fill[BannerDeep, opacity=0.80] (0,0) circle (0.40cm);
-    \begin{scope}
-      \clip (0,0) circle (0.40cm);
-      \draw[CelestialSky, opacity=0.75, line width=0.45pt] (0,0.62) circle (0.47cm);
-      \draw[CelestialOrchid, opacity=0.75, line width=0.45pt] (0,-0.62) circle (0.47cm);
-      \draw[PureWhite, opacity=0.55, line width=0.4pt] (-0.40,0) -- (0.40,0);
+  \begin{scope}[shift={([xshift=-0.11in, yshift=-7.70in]current page.north)}]
+    \draw[CelestialSky, opacity=0.45, line width=0.55pt] (-3.15in,0) -- (-1.26in,0);
+    \begin{scope}[shift={(-1.16in,0)}]
+      \fill[CelestialCyan, opacity=0.88] (0,0.06) -- (0.045,0) -- (0,-0.06) -- (-0.045,0) -- cycle;
     \end{scope}
-    \draw[CelestialCyan, opacity=0.85, line width=0.8pt] (0,0) circle (0.40cm);
-    \fill[CelestialCyan] (0,0) circle (1.2pt);
 
     \node[
-      anchor=east,
-      text=CelestialSky,
-      opacity=0.82,
-      font=\sffamily\bfseries\fontsize{6.8}{8}\selectfont
-    ] at (-0.72cm,0.22cm) {SYMMETRY \;\textbullet\; GEOMETRY};
+      anchor=center,
+      text=PureWhite!86!CelestialSky,
+      font=\sffamily\bfseries\fontsize{7.8}{9}\selectfont
+    ] at (0,0) {\textls[140]{THEORETICAL PHYSICS}};
 
-    \node[
-      anchor=west,
-      text=CelestialOrchid,
-      opacity=0.82,
-      font=\sffamily\bfseries\fontsize{6.8}{8}\selectfont
-    ] at (0.72cm,0.22cm) {QUANTIZATION \;\textbullet\; HOLOGRAPHY};
+    \begin{scope}[shift={(1.16in,0)}]
+      \fill[CelestialOrchid, opacity=0.88] (0,0.06) -- (0.045,0) -- (0,-0.06) -- (-0.045,0) -- cycle;
+    \end{scope}
+    \draw[CelestialOrchid, opacity=0.45, line width=0.55pt] (1.26in,0) -- (3.15in,0);
   \end{scope}
 
   % ---------------------------------------------------------------------------
@@ -228,60 +218,53 @@
   \node[
     anchor=north west,
     text=PureWhite!88!CelestialSky,
-    text width=4.05in,
+    text width=4.15in,
     align=left,
     font=\sffamily\fontsize{8.5}{12.5}\selectfont
-  ] at ([xshift=0.88in, yshift=2.66in]current page.south west)
+  ] at ([xshift=0.88in, yshift=2.76in]current page.south west)
     {{\bfseries\fontsize{7.5}{9}\selectfont\color{CelestialCyan}ABOUT THE AUTHOR}\\[5pt]
-     {\bfseries\fontsize{11.5}{14}\selectfont\color{PureWhite}Rashad Hamidi}\\[3pt]
-     {\color{PureWhite!78!CelestialSky}Researcher working at the intersection of theoretical physics,
-     integrable field theories, quantum information, and open mathematical computing.
-     Explore the live reader, source code, and companion labs online:}\\[6pt]
-     \href{https://xurashad.github.io/books/foundations-of-theoretical-physics}%
-       {\textcolor{CelestialSky}{\texttt{\fontsize{7.6}{9.5}\selectfont xurashad.github.io/books/foundations-of-theoretical-physics}}}\\[3pt]
-     {\color{PureWhite!60!CelestialSky}\texttt{\fontsize{7.2}{9}\selectfont BibTeX key: hamidi2026foundations}}};
+     {\bfseries\fontsize{11.5}{14}\selectfont\color{PureWhite}Rashad Hamidi}\\[4pt]
+     {\color{PureWhite!80!CelestialSky}Palestinian researcher in theoretical physics and working on
+     integrable field theories. Explore apps, datasets, documents, book, and projects online:}\\[7pt]
+     \href{https://xurashad.github.io/}%
+       {\textcolor{CelestialSky}{\texttt{\fontsize{8.5}{10.5}\selectfont xurashad.github.io}}}};
 
-  % Stylized catalog card (right)
+  % Celestial QR Catalog Card (right)
   \fill[BannerDeep, fill opacity=0.68, rounded corners=6pt]
-    ([xshift=-3.22in, yshift=1.08in]current page.south east) rectangle
-    ([xshift=-1.10in, yshift=2.66in]current page.south east);
+    ([xshift=-3.14in, yshift=1.02in]current page.south east) rectangle
+    ([xshift=-1.10in, yshift=2.84in]current page.south east);
   \draw[CelestialIndigo!55!CoverMid, draw opacity=0.72, line width=0.65pt, rounded corners=6pt]
-    ([xshift=-3.22in, yshift=1.08in]current page.south east) rectangle
-    ([xshift=-1.10in, yshift=2.66in]current page.south east);
+    ([xshift=-3.14in, yshift=1.02in]current page.south east) rectangle
+    ([xshift=-1.10in, yshift=2.84in]current page.south east);
+  \shade[
+    left color=CelestialCyan,
+    middle color=CelestialIndigo,
+    right color=CelestialOrchid,
+    rounded corners=1pt
+  ]
+    ([xshift=-2.96in, yshift=2.84in]current page.south east) rectangle
+    ([xshift=-1.28in, yshift=2.812in]current page.south east);
 
   \node[
     anchor=north,
     text=CelestialSky,
-    font=\sffamily\bfseries\fontsize{6.6}{8}\selectfont
-  ] at ([xshift=-2.16in, yshift=2.50in]current page.south east)
+    font=\sffamily\bfseries\fontsize{6.4}{8}\selectfont
+  ] at ([xshift=-2.12in, yshift=2.72in]current page.south east)
     {OPEN ACCESS MONOGRAPH};
 
-  % Decorative vector barcode motif (24 variable-width cyan-to-violet bars)
-  \begin{scope}[shift={([xshift=-2.99in, yshift=1.60in]current page.south east)}, x=0.81in, y=1in]
-    \foreach \bx/\bw/\bc in {%
-      0.00/0.045/CelestialCyan,   0.09/0.025/CelestialCyan,%
-      0.16/0.060/CelestialCyan,   0.26/0.025/CelestialSky,%
-      0.33/0.045/CelestialSky,    0.43/0.025/CelestialSky,%
-      0.50/0.070/CelestialSky,    0.61/0.025/CelestialIndigo,%
-      0.69/0.045/CelestialIndigo, 0.78/0.025/CelestialIndigo,%
-      0.86/0.060/CelestialIndigo, 0.96/0.030/CelestialIndigo,%
-      1.04/0.045/CelestialIndigo, 1.13/0.025/CelestialViolet,%
-      1.21/0.070/CelestialViolet, 1.32/0.025/CelestialViolet,%
-      1.40/0.045/CelestialViolet, 1.49/0.025/CelestialViolet,%
-      1.57/0.060/CelestialViolet, 1.67/0.025/CelestialOrchid,%
-      1.75/0.045/CelestialOrchid, 1.84/0.025/CelestialOrchid,%
-      1.92/0.055/CelestialOrchid, 2.02/0.030/CelestialOrchid%
-    } {
-      \fill[\bc, opacity=0.82] (\bx, 0) rectangle (\bx+\bw, 0.62);
-    }
+  \begin{scope}[shift={([xshift=-2.12in, yshift=1.98in]current page.south east)}]
+    \DrawBookQR{1.12in}
   \end{scope}
+
+  \node[inner sep=0pt] at ([xshift=-2.12in, yshift=1.98in]current page.south east)
+    {\href{https://xurashad.github.io/books/foundations-of-theoretical-physics}{\phantom{\rule{1.16in}{1.16in}}}};
 
   \node[
     anchor=south,
     text=PureWhite!78!CelestialSky,
     align=center,
     font=\sffamily\fontsize{6.6}{9.5}\selectfont
-  ] at ([xshift=-2.16in, yshift=1.18in]current page.south east)
+  ] at ([xshift=-2.12in, yshift=1.10in]current page.south east)
     {CELESTIAL EDITION \;\textbullet\; \ifdarkmode DARK MODE\else LIGHT MODE\fi\\
      658 PP. \;\textbullet\; UPDATED \MakeUppercase{\today}};
 
@@ -299,7 +282,7 @@
     text=PureWhite!68!CelestialSky,
     font=\sffamily\footnotesize
   ] at ([xshift=0.88in, yshift=0.72in]current page.south west)
-    {\textcopyright{} 2026 Rashad Hamidi \;\textbullet\; Typeset in \LaTeXe{} with \texttt{newpx}, \texttt{Lato}, and \texttt{TikZ}};
+    {\textcopyright{} 2026 Rashad Hamidi};
 
   \node[
     anchor=north east,
